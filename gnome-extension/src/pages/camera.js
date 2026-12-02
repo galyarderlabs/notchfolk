@@ -22,6 +22,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import {EXPANDED_RADIUS} from '../controller.js';
 import {px, uiScale} from '../compat.js';
 import {Thumbnails} from '../thumbnails.js';
 import {coverKey, icon, iconButton, label} from '../widgets.js';
@@ -57,6 +58,8 @@ class CameraPage extends Page {
         /** Ticks in a row that showed no frame, and whether the bar says why. */
         this._previewStalled = 0;
         this._previewStallShown = false;
+        /** The bar's inset the controls are at, so _syncBarInset only writes when it changes. */
+        this._barInset = null;
         this._thumbnails = new Thumbnails();
         this.connect('destroy', () => {
             this._thumbnails.destroy();
@@ -175,10 +178,9 @@ class CameraPage extends Page {
             return;
         }
         // The island's body radius is drawn from the size it springs to, not
-        // a CSS property this page could read; 32 is EXPANDED_RADIUS
-        // (controller.js). Halved where the foot is shorter than it, as the
-        // island halves its own corners in a short pill.
-        const radius = Math.min(32 * uiScale(), this.height / 2);
+        // a CSS property this page could read. Halved where the foot is
+        // shorter than it, as the island halves its own corners in a short pill.
+        const radius = Math.min(EXPANDED_RADIUS * uiScale(), this.height / 2);
         this._liveBin.style = `background-color: black; box-shadow: inset 0 0 0 1000px black;
             border-radius: 0 0 ${radius}px ${radius}px;`;
     }
@@ -325,16 +327,16 @@ class CameraPage extends Page {
         // what the camera gives.
         let pixbuf = frame;
         if (scale !== 1) {
-            pixbuf = frame.scale_simple(Math.round(frame.get_width() * scale),
-                Math.round(frame.get_height() * scale), GdkPixbuf.InterpType.BILINEAR);
+            // Rounded up, never down: the crop below needs the frame to
+            // cover the bin on both sides, and a scale to the bin's exact
+            // size would stretch it and bend the picture.
+            pixbuf = frame.scale_simple(Math.ceil(frame.get_width() * scale),
+                Math.ceil(frame.get_height() * scale), GdkPixbuf.InterpType.BILINEAR);
         }
-        if (pixbuf.get_width() !== width || pixbuf.get_height() !== height) {
-            // The scale rounds to whole pixels, so the covered side can be a
-            // pixel short or wide: a stretch of 1 px is invisible, and its
-            // absence would show as a seam of black along that edge.
-            pixbuf = pixbuf.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR);
-        }
-        return pixbuf.new_subpixbuf(0, 0, width, height);
+        // Keep the middle: the overhang is split evenly on both sides.
+        const x = Math.floor((pixbuf.get_width() - width) / 2);
+        const y = Math.floor((pixbuf.get_height() - height) / 2);
+        return pixbuf.new_subpixbuf(x, y, width, height);
     }
 
     /** A tick that showed no frame: after ~2 s of them, the bar says why. */
