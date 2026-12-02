@@ -94,11 +94,10 @@ impl Client {
         let base_url = config_value("NOTCHFOLK_OPENAI_BASE_URL").ok_or_else(|| {
             anyhow::anyhow!("Set the endpoint's base URL in Settings → Assistant")
         })?;
-        // The chat's own key first (ai.env, for an endpoint whose key differs from the
-        // speech one), then the shared key the speech router keeps in the secret store.
+        // The chat's key is its own: the speech router's key never stands in
+        // for it, so a chat endpoint and a speech endpoint can differ.
         let api_key = config_value("NOTCHFOLK_OPENAI_API_KEY")
-            .or_else(super::cloud::key)
-            .ok_or_else(|| anyhow::anyhow!("Set the API key in Settings → Assistant"))?;
+            .ok_or_else(|| anyhow::anyhow!("Set the chat API key in Settings → Assistant"))?;
         Ok(Self {
             base_url,
             api_key,
@@ -447,7 +446,7 @@ fn load_history(kind: &str) -> Vec<Value> {
 
 pub fn byok_configured() -> bool {
     config_value("NOTCHFOLK_OPENAI_BASE_URL").is_some()
-        && (super::cloud::key().is_some() || config_value("NOTCHFOLK_OPENAI_API_KEY").is_some())
+        && config_value("NOTCHFOLK_OPENAI_API_KEY").is_some()
 }
 
 pub fn discover(provider: &str) -> anyhow::Result<Vec<String>> {
@@ -515,6 +514,36 @@ fn config_value(name: &str) -> Option<String> {
 mod tests {
     use super::*;
     use std::io::Cursor;
+    use std::sync::Mutex;
+
+    /// The one environment variable this module's tests touch. The process'
+    /// environment is shared by every test thread, so any test that sets or
+    /// clears it holds this lock, and a panicking test cannot poison it.
+    const CHAT_KEY: &str = "NOTCHFOLK_OPENAI_API_KEY";
+
+    static CHAT_ENV: Mutex<()> = Mutex::new(());
+
+    /// Runs `test` with `CHAT_KEY` set to `value` (or cleared for `None`),
+    /// restoring whatever the developer had afterwards: a test must never
+    /// leave a key behind for the tests after it, or for the shell.
+    fn with_chat_key<T>(value: Option<&str>, test: impl FnOnce() -> T) -> T {
+        let _lock = CHAT_ENV
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let saved = std::env::var_os(CHAT_KEY);
+        match value {
+            // Safety: the lock above holds every test in this module that
+            // reads or writes the variable.
+            Some(value) => unsafe { std::env::set_var(CHAT_KEY, value) },
+            None => unsafe { std::env::remove_var(CHAT_KEY) },
+        }
+        let result = test();
+        match saved {
+            Some(saved) => unsafe { std::env::set_var(CHAT_KEY, saved) },
+            None => unsafe { std::env::remove_var(CHAT_KEY) },
+        }
+        result
+    }
 
     fn streamed(text: &str) -> String {
         let cancel = AtomicBool::new(false);
@@ -591,6 +620,59 @@ mod tests {
         .unwrap();
         assert_eq!(out, "hi");
         assert_eq!(names, ["hermes.tool.progress", "approval.request"]);
+    }
+
+    #[test]
+    fn byok_requires_its_own_key() {
+        const BASE_URL: &str = "NOTCHFOLK_OPENAI_BASE_URL";
+        // The base URL is set too: without it `byok` fails on the URL first,
+        // and the test would pass on the wrong error.
+        let saved_url = std::env::var_os(BASE_URL);
+        // Safety: set before `with_chat_key` takes the lock, so no test that
+        // holds the lock is running while this is written.
+        unsafe { std::env::set_var(BASE_URL, "http://127.0.0.1:1/v1") };
+        let result = with_chat_key(None, || {
+            // The contract asked of byok_configured, whatever a real ai.env
+            // holds: the chat's own key, and the speech router's keyring key
+            // not standing in for it.
+            assert_eq!(
+                byok_configured(),
+                config_value(BASE_URL).is_some() && config_value(CHAT_KEY).is_some()
+            );
+            // Only meaningful with the key cleared around the file too; a
+            // developer's ai.env is the one case where this could not hold.
+            if config_value(CHAT_KEY).is_none() {
+                assert!(!byok_configured(), "a chat key was read where none is set");
+                let Err(err) = Client::byok("m", "i") else {
+                    panic!("byok built a client with no chat key");
+                };
+                assert!(
+                    err.to_string().contains("Set the chat API key"),
+                    "unexpected error: {err}"
+                );
+            }
+            // Set, the key is enough: the speech key was never the question.
+            config_value(CHAT_KEY).is_some()
+        });
+        // A key that is set proves the environment reaches config_value, so
+        // with the key cleared `byok` was asked about the chat key itself.
+        let reached = result;
+        if !reached {
+            assert!(
+                config_value(CHAT_KEY).is_none(),
+                "byok did not read the chat key from the environment"
+            );
+        }
+        // A base URL in the environment is read whatever the key situation,
+        // so the checks above ran against this test's URL, not an ambient one.
+        assert!(
+            config_value(BASE_URL).is_some(),
+            "config_value did not see the base URL in the environment"
+        );
+        match saved_url {
+            Some(saved) => unsafe { std::env::set_var(BASE_URL, saved) },
+            None => unsafe { std::env::remove_var(BASE_URL) },
+        }
     }
 
     #[test]

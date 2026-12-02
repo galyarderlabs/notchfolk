@@ -21,6 +21,14 @@ Isle's changelog from before the fork, kept for reference.
   you work, switch pages without ending the job, or move the shell to a desktop
   terminal from its header.
 
+### Changed
+
+- **The chat and the speech each have their own API key.** The chat key lives in
+  Settings → Assistant and is saved to ~/.config/notchfolk/ai.env; the speech router
+  keeps its key in the keyring, and Settings now labels it Speech API key. The speech
+  key is never sent to the chat gateway. Anyone who previously relied on the speech key
+  standing in for the chat key must set the Chat API key once.
+
 ## [1.5.0] - 2026-11-13
 
 ### Added
