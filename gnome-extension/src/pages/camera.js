@@ -3,15 +3,16 @@
 // Copyright (C) 2026 Galyarder Labs
 
 // The camera, from the notch: a photo, or a video, with the computer's camera.
-// A live preview fills the page — ffmpeg in the daemon overwriting one JPEG
-// ~8 times a second, the page decoding it as it changes — with a camera bar
-// under it: the last capture at the left, the shutter and record in the
-// middle, what is happening at the right. Tap the thumbnail and it opens in
-// the default viewer. The daemon owns capture (Camera1 over ffmpeg); this page
+// A live preview fills the page edge to edge — ffmpeg in the daemon
+// overwriting one JPEG ~8 times a second, the page decoding it as it changes
+// and cropping it to the page's shape — with a camera bar floating over its
+// foot: the last capture at the left, the shutter and record in the middle,
+// what is happening at the right. Tap the thumbnail and it opens in the
+// default viewer. The daemon owns capture (Camera1 over ffmpeg); this page
 // only asks and shows. Off until its switch in Settings is on; the tab shows
 // whenever it is on, and the page says in the daemon's own words when there
-// is no camera or no ffmpeg. A preview that cannot show says why in the bar,
-// never a blank page with nothing to read.
+// is no camera or no ffmpeg. A preview that cannot show says why in a pill
+// over it, never a blank page with nothing to read.
 
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
@@ -21,13 +22,15 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {VERTICAL, px} from '../compat.js';
+import {px, uiScale} from '../compat.js';
 import {Thumbnails} from '../thumbnails.js';
 import {coverKey, icon, iconButton, label} from '../widgets.js';
 import {Page} from './page.js';
 
 /** The last capture's thumbnail, in CSS pixels. */
 const THUMB_SIZE = 48;
+/** How far the camera bar floats off the preview's edges, in CSS pixels. */
+const BAR_INSET = 12;
 /** How often the recording time is re-read, in milliseconds. */
 const TICK_MS = 1000;
 /** How often the preview JPEG is re-read, in milliseconds. */
@@ -41,7 +44,6 @@ class CameraPage extends Page {
     _init(daemon, {height}) {
         super._init(daemon, {
             style_class: 'notchfolk-page notchfolk-camera-page',
-            layout_manager: new Clutter.BoxLayout({orientation: Clutter.Orientation.VERTICAL}),
             height,
         });
         this.name = 'camera';
@@ -63,8 +65,19 @@ class CameraPage extends Page {
             this.daemon.attempt('camera', 'StopPreview');
         });
 
+        // The preview owns the page, and everything else sits on top of it in
+        // the same bin: a vertical box above it gave the controls and the
+        // status their own rows, so an empty status still took a share of the
+        // page and the preview showed in the small that was left. Stacked, the
+        // preview gets the whole page and the bar floats over its foot.
+        const layout = new St.Widget({layout_manager: new Clutter.BinLayout(),
+            x_expand: true, y_expand: true});
+        this.add_child(layout);
+
         // The live preview: one JPEG the daemon overwrites ~8 times a second,
-        // decoded as it changes into this image, centred in the bin.
+        // decoded as it changes into this image, cropped to the bin. St.Bin
+        // clips its child, which is what makes the crop read as full-bleed
+        // rather than as an image spilling over the page's corners.
         // St.ImageContent, not Clutter.Image: Clutter.Image was removed in
         // GNOME Shell 48 (Mutter 48.alpha), and St.ImageContent is its
         // replacement since Shell 45 — it covers every version we support.
@@ -72,16 +85,24 @@ class CameraPage extends Page {
         // never sets it, so _tickPreview sets it from each frame before
         // set_data; without that the actor allocates 0x0 and nothing paints.
         this._liveBin = new St.Bin({style_class: 'notchfolk-camera-preview',
+            clip_to_allocation: true,
             x_expand: true, y_expand: true});
         this._liveImage = new St.ImageContent();
         this._liveActor = new Clutter.Actor({content: this._liveImage,
             x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
         this._liveBin.child = this._liveActor;
+        layout.add_child(this._liveBin);
 
-        // The controls under the preview, shaped like a camera: the last
-        // capture at the left, the shutter and record in the middle, what is
-        // happening at the right.
-        const controls = new St.BoxLayout({style_class: 'notchfolk-camera-controls'});
+        // The controls, floating over the preview's foot, shaped like a camera:
+        // the last capture at the left, the shutter and record in the middle,
+        // what is happening at the right. y_align END and x_align FILL keep
+        // the bar in the room the page has (its padding and the rounding of
+        // the island's foot), not across the island's whole width; the rest
+        // of the page stays the preview's to show and the pointer's to pass
+        // through to it.
+        const controls = this._controls = new St.BoxLayout({style_class: 'notchfolk-camera-controls',
+            x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.END,
+            x_expand: true});
         this._thumb = new St.Button({style_class: 'notchfolk-camera-thumb',
             can_focus: true, accessible_name: 'Open the last capture'});
         this._preview = new St.Bin({style_class: 'notchfolk-shelf-preview',
@@ -105,16 +126,25 @@ class CameraPage extends Page {
         controls.add_child(this._record);
         controls.add_child(new St.Bin({x_expand: true}));
         controls.add_child(this._hint);
+        layout.add_child(controls);
+        // Its own margin, so it floats where the room is and can go back to
+        // sitting right on the island's foot when there is no preview under
+        // it to float over.
+        this.connect('notify::width', () => this._syncBarInset());
+        this._syncBarInset();
 
-        this._body = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true,
-            style_class: 'notchfolk-camera-body'});
-        this._body.add_child(this._liveBin);
-        this._body.add_child(controls);
-        this._status = label('', 'notchfolk-camera-status',
-            {x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.CENTER,
-                y_align: Clutter.ActorAlign.CENTER});
-        this.add_child(this._body);
-        this.add_child(this._status);
+        // What the page has to say when it cannot show a camera: the daemon
+        // has not reported, or there is none. It sits in the middle of the
+        // page, as a pill over the black, so the words read as the page's
+        // answer rather than as loose text under a blank frame. Only shown
+        // while it says something; the preview takes its place the rest of
+        // the time.
+        this._statusPill = new St.Bin({style_class: 'notchfolk-camera-pill',
+            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER,
+            visible: false});
+        this._status = label('', 'notchfolk-camera-status');
+        this._statusPill.child = this._status;
+        layout.add_child(this._statusPill);
 
         this.watch(['camera'], () => this._update());
         this._update();
@@ -130,6 +160,44 @@ class CameraPage extends Page {
     onDeactivate() {
         this.cancel('preview');
         this.daemon.attempt('camera', 'StopPreview');
+    }
+
+    /** The page's foot, cut to the island's corners. A photo fills the whole
+     * page, so its foot has the shape the island's does: drawn square, the
+     * image's end left the island's black curling in along each corner, a
+     * line of the wrong radius. `rounded` cuts it; a page with no preview
+     * under it is the plain page and its foot stays square. */
+    _shapeFoot(rounded) {
+        if (!this._liveBin)
+            return;
+        if (!rounded) {
+            this._liveBin.style = '';
+            return;
+        }
+        // The island's body radius is drawn from the size it springs to, not
+        // a CSS property this page could read; 32 is EXPANDED_RADIUS
+        // (controller.js). Halved where the foot is shorter than it, as the
+        // island halves its own corners in a short pill.
+        const radius = Math.min(32 * uiScale(), this.height / 2);
+        this._liveBin.style = `background-color: black; box-shadow: inset 0 0 0 1000px black;
+            border-radius: 0 0 ${radius}px ${radius}px;`;
+    }
+
+    /** Called when the room the page has changes (Settings → Size): the foot's corners follow it. */
+    onPageHeight(_height) {
+        if (this._liveBin?.visible)
+            this._shapeFoot(true);
+    }
+
+    /** The bar's inset over the preview, and none when there is no preview
+     * under it: with nothing to float over, the bar is the page's foot, and
+     * the page's padding already holds it off the edges. */
+    _syncBarInset() {
+        const inset = this._liveBin.visible ? BAR_INSET * uiScale() : 0;
+        if (inset === this._barInset)
+            return;
+        this._barInset = inset;
+        this._controls.style = `margin: 0 ${inset}px ${inset}px ${inset}px;`;
     }
 
     /** Starts the live preview, if the page is on screen and the camera is
@@ -162,11 +230,11 @@ class CameraPage extends Page {
         this._tickPreview();
     }
 
-    /** One preview frame: the JPEG decoded at the bin's size, when it changed
-     * since the last one, and again shortly while the page is open. A frame
-     * torn mid-write fails its decode and is skipped, the last good one
-     * staying; a frame the image content itself refuses is an API error, and
-     * the bar says so. Ticks that show nothing say why after ~2 s, so a blank
+    /** One preview frame, cut to the bin's size, when it changed since the
+     * last one, and again shortly while the page is open. A frame torn
+     * mid-write fails its decode and is skipped, the last good one staying; a
+     * frame the image content itself refuses is an API error, and the bar
+     * says so. Ticks that show nothing say why after ~2 s, so a blank
      * preview is a readable failure, never a silent one. */
     _tickPreview() {
         if (!this.active || this._destroyed)
@@ -193,8 +261,7 @@ class CameraPage extends Page {
         } else {
             let pixbuf = null;
             try {
-                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-                    path, width, height, true);
+                pixbuf = this._cropToBin(path, width, height);
             } catch {
                 // Torn mid-write: keep the last good frame.
                 this._stallPreview('preview frame would not decode');
@@ -236,6 +303,38 @@ class CameraPage extends Page {
             }
         }
         this.later('preview', PREVIEW_MS, () => this._tickPreview());
+    }
+
+    /** One frame, cut to the bin's exact size, filling it: a camera sends
+     * 4:3 or 16:9 and the page is neither, and scaling to fit left black
+     * bands top and bottom or at the sides where the two disagree. Scaling
+     * to cover (the larger of the width and height factors) and keeping the
+     * middle leaves the image's own pixels across the whole bin, and the
+     * bin clips the overhang. A frame torn mid-write is skipped whole, the
+     * last good one staying. */
+    _cropToBin(path, width, height) {
+        // The frame's own size, read once and kept: from it the scale, and a
+        // file that will not decode at all throws out of here to be skipped.
+        const frame = GdkPixbuf.Pixbuf.new_from_file(path);
+        const scale = Math.max(width / frame.get_width(), height / frame.get_height());
+        // The scale is a factor the file is read by, multiplied into it, not
+        // the bin's size passed to it: a size handed to the read is read down
+        // to, and a frame that had to be cut across would come back too short
+        // to keep any of its middle. A factor under 1 would grow a small frame
+        // into a soft one; the page is a whole island and the daemon sends
+        // what the camera gives.
+        let pixbuf = frame;
+        if (scale !== 1) {
+            pixbuf = frame.scale_simple(Math.round(frame.get_width() * scale),
+                Math.round(frame.get_height() * scale), GdkPixbuf.InterpType.BILINEAR);
+        }
+        if (pixbuf.get_width() !== width || pixbuf.get_height() !== height) {
+            // The scale rounds to whole pixels, so the covered side can be a
+            // pixel short or wide: a stretch of 1 px is invisible, and its
+            // absence would show as a seam of black along that edge.
+            pixbuf = pixbuf.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR);
+        }
+        return pixbuf.new_subpixbuf(0, 0, width, height);
     }
 
     /** A tick that showed no frame: after ~2 s of them, the bar says why. */
@@ -285,24 +384,28 @@ class CameraPage extends Page {
 
     /** The page as the daemon's state says it is. */
     _update() {
+        // What it cannot show: the daemon has not reported yet, or no camera.
+        // Both leave the page plain black, with the reason in the middle of
+        // it and no bar, since there is nothing for the bar to work.
         const state = this.daemon.state.camera;
         if (!state) {
-            // The daemon has not reported yet.
-            this._body.visible = false;
-            this._status.visible = true;
-            this._status.text = 'Starting the camera…';
+            this._showMessage('Starting the camera…');
             return;
         }
         if (!state.available) {
             this.cancel('tick');
             this.cancel('preview');
-            this._body.visible = false;
-            this._status.visible = true;
-            this._status.text = state.error ?? 'No camera on this computer';
+            this._showMessage(state.error ?? 'No camera on this computer');
             return;
         }
-        this._body.visible = true;
-        this._status.visible = false;
+        // A camera: the preview is the page and the bar floats over its foot.
+        this._liveBin.visible = true;
+        this._controls.visible = true;
+        this._statusPill.visible = false;
+        if (this.has_style_class_name('notchfolk-camera-no-preview'))
+            this.remove_style_class_name('notchfolk-camera-no-preview');
+        this._shapeFoot(true);
+        this._syncBarInset();
         const recording = Boolean(state.recording);
         this._shutter.reactive = !this._busy && !recording;
         this._record.reactive = !this._busy;
@@ -322,6 +425,23 @@ class CameraPage extends Page {
         if (!recording)
             this._hint.text = state.error ?? '';
         this._updateCapture(state.last_capture);
+    }
+
+    /** The page with no preview under the bar, and says why in the middle of
+     * it. The bar's margin read here would be the one for a page not laid out
+     * yet, so the CSS reads its class in the same pass; the style below
+     * clears whatever margin the last state gave it. */
+    _showMessage(text) {
+        this._liveBin.visible = false;
+        this._controls.visible = false;
+        this._controls.style = '';
+        this._shapeFoot(false);
+        this._statusPill.visible = true;
+        if (this._status.text !== text)
+            this._status.text = text;
+        if (!this.has_style_class_name('notchfolk-camera-no-preview'))
+            this.add_style_class_name('notchfolk-camera-no-preview');
+        this._syncBarInset();
     }
 
     /** The recording time, re-read once a second while it records. */

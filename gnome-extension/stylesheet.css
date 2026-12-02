@@ -1909,15 +1909,81 @@
 .notchfolk-devices-dense .notchfolk-device-level { min-width: 32px; font-size: 12px; }
 .notchfolk-devices-scroll { -st-vfade-offset: 16px; }
 
-/* The camera page: the shutter, the record toggle, and the last capture. */
-.notchfolk-camera-body { spacing: 10px; }
+/* The camera page: a preview edge to edge, the shutter, the record toggle and
+   the last capture floating over its foot. Nothing here pads the four sides:
+   the photo is the page's face, and .notchfolk-page's room would show the
+   island's black round it. The bar is held off by its own margin (camera.js),
+   so the room past its foot follows the rounding of the island's foot. */
+.notchfolk-camera-page { padding: 0; }
+/* Black, not a tint: the preview cuts a camera's frame to the page's shape,
+   and the first frames, the pause for a shot and a crop that lands a pixel
+   short all show this under the image. The face is square behind the pad;
+   camera.js rounds the preview's own foot to the island's, so the black
+   outside the frame's corners is the island's black. */
 .notchfolk-camera-preview { background-color: black; }
-.notchfolk-camera-controls { spacing: 10px; }
+
+/* The bar: what a camera's own foot has, a shade over the photo so the
+   shutter and its neighbours read on a bright frame as on a dark one. That
+   shade needs the bar above the preview, which CSS cannot order; camera.js
+   adds the preview first, so the bar and the message follow this opacity the
+   way St stacks (opacity starts a layer, and a new layer paints above). */
+.notchfolk-camera-controls {
+  spacing: 10px;
+  opacity: 0.999;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background-color: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
 .notchfolk-camera-shutter { padding: 10px; }
 .notchfolk-camera-record { color: #ff453a; }
-.notchfolk-camera-hint { font-size: 13px; color: rgba(255, 255, 255, 0.7); font-feature-settings: "tnum"; }
-.notchfolk-camera-thumb { background-color: transparent; padding: 0; }
-.notchfolk-camera-status { font-size: 13px; color: rgba(255, 255, 255, 0.7); text-align: center; }
+/* What is happening, where it happens, in the notch's small second-line type
+   (card subtitles and timestamps): 11 px, 600, faded; a soft shadow stands it
+   off a bright frame under the bar. */
+.notchfolk-camera-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  font-feature-settings: "tnum";
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+/* The last capture as a round well, the size of the shutter's button, with
+   the same ring, so the foot reads as a camera's: a dark, see-through fill and
+   a white rim. It keeps .notchfolk-shelf-preview's 12 px corners under the
+   999 px round. */
+.notchfolk-camera-thumb {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+}
+.notchfolk-camera-thumb:hover { box-shadow: inset 0 0 0 2px #ffffff; }
+.notchfolk-camera-thumb > * { border-radius: 999px; background-color: rgba(0, 0, 0, 0.42); }
+#notchfolkIsland.notchfolk-glass-mid .notchfolk-camera-thumb,
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-camera-thumb { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); }
+/* A shot taken: the image fills the well, cropped, as the preview does. */
+.notchfolk-camera-thumb .notchfolk-shelf-preview.thumbnail { background-size: cover; }
+
+/* What the page says when it cannot show a camera: a pill of the same shade
+   as the bar, over the black in the middle of the page. */
+.notchfolk-camera-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0.999;
+}
+.notchfolk-camera-status {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+/* No camera, or the daemon still starting: the page is plain black, to the
+   island's foot, and the pill is the only thing on it. The page's padding
+   holds it off the black instead (camera.js drops the bar's margin). */
+#notchfolkIsland .notchfolk-camera-page.notchfolk-camera-no-preview { padding: 6px 20px 0 20px; }
 .notchfolk-phone-page-list { spacing: 12px; }
 .notchfolk-phone-page-card {
   spacing: 12px;
