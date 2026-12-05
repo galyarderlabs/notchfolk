@@ -669,6 +669,22 @@ whose usage endpoint leaked API keys) shows a permanent "Update your gateway
 first" and no numbers. notchfolkd polls only while the chip or the page is shown,
 backs off while the gateway fails, and recovers without a restart.
 
+**Camera** (title "Camera"): the computer's camera in the island. Off until its
+switch in Settings → Pages is on; off, there is no tab. The preview fills the
+page edge to edge, and a bar floats over its foot: the last capture as a round
+thumbnail at the left (tap it, and it opens in the default viewer), the shutter
+in the middle as a white disc in a ring, the record toggle beside it (a red
+dot, a stop while it records), and the recording's time and its red dot at the
+right. Both ends of the bar weigh the same, so the shutter sits dead centre and
+never slides. A photo is one frame; a video carries the microphone when there
+is a source to hear, and writes the preview beside itself, so the picture keeps
+moving while it records — a machine with no microphone records silently rather
+than not at all. The preview stops while a photo is taken and starts again
+after; with the island closed, nothing is asked of the camera. A page that
+cannot show the preview says why in a pill over the picture — no camera, no
+ffmpeg, a frame that will not decode — never a blank page; a capture lights the
+privacy dot, as it should, since it is really using the camera.
+
 ## 6. Alerts
 
 One at a time. *Instant* alerts replace whatever is showing; the rest queue
