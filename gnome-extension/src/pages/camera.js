@@ -45,6 +45,10 @@ class CameraPage extends Page {
     _init(daemon, {height}) {
         super._init(daemon, {
             style_class: 'notchfolk-page notchfolk-camera-page',
+            // The page is a bin of its own: a page with no layout manager hands
+            // its child the child's preferred size, so the preview and the bar
+            // sat as one small box in the page's top-left corner.
+            layout_manager: new Clutter.BinLayout(),
             height,
         });
         this.name = 'camera';
