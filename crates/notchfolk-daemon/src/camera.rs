@@ -8,7 +8,10 @@
 //! A capture opens the camera, so the privacy dot lights while one runs; that is
 //! correct, and is not suppressed for our own use. The live preview is the same
 //! ffmpeg, writing one JPEG ~8 times a second to the cache dir for the page
-//! to show; it holds the device, so a photo or a recording stops it first.
+//! to show; it holds the device, so a photo stops it first. A recording does
+//! not: the device takes one reader, so the recording's own ffmpeg writes the
+//! video and the same preview JPEG beside it, and hears the microphone when
+//! there is a source to hear.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -67,6 +70,9 @@ struct CameraState {
 struct Recording {
     child: Child,
     path: PathBuf,
+    /// The JPEG the same ffmpeg writes beside the video, for the page to show
+    /// while it records.
+    preview_path: PathBuf,
     started_ms: i64,
 }
 
@@ -88,6 +94,10 @@ pub struct CameraService {
     error: Option<String>,
     /// Whether ffmpeg's encoders include libx264, once looked up.
     has_x264: Option<bool>,
+    /// Whether the microphone could be heard, once a recording found out:
+    /// `None` until one tries, `Some(false)` once it has refused, so the daemon
+    /// stops asking a source that is not there.
+    has_audio: Option<bool>,
     recording: Option<Recording>,
     /// The live preview, while it runs.
     preview: Option<Preview>,
@@ -236,6 +246,70 @@ impl CameraService {
         has
     }
 
+    /// The JPEG the preview is being written to: the page open on its own's
+    /// ffmpeg, or the recording's second output \u2014 one reader at a time, so one
+    /// file. `None` when nothing is writing it.
+    fn preview_file(&self) -> Option<&Path> {
+        self.preview
+            .as_ref()
+            .map(|preview| preview.path.as_path())
+            .or_else(|| {
+                self.recording
+                    .as_ref()
+                    .map(|recording| recording.preview_path.as_path())
+            })
+    }
+
+    /// The recording's ffmpeg: the camera, the microphone when `audio`, and
+    /// `x264` when ffmpeg has it. Two outputs from the one reader — the device
+    /// takes no second — the video, and the preview JPEG the page shows while
+    /// it records.
+    fn recording_command(
+        device: &Path,
+        path: &Path,
+        preview: &Path,
+        x264: bool,
+        audio: bool,
+    ) -> Command {
+        let mut command = Command::new("ffmpeg");
+        command
+            .args(["-hide_banner", "-loglevel", "error"])
+            .args(["-f", "v4l2", "-i"])
+            .arg(device);
+        if audio {
+            command.args(["-f", "pulse", "-i", "default"]);
+        }
+        command.args(["-map", "0:v"]);
+        if x264 {
+            command.args(["-c:v", "libx264", "-pix_fmt", "yuv420p"]);
+        } else {
+            command.args(["-c:v", "mpeg4"]);
+        }
+        if audio {
+            command.args(["-map", "1:a", "-c:a", "aac", "-b:a", "128k"]);
+        }
+        command
+            .arg("-y")
+            .arg(path)
+            .args([
+                "-map",
+                "0:v",
+                "-vf",
+                "fps=8,scale=640:-2",
+                "-q:v",
+                "5",
+                "-update",
+                "1",
+            ])
+            .arg("-y")
+            .arg(preview)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+        command
+    }
+
     /// The state as the page reads it.
     fn snapshot(&self) -> CameraState {
         CameraState {
@@ -254,11 +328,10 @@ impl CameraService {
                 .recording
                 .as_ref()
                 .map(|recording| recording.started_ms),
-            preview: self.preview.is_some(),
+            preview: self.preview_file().is_some(),
             preview_path: self
-                .preview
-                .as_ref()
-                .map(|preview| preview.path.to_string_lossy().into_owned()),
+                .preview_file()
+                .map(|path| path.to_string_lossy().into_owned()),
             last_capture: self.last_capture.clone(),
         }
     }
@@ -300,7 +373,9 @@ impl CameraService {
     }
 
     /// Starts recording a video with the camera and returns the path it is
-    /// being written to; stop it with `StopRecording`.
+    /// being written to; stop it with `StopRecording`. The video carries the
+    /// microphone when there is a source to hear, and the live preview is
+    /// written beside it, so the page shows what it is recording.
     async fn start_recording(
         &mut self,
         #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
@@ -314,69 +389,75 @@ impl CameraService {
         let path = Self::fresh_path("video", "mp4").map_err(|err| {
             fdo::Error::Failed(format!("could not make a file in Pictures: {err}"))
         })?;
-        let x264 = self.has_x264().await;
-        let mut command = Command::new("ffmpeg");
-        command
-            .args(["-hide_banner", "-loglevel", "error"])
-            .args(["-f", "v4l2", "-i"])
-            .arg(&device);
-        if x264 {
-            command.args(["-c:v", "libx264", "-pix_fmt", "yuv420p"]);
-        } else {
-            command.args(["-c:v", "mpeg4"]);
+        let preview_path = Self::preview_path();
+        if let Some(parent) = preview_path.parent() {
+            fs::create_dir_all(parent).map_err(|err| {
+                fdo::Error::Failed(format!("could not make a cache folder: {err}"))
+            })?;
         }
-        command
-            .arg("-y")
-            .arg(&path)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true);
-        let mut child = command.spawn().map_err(|err| {
-            if err.kind() == std::io::ErrorKind::NotFound {
-                fdo::Error::Failed("ffmpeg is missing (sudo pacman -S ffmpeg)".into())
-            } else {
-                fdo::Error::Failed(format!("could not run ffmpeg: {err}"))
-            }
-        })?;
-        // A fresh recording has to prove it is really running: a bad device or
-        // a missing encoder kills ffmpeg at once, and a handle on a dead child
-        // would look like a recording.
-        sleep(START_SETTLE).await;
-        if let Ok(Some(status)) = child.try_wait() {
+        let x264 = self.has_x264().await;
+        // A microphone that is not there must not cost the video: the first
+        // attempt hears it, and a second one without it runs when the first
+        // dies at once. A source that has refused is not asked again.
+        let tries: &[bool] = if self.has_audio == Some(false) {
+            &[false]
+        } else {
+            &[true, false]
+        };
+        let mut refused = None;
+        for &audio in tries {
+            let mut command = Self::recording_command(&device, &path, &preview_path, x264, audio);
+            let mut child = command.spawn().map_err(|err| {
+                if err.kind() == std::io::ErrorKind::NotFound {
+                    fdo::Error::Failed("ffmpeg is missing (sudo pacman -S ffmpeg)".into())
+                } else {
+                    fdo::Error::Failed(format!("could not run ffmpeg: {err}"))
+                }
+            })?;
+            // A fresh recording has to prove it is really running: a bad
+            // device, a missing encoder or a microphone that is not there
+            // kills ffmpeg at once, and a handle on a dead child would look
+            // like a recording.
+            sleep(START_SETTLE).await;
+            let Ok(Some(status)) = child.try_wait() else {
+                // The recording is really running: its stderr must be drained
+                // for the whole of it. The pipe is only read above, on an
+                // early exit — left unread, ffmpeg blocks once its errors fill
+                // the pipe buffer, and the recording stalls. A drain task owns
+                // the handle from here; it ends on its own when ffmpeg exits
+                // and the pipe closes.
+                if let Some(mut stderr) = child.stderr.take() {
+                    tokio::spawn(async move {
+                        let _ = tokio::io::copy(&mut stderr, &mut tokio::io::sink()).await;
+                    });
+                }
+                let started_ms = now_ms();
+                self.has_audio = Some(audio);
+                self.recording = Some(Recording {
+                    child,
+                    path: path.clone(),
+                    preview_path,
+                    started_ms,
+                });
+                self.error = None;
+                self.publish(&emitter).await?;
+                return Ok(path.to_string_lossy().into_owned());
+            };
             let mut stderr = String::new();
             if let Some(mut pipe) = child.stderr.take() {
                 let _ = pipe.read_to_string(&mut stderr).await;
             }
             let _ = fs::remove_file(&path);
-            let reason = if status.success() {
+            refused = Some(if status.success() {
                 "ffmpeg stopped at once".to_string()
             } else {
                 last_line(stderr.as_bytes())
-            };
-            self.error = Some(reason.clone());
-            self.publish(&emitter).await?;
-            return Err(fdo::Error::Failed(reason));
-        }
-        // The recording is really running: its stderr must be drained for the
-        // whole of it. The pipe is only read above, on an early exit — left
-        // unread, ffmpeg blocks once its errors fill the pipe buffer, and the
-        // recording stalls. A drain task owns the handle from here; it ends
-        // on its own when ffmpeg exits and the pipe closes.
-        if let Some(mut stderr) = child.stderr.take() {
-            tokio::spawn(async move {
-                let _ = tokio::io::copy(&mut stderr, &mut tokio::io::sink()).await;
             });
         }
-        let started_ms = now_ms();
-        self.recording = Some(Recording {
-            child,
-            path: path.clone(),
-            started_ms,
-        });
-        self.error = None;
+        let reason = refused.unwrap_or_else(|| "ffmpeg could not use the camera".into());
+        self.error = Some(reason.clone());
         self.publish(&emitter).await?;
-        Ok(path.to_string_lossy().into_owned())
+        Err(fdo::Error::Failed(reason))
     }
 
     /// Stops the recording and returns the path of the finished file.
@@ -614,6 +695,47 @@ mod tests {
                 .to_string_lossy(),
             "notchfolk"
         );
+    }
+
+    /// ffmpeg's arguments, as text, for a command the daemon has not run.
+    fn arguments(command: &Command) -> Vec<String> {
+        command
+            .as_std()
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_recording_hears_the_microphone_and_writes_the_preview() {
+        let command = CameraService::recording_command(
+            Path::new("/dev/video0"),
+            Path::new("/tmp/video.mp4"),
+            Path::new("/tmp/preview.jpg"),
+            true,
+            true,
+        );
+        let args = arguments(&command);
+        assert!(args.windows(2).any(|pair| pair == ["-f", "pulse"]));
+        assert!(args.windows(2).any(|pair| pair == ["-map", "1:a"]));
+        assert!(args.windows(2).any(|pair| pair == ["-c:a", "aac"]));
+        assert!(args.iter().any(|arg| arg == "/tmp/preview.jpg"));
+    }
+
+    #[test]
+    fn a_recording_without_a_microphone_keeps_its_video_and_preview() {
+        let command = CameraService::recording_command(
+            Path::new("/dev/video0"),
+            Path::new("/tmp/video.mp4"),
+            Path::new("/tmp/preview.jpg"),
+            false,
+            false,
+        );
+        let args = arguments(&command);
+        assert!(!args.iter().any(|arg| arg == "pulse"));
+        assert!(!args.iter().any(|arg| arg == "-c:a"));
+        assert!(args.windows(2).any(|pair| pair == ["-c:v", "mpeg4"]));
+        assert!(args.iter().any(|arg| arg == "/tmp/preview.jpg"));
     }
 
     #[test]

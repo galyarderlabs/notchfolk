@@ -23,9 +23,9 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import {EXPANDED_RADIUS} from '../controller.js';
-import {px, uiScale} from '../compat.js';
+import {onUiScale, px, uiScale} from '../compat.js';
 import {Thumbnails} from '../thumbnails.js';
-import {coverKey, icon, iconButton, label} from '../widgets.js';
+import {coverKey, icon, iconButton, label, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
 /** The last capture's thumbnail, in CSS pixels. */
@@ -45,6 +45,10 @@ class CameraPage extends Page {
     _init(daemon, {height}) {
         super._init(daemon, {
             style_class: 'notchfolk-page notchfolk-camera-page',
+            // The page is a bin of its own: a page with no layout manager hands
+            // its child the child's preferred size, so the preview and the bar
+            // sat as one small box in the page's top-left corner.
+            layout_manager: new Clutter.BinLayout(),
             height,
         });
         this.name = 'camera';
@@ -96,9 +100,9 @@ class CameraPage extends Page {
         this._liveBin.child = this._liveActor;
         layout.add_child(this._liveBin);
 
-        // The controls, floating over the preview's foot, shaped like a camera:
+        // The bar, floating over the preview's foot, shaped like a camera:
         // the last capture at the left, the shutter and record in the middle,
-        // what is happening at the right. y_align END and x_align FILL keep
+        // the recording's time at the right. y_align END and x_align FILL keep
         // the bar in the room the page has (its padding and the rounding of
         // the island's foot), not across the island's whole width; the rest
         // of the page stays the preview's to show and the pointer's to pass
@@ -116,19 +120,33 @@ class CameraPage extends Page {
         // returns early when the path is unchanged, so this cannot wait for the state.
         this._preview.child = new St.Icon({gicon: icon('notchfolk-camera-symbolic'),
             icon_size: 28});
-        this._shutter = iconButton('notchfolk-camera-symbolic',
-            'notchfolk-button-round notchfolk-camera-shutter',
-            () => this._capturePhoto(), {size: 28, accessibleName: 'Take a photo'});
+        // A white disc inside a ring, the way a camera's shutter reads: the
+        // camera glyph that was here read as another way into the page.
+        this._shutter = new St.Button({style_class: 'notchfolk-button notchfolk-camera-shutter',
+            can_focus: true, accessible_name: 'Take a photo',
+            y_align: Clutter.ActorAlign.CENTER});
+        this._shutter.child = new St.Widget({style_class: 'notchfolk-camera-shutter-disc',
+            width: px(28), height: px(28)});
+        soundOnClick(this._shutter, () => this._capturePhoto(), 'click');
         this._record = iconButton('notchfolk-record-symbolic',
             'notchfolk-button-round notchfolk-camera-record',
             () => this._toggleRecording(), {size: 16, accessibleName: 'Record a video'});
-        this._hint = label('', 'notchfolk-camera-hint', {x_align: Clutter.ActorAlign.END});
+        // The recording's time, in a well the thumbnail's own width: the two
+        // sides of the bar then weigh the same, so the shutter stays dead
+        // centre and does not slide as the seconds count up.
+        const time = new St.BoxLayout({style_class: 'notchfolk-camera-time', width: px(THUMB_SIZE)});
+        this._dot = new St.Widget({style_class: 'notchfolk-camera-dot', visible: false,
+            y_align: Clutter.ActorAlign.CENTER});
+        this._timer = label('', 'notchfolk-camera-timer', {x_align: Clutter.ActorAlign.END});
+        time.add_child(new St.Bin({x_expand: true}));
+        time.add_child(this._dot);
+        time.add_child(this._timer);
         controls.add_child(this._thumb);
         controls.add_child(new St.Bin({x_expand: true}));
         controls.add_child(this._shutter);
         controls.add_child(this._record);
         controls.add_child(new St.Bin({x_expand: true}));
-        controls.add_child(this._hint);
+        controls.add_child(time);
         layout.add_child(controls);
         // Its own margin, so it floats where the room is and can go back to
         // sitting right on the island's foot when there is no preview under
@@ -148,6 +166,18 @@ class CameraPage extends Page {
         this._status = label('', 'notchfolk-camera-status');
         this._statusPill.child = this._status;
         layout.add_child(this._statusPill);
+
+        // A preview that cannot show says why as a pill over its top, not in
+        // the bar: a message that came and went there moved the shutter.
+        this._hintPill = new St.Bin({style_class: 'notchfolk-camera-pill',
+            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.START,
+            visible: false});
+        this._hint = label('', 'notchfolk-camera-hint');
+        this._hintPill.child = this._hint;
+        layout.add_child(this._hintPill);
+        // Placed by hand: a bin gives its children the whole box, and the
+        // pill's margin is the one thing it would not read.
+        onUiScale(this._hintPill, scale => this._hintPill.set_translation(0, BAR_INSET * scale, 0));
 
         this.watch(['camera'], () => this._update());
         this._update();
@@ -203,30 +233,33 @@ class CameraPage extends Page {
     }
 
     /** Starts the live preview, if the page is on screen and the camera is
-     * free; a running preview only needs its frames re-read. */
+     * free; a running preview only needs its frames re-read. A recording's own
+     * preview is already being written, so there it only reads. */
     async _startPreview() {
         if (!this.active || this._destroyed || this._previewStarting)
             return;
         const state = this.daemon.state.camera;
-        if (!state?.available || state.recording)
+        if (!state?.available)
             return;
         if (state.preview) {
             this._tickPreview();
             return;
         }
+        if (state.recording)
+            return;
         this._previewStarting = true;
         const {result, error, unknownMethod} = await this.daemon.attempt('camera', 'StartPreview');
         this._previewStarting = false;
         if (this._destroyed || !this.active)
             return;
         if (error || unknownMethod) {
-            this._hint.text = error ?? 'Restart notchfolkd to use the camera';
+            this._say(error ?? 'Restart notchfolkd to use the camera');
             return;
         }
         if (!result) {
             // The call never reached the daemon (no proxy, or the method is
             // not on it): say so, instead of a black preview with no reason.
-            this._hint.text = 'The preview could not be started';
+            this._say('The preview could not be started');
             return;
         }
         this._tickPreview();
@@ -292,13 +325,13 @@ class CameraPage extends Page {
                     this._previewStalled = 0;
                     if (this._previewStallShown) {
                         this._previewStallShown = false;
-                        this._hint.text = '';
+                        this._say('');
                     }
                 } catch (e) {
                     // The image content itself refused the frame: an API
                     // error, not a torn file. Say so and stop burning frames
                     // on it; coming back to the page starts it again.
-                    this._hint.text = `Preview failed: ${e.message}`;
+                    this._say(`Preview failed: ${e.message}`);
                     this.cancel('preview');
                     return;
                 }
@@ -344,7 +377,7 @@ class CameraPage extends Page {
         this._previewStalled += 1;
         if (this._previewStalled === STALL_TICKS && !this._previewStallShown) {
             this._previewStallShown = true;
-            this._hint.text = cause;
+            this._say(cause);
         }
     }
 
@@ -358,7 +391,7 @@ class CameraPage extends Page {
         this._busy = false;
         this._shutter.reactive = true;
         if (error || unknownMethod)
-            this._hint.text = error ?? 'Restart notchfolkd to use the camera';
+            this._say(error ?? 'Restart notchfolkd to use the camera');
     }
 
     /** Starts a recording, or stops the one running. */
@@ -373,7 +406,7 @@ class CameraPage extends Page {
         this._busy = false;
         this._record.reactive = true;
         if (error || unknownMethod)
-            this._hint.text = error ?? 'Restart notchfolkd to use the camera';
+            this._say(error ?? 'Restart notchfolkd to use the camera');
     }
 
     /** Opens the last capture in the default viewer. */
@@ -413,19 +446,20 @@ class CameraPage extends Page {
         this._record.reactive = !this._busy;
         this._record.child.gicon = icon(recording
             ? 'notchfolk-stop-symbolic' : 'notchfolk-record-symbolic');
+        this._dot.visible = recording;
         if (recording) {
             this._updateElapsed();
-            // The daemon stopped the preview for the recording; the tick
-            // would read a file that no longer changes.
-            this.cancel('preview');
         } else {
             this.cancel('tick');
-            // A photo or a recording stopped the preview; the page starts it
-            // again, and a running one only needs its frames re-read.
-            this._startPreview();
+            this._timer.text = '';
         }
+        // The recording writes the preview itself, so the page reads it either
+        // way: a frozen frame was a page that could not show what it recorded.
+        // A photo stopped the preview; this starts it again, and a running one
+        // only needs its frames re-read.
+        this._startPreview();
         if (!recording)
-            this._hint.text = state.error ?? '';
+            this._say(state.error ?? '');
         this._updateCapture(state.last_capture);
     }
 
@@ -443,7 +477,19 @@ class CameraPage extends Page {
             this._status.text = text;
         if (!this.has_style_class_name('notchfolk-camera-no-preview'))
             this.add_style_class_name('notchfolk-camera-no-preview');
+        this._say('');
         this._syncBarInset();
+    }
+
+    /** What the page has to say over the preview, or nothing: one line, in a
+     * pill at the top, where it neither moves the shutter nor hides the
+     * picture's middle. */
+    _say(text) {
+        if (this._hint.text !== text)
+            this._hint.text = text;
+        const shown = Boolean(text);
+        if (this._hintPill.visible !== shown)
+            this._hintPill.visible = shown;
     }
 
     /** The recording time, re-read once a second while it records. */
@@ -452,7 +498,7 @@ class CameraPage extends Page {
         if (!state?.recording)
             return;
         const seconds = Math.max(0, Math.floor((Date.now() - state.recording_started) / 1000));
-        this._hint.text = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+        this._timer.text = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
         this.later('tick', TICK_MS, () => this._updateElapsed());
     }
 
