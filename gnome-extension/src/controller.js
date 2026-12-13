@@ -119,8 +119,9 @@ const PEEK_TOP_GLASS = 6;
 const PEEK_SHOULDER = 13;
 /** The greeting waits this long after the island is built before it says hello (ms). */
 const HELLO_WAIT_MS = 500;
-/** The greeting stays up this long, or until it is opened, clicked away or an alert comes (ms). */
-const HELLO_MS = 2500;
+/** The greeting stays up this long, or until it is opened, clicked away or an alert comes (ms): the reveal takes
+ * ~1.1 s of it, and the word then rests in view for the rest. */
+const HELLO_MS = 3000;
 export const EXPANDED_RADIUS = 32;
 const EXPANDED_SHOULDER = 22;
 const VOICE_RADIUS = 26;

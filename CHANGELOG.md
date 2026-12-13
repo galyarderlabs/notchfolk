@@ -18,6 +18,9 @@ Isle's changelog from before the fork, kept for reference.
 - **The greeting sits wider and shorter.** The wordmark is 220 px in a 252 px island,
   drawn a little flatter than the script's own proportion, with 16 px round it instead
   of 20: it reads as part of the island rather than hanging below it.
+- **The greeting writes itself slower.** A letter fades and grows in over 480 ms, 200 ms
+  after the one before it (350 and 130 before), so the four take ~1.1 s instead of ~0.7;
+  the word then rests in view for 3 s in all, not 2.5.
 
 ### Fixed
 

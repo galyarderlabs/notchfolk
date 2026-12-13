@@ -24,10 +24,10 @@ const WORD_WIDTH = 220;
 const WORD_SQUASH = 0.86;
 /** Room round the wordmark, as much on every side. */
 const PADDING = 16;
-/** How one letter fades and grows in (ms). */
-const LETTER_MS = 350;
-/** How long after the previous letter the next one starts (ms). */
-const LETTER_STAGGER_MS = 130;
+/** How one letter fades and grows in (ms): slow enough to read as writing, not as a flash. */
+const LETTER_MS = 480;
+/** How long after the previous letter the next one starts (ms): the four take ~1.1 s in all. */
+const LETTER_STAGGER_MS = 200;
 /** The letters of the word, left to right; "ll" is one cursive stroke. */
 const LETTERS = ['h', 'e', 'll', 'o'];
 
@@ -72,7 +72,7 @@ export const HelloView = GObject.registerClass({
                     return;
                 }
                 word.opacity = 0;
-                word.scale_x = word.scale_y = 0.94;
+                word.scale_x = word.scale_y = 0.92;
                 word.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: LETTER_MS,
                     delay: i * LETTER_STAGGER_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
             });
