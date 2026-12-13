@@ -1935,17 +1935,41 @@
   background-color: rgba(0, 0, 0, 0.38);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.notchfolk-camera-shutter { padding: 10px; }
+.notchfolk-camera-shutter {
+  padding: 5px;
+  background-color: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+.notchfolk-camera-shutter:hover {
+  background-color: rgba(0, 0, 0, 0.42);
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+/* Pressed, the disc dims under the finger, as a camera's does. */
+.notchfolk-camera-shutter:active .notchfolk-camera-shutter-disc { background-color: rgba(255, 255, 255, 0.72); }
+.notchfolk-camera-shutter-disc { border-radius: 999px; background-color: #ffffff; }
 .notchfolk-camera-record { color: #ff453a; }
-/* What is happening, where it happens, in the notch's small second-line type
-   (card subtitles and timestamps): 11 px, 600, faded; a soft shadow stands it
-   off a bright frame under the bar. */
+/* The recording's time, at the bar's right: a red dot and the seconds, in the
+   notch's small second-line type (card subtitles and timestamps). */
+.notchfolk-camera-time { spacing: 5px; }
+.notchfolk-camera-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #ff453a;
+}
+.notchfolk-camera-timer {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  font-feature-settings: "tnum";
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+/* What is happening, where it happens: the same small type, in the pill over
+   the preview's top, so the words never move the shutter under them. */
 .notchfolk-camera-hint {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
-  font-feature-settings: "tnum";
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.85);
 }
 /* The last capture as a round well, the size of the shutter's button, with
    the same ring, so the foot reads as a camera's: a dark, see-through fill and

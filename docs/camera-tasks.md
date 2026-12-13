@@ -104,3 +104,41 @@ so the preview is no longer deferred.
       guards the order too.
 - [ ] Device test on Galih's laptop: preview appears and moves, stops during
       photo/record, resumes after; screenshot is the evidence.
+
+## Phase 6 — after the first real look (Dec 2026)
+
+The page shipped in #123 was not what the plan drew, and the device test it
+never got only surfaced it once someone opened the tab: the camera sat as one
+small box in the page's top-left corner, and the tab's icon went blank exactly
+while its page was open.
+
+- [x] Layout: `CameraPage` passed no `layout_manager` to `Page._init`, and a
+      `St.Widget` without one hands each child its *preferred* size at (0, 0) —
+      `x_expand`/`y_expand` did nothing, so the preview bin and the bar took the
+      bar's natural size and stopped there. The page is a `Clutter.BinLayout`,
+      as the other twenty-two pages are.
+- [x] Tab icon: `_syncTabs` swaps a tab to `${icon}-fill` while its page is
+      open, and `icon()` falls back to a themed icon for a name it has no file
+      for. `notchfolk-camera-fill.svg` was missing, so the tab went blank the
+      moment the camera opened. `tests/extension/tabIcons.test.js` now asserts
+      that every icon `TABS` names — drawn and filled — is a file.
+- [x] The bar's shutter was the camera glyph (another way into the page, in a
+      camera's own foot): it is a white disc in a ring, as a shutter reads.
+- [x] The shutter slid as the hint's text changed under it: the recording's time
+      took the hint's place, and the bar's right end is now a well the
+      thumbnail's own width, so both sides weigh the same.
+- [x] A message that is not the time (no camera, a stall, a refusal) is a pill
+      over the preview's top instead of a shifting bar.
+- [x] Video had no sound at all: `StartRecording` maps the microphone
+      (`-f pulse -i default`, AAC 128k) and falls back to a silent recording
+      when the source refuses, so a machine without one still records. Once a
+      source refuses, the daemon stops asking it.
+- [x] No preview while recording (a frozen frame under a timer): the recording's
+      own ffmpeg writes the preview JPEG as its second output — the device
+      takes one reader — and `Camera1.State` reports it as `preview_path`, so
+      the page keeps ticking through `_update`.
+- [x] `docs/product-spec.md` §5 has the Camera page it never had; the CHANGELOG
+      entry says what the page really does.
+- [ ] Device test, still the gate: a photo, a recording with sound, the picture
+      moving while it records, the shutter centred, and the tab's icon filled
+      while its page is open.
