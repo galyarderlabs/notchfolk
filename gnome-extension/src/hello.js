@@ -50,7 +50,7 @@ export const HelloView = GObject.registerClass({
                 y_align: Clutter.ActorAlign.CENTER,
             });
             const safe = `${dir}notchfolk-hello-${letter}.svg`.replace(/"/g, '%22');
-            word.style = `background-image: url("${safe}"); background-size: contain; ` +
+            word.style = `background-image: url("${safe}"); background-size: 100% 100%; ` +
                 'background-position: center; background-repeat: no-repeat;';
             word.set_pivot_point(0.5, 0.5);
             this.add_child(word);

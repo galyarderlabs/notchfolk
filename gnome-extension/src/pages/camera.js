@@ -213,7 +213,9 @@ class CameraPage extends Page {
                 return;
             if (this.daemon.state.camera?.preview)
                 return;
-            this._startPreview();
+            // `again`: the daemon's "no camera" is what the ask exists to change, so it must not be
+            // guarded by it — the daemon re-probes inside StartPreview.
+            this._startPreview({again: true});
             this._retryPreview();
         });
     }
@@ -266,12 +268,14 @@ class CameraPage extends Page {
 
     /** Starts the live preview, if the page is on screen and the camera is
      * free; a running preview only needs its frames re-read. A recording's own
-     * preview is already being written, so there it only reads. */
-    async _startPreview() {
+     * preview is already being written, so there it only reads. `again` is the
+     * retry's: the daemon only re-probes inside StartPreview, so the answer a
+     * page got at login must not be the one that keeps it from asking. */
+    async _startPreview({again = false} = {}) {
         if (!this.active || this._destroyed || this._previewStarting)
             return;
         const state = this.daemon.state.camera;
-        if (!state?.available)
+        if (!again && !state?.available)
             return;
         // The daemon writes a preview either way: its own child while the page
         // is open, the recording's second output while one runs (both arrive
@@ -286,14 +290,16 @@ class CameraPage extends Page {
         if (this._destroyed || !this.active)
             return;
         if (error || unknownMethod) {
-            this._say(error ?? 'Restart notchfolkd to use the camera');
+            if (!again)
+                this._say(error ?? 'Restart notchfolkd to use the camera');
             this._retryPreview();
             return;
         }
         if (!result) {
             // The call never reached the daemon (no proxy, or the method is
             // not on it): say so, instead of a black preview with no reason.
-            this._say('The preview could not be started');
+            if (!again)
+                this._say('The preview could not be started');
             this._retryPreview();
             return;
         }
