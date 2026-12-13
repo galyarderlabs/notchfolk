@@ -8,8 +8,15 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-13
+
 ### Added
 
+- **Hello, once per load.** The island greets you the first time it is built: "hello"
+  in a flowing script, white, its letters fading and growing in one by one, up for
+  2.5 s or until the island is opened, clicked away or an alert comes (Dancing Script,
+  OFL, drawn as paths — one per letter — since Pango's font loading needs GNOME 47 and
+  Notchfolk runs on 46 too). Off with Settings → Hello greeting.
 - **Island sounds.** Island gestures answer in audio: a swell as it opens, the reverse
   as it closes, a tick as a tab turns, a click as a control is pressed, a pop as a
   message goes, and a two-note chime as the assistant answers. Successful water
