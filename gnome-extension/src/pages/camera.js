@@ -241,12 +241,13 @@ class CameraPage extends Page {
         const state = this.daemon.state.camera;
         if (!state?.available)
             return;
-        if (state.preview) {
+        // The daemon writes a preview either way: its own child while the page
+        // is open, the recording's second output while one runs (both arrive
+        // as `preview`). There is a JPEG to read, and nothing to start.
+        if (state.preview || state.recording) {
             this._tickPreview();
             return;
         }
-        if (state.recording)
-            return;
         this._previewStarting = true;
         const {result, error, unknownMethod} = await this.daemon.attempt('camera', 'StartPreview');
         this._previewStarting = false;
