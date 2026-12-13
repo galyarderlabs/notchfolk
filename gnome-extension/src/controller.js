@@ -2298,6 +2298,12 @@ export class Controller {
         if (!force && !this._settings.get_boolean('hello-greeting'))
             return;
         this._markHelloSaid();
+        if (this._helloWanted) {
+            // Already up: written again, rather than asked for and ignored.
+            this._hello.replay();
+            this._later('hello', HELLO_MS, () => this._dismissHello());
+            return;
+        }
         this._helloWanted = true;
         this._render();
         this._later('hello', HELLO_MS, () => this._dismissHello());
