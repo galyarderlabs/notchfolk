@@ -1294,7 +1294,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         look.add(terminalFontRow(settings, window));
         look.add(externalTerminalRow(settings, window));
         look.add(switchRow(settings, 'privacy-indicators', 'Privacy indicators', 'Dots when the camera, microphone or screen sharing is in use'));
-        look.add(switchRow(settings, 'hello-greeting', 'Hello greeting', 'The island says hello once per load, like unboxing an iPhone or a Mac'));
+        look.add(helloRow(settings));
         look.add(choiceRow(settings, 'island-monitor', 'Display', 'With more than one display, where the island is', [
             ['primary', 'Main display'],
             ['active', 'Display in use'],
@@ -1714,6 +1714,23 @@ function agentsFound() {
 function switchRow(settings, key, title, subtitle) {
     const row = new Adw.SwitchRow({title, subtitle});
     settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+    return row;
+}
+
+/** The greeting's switch, with a Show button beside it: the island says hello once a session, so a second look has to
+ * be asked for (the button writes the time into `hello-preview`, and the island greets on the change). */
+function helloRow(settings) {
+    const row = new Adw.ActionRow({
+        title: 'Hello greeting',
+        subtitle: 'The island says hello once per session, like unboxing an iPhone or a Mac',
+    });
+    const toggle = new Gtk.Switch({valign: Gtk.Align.CENTER});
+    settings.bind('hello-greeting', toggle, 'active', Gio.SettingsBindFlags.DEFAULT);
+    const show = new Gtk.Button({label: 'Show', valign: Gtk.Align.CENTER});
+    show.connect('clicked', () => settings.set_int64('hello-preview', Date.now()));
+    row.add_suffix(show);
+    row.add_suffix(toggle);
+    row.activatable_widget = toggle;
     return row;
 }
 

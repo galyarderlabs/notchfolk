@@ -700,6 +700,8 @@ export class Controller {
             this._syncMonitor();
         }));
         this._settingsChanged.push(this._settings.connect('changed::island-monitor', () => this._updateGeometry()));
+        // Settings' Show button: the greeting again, whether or not this session already had it.
+        this._settingsChanged.push(this._settings.connect('changed::hello-preview', () => this._showHello({force: true})));
         // Notifications left to GNOME again: those in the island, shown or waiting, go as a fresh start has none.
         this._settingsChanged.push(this._settings.connect('changed::gnome-banners', () => {
             if (!this._settings.get_boolean('gnome-banners'))
@@ -2283,20 +2285,48 @@ export class Controller {
         }
     }
 
-    /** Once per load, the island says hello, like unboxing an iPhone or a Mac: the resting island opens on the
-     * word, then goes back to resting after a moment. One shot per load: the flag is spent the moment it is
-     * tried, so a later opening in this session never greets again. */
-    _showHello() {
-        if (!this._helloPending)
+    /** Once per session, the island says hello, like unboxing an iPhone or a Mac: the resting island opens on the
+     * word, then goes back to resting after a moment. Once per *session*, not per load: the Shell rebuilt this
+     * island after a lock is not a new day, and the marker file in the runtime directory says so \u2014 a logout
+     * clears that directory, a lock does not. `force` is Settings' Show button, which asks for it again. */
+    _showHello({force = false} = {}) {
+        if (!force && this._helloSaid())
             return;
-        // Spent at once, whatever follows: it never comes back this session.
-        this._helloPending = false;
-        if (this._destroying || !this._settings.get_boolean('hello-greeting') ||
-            this._presentation !== 'compact' || !this._island.visible)
+        if (this._destroying || this._presentation !== 'compact' || !this._island.visible)
             return;
+        if (!force && !this._settings.get_boolean('hello-greeting'))
+            return;
+        this._markHelloSaid();
         this._helloWanted = true;
         this._render();
         this._later('hello', HELLO_MS, () => this._dismissHello());
+    }
+
+    /** Where this session notes that it greeted: the runtime directory, which a logout clears and a lock does not. */
+    _helloMarker() {
+        const dir = GLib.get_user_runtime_dir();
+        return dir ? GLib.build_filenamev([dir, 'notchfolk-hello-greeted']) : null;
+    }
+
+    /** Whether this session already said hello; without a runtime directory, the load's own flag stands in. */
+    _helloSaid() {
+        const marker = this._helloMarker();
+        if (!marker)
+            return !this._helloPending;
+        return GLib.file_test(marker, GLib.FileTest.EXISTS);
+    }
+
+    /** Notes that this session greeted, so no later rebuild of the island says it again. */
+    _markHelloSaid() {
+        this._helloPending = false;
+        const marker = this._helloMarker();
+        if (!marker)
+            return;
+        try {
+            GLib.file_set_contents(marker, '1');
+        } catch {
+            // A read-only runtime directory: the flag above still spends it for this load.
+        }
     }
 
     /** Puts the greeting away, back to the resting island. */

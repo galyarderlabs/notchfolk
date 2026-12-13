@@ -18,15 +18,23 @@ import St from 'gi://St';
 import {onUiScale, px} from './compat.js';
 
 /** The wordmark's width in CSS pixels; its height follows the drawing (1732:824). */
-const WORD_WIDTH = 200;
+const WORD_WIDTH = 220;
+/** The drawing is this much shorter than its own proportion: at 1732:824 the script reads tall and narrow in the
+ * island, and the greeting wants to sit wide. */
+const WORD_SQUASH = 0.86;
 /** Room round the wordmark, as much on every side. */
-const PADDING = 20;
+const PADDING = 16;
 /** How one letter fades and grows in (ms). */
 const LETTER_MS = 350;
 /** How long after the previous letter the next one starts (ms). */
 const LETTER_STAGGER_MS = 130;
 /** The letters of the word, left to right; "ll" is one cursive stroke. */
 const LETTERS = ['h', 'e', 'll', 'o'];
+
+/** The wordmark's height, squashed from the drawing's own proportion. */
+function wordHeight() {
+    return Math.round(WORD_WIDTH * 824 / 1732 * WORD_SQUASH);
+}
 
 /** "hello", centred, its letters fading and growing in one by one as it shows. */
 export const HelloView = GObject.registerClass({
@@ -74,7 +82,7 @@ export const HelloView = GObject.registerClass({
     /** The letters' size, in stage pixels. */
     _syncSize() {
         const width = px(WORD_WIDTH);
-        const height = px(Math.round(WORD_WIDTH * 824 / 1732));
+        const height = px(wordHeight());
         for (const word of this._letters)
             word.set_size(width, height);
     }
@@ -86,6 +94,6 @@ export const HelloView = GObject.registerClass({
 
     /** The height below the top bar the greeting needs. */
     get preferredHeight() {
-        return px(Math.round(WORD_WIDTH * 824 / 1732) + 2 * PADDING);
+        return px(wordHeight() + 2 * PADDING);
     }
 });
