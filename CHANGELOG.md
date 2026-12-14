@@ -25,9 +25,10 @@ Isle's changelog from before the fork, kept for reference.
 - **The camera says which half is at fault.** `StartPreview` waited only for a live `ffmpeg`, so a device
   that accepts the open and then delivers no frames left an empty JPEG behind — and the page, reading it,
   said "the preview frame would not decode", which is a guess about the wrong half. The daemon now waits up
-  to 2 s for a first frame, clears the last preview's frame before it starts (so a stale picture is never
-  shown as live), keeps the child's last `stderr` line, and refuses with it: `the camera wrote no frame`, or
-  ffmpeg's own words. The page checks that a frame is there and has something in it before it decodes, and
+  to 2 s for a first frame **and a child still running to write the next one**, clears the last preview's
+  frame before it starts (so a stale picture is never shown as live), keeps the child's last `stderr` line,
+  and refuses with it: `the camera wrote no frame`, or ffmpeg's own words. A device that delivers one frame
+  and then dies is a frozen picture reported as live no longer. The page checks that a frame is there and has something in it before it decodes, and
   says "The camera's frame would not decode" only when a real frame will not decode.
 
 ## [1.7.1] - 2026-12-14

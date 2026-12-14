@@ -583,10 +583,15 @@ impl CameraService {
         loop {
             sleep(PREVIEW_POLL).await;
             waited += PREVIEW_POLL;
-            if fs::metadata(&path).is_ok_and(|meta| meta.len() > 0) {
+            // Both halves of "it is running": a frame on disk, and a child still there to write the next
+            // one. A device that delivers a single frame and then dies is a frozen picture reported as a
+            // live preview — and the page's retry stops the moment the state says a preview runs, so that
+            // frame stayed until the tab was reopened.
+            let wrote = fs::metadata(&path).is_ok_and(|meta| meta.len() > 0);
+            let exited = child.try_wait().ok().flatten();
+            if wrote && exited.is_none() {
                 break;
             }
-            let exited = child.try_wait().ok().flatten();
             if exited.is_none() && waited < PREVIEW_PATIENCE {
                 continue;
             }
