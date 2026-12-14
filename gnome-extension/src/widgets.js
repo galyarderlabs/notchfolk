@@ -704,8 +704,13 @@ export function isSymbolic(gicon) {
 /** A key for `path`'s current contents: a player may write new art under the same name. */
 function fileKey(path) {
     try {
-        const info = Gio.File.new_for_path(path).query_info('time::modified', Gio.FileQueryInfoFlags.NONE, null);
-        return `${path}\u001f${info.get_attribute_uint64('time::modified')}`;
+        const info = Gio.File.new_for_path(path)
+            .query_info('time::modified-usec,time::modified', Gio.FileQueryInfoFlags.NONE, null);
+        // Sub-second where the file system keeps it: a camera's preview JPEG is rewritten eight times a
+        // second, and the whole seconds alone made seven frames of every eight look like the one before
+        // them — a live preview that moved once a second. A file system without it still reads the same.
+        const usec = info.get_attribute_uint64('time::modified-usec');
+        return `${path}\u001f${usec || info.get_attribute_uint64('time::modified') * 1000000}`;
     } catch {
         return null;
     }

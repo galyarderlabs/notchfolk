@@ -24,6 +24,20 @@ Isle's changelog from before the fork, kept for reference.
   letters allocated by then) said hello. The clips are now drawn from the size the view
   sets, and each letter's reveal window covers its ink whole, so no first or last stroke is
   cut away as it is written.
+- **The camera's live preview shows.** The page uploaded each frame with the GNOME 48 signature of
+  `St.ImageContent` on every Shell, and 46 and 47 take it without the `Cogl.Context` — a `TypeError`
+  on every frame, which the page read as "Preview failed" and answered by stopping the preview for
+  good. Both shapes are tried now, `set_bytes` before `set_data`, so a frame is uploaded by whichever
+  this Shell takes. The page also reads the JPEG `StartPreview` *answered* with instead of waiting for
+  the state to carry it, crops to the page when its box has not been laid out yet, and says so in
+  words — "The camera started no preview" — where it used to keep a black rectangle with nothing to
+  read and nothing to press.
+- **The preview moves eight times a second, not once.** The key a frame is re-read by came from
+  `time::modified`, whose whole seconds made seven frames of every eight look like the one before
+  them; it comes from `time::modified-usec` now.
+- **A preview ffmpeg that died is restarted.** The daemon answered "already running" for a child that
+  had exited, so the page held a still frame and never asked again; `StartPreview` reaps it and starts
+  the picture over.
 
 ## [1.7.0] - 2026-12-14
 
