@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-14
+
 ### Added
 
 - **Settings → Look: a Show button beside Hello greeting.** The island greets once a
