@@ -593,7 +593,10 @@ impl CameraService {
             let reason = match exited {
                 Some(status) if status.success() => "ffmpeg stopped at once".to_string(),
                 _ => {
-                    let said = log.lock().map(|last| last.trim().to_string()).unwrap_or_default();
+                    let said = log
+                        .lock()
+                        .map(|last| last.trim().to_string())
+                        .unwrap_or_default();
                     if said.is_empty() {
                         if exited.is_some() {
                             "ffmpeg stopped at once".to_string()
