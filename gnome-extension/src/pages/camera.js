@@ -61,6 +61,8 @@ class CameraPage extends Page {
         this._busy = false;
         /** The preview JPEG's key (path + mtime) the image on screen is of, if any. */
         this._previewKey = null;
+        /** The JPEG `StartPreview` answered with: the page reads this one even if the state misses it. */
+        this._path = null;
         /** A StartPreview call is in flight; the daemon's answer is its own guard. */
         this._previewStarting = false;
         /** Ticks in a row that showed no frame, and whether the bar says why. */
@@ -226,6 +228,7 @@ class CameraPage extends Page {
         this.cancel('preview');
         this.cancel('retry');
         this._retryPending = false;
+        this._path = null;
         this.daemon.attempt('camera', 'StopPreview');
     }
 
@@ -303,7 +306,62 @@ class CameraPage extends Page {
             this._retryPreview();
             return;
         }
+        // The answer is the JPEG being written, and it is the one thing here
+        // that does not depend on the state arriving: a page that waited for
+        // `preview_path` in the property alone showed a black page whenever
+        // that change was missed, with nothing to read and nothing to press.
+        this._path = result;
         this._tickPreview();
+    }
+
+    /** One frame into the image content, in whichever shape this Shell's `St.ImageContent` takes.
+     *
+     * `set_bytes()` and `set_data()` grew a leading `Cogl.Context` in GNOME Shell 48: on 46 and 47 the call
+     * has five arguments, from 48 on six. Passing six to 46 is a `TypeError` on every frame, which read as
+     * "Preview failed" and stopped the preview for good; the five-argument call is a `TypeError` from 48 on.
+     * So both shapes are tried, widest first, and the frame is uploaded by the first the Shell accepts.
+     * `set_bytes` comes first because the frame's `GLib.Bytes` carries its own length — the pixel pointer
+     * only says where the data starts.
+     *
+     * The preferred size is set *before* the upload: `St.ImageContent` reports no size of its own (it is
+     * -1 until told), so the actor would allocate 0x0 and paint a decoded frame as nothing at all. */
+    _upload(pixbuf) {
+        const format = pixbuf.get_has_alpha() ? Cogl.PixelFormat.RGBA_8888 : Cogl.PixelFormat.RGB_888;
+        const width = pixbuf.get_width();
+        const height = pixbuf.get_height();
+        const rowstride = pixbuf.get_rowstride();
+        this._liveImage.set_preferred_width(width);
+        this._liveImage.set_preferred_height(height);
+        const context = this._coglContext();
+        const bytes = pixbuf.read_pixel_bytes();
+        const pixels = pixbuf.get_pixels();
+        const shapes = [
+            ['set_bytes', [context, bytes, format, width, height, rowstride]],
+            ['set_bytes', [bytes, format, width, height, rowstride]],
+            ['set_data', [context, pixels, format, width, height, rowstride]],
+            ['set_data', [pixels, format, width, height, rowstride]],
+        ];
+        let last = null;
+        for (const [method, args] of shapes) {
+            if (typeof this._liveImage[method] !== 'function')
+                continue;
+            try {
+                this._liveImage[method](...args);
+                return;
+            } catch (e) {
+                last = e;
+            }
+        }
+        throw last ?? new Error('this Shell has no way to show a frame');
+    }
+
+    /** The Cogl context `St.ImageContent` wants from GNOME Shell 48 on, or null where it takes none. */
+    _coglContext() {
+        try {
+            return global.stage.context.get_backend().get_cogl_context() ?? null;
+        } catch {
+            return null;
+        }
     }
 
     /** One preview frame, cut to the bin's size, when it changed since the
@@ -315,10 +373,14 @@ class CameraPage extends Page {
     _tickPreview() {
         if (!this.active || this._destroyed)
             return;
-        const path = this.daemon.state.camera?.preview_path ?? null;
+        const path = this._path ?? this.daemon.state.camera?.preview_path ?? null;
         if (!path) {
-            // The preview is not running (a photo or a recording stopped it);
-            // the next state change starts it again.
+            // Nothing is writing a preview. That is the page's worst failure —
+            // a black rectangle with no words and no button that helps — so it
+            // is said, and the ticks keep coming: a preview that starts late
+            // (the retry, a photo finishing) still lands.
+            this._stallPreview('The camera started no preview');
+            this.later('preview', PREVIEW_MS, () => this._tickPreview());
             return;
         }
         const key = coverKey(path);
@@ -327,41 +389,26 @@ class CameraPage extends Page {
             this.later('preview', PREVIEW_MS, () => this._tickPreview());
             return;
         }
-        const width = Math.round(this._liveBin.width);
-        const height = Math.round(this._liveBin.height);
+        // The bin's own box, and the page's when the bin has not been laid out yet: a preview read
+        // against a 0x0 box is skipped as "no size", which on a first look is a page with no picture.
+        const width = Math.round(this._liveBin.width) || Math.round(this.width);
+        const height = Math.round(this._liveBin.height) || Math.round(this.height);
         if (key === null) {
             // The file is not there at all yet.
-            this._stallPreview('preview file never appeared');
+            this._stallPreview('The preview file never appeared');
         } else if (width < 10 || height < 10) {
-            this._stallPreview('preview has no size yet');
+            this._stallPreview('The preview has no size yet');
         } else {
             let pixbuf = null;
             try {
                 pixbuf = this._cropToBin(path, width, height);
             } catch {
                 // Torn mid-write: keep the last good frame.
-                this._stallPreview('preview frame would not decode');
+                this._stallPreview('The preview frame would not decode');
             }
             if (pixbuf) {
                 try {
-                    // St.ImageContent reports only an explicit preferred
-                    // size (it defaults to -1, and set_data never sets it),
-                    // so without this the actor allocates 0x0 and nothing
-                    // paints — a decoded frame with no error and no image.
-                    // The size must be set BEFORE set_data: that call is
-                    // what invalidates the size, so the actor re-reads it
-                    // then; setting it after leaves the actor at 0x0, and a
-                    // later frame the same size invalidates nothing.
-                    this._liveImage.set_preferred_width(pixbuf.get_width());
-                    this._liveImage.set_preferred_height(pixbuf.get_height());
-                    this._liveImage.set_data(
-                        global.stage.context.get_backend().get_cogl_context(),
-                        pixbuf.get_pixels(),
-                        pixbuf.get_has_alpha()
-                            ? Cogl.PixelFormat.RGBA_8888
-                            : Cogl.PixelFormat.RGB_888,
-                        pixbuf.get_width(), pixbuf.get_height(),
-                        pixbuf.get_rowstride());
+                    this._upload(pixbuf);
                     this._previewKey = key;
                     this._previewStalled = 0;
                     if (this._previewStallShown) {

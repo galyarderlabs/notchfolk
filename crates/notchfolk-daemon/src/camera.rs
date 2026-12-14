@@ -510,7 +510,16 @@ impl CameraService {
         if self.recording.is_some() {
             return Err(fdo::Error::Failed("camera busy — recording".into()));
         }
-        if let Some(preview) = &self.preview {
+        // A preview ffmpeg that has exited is not a preview, and the state that said one was running kept
+        // the page on a still frame for good: it reads a path that nothing writes again, and never asks
+        // again because the daemon says the preview is up. Reaped here, the ask restarts the picture.
+        let stopped = self
+            .preview
+            .as_mut()
+            .is_some_and(|preview| matches!(preview.child.try_wait(), Ok(Some(_))));
+        if stopped {
+            self.stop_preview_child().await;
+        } else if let Some(preview) = &self.preview {
             return Ok(preview.path.to_string_lossy().into_owned());
         }
         let device = self.probe_device().await?;

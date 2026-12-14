@@ -142,3 +142,19 @@ while its page was open.
 - [ ] Device test, still the gate: a photo, a recording with sound, the picture
       moving while it records, the shutter centred, and the tab's icon filled
       while its page is open.
+
+## Phase 7 — the preview that never painted (Dec 2026)
+
+- [x] No live picture, in any version, while a photo worked: the frame upload used the six-argument
+      `St.ImageContent` call of GNOME 48 on 46 and 47 as well, where it throws, so every frame was
+      reported as an API failure and the preview stopped. Both shapes are tried, `set_bytes` first
+      (its bytes carry their own length) and the raw pixels as the last resort.
+- [x] The page waited for `preview_path` in `Camera1.State` alone; it keeps the path `StartPreview`
+      answered with, which cannot be missed.
+- [x] A tick with no preview to read returned in silence — a black page with no words. It now says
+      "The camera started no preview" and keeps ticking.
+- [x] The frame key came from whole seconds, so a JPEG rewritten eight times a second was re-read
+      once: `time::modified-usec`.
+- [x] A preview ffmpeg that exited left the daemon answering "already running": reaped, the ask
+      starts the picture over.
+- [ ] Device test, still the gate: open the page and see the picture move before pressing anything.
