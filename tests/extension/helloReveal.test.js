@@ -31,3 +31,20 @@ test('a Shell without the clip still greets', () => {
     assert.ok(source.includes('this._writeByFading();'),
         'and the fade must stand in when it is missing');
 });
+
+test('a stopped or finished write leaves nothing to paint and nothing behind', () => {
+    const source = hello();
+    assert.ok(source.includes('if (generation !== this._generation)'),
+        'a completed handler from a stopped write must be ignored, or the word flashes whole as it hides');
+    assert.ok(source.includes('this._writing = this._writing.filter('),
+        'a written letter must leave the list, so a later scale change still re-clips the word');
+});
+
+test('the fade fallback shows the word it animates', () => {
+    const source = hello();
+    const start = source.indexOf('_writeByFading() {');
+    const end = source.indexOf('_syncSize', start);
+    assert.ok(start !== -1 && end !== -1, 'the fallback must still be there');
+    assert.ok(source.slice(start, end).includes('this._showAll();'),
+        'the fallback must not inherit the empty clip the stop left');
+});

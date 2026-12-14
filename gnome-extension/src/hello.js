@@ -93,13 +93,19 @@ export const HelloView = GObject.registerClass({
         }
     }
 
-    /** Drops the timelines, and hides every letter's ink: the next showing writes it again. */
+    /** Drops the timelines, and hides every letter's ink: the next showing writes it again. The list is emptied and
+     * the generation moved before a single timeline is stopped: `stop()` still emits `completed`, whose handler sets
+     * a letter whole, and that would paint the word as it is being hidden. */
     _stopWriting() {
-        for (const timeline of this._writing)
-            timeline.stop();
+        this._generation = (this._generation ?? 0) + 1;
+        const writing = this._writing;
         this._writing = [];
-        for (const word of this._letters)
+        for (const timeline of writing)
+            timeline.stop();
+        for (const word of this._letters) {
+            word.remove_all_transitions();
             this._clip(word, 0, 0);
+        }
     }
 
     /** Clutter's own clip on one letter (`clutter_actor_set_clip`, documented and current): the way to reveal part
@@ -117,6 +123,7 @@ export const HelloView = GObject.registerClass({
             this._writeByFading();
             return;
         }
+        const generation = this._generation;
         this._writing = this._letters.map((word, i) => {
             const [from, to] = INK[i];
             const [width] = word.get_size();
@@ -129,7 +136,14 @@ export const HelloView = GObject.registerClass({
                 const eased = 1 - (1 - Math.min(1, Math.max(0, done))) ** 2;
                 this._clip(word, left, Math.round(span * eased));
             });
-            timeline.connect('completed', () => this._clip(word, left, span));
+            // Written, it stays whole and leaves the list: an old show must not keep a scale change from
+            // re-clipping the word, and a stopped one must not paint it.
+            timeline.connect('completed', () => {
+                if (generation !== this._generation)
+                    return;
+                this._clip(word, left, span);
+                this._writing = this._writing.filter(other => other !== timeline);
+            });
             timeline.start();
             return timeline;
         });
@@ -137,6 +151,8 @@ export const HelloView = GObject.registerClass({
 
     /** The greeting without a clip: each letter fades in and grows, one after the other. */
     _writeByFading() {
+        // Nothing is clipped here, so nothing may stay hidden by the stop that came before.
+        this._showAll();
         this._letters.forEach((word, i) => {
             word.set_pivot_point(0.5, 0.5);
             word.opacity = 0;
