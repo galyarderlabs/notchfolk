@@ -8,6 +8,31 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Added
+
+- **Settings → Look: a Show button beside Hello greeting.** The island greets once a
+  session, so a second look has to be asked for; the button asks.
+
+### Changed
+
+- **The greeting sits wider and shorter.** The wordmark is 220 px in a 252 px island,
+  drawn a little flatter than the script's own proportion, with 16 px round it instead
+  of 20: it reads as part of the island rather than hanging below it.
+- **The greeting writes itself.** Each letter is revealed across its own stroke, the way a pen
+  would, rather than fading in and growing; a letter takes 480 ms, 200 ms after the one before
+  it (350 and 130 before), so the four take ~1.1 s instead of ~0.7, and the word rests in view
+  for 3 s in all, not 2.5.
+
+### Fixed
+
+- **The camera's picture starts by itself.** A page opened while the daemon's probe had
+  run before the camera answered — at login, on a slow one — stayed black until a
+  button asked again; the page now asks again every 4 s, ten times at most, and stops
+  the moment a preview runs.
+- **Hello once per session, not once per rebuild.** Locking and unlocking no longer
+  greets twice: the greeting writes its marker in the session's runtime directory,
+  which a logout clears and a lock does not.
+
 ## [1.6.0] - 2026-12-13
 
 ### Added

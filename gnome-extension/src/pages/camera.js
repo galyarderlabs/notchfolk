@@ -38,6 +38,10 @@ const TICK_MS = 1000;
 const PREVIEW_MS = 125;
 /** Ticks with no frame shown before the bar says why (~2 s). */
 const STALL_TICKS = Math.round(2000 / PREVIEW_MS);
+/** How long the page waits before asking a dark camera again, in milliseconds. */
+const RETRY_MS = 4000;
+/** How many of those asks a page open on a missing camera makes (~40 s), before it leaves the words on the page. */
+const RETRIES = 10;
 
 export const CameraPage = GObject.registerClass(
 class CameraPage extends Page {
@@ -64,6 +68,9 @@ class CameraPage extends Page {
         this._previewStallShown = false;
         /** The bar's inset the controls are at, so _syncBarInset only writes when it changes. */
         this._barInset = null;
+        /** Asks a dark camera has made this visit, and whether one is waiting (see `_retryPreview`). */
+        this._retries = 0;
+        this._retryPending = false;
         this._thumbnails = new Thumbnails();
         this.connect('destroy', () => {
             this._thumbnails.destroy();
@@ -185,13 +192,40 @@ class CameraPage extends Page {
 
     /** Called as the page comes on screen: the recording time starts moving again. */
     onActivate() {
+        this._retries = 0;
         this._update();
+    }
+
+    /** Asks again shortly while nothing is being written: the daemon probes the camera at login, before a slow
+     * one has appeared, and its answer is final until something asks again \u2014 which is why a page opened on it
+     * stayed black until a button was pressed. Stops the moment a preview runs, after `RETRIES` asks, and with
+     * the page off screen. */
+    _retryPreview() {
+        if (!this.active || this._destroyed || this._retryPending)
+            return;
+        if (this._retries >= RETRIES)
+            return;
+        this._retries += 1;
+        this._retryPending = true;
+        this.later('retry', RETRY_MS, () => {
+            this._retryPending = false;
+            if (!this.active || this._destroyed)
+                return;
+            if (this.daemon.state.camera?.preview)
+                return;
+            // `again`: the daemon's "no camera" is what the ask exists to change, so it must not be
+            // guarded by it — the daemon re-probes inside StartPreview.
+            this._startPreview({again: true});
+            this._retryPreview();
+        });
     }
 
     /** Called as the page goes off screen: the preview stops with it, so a
      * closed island costs nothing and the camera is free. */
     onDeactivate() {
         this.cancel('preview');
+        this.cancel('retry');
+        this._retryPending = false;
         this.daemon.attempt('camera', 'StopPreview');
     }
 
@@ -234,12 +268,14 @@ class CameraPage extends Page {
 
     /** Starts the live preview, if the page is on screen and the camera is
      * free; a running preview only needs its frames re-read. A recording's own
-     * preview is already being written, so there it only reads. */
-    async _startPreview() {
+     * preview is already being written, so there it only reads. `again` is the
+     * retry's: the daemon only re-probes inside StartPreview, so the answer a
+     * page got at login must not be the one that keeps it from asking. */
+    async _startPreview({again = false} = {}) {
         if (!this.active || this._destroyed || this._previewStarting)
             return;
         const state = this.daemon.state.camera;
-        if (!state?.available)
+        if (!again && !state?.available)
             return;
         // The daemon writes a preview either way: its own child while the page
         // is open, the recording's second output while one runs (both arrive
@@ -254,13 +290,17 @@ class CameraPage extends Page {
         if (this._destroyed || !this.active)
             return;
         if (error || unknownMethod) {
-            this._say(error ?? 'Restart notchfolkd to use the camera');
+            if (!again)
+                this._say(error ?? 'Restart notchfolkd to use the camera');
+            this._retryPreview();
             return;
         }
         if (!result) {
             // The call never reached the daemon (no proxy, or the method is
             // not on it): say so, instead of a black preview with no reason.
-            this._say('The preview could not be started');
+            if (!again)
+                this._say('The preview could not be started');
+            this._retryPreview();
             return;
         }
         this._tickPreview();
@@ -432,6 +472,7 @@ class CameraPage extends Page {
             this.cancel('tick');
             this.cancel('preview');
             this._showMessage(state.error ?? 'No camera on this computer');
+            this._retryPreview();
             return;
         }
         // A camera: the preview is the page and the bar floats over its foot.

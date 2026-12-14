@@ -119,7 +119,11 @@
     </key>
     <key name="hello-greeting" type="b">
       <default>true</default>
-      <summary>Whether the island says hello once per load</summary>
+      <summary>Whether the island says hello once per session</summary>
+    </key>
+    <key name="hello-preview" type="x">
+      <default>0</default>
+      <summary>Settings' Show button writes the time here, and the island says hello when it changes</summary>
     </key>
     <key name="auto-hide" type="s">
       <choices>
