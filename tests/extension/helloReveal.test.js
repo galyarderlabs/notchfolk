@@ -20,8 +20,42 @@ test('the greeting is written by a clip that grows, not by a fade', () => {
     const source = hello();
     assert.ok(source.includes('this._clip(word, left, Math.round(span * eased));'),
         'each letter must be revealed as its clip grows across its stroke');
-    assert.ok(source.includes('word.set_clip(left, 0, width, height);'),
+    assert.ok(source.includes('word.set_clip(left, 0, width, this._wordHeight);'),
         'the reveal is one clip on the letter');
+});
+
+// The greeting is written the moment it is mapped, and a mapped actor has not been allocated yet: `get_size()`
+// answers [0, 0] there, so every clip came out with no width and the word painted nothing at all — the pill
+// showed, empty, until a second showing (already allocated) filled it. The box must come from the size this view
+// gave the letters.
+test('the reveal never measures an actor that has not been laid out', () => {
+    const source = hello();
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.ok(!/get_size\s*\(/.test(code),
+        'a clip width read from the allocation is no width at all on the first showing');
+    assert.ok(source.includes('this._wordWidth = px(WORD_WIDTH);') &&
+        source.includes('this._wordHeight = px(wordHeight());'),
+        'the size this view sets is the size the reveal is drawn from');
+    assert.ok(source.includes('this._clip(word, 0, this._wordWidth);'),
+        'the still showing paints the whole word it set');
+});
+
+// Measured from the drawings: where each letter's ink sits across the word's width.
+const INK_MEASURED = [[0.017, 0.307], [0.281, 0.499], [0.483, 0.804], [0.748, 0.983]];
+
+test('a letter is revealed across its own ink, and never cut by it', () => {
+    const source = hello();
+    const match = source.match(/const INK = \[(.*?)\];/s);
+    assert.ok(match, 'the reveal windows must be there');
+    const windows = [...match[1].matchAll(/\[([\d.]+), ([\d.]+)\]/g)]
+        .map(([, from, to]) => [Number(from), Number(to)]);
+    assert.equal(windows.length, INK_MEASURED.length, 'one window per letter');
+    windows.forEach(([from, to], i) => {
+        const [inkFrom, inkTo] = INK_MEASURED[i];
+        assert.ok(from <= inkFrom + 1e-9 && to >= inkTo - 1e-9,
+            `letter ${i}'s window [${from}, ${to}] must cover its ink [${inkFrom}, ${inkTo}] whole, or its first ` +
+            'or last stroke is clipped away once the letter is written');
+    });
 });
 
 test('a Shell without the clip still greets', () => {
@@ -38,6 +72,15 @@ test('a stopped or finished write leaves nothing to paint and nothing behind', (
         'a completed handler from a stopped write must be ignored, or the word flashes whole as it hides');
     assert.ok(source.includes('this._writing = this._writing.filter('),
         'a written letter must leave the list, so a later scale change still re-clips the word');
+});
+
+test('a stopped fade leaves no letter faded or shrunk behind it', () => {
+    const source = hello();
+    const start = source.indexOf('_stopWriting() {');
+    const end = source.indexOf('_clip(', start);
+    const stop = source.slice(start, end);
+    assert.ok(stop.includes('word.opacity = 255;') && stop.includes('word.scale_x = word.scale_y = 1;'),
+        'the fade sets opacity and scale; stopping it must put both back, or the next showing inherits nothing');
 });
 
 test('the fade fallback shows the word it animates', () => {

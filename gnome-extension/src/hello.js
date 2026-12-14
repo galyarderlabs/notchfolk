@@ -18,10 +18,10 @@ import St from 'gi://St';
 import {onUiScale, px} from './compat.js';
 
 /** The wordmark's width in CSS pixels; its height follows the drawing (1732:824). */
-const WORD_WIDTH = 220;
+const WORD_WIDTH = 280;
 /** The drawing is this much shorter than its own proportion: at 1732:824 the script reads tall and narrow in the
  * island, and the greeting wants to sit wide. */
-const WORD_SQUASH = 0.86;
+const WORD_SQUASH = 0.72;
 /** Room round the wordmark, as much on every side. */
 const PADDING = 16;
 /** How long one letter takes to be written (ms): slow enough to read as a hand, not as a flash. */
@@ -32,8 +32,9 @@ const LETTER_STAGGER_MS = 200;
 const LETTERS = ['h', 'e', 'll', 'o'];
 /** Where each letter's ink sits in the drawing, as a fraction of its width. Every file shares the whole word's
  * viewBox, so a letter's box is the word's width with the letter drawn somewhere inside it: these only shape the
- * reveal, and are generous at the start so no stroke is ever cut. */
-const INK = [[0, 0.30], [0.26, 0.56], [0.50, 0.80], [0.74, 1]];
+ * reveal, and are generous at both ends so no stroke is ever cut — measured, the four sit at [0.017, 0.307],
+ * [0.281, 0.499], [0.483, 0.804] and [0.748, 0.983] of the width. */
+const INK = [[0, 0.32], [0.26, 0.52], [0.46, 0.82], [0.73, 1]];
 
 /** The wordmark's height, squashed from the drawing's own proportion. */
 function wordHeight() {
@@ -87,10 +88,8 @@ export const HelloView = GObject.registerClass({
 
     /** Every letter whole, for a showing that does not animate. */
     _showAll() {
-        for (const word of this._letters) {
-            const [width] = word.get_size();
-            this._clip(word, 0, width);
-        }
+        for (const word of this._letters)
+            this._clip(word, 0, this._wordWidth);
     }
 
     /** Drops the timelines, and hides every letter's ink: the next showing writes it again. The list is emptied and
@@ -104,15 +103,20 @@ export const HelloView = GObject.registerClass({
             timeline.stop();
         for (const word of this._letters) {
             word.remove_all_transitions();
+            // A fade stopped halfway must not leave a letter with no opacity, or with a scale, for the next
+            // showing to inherit: a written word is painted whole.
+            word.opacity = 255;
+            word.scale_x = word.scale_y = 1;
             this._clip(word, 0, 0);
         }
     }
 
     /** Clutter's own clip on one letter (`clutter_actor_set_clip`, documented and current): the way to reveal part
-     * of a drawing instead of all of it. */
+     * of a drawing instead of all of it. The box is the one this view set, not the one the letter was allocated:
+     * the greeting is written the moment it is mapped, and a mapped actor is not yet allocated — `get_size()`
+     * answers nothing there, and a clip of no width paints no word at all. */
     _clip(word, left, width) {
-        const [, height] = word.get_size();
-        word.set_clip(left, 0, width, height);
+        word.set_clip(left, 0, width, this._wordHeight);
     }
 
     /** Writes the word: each letter's clip grows across its own ink, `LETTER_STAGGER_MS` after the one before. */
@@ -126,7 +130,7 @@ export const HelloView = GObject.registerClass({
         const generation = this._generation;
         this._writing = this._letters.map((word, i) => {
             const [from, to] = INK[i];
-            const [width] = word.get_size();
+            const width = this._wordWidth;
             const left = Math.round(width * from);
             const span = Math.round(width * (to - from));
             this._clip(word, left, 0);
@@ -173,12 +177,13 @@ export const HelloView = GObject.registerClass({
         this._write();
     }
 
-    /** The letters' size, in stage pixels. */
+    /** The letters' size, in stage pixels. Kept here as well as given to the letters: the reveal is clipped before
+     * the first layout has run, when an allocation is not there to be read. */
     _syncSize() {
-        const width = px(WORD_WIDTH);
-        const height = px(wordHeight());
+        this._wordWidth = px(WORD_WIDTH);
+        this._wordHeight = px(wordHeight());
         for (const word of this._letters)
-            word.set_size(width, height);
+            word.set_size(this._wordWidth, this._wordHeight);
     }
 
     /** The width the island should have for the greeting. */
