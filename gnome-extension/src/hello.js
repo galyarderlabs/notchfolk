@@ -10,14 +10,15 @@
 // drawn as paths into one file per letter (notchfolk-hello-h.svg, -e.svg, -ll.svg,
 // -o.svg), each cropped to its own ink, and the whole word in notchfolk-hello.svg.
 //
-// Each letter is one widget the width of its own ink, with its drawing stretched
-// over that box: placed at its ink's own place in the word, the four spell it.
-// The reveal is a fade and a small growth, one letter after the other — nothing
-// is clipped anywhere. Two cuts before this one revealed the strokes by clipping
-// (`Clutter.Actor.set_clip`, then a box widened over the drawing), and on the
-// machine that reported it the island stayed empty at exactly the right size:
-// the letters are now painted by their own allocation, which every St widget
-// paints, and the word is whole before anything animates.
+// Each letter is one widget the size of its own ink, with its drawing fitted to
+// that box (`background-size: contain`, the one background sizing this Shell is
+// known to honour): placed at its ink's own place in the word, the four spell it.
+// The squashed shape is one scale on the container they sit in, a paint
+// transform — nothing is clipped anywhere, and no percentage sizing is asked for.
+// Three cuts before this one stumbled here: `Clutter.Actor.set_clip` (nothing
+// painted, at exactly the right size), and `background-size: 100% 100%` (dropped,
+// so every letter painted at its natural size, in fragments). The word is whole
+// before anything animates.
 
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
@@ -52,9 +53,14 @@ const INK = [
     [1292, 394, 414, 392],
 ];
 
+/** The word's height at `WORD_WIDTH` across, in its own proportion and before the squash. */
+function inkHeight() {
+    return WORD_WIDTH * VIEW_HEIGHT / VIEW_WIDTH;
+}
+
 /** The wordmark's height, squashed from the drawing's own proportion. */
 function wordHeight() {
-    return Math.round(WORD_WIDTH * VIEW_HEIGHT / VIEW_WIDTH * WORD_SQUASH);
+    return Math.round(inkHeight() * WORD_SQUASH);
 }
 
 /** "hello", centred, its letters appearing one after the other as it shows. */
@@ -65,11 +71,16 @@ export const HelloView = GObject.registerClass({
         // Fixed layout: each letter is placed by its own ink, so the four spell the word.
         super._init({style_class: 'notchfolk-hello', layout_manager: new Clutter.FixedLayout()});
         const dir = uri.slice(0, uri.lastIndexOf('/') + 1);
+        // The word, unsquashed, as the four letters at their own ink: the squash is one scale on this
+        // container, and `contain` fits each letter's drawing to its box because the two share an aspect.
+        this._word = new St.Widget({style_class: 'notchfolk-hello-word',
+            layout_manager: new Clutter.FixedLayout()});
+        this.add_child(this._word);
         this._letters = LETTERS.map(letter => {
-            const word = new St.Widget({style_class: 'notchfolk-hello-word'});
+            const word = new St.Widget({style_class: 'notchfolk-hello-letter'});
             word.style = `background-image: url("${`${dir}notchfolk-hello-${letter}.svg`.replace(/"/g, '%22')}"); ` +
-                'background-size: 100% 100%; background-repeat: no-repeat;';
-            this.add_child(word);
+                'background-size: contain; background-repeat: no-repeat;';
+            this._word.add_child(word);
             return word;
         });
         this._syncSize();
@@ -120,14 +131,20 @@ export const HelloView = GObject.registerClass({
             this._write();
     }
 
-    /** Each letter's box: its place in the word, and its own size, in stage pixels. */
+    /** The word's box and each letter's: its place in the word, and its own size, in stage pixels. */
     _syncSize() {
         const across = WORD_WIDTH / VIEW_WIDTH;
-        const down = wordHeight() / VIEW_HEIGHT;
+        this._word.set_position(px(PADDING), px(PADDING));
+        this._word.set_size(px(WORD_WIDTH), px(inkHeight()));
+        // The one squash, about the word's own top-left corner: a paint transform on the container, which
+        // every Clutter actor has, rather than a size the CSS parser has to understand.
+        this._word.set_pivot_point(0, 0);
+        this._word.scale_x = 1;
+        this._word.scale_y = WORD_SQUASH;
         this._letters.forEach((word, i) => {
             const [x, y, width, height] = INK[i];
-            word.set_position(px(PADDING + x * across), px(PADDING + y * down));
-            word.set_size(px(width * across), px(height * down));
+            word.set_position(px(x * across), px(y * across));
+            word.set_size(px(width * across), px(height * across));
         });
     }
 

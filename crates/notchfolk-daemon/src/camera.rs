@@ -7,7 +7,7 @@
 //! in `assistant/cloud.rs` does — and the extension never touches `/dev/video*`.
 //! A capture opens the camera, so the privacy dot lights while one runs; that is
 //! correct, and is not suppressed for our own use. The live preview is the same
-//! ffmpeg, writing one JPEG ~8 times a second to the cache dir for the page
+//! ffmpeg, a still grab renamed into place a few times a second for the page
 //! to show; it holds the device, so a photo stops it first. A recording does
 //! not: the device takes one reader, so the recording's own ffmpeg writes the
 //! video and the same preview JPEG beside it, and hears the microphone when
@@ -16,6 +16,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -34,12 +35,9 @@ use crate::clock::now_ms;
 const GRAB_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a fresh recording has to prove it is really running.
 const START_SETTLE: Duration = Duration::from_millis(300);
-/// How long a fresh preview has to write its first frame before the camera is called silent: a device that
-/// accepts the open and then delivers nothing leaves an empty JPEG behind, which the page reads as a decode
-/// error with no reason in it.
-const PREVIEW_PATIENCE: Duration = Duration::from_secs(2);
-/// How often that first frame is looked for while it is waited on.
-const PREVIEW_POLL: Duration = Duration::from_millis(100);
+/// How long the preview waits between frames, once one has been taken (the grab itself takes the camera's
+/// own time, ~200-400 ms, so the picture moves a few times a second).
+const PREVIEW_INTERVAL: Duration = Duration::from_millis(120);
 /// How long a recording gets to finish its file after being asked to stop.
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -83,10 +81,15 @@ struct Recording {
     started_ms: i64,
 }
 
-/// The live preview: ffmpeg's child and the JPEG it overwrites.
+/// The live preview: the JPEG kept fresh, the loop taking its frames, and how to stop it. Frames are taken
+/// one at a time with the same command the photo uses — a still grab, which is what answers on every camera
+/// this page has met — and each lands by `rename`, so the page never reads one half written.
 struct Preview {
-    child: Child,
     path: PathBuf,
+    stop: Arc<AtomicBool>,
+    /// The last refusal a grab made, once the frames stop coming; `None` while they arrive.
+    trouble: Arc<Mutex<Option<String>>>,
+    task: tokio::task::JoinHandle<()>,
 }
 
 /// notchfolkd's `Camera1` D-Bus object.
@@ -133,7 +136,7 @@ impl CameraService {
         Ok(path)
     }
 
-    /// The preview JPEG: one file in the XDG cache dir, overwritten ~8 times
+    /// The preview JPEG: one file in the XDG cache dir, replaced a few times
     /// a second while the preview runs. Cache, never Pictures — it is not a
     /// capture, and nothing else should ever list it.
     fn preview_path() -> PathBuf {
@@ -143,16 +146,49 @@ impl CameraService {
         dir.join("camera-preview.jpg")
     }
 
-    /// Stops the preview child, if one runs, without publishing: the caller
-    /// publishes once it has done its own work. The preview holds the device,
-    /// so a photo or a recording calls this first — two ffmpeg readers on one
-    /// v4l2 node do not share.
+    /// Stops the preview loop, if one runs, without publishing: the caller publishes once it has done its
+    /// own work. The preview holds the camera, so a photo or a recording calls this first — one reader at a
+    /// time on a v4l2 node, and a still grab is one reader.
     async fn stop_preview_child(&mut self) {
-        let Some(mut preview) = self.preview.take() else {
+        let Some(preview) = self.preview.take() else {
             return;
         };
-        let _ = preview.child.kill().await;
-        let _ = preview.child.wait().await;
+        preview.stop.store(true, Ordering::Relaxed);
+        let _ = timeout(STOP_TIMEOUT, preview.task).await;
+    }
+
+    /// Keeps one JPEG fresh: a still grab with the command a photo uses, renamed into place so a reader never
+    /// sees half a frame and the file's mtime moves with every picture. A grab that refuses is kept as the
+    /// state's own words, and cleared by the next frame that lands.
+    async fn preview_loop(
+        device: PathBuf,
+        path: PathBuf,
+        stop: Arc<AtomicBool>,
+        trouble: Arc<Mutex<Option<String>>>,
+    ) {
+        let frame = path.with_extension("grab.jpg");
+        while !stop.load(Ordering::Relaxed) {
+            let started = std::time::Instant::now();
+            match Self::grab_frame(&device, &frame).await {
+                Ok(()) => {
+                    if fs::rename(&frame, &path).is_ok()
+                        && let Ok(mut said) = trouble.lock()
+                    {
+                        *said = None;
+                    }
+                }
+                Err(err) => {
+                    let _ = fs::remove_file(&frame);
+                    if let Ok(mut said) = trouble.lock() {
+                        *said = Some(plain(&err));
+                    }
+                }
+            }
+            if let Some(left) = PREVIEW_INTERVAL.checked_sub(started.elapsed()) {
+                sleep(left).await;
+            }
+        }
+        let _ = fs::remove_file(&frame);
     }
     fn camera_nodes() -> Vec<PathBuf> {
         let Ok(entries) = fs::read_dir("/dev") else {
@@ -325,7 +361,11 @@ impl CameraService {
                 .device
                 .as_ref()
                 .map(|device| device.to_string_lossy().into_owned()),
-            error: self.error.clone(),
+            error: self.error.clone().or_else(|| {
+                self.preview
+                    .as_ref()
+                    .and_then(|preview| preview.trouble.lock().ok().and_then(|said| said.clone()))
+            }),
             recording: self.recording.is_some(),
             recording_path: self
                 .recording
@@ -505,11 +545,14 @@ impl CameraService {
         Ok(self.last_capture.as_ref().expect("just set").path.clone())
     }
 
-    /// Starts the live preview and returns the JPEG it overwrites: one ffmpeg
-    /// child writing ~8 frames a second to the cache dir. While recording it
-    /// refuses — the device is busy. Called while already running it is a
-    /// no-op success, returning the same path. The preview never resumes on
-    /// its own; the page starts it again when it is active.
+    /// Starts the live preview and returns the JPEG it keeps fresh. While a recording runs it refuses — the
+    /// camera is busy. Called while already running it is a no-op success, returning the same path. The
+    /// preview never resumes on its own; the page starts it again when it is active.
+    ///
+    /// The frames are still grabs with the command a photo uses, one at a time, not one long `ffmpeg` writing
+    /// eight a second: a stream that opens and then delivers nothing wrote no file at all on the camera that
+    /// reported this, while every photo it took worked. A grab is the one thing known to work on every camera
+    /// here, so it is what the picture is made of.
     async fn start_preview(
         &mut self,
         #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
@@ -517,16 +560,7 @@ impl CameraService {
         if self.recording.is_some() {
             return Err(fdo::Error::Failed("camera busy — recording".into()));
         }
-        // A preview ffmpeg that has exited is not a preview, and the state that said one was running kept
-        // the page on a still frame for good: it reads a path that nothing writes again, and never asks
-        // again because the daemon says the preview is up. Reaped here, the ask restarts the picture.
-        let stopped = self
-            .preview
-            .as_mut()
-            .is_some_and(|preview| matches!(preview.child.try_wait(), Ok(Some(_))));
-        if stopped {
-            self.stop_preview_child().await;
-        } else if let Some(preview) = &self.preview {
+        if let Some(preview) = &self.preview {
             return Ok(preview.path.to_string_lossy().into_owned());
         }
         let device = self.probe_device().await?;
@@ -536,92 +570,34 @@ impl CameraService {
                 fdo::Error::Failed(format!("could not make a cache folder: {err}"))
             })?;
         }
-        // The last preview's frame is removed first: "did this child write?" must not be answered by a file
-        // an earlier one left behind, and the page must not show a stale picture as if it were live.
+        // One frame before answering, so the answer is a picture the page can read: a camera that will not
+        // give one is refused here, in its own words, rather than leaving the page to guess at an empty file.
         let _ = fs::remove_file(&path);
-        let mut child = Command::new("ffmpeg")
-            .args(["-hide_banner", "-loglevel", "error"])
-            .args(["-f", "v4l2", "-i"])
-            .arg(&device)
-            .args(["-vf", "fps=8,scale=640:-2", "-q:v", "5", "-update", "1"])
-            .arg("-y")
-            .arg(&path)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .map_err(|err| {
-                if err.kind() == std::io::ErrorKind::NotFound {
-                    fdo::Error::Failed("ffmpeg is missing (sudo pacman -S ffmpeg)".into())
-                } else {
-                    fdo::Error::Failed(format!("could not run ffmpeg: {err}"))
-                }
-            })?;
-        // The preview runs for as long as the page is open: its stderr must be drained the whole time, or
-        // ffmpeg blocks once the pipe fills, and its last line is kept — a preview that writes nothing is
-        // the camera's own doing, and it says why in its own words.
-        let log = Arc::new(Mutex::new(String::new()));
-        if let Some(mut stderr) = child.stderr.take() {
-            let log = Arc::clone(&log);
-            tokio::spawn(async move {
-                let mut buffer = [0u8; 4096];
-                while let Ok(read) = stderr.read(&mut buffer).await {
-                    if read == 0 {
-                        break;
-                    }
-                    if let Ok(mut last) = log.lock() {
-                        *last = last_line(&buffer[..read]);
-                    }
-                }
-            });
-        }
-        // A fresh preview has to prove it is really running, the way a recording does — and prove it with a
-        // frame: a device that accepts the open and then delivers nothing leaves an empty JPEG, which the
-        // page read as a decode error while the daemon called the preview running.
-        let mut waited = Duration::ZERO;
-        loop {
-            sleep(PREVIEW_POLL).await;
-            waited += PREVIEW_POLL;
-            // Both halves of "it is running": a frame on disk, and a child still there to write the next
-            // one. A device that delivers a single frame and then dies is a frozen picture reported as a
-            // live preview — and the page's retry stops the moment the state says a preview runs, so that
-            // frame stayed until the tab was reopened.
-            let wrote = fs::metadata(&path).is_ok_and(|meta| meta.len() > 0);
-            let exited = child.try_wait().ok().flatten();
-            if wrote && exited.is_none() {
-                break;
-            }
-            if exited.is_none() && waited < PREVIEW_PATIENCE {
-                continue;
-            }
-            let reason = match exited {
-                Some(status) if status.success() => "ffmpeg stopped at once".to_string(),
-                _ => {
-                    let said = log
-                        .lock()
-                        .map(|last| last.trim().to_string())
-                        .unwrap_or_default();
-                    if said.is_empty() {
-                        if exited.is_some() {
-                            "ffmpeg stopped at once".to_string()
-                        } else {
-                            "the camera wrote no frame".to_string()
-                        }
-                    } else {
-                        said
-                    }
-                }
-            };
-            let _ = child.kill().await;
-            let _ = child.wait().await;
+        let frame = path.with_extension("grab.jpg");
+        if let Err(err) = Self::grab_frame(&device, &frame).await {
+            let _ = fs::remove_file(&frame);
+            let reason = plain(&err);
             self.error = Some(reason.clone());
             self.publish(&emitter).await?;
             return Err(fdo::Error::Failed(reason));
         }
+        fs::rename(&frame, &path).map_err(|err| {
+            let _ = fs::remove_file(&frame);
+            fdo::Error::Failed(format!("could not keep the camera's frame: {err}"))
+        })?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let trouble = Arc::new(Mutex::new(None));
+        let task = tokio::spawn(Self::preview_loop(
+            device,
+            path.clone(),
+            Arc::clone(&stop),
+            Arc::clone(&trouble),
+        ));
         self.preview = Some(Preview {
-            child,
             path: path.clone(),
+            stop,
+            trouble,
+            task,
         });
         self.error = None;
         self.publish(&emitter).await?;

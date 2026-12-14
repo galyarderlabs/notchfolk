@@ -4,7 +4,7 @@
 
 // The camera, from the notch: a photo, or a video, with the computer's camera.
 // A live preview fills the page edge to edge — ffmpeg in the daemon
-// overwriting one JPEG ~8 times a second, the page decoding it as it changes
+// replacing one JPEG a few times a second, the page decoding it as it changes
 // and cropping it to the page's shape — with a camera bar floating over its
 // foot: the last capture at the left, the shutter and record in the middle,
 // what is happening at the right. Tap the thumbnail and it opens in the
@@ -90,7 +90,7 @@ class CameraPage extends Page {
             x_expand: true, y_expand: true});
         this.add_child(layout);
 
-        // The live preview: one JPEG the daemon overwrites ~8 times a second,
+        // The live preview: one JPEG the daemon replaces a few times a second,
         // decoded as it changes into this image, cropped to the bin. St.Bin
         // clips its child, which is what makes the crop read as full-bleed
         // rather than as an image spilling over the page's corners.
