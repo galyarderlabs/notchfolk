@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Galyarder Labs
 
-// The greeting writes the word: each letter's clip grows across its own stroke,
-// so it reads as a hand rather than a fade. The clip is Clutter's own
-// (`clutter_actor_set_clip`, still documented in the current API); a Shell that
-// does not offer it must still greet, so the page keeps a fade-and-grow fallback
-// behind that check.
+// The greeting is four letters, each its own widget the size of its own ink, with
+// that letter's drawing stretched over it — so the word is painted by allocations
+// (which every St widget paints) and nothing is clipped. Two cuts before this one
+// revealed the strokes by clipping, and on the reporter's Shell the island stayed
+// empty at exactly the right size. The letter files are cropped to their ink for
+// this, so the crops and the code have to agree: that is what this file holds to.
 
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -15,79 +16,51 @@ import {fileURLToPath} from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const hello = () => readFileSync(resolve(root, 'gnome-extension/src/hello.js'), 'utf8');
+const code = source => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const icons = name => readFileSync(resolve(root, `gnome-extension/icons/${name}`), 'utf8');
 
-test('the greeting is written by a clip that grows, not by a fade', () => {
-    const source = hello();
-    assert.ok(source.includes('this._clip(word, left, Math.round(span * eased));'),
-        'each letter must be revealed as its clip grows across its stroke');
-    assert.ok(source.includes('word.set_clip(left, 0, width, this._wordHeight);'),
-        'the reveal is one clip on the letter');
+const LETTERS = ['h', 'e', 'll', 'o'];
+
+test('the word is painted by four boxes, and never by a clip', () => {
+    const source = code(hello());
+    assert.ok(!source.includes('set_clip'),
+        'a clip is what left the island empty: the letters must be their own allocation');
+    assert.ok(source.includes('background-size: 100% 100%; background-repeat: no-repeat;'),
+        'each letter box holds exactly its own drawing, so nothing has to be cropped at paint time');
+    assert.ok(source.includes('word.set_position(px(PADDING + x * across), px(PADDING + y * down));') &&
+        source.includes('word.set_size(px(width * across), px(height * down));'),
+        'each letter is placed and sized from its ink in the word');
 });
 
-// The greeting is written the moment it is mapped, and a mapped actor has not been allocated yet: `get_size()`
-// answers [0, 0] there, so every clip came out with no width and the word painted nothing at all — the pill
-// showed, empty, until a second showing (already allocated) filled it. The box must come from the size this view
-// gave the letters.
-test('the reveal never measures an actor that has not been laid out', () => {
+test('the letter files are cropped to the ink the code places them by', () => {
     const source = hello();
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    assert.ok(!/get_size\s*\(/.test(code),
-        'a clip width read from the allocation is no width at all on the first showing');
-    assert.ok(source.includes('this._wordWidth = px(WORD_WIDTH);') &&
-        source.includes('this._wordHeight = px(wordHeight());'),
-        'the size this view sets is the size the reveal is drawn from');
-    assert.ok(source.includes('this._clip(word, 0, this._wordWidth);'),
-        'the still showing paints the whole word it set');
-});
-
-// Measured from the drawings: where each letter's ink sits across the word's width.
-const INK_MEASURED = [[0.017, 0.307], [0.281, 0.499], [0.483, 0.804], [0.748, 0.983]];
-
-test('a letter is revealed across its own ink, and never cut by it', () => {
-    const source = hello();
-    const match = source.match(/const INK = \[(.*?)\];/s);
-    assert.ok(match, 'the reveal windows must be there');
-    const windows = [...match[1].matchAll(/\[([\d.]+), ([\d.]+)\]/g)]
-        .map(([, from, to]) => [Number(from), Number(to)]);
-    assert.equal(windows.length, INK_MEASURED.length, 'one window per letter');
-    windows.forEach(([from, to], i) => {
-        const [inkFrom, inkTo] = INK_MEASURED[i];
-        assert.ok(from <= inkFrom + 1e-9 && to >= inkTo - 1e-9,
-            `letter ${i}'s window [${from}, ${to}] must cover its ink [${inkFrom}, ${inkTo}] whole, or its first ` +
-            'or last stroke is clipped away once the letter is written');
+    const table = source.match(/const INK = \[([\s\S]*?)\n\];/);
+    assert.ok(table, 'the ink table must be there');
+    const crops = [...table[1].matchAll(/\[(\d+), (\d+), (\d+), (\d+)\]/g)]
+        .map(([, x, y, width, height]) => [Number(x), Number(y), Number(width), Number(height)]);
+    assert.equal(crops.length, LETTERS.length, 'one crop per letter');
+    LETTERS.forEach((letter, i) => {
+        const viewBox = icons(`notchfolk-hello-${letter}.svg`).match(/viewBox="(-?\d+) (-?\d+) (\d+) (\d+)"/);
+        assert.ok(viewBox, `${letter} must carry a viewBox`);
+        assert.deepEqual(viewBox.slice(1).map(Number), crops[i],
+            `${letter}'s file must be cropped exactly where the greeting places it, or the word comes apart`);
     });
 });
 
-test('a Shell without the clip still greets', () => {
-    const source = hello();
-    assert.ok(source.includes("typeof this._letters[0]?.set_clip !== 'function'"),
-        'the clip must be checked before it is used');
-    assert.ok(source.includes('this._writeByFading();'),
-        'and the fade must stand in when it is missing');
+test('the letters appear one after the other, and the word is whole when nothing animates', () => {
+    const source = code(hello());
+    const write = source.slice(source.indexOf('_write() {'), source.indexOf('replay() {'));
+    assert.ok(write.includes('delay: i * LETTER_STAGGER_MS'),
+        'each letter starts after the one before it');
+    assert.ok(write.includes('word.ease({'),
+        'the reveal is an eased transition, the one animation primitive this Shell runs everywhere');
+    const all = source.slice(source.indexOf('_showAll() {'), source.indexOf('_write() {'));
+    assert.ok(all.includes('word.opacity = 255;') && all.includes('word.scale_x = word.scale_y = 1;'),
+        'the resting state is the whole word: no animation left half done');
+    assert.ok(all.includes('word.remove_all_transitions();'), 'and none still running');
 });
 
-test('a stopped or finished write leaves nothing to paint and nothing behind', () => {
-    const source = hello();
-    assert.ok(source.includes('if (generation !== this._generation)'),
-        'a completed handler from a stopped write must be ignored, or the word flashes whole as it hides');
-    assert.ok(source.includes('this._writing = this._writing.filter('),
-        'a written letter must leave the list, so a later scale change still re-clips the word');
-});
-
-test('a stopped fade leaves no letter faded or shrunk behind it', () => {
-    const source = hello();
-    const start = source.indexOf('_stopWriting() {');
-    const end = source.indexOf('_clip(', start);
-    const stop = source.slice(start, end);
-    assert.ok(stop.includes('word.opacity = 255;') && stop.includes('word.scale_x = word.scale_y = 1;'),
-        'the fade sets opacity and scale; stopping it must put both back, or the next showing inherits nothing');
-});
-
-test('the fade fallback shows the word it animates', () => {
-    const source = hello();
-    const start = source.indexOf('_writeByFading() {');
-    const end = source.indexOf('_syncSize', start);
-    assert.ok(start !== -1 && end !== -1, 'the fallback must still be there');
-    assert.ok(source.slice(start, end).includes('this._showAll();'),
-        'the fallback must not inherit the empty clip the stop left');
+test('the reveal never measures an actor that has not been laid out', () => {
+    assert.ok(!/get_size\s*\(/.test(code(hello())),
+        'a width read from an allocation is no width at all on the first showing');
 });
