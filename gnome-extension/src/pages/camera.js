@@ -393,9 +393,10 @@ class CameraPage extends Page {
         // against a 0x0 box is skipped as "no size", which on a first look is a page with no picture.
         const width = Math.round(this._liveBin.width) || Math.round(this.width);
         const height = Math.round(this._liveBin.height) || Math.round(this.height);
-        if (key === null) {
-            // The file is not there at all yet.
-            this._stallPreview('The preview file never appeared');
+        if (!this._hasFrame(path)) {
+            // Nothing has been written yet. That is not a decode error, and calling it one sent the reader
+            // looking at the wrong half of the picture: the daemon's own words come first, where it has any.
+            this._stallPreview(this.daemon.state.camera?.error || 'The camera wrote no frame');
         } else if (width < 10 || height < 10) {
             this._stallPreview('The preview has no size yet');
         } else {
@@ -404,7 +405,7 @@ class CameraPage extends Page {
                 pixbuf = this._cropToBin(path, width, height);
             } catch {
                 // Torn mid-write: keep the last good frame.
-                this._stallPreview('The preview frame would not decode');
+                this._stallPreview('The camera\'s frame would not decode');
             }
             if (pixbuf) {
                 try {
@@ -458,6 +459,18 @@ class CameraPage extends Page {
         const x = Math.floor((pixbuf.get_width() - width) / 2);
         const y = Math.floor((pixbuf.get_height() - height) / 2);
         return pixbuf.new_subpixbuf(x, y, width, height);
+    }
+
+    /** Whether the daemon has written a frame to read yet: present, and with something in it. An empty file
+     * is a camera that has delivered nothing, not a frame that will not decode. */
+    _hasFrame(path) {
+        try {
+            const info = Gio.File.new_for_path(path)
+                .query_info('standard::size', Gio.FileQueryInfoFlags.NONE, null);
+            return info.get_size() > 0;
+        } catch {
+            return false;
+        }
     }
 
     /** A tick that showed no frame: after ~2 s of them, the bar says why. */

@@ -8,6 +8,29 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The greeting paints, on every Shell.** 1.7.0 and 1.7.1 wrote the word by clipping it with Clutter's
+  `set_clip` — first to a width read from an allocation that did not exist yet, then to a width of its own —
+  and on the machine that reported it nothing painted at all: the island sat empty at exactly the size it
+  should have been. The clip is gone. Each letter is now one widget the size of its own ink, with that
+  letter's drawing stretched over it, and the four placed where the word puts them: what paints is the
+  child's own allocation, which every St widget paints. For that the letter files are cropped to their ink
+  (a test holds the crops and the code together), and the reveal is a staggered fade and a small growth —
+  the one animation primitive this Shell runs everywhere — so a Shell where the animation does not run, or
+  where animations are off, still says hello, whole.
+- **And the greeting is bigger.** The wordmark is 320 px in a 352 px island (280 in 312, and 220 in 252 in
+  1.7.0): the same shape — 2.48:1 — drawn 14% larger, so the hello reads as a greeting rather than as a
+  label. The letter box is the ink of its own letter, so the whole of the extra size goes to the letters.
+- **The camera says which half is at fault.** `StartPreview` waited only for a live `ffmpeg`, so a device
+  that accepts the open and then delivers no frames left an empty JPEG behind — and the page, reading it,
+  said "the preview frame would not decode", which is a guess about the wrong half. The daemon now waits up
+  to 2 s for a first frame **and a child still running to write the next one**, clears the last preview's
+  frame before it starts (so a stale picture is never shown as live), keeps the child's last `stderr` line,
+  and refuses with it: `the camera wrote no frame`, or ffmpeg's own words. A device that delivers one frame
+  and then dies is a frozen picture reported as live no longer. The page checks that a frame is there and has something in it before it decodes, and
+  says "The camera's frame would not decode" only when a real frame will not decode.
+
 ## [1.7.1] - 2026-12-14
 
 ### Changed

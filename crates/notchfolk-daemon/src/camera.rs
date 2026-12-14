@@ -16,6 +16,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chrono::Local;
@@ -33,6 +34,12 @@ use crate::clock::now_ms;
 const GRAB_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a fresh recording has to prove it is really running.
 const START_SETTLE: Duration = Duration::from_millis(300);
+/// How long a fresh preview has to write its first frame before the camera is called silent: a device that
+/// accepts the open and then delivers nothing leaves an empty JPEG behind, which the page reads as a decode
+/// error with no reason in it.
+const PREVIEW_PATIENCE: Duration = Duration::from_secs(2);
+/// How often that first frame is looked for while it is waited on.
+const PREVIEW_POLL: Duration = Duration::from_millis(100);
 /// How long a recording gets to finish its file after being asked to stop.
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -529,6 +536,9 @@ impl CameraService {
                 fdo::Error::Failed(format!("could not make a cache folder: {err}"))
             })?;
         }
+        // The last preview's frame is removed first: "did this child write?" must not be answered by a file
+        // an earlier one left behind, and the page must not show a stale picture as if it were live.
+        let _ = fs::remove_file(&path);
         let mut child = Command::new("ffmpeg")
             .args(["-hide_banner", "-loglevel", "error"])
             .args(["-f", "v4l2", "-i"])
@@ -548,29 +558,66 @@ impl CameraService {
                     fdo::Error::Failed(format!("could not run ffmpeg: {err}"))
                 }
             })?;
-        // A fresh preview has to prove it is really running, the way a
-        // recording does: a bad device kills ffmpeg at once.
-        sleep(START_SETTLE).await;
-        if let Ok(Some(status)) = child.try_wait() {
-            let mut stderr = String::new();
-            if let Some(mut pipe) = child.stderr.take() {
-                let _ = pipe.read_to_string(&mut stderr).await;
+        // The preview runs for as long as the page is open: its stderr must be drained the whole time, or
+        // ffmpeg blocks once the pipe fills, and its last line is kept — a preview that writes nothing is
+        // the camera's own doing, and it says why in its own words.
+        let log = Arc::new(Mutex::new(String::new()));
+        if let Some(mut stderr) = child.stderr.take() {
+            let log = Arc::clone(&log);
+            tokio::spawn(async move {
+                let mut buffer = [0u8; 4096];
+                while let Ok(read) = stderr.read(&mut buffer).await {
+                    if read == 0 {
+                        break;
+                    }
+                    if let Ok(mut last) = log.lock() {
+                        *last = last_line(&buffer[..read]);
+                    }
+                }
+            });
+        }
+        // A fresh preview has to prove it is really running, the way a recording does — and prove it with a
+        // frame: a device that accepts the open and then delivers nothing leaves an empty JPEG, which the
+        // page read as a decode error while the daemon called the preview running.
+        let mut waited = Duration::ZERO;
+        loop {
+            sleep(PREVIEW_POLL).await;
+            waited += PREVIEW_POLL;
+            // Both halves of "it is running": a frame on disk, and a child still there to write the next
+            // one. A device that delivers a single frame and then dies is a frozen picture reported as a
+            // live preview — and the page's retry stops the moment the state says a preview runs, so that
+            // frame stayed until the tab was reopened.
+            let wrote = fs::metadata(&path).is_ok_and(|meta| meta.len() > 0);
+            let exited = child.try_wait().ok().flatten();
+            if wrote && exited.is_none() {
+                break;
             }
-            let reason = if status.success() {
-                "ffmpeg stopped at once".to_string()
-            } else {
-                last_line(stderr.as_bytes())
+            if exited.is_none() && waited < PREVIEW_PATIENCE {
+                continue;
+            }
+            let reason = match exited {
+                Some(status) if status.success() => "ffmpeg stopped at once".to_string(),
+                _ => {
+                    let said = log
+                        .lock()
+                        .map(|last| last.trim().to_string())
+                        .unwrap_or_default();
+                    if said.is_empty() {
+                        if exited.is_some() {
+                            "ffmpeg stopped at once".to_string()
+                        } else {
+                            "the camera wrote no frame".to_string()
+                        }
+                    } else {
+                        said
+                    }
+                }
             };
+            let _ = child.kill().await;
+            let _ = child.wait().await;
             self.error = Some(reason.clone());
             self.publish(&emitter).await?;
             return Err(fdo::Error::Failed(reason));
-        }
-        // The preview runs for as long as the page is open: its stderr must
-        // be drained the whole time, or ffmpeg blocks once the pipe fills.
-        if let Some(mut stderr) = child.stderr.take() {
-            tokio::spawn(async move {
-                let _ = tokio::io::copy(&mut stderr, &mut tokio::io::sink()).await;
-            });
         }
         self.preview = Some(Preview {
             child,

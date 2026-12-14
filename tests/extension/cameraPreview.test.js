@@ -62,3 +62,15 @@ test('a preview frame rewritten eight times a second is read eight times', () =>
     assert.ok(block.includes("info.get_attribute_uint64('time::modified') * 1000000"),
         'and a file system without sub-second times still reads the same as before');
 });
+
+test('an empty or absent frame is not called a decode error', () => {
+    const source = page();
+    assert.ok(source.includes('if (!this._hasFrame(path))'),
+        'the page must look at the file before it decodes it');
+    const start = source.indexOf('_hasFrame(path) {');
+    const block = source.slice(start, source.indexOf('_stallPreview(cause) {', start));
+    assert.ok(block.includes("query_info('standard::size'") && block.includes('return info.get_size() > 0;'),
+        'a frame is there when it has something in it: an empty JPEG is a silent camera');
+    assert.ok(source.includes("this._stallPreview(this.daemon.state.camera?.error || 'The camera wrote no frame');"),
+        "and the daemon's own words come first when it has any");
+});

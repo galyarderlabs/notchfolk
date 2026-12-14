@@ -158,3 +158,7 @@ while its page was open.
 - [x] A preview ffmpeg that exited left the daemon answering "already running": reaped, the ask
       starts the picture over.
 - [ ] Device test, still the gate: open the page and see the picture move before pressing anything.
+- [x] The pill said "the preview frame would not decode" for a camera that had written no frame at all —
+      a guess about the wrong half. `StartPreview` now waits up to 2 s for a first frame, drops the previous
+      one so a stale picture is never shown as live, keeps ffmpeg's last line, and refuses with it; the page
+      only calls a frame undecodable when a real frame is there.
