@@ -8,6 +8,23 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Changed
+
+- **The greeting is wider.** The wordmark is 280 px in a 312 px island (220 in 252 in
+  1.7.0): a greeting, not a label. It is drawn flatter to pay for most of that width —
+  0.72 of the script's own proportion against 0.86 — so 60 px of width cost 6 px of height:
+  the word is 96 px tall against 90, the island 128 against 122, 2.44:1 where it was 2.07:1.
+
+### Fixed
+
+- **The greeting paints nothing on the first showing.** 1.7.0 wrote the word by clipping
+  each letter to the width the letter had been *given*, read back from its allocation —
+  and the greeting is written the moment it shows, before the first layout has run. Every
+  clip came out with no width: the island appeared, empty, and only a second showing (its
+  letters allocated by then) said hello. The clips are now drawn from the size the view
+  sets, and each letter's reveal window covers its ink whole, so no first or last stroke is
+  cut away as it is written.
+
 ## [1.7.0] - 2026-12-14
 
 ### Added
