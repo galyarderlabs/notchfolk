@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-14
+
 ### Fixed
 
 - **The greeting paints, on every Shell.** 1.7.0 and 1.7.1 wrote the word by clipping it with Clutter's
