@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-14
+
 ### Changed
 
 - **The greeting is wider.** The wordmark is 280 px in a 312 px island (220 in 252 in
