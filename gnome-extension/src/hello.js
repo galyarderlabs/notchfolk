@@ -102,7 +102,8 @@ export const HelloView = GObject.registerClass({
             this._clip(word, 0, 0);
     }
 
-    /** Clutter's own clip on one letter; deprecated, never removed, and the one way to reveal part of a drawing. */
+    /** Clutter's own clip on one letter (`clutter_actor_set_clip`, documented and current): the way to reveal part
+     * of a drawing instead of all of it. */
     _clip(word, left, width) {
         const [, height] = word.get_size();
         word.set_clip(left, 0, width, height);
@@ -111,7 +112,7 @@ export const HelloView = GObject.registerClass({
     /** Writes the word: each letter's clip grows across its own ink, `LETTER_STAGGER_MS` after the one before. */
     _write() {
         this._stopWriting();
-        // A Shell that does not offer the clip still greets: faded and grown instead of written.
+        // A Shell without it still greets: faded and grown instead of written.
         if (typeof this._letters[0]?.set_clip !== 'function') {
             this._writeByFading();
             return;

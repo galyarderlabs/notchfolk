@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Galyarder Labs
 
 // The greeting writes the word: each letter's clip grows across its own stroke,
-// so it reads as a hand rather than a fade. The clip is Clutter's own, deprecated
-// since 1.12 and never removed; a Shell that does not offer it must still greet,
-// so the page keeps a fade-and-grow fallback behind that check.
+// so it reads as a hand rather than a fade. The clip is Clutter's own
+// (`clutter_actor_set_clip`, still documented in the current API); a Shell that
+// does not offer it must still greet, so the page keeps a fade-and-grow fallback
+// behind that check.
 
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
