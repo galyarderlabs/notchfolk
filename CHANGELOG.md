@@ -8,6 +8,17 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The greeting is the island's first scene, not the notch with the word on top of it.** It was asked for half a
+  second after the island was built, so at a login the notch appeared first and the word landed on it. It is asked
+  for before the first render now: the shape that appears is the word, and the notch comes after it. An arrival
+  that lands on a busy island still waits for it, and the unlock re-arms it as before.
+- **The greeting's log is in a place that can be read.** The first attempt used `console.debug`, which GJS drops
+  unless `G_MESSAGES_DEBUG` is set: the journal had nothing at all, so the very line meant to explain a missing
+  greeting was itself missing. It is `console.log` now — the journal keeps it — and it is also written to
+  `~/.cache/notchfolk/hello.log`, forty lines, so it can be read without knowing which unit the Shell runs as.
+
 ## [1.7.6] - 2026-12-15
 
 ### Fixed
