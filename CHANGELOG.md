@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.6] - 2026-12-15
+
 ### Fixed
 
 - **The camera page's heat, found at last: the sensor was being read at its largest size, continuously.** Every
