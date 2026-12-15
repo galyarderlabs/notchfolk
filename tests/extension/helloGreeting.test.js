@@ -57,8 +57,23 @@ test('an arrival that lands on a busy island is greeted a moment later', () => {
         'the note is already spent when the island is not greetable: the arrival must be looked for again');
     assert.ok(show.includes('tries < HELLO_RETRIES && !Main.sessionMode.isLocked'),
         'a few times, and never while the screen is locked, where the unlock asks next');
-    assert.ok(show.includes('const HELLO_RETRY_MS = 800;') || controller().includes('const HELLO_RETRY_MS = 800;'),
-        'and the retry is a bounded, short one');
+    assert.ok(controller().includes('const HELLO_RETRY_MS = 1000;') && controller().includes('const HELLO_RETRIES = 10;'),
+        'and the retry is bounded: ten looks, a second apart, which is a slow login rather than a busy month');
+});
+
+test('the greeting\'s time starts when the word is painted, not when it is asked for', () => {
+    const show = block('_showHello({force = false, tries = 0} = {}) {', '_helloMarker() {');
+    assert.ok(show.includes('this._holdHello();'),
+        'asking is not painting: at a login the three seconds ran out while the island was still being drawn');
+    const hold = block('_holdHello(waited = 0) {', '_dismissHello() {');
+    assert.ok(hold.includes('const painted = this._hello.mapped && this._hello.height > 0;'),
+        'the word is on screen when it is mapped and has a size');
+    assert.ok(hold.includes("this._later('hello', HELLO_MS, () => this._dismissHello());"),
+        'and only then does its three seconds start');
+    assert.ok(hold.includes('waited >= HELLO_PAINT_WAIT_MS'),
+        'an island that never shows it lets the greeting go rather than waiting for ever');
+    assert.ok(controller().includes('const HELLO_PAINT_WAIT_MS = 6000;'),
+        'six seconds is a slow first frame, not a hidden island');
 });
 
 test('Settings\' Show button still asks for it regardless of the note', () => {

@@ -64,6 +64,10 @@ struct Capture {
 /// What `Camera1.State` carries, as JSON.
 #[derive(Serialize)]
 struct CameraState {
+    /// The running service's own version. A page that cannot read a frame can then say whether the daemon it is
+    /// talking to is the one it was built beside: a service left running from before an update breaks a preview
+    /// in ways its own log knows nothing about, because the old code is what is running.
+    version: String,
     /// A working camera was found (and ffmpeg is there to drive it).
     available: bool,
     /// The node captures use, once one has answered.
@@ -78,6 +82,9 @@ struct CameraState {
     preview: bool,
     /// The preview JPEG, while the preview runs.
     preview_path: Option<String>,
+    /// How many bytes that file has right now: what the daemon itself put there, so a page that can read none of
+    /// it can say whether the daemon wrote nothing or wrote something the page cannot reach.
+    frame_bytes: u64,
     last_capture: Option<Capture>,
 }
 
@@ -422,6 +429,7 @@ impl CameraService {
     /// The state as the page reads it.
     fn snapshot(&self) -> CameraState {
         CameraState {
+            version: env!("CARGO_PKG_VERSION").to_string(),
             available: self.device.is_some(),
             device: self
                 .device
@@ -445,6 +453,10 @@ impl CameraService {
             preview_path: self
                 .preview_file()
                 .map(|path| path.to_string_lossy().into_owned()),
+            frame_bytes: self
+                .preview_file()
+                .and_then(|path| fs::metadata(path).ok())
+                .map_or(0, |meta| meta.len()),
             last_capture: self.last_capture.clone(),
         }
     }
@@ -631,6 +643,9 @@ impl CameraService {
         }
         let device = self.probe_device().await?;
         let path = Self::preview_path();
+        // Said out loud, once per ask: a preview that never appears used to leave the journal with nothing in it
+        // at all, so "check the logs" answered nothing. The ask, the node, and its answer are now in there.
+        log::info!("camera preview: asked, node {}", device.to_string_lossy());
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|err| {
                 fdo::Error::Failed(format!("could not make a cache folder: {err}"))
@@ -654,6 +669,7 @@ impl CameraService {
         if let Err(err) = grabbed {
             let _ = fs::remove_file(&frame);
             let reason = plain(&err);
+            log::warn!("camera preview: no first frame: {reason}");
             self.error = Some(reason.clone());
             self.publish(&emitter).await?;
             return Err(fdo::Error::Failed(reason));
@@ -670,6 +686,11 @@ impl CameraService {
             Arc::clone(&stop),
             Arc::clone(&trouble),
         ));
+        log::info!(
+            "camera preview: first frame, {} bytes at {}",
+            fs::metadata(&path).map_or(0, |meta| meta.len()),
+            path.to_string_lossy()
+        );
         self.preview = Some(Preview {
             path: path.clone(),
             stop,

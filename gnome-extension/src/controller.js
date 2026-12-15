@@ -124,9 +124,15 @@ const HELLO_WAIT_MS = 500;
 const HELLO_MS = 3000;
 /** An arrival lands in whatever the session left on screen — an alert still showing, the island already opened, a
  * full-screen app — and the greeting only opens a resting island. It is looked for again this soon, this many
- * times (~4 s), and then that arrival's greeting is let go rather than pushed onto a busy island (ms, count). */
-const HELLO_RETRY_MS = 800;
-const HELLO_RETRIES = 5;
+ * times (~10 s at a login, where the Shell is still laying out everything it owns), and then that arrival's
+ * greeting is let go rather than pushed onto a busy island (ms, count). */
+const HELLO_RETRY_MS = 1000;
+const HELLO_RETRIES = 10;
+/** The greeting's own time starts when the word is on screen, and it is looked for this often for this long: the
+ * ask is not the paint, and at a login the three seconds used to run out while the island was still being drawn,
+ * which read as a greeting that only ever came when Settings asked for it later, on a quiet machine (ms). */
+const HELLO_PAINT_MS = 100;
+const HELLO_PAINT_WAIT_MS = 6000;
 export const EXPANDED_RADIUS = 32;
 const EXPANDED_SHOULDER = 22;
 const VOICE_RADIUS = 26;
@@ -192,6 +198,9 @@ export class Controller {
         // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock).
         Format.setClockFormat(this._settings.get_string('clock-format'));
         this._daemon = new Daemon();
+        // This extension's own version, for a page that has to tell a daemon it can work with from one left
+        // running since before an update (see `_noFrameReason` in the camera page).
+        this._daemon.version = extension.metadata['version-name'] ?? '';
         this._shellProxy = new ShellProxy(this._daemon);
         // Heard once everything listening is built (see `_connectAll`).
         this._daemon.hold();
@@ -2327,6 +2336,26 @@ export class Controller {
         }
         this._helloWanted = true;
         this._render();
+        this._holdHello();
+    }
+
+    /** Starts the greeting's time once the word is really on screen — asked for is not painted, and at a login the
+     * Shell is still laying out everything it owns. The three seconds used to run from the ask, so a slow first
+     * paint spent them: the word appeared only when Settings asked for it later, on a machine that had settled.
+     * `waited` is how long it has been looked for, and after `HELLO_PAINT_WAIT_MS` the greeting is let go rather
+     * than left waiting on an island that is not going to show it (a locked screen, say). */
+    _holdHello(waited = 0) {
+        if (!this._helloWanted)
+            return;
+        const painted = this._hello.mapped && this._hello.height > 0;
+        if (!painted) {
+            if (this._destroying || waited >= HELLO_PAINT_WAIT_MS) {
+                this._dismissHello();
+                return;
+            }
+            this._later('hello-paint', HELLO_PAINT_MS, () => this._holdHello(waited + HELLO_PAINT_MS));
+            return;
+        }
         this._later('hello', HELLO_MS, () => this._dismissHello());
     }
 
@@ -2374,6 +2403,7 @@ export class Controller {
             return;
         this._helloWanted = false;
         this._cancel('hello');
+        this._cancel('hello-paint');
         this._render();
     }
 

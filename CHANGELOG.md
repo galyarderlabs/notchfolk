@@ -8,6 +8,24 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The greeting's time starts when the word is on screen, not when it is asked for.** At a login the Shell is
+  still laying out everything it owns, and the three seconds ran from the ask: a slow first paint spent them,
+  and the greeting was only ever seen when Settings → Show asked for it later, on a machine that had settled.
+  The word's time now starts once it is mapped with a size (looked for every 100 ms, for up to 6 s, and let go
+  if the island never shows it), and an arrival that lands on a busy island is looked for again for up to ten
+  seconds rather than four.
+- **The camera says which half failed, and which build it is talking to.** "The camera wrote no frame" with an
+  empty journal answered nothing at all: the page's own sentence, and nothing in the log saying a preview had
+  ever been asked for. `Camera1.State` now carries the service's own `version` and `frame_bytes` — what the
+  daemon itself put in the preview file — and the page uses them in that order: the daemon's words, then how
+  much it wrote, then `notchfolkd is 1.7.3 and Notchfolk is 1.7.5 — restart notchfolkd` when the service is not
+  the build the extension was made beside. A service kept running across an update breaks a preview in ways its
+  own log cannot describe, because the old code is what runs; now it names itself. `StartPreview` also says
+  itself in the journal — the ask and its node, a refusal of the first frame, and the first frame that landed
+  with its size and path — so "the logs are empty" can no longer be true of a camera page that was opened.
+
 ## [1.7.4] - 2026-12-15
 
 ### Fixed
