@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-14
+
 ### Fixed
 
 - **The greeting is fitted to its box the way this Shell understands.** 1.7.2 asked for
