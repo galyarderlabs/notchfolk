@@ -162,3 +162,7 @@ while its page was open.
       a guess about the wrong half. `StartPreview` now waits up to 2 s for a first frame, drops the previous
       one so a stale picture is never shown as live, keeps ffmpeg's last line, and refuses with it; the page
       only calls a frame undecodable when a real frame is there.
+- [x] The preview is a still grab renamed into place a few times a second, not one long `ffmpeg` stream: the
+      stream opened, kept quiet, and wrote no file at all on the camera that reported it, while a photo from
+      the same device worked every time. `StartPreview` takes one frame before answering, and a grab that
+      refuses becomes `Camera1.State`'s own words.

@@ -8,6 +8,24 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The greeting is fitted to its box the way this Shell understands.** 1.7.2 asked for
+  `background-size: 100% 100%`, and St drops a size it cannot parse: every letter painted at the drawing's
+  natural size, so the pill was a handful of shifted fragments — which is what the report showed. Each letter
+  is now fitted with `contain`, the sizing the rest of this Shell already relies on, in a box of the letter's
+  own aspect; the word's flatter-than-the-drawing shape is one `scale_y` on the container the four letters
+  sit in, a paint transform rather than a size the CSS parser has to understand. Nothing is clipped, no
+  percentage is asked for, and the word is whole before anything animates.
+- **The camera's preview is made of still grabs.** 1.7.2 asked `ffmpeg` for a stream and waited for a frame;
+  on the camera that reported it the stream opened, said nothing, and wrote no file at all — while every
+  photo it took worked. The preview is now the same still grab a photo is, taken again every few frames'
+  while and renamed into place, so a reader never sees half a frame and the picture moves without a stream
+  that may never deliver. `StartPreview` takes one frame before it answers, so its answer is a picture the
+  page can read; a grab that refuses becomes the state's own words, cleared by the next frame that lands. The
+  page checks the file is there and has something in it before it decodes, and says a frame will not decode
+  only when a real frame will not.
+
 ## [1.7.2] - 2026-12-14
 
 ### Fixed
@@ -112,7 +130,7 @@ Isle's changelog from before the fork, kept for reference.
 - **Terminal.** Run a shell inside the island. Pin it above other windows while
   you work, switch pages without ending the job, or move the shell to a desktop
   terminal from its header.
-- **Camera — a photo, or a video, with the computer's camera.** A page in the expanded island (off by default; turn it on in Settings → Pages): a live preview filling the page, a shutter button for a photo, a record button that starts and stops a video, and the last capture as a thumbnail — tap it and it opens in the default viewer. The daemon owns capture (`Camera1` over ffmpeg, as the spoken-reply decode does): a photo is one frame, a video is libx264 (or mpeg4 when libx264 is not there), saved in Pictures as `notchfolk-YYYYMMDD-HHMMSS-photo.jpg` / `-video.mp4`, and the preview is one ffmpeg child overwriting a JPEG ~8 times a second in the cache dir. No camera or no ffmpeg is said in the page's own words, never a blank page; a capture lights the privacy dot, as it should. The preview stops while a photo is taken, and starts again after; a recording writes it itself, so the picture keeps moving while it records, and the video carries the microphone when there is one (a machine with none records silently). The bar's two ends weigh the same, so the shutter stays centred, and a page that cannot show the preview says why in a pill over the picture instead of moving it.
+- **Camera — a photo, or a video, with the computer's camera.** A page in the expanded island (off by default; turn it on in Settings → Pages): a live preview filling the page, a shutter button for a photo, a record button that starts and stops a video, and the last capture as a thumbnail — tap it and it opens in the default viewer. The daemon owns capture (`Camera1` over ffmpeg, as the spoken-reply decode does): a photo is one frame, a video is libx264 (or mpeg4 when libx264 is not there), saved in Pictures as `notchfolk-YYYYMMDD-HHMMSS-photo.jpg` / `-video.mp4`, and the preview is a still grab, renamed into place in the cache dir a few times a second. No camera or no ffmpeg is said in the page's own words, never a blank page; a capture lights the privacy dot, as it should. The preview stops while a photo is taken, and starts again after; a recording writes it itself, so the picture keeps moving while it records, and the video carries the microphone when there is one (a machine with none records silently). The bar's two ends weigh the same, so the shutter stays centred, and a page that cannot show the preview says why in a pill over the picture instead of moving it.
 
 ### Changed
 

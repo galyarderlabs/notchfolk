@@ -25,11 +25,29 @@ test('the word is painted by four boxes, and never by a clip', () => {
     const source = code(hello());
     assert.ok(!source.includes('set_clip'),
         'a clip is what left the island empty: the letters must be their own allocation');
-    assert.ok(source.includes('background-size: 100% 100%; background-repeat: no-repeat;'),
-        'each letter box holds exactly its own drawing, so nothing has to be cropped at paint time');
-    assert.ok(source.includes('word.set_position(px(PADDING + x * across), px(PADDING + y * down));') &&
-        source.includes('word.set_size(px(width * across), px(height * down));'),
+    assert.ok(source.includes('word.set_position(px(x * across), px(y * across));') &&
+        source.includes('word.set_size(px(width * across), px(height * across));'),
         'each letter is placed and sized from its ink in the word');
+});
+
+// St drops a `background-size` it cannot parse, and the drawing then paints at its natural size: on the
+// reporting machine that was a pill full of shifted fragments. `contain` is what the rest of this Shell's
+// styling already relies on; percentages are not.
+test('a letter is fitted to its box with the sizing this Shell honours', () => {
+    const source = code(hello());
+    assert.ok(source.includes('background-size: contain; background-repeat: no-repeat;'),
+        'the drawing is fitted with contain');
+    assert.ok(!/background-size:\s*[^;]*%/.test(source),
+        'a percentage background-size is dropped here, and the letter paints at its natural size');
+});
+
+test('the squash is one scale on the word, not a size the CSS has to understand', () => {
+    const source = code(hello());
+    assert.ok(source.includes('this._word.scale_y = WORD_SQUASH;'),
+        'the flatter-than-the-drawing shape is a paint transform on the container of the four letters');
+    const sync = source.slice(source.indexOf('_syncSize() {'), source.indexOf('/** The width the island'));
+    assert.ok(sync.includes('this._word.set_size(px(WORD_WIDTH), px(inkHeight()));'),
+        'the container is the word at its own proportion, and the letters inside share that scale');
 });
 
 test('the letter files are cropped to the ink the code places them by', () => {
