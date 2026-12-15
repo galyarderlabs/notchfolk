@@ -184,5 +184,10 @@ while its page was open.
 - [x] The page reads the daemon's words from the answer that failed as well as from the state that follows
       it, and says them again when they change: the pill used to fall back to "The camera wrote no frame"
       while the daemon had a better sentence that arrived a moment later.
+- [x] Both waits — the interval after a frame and the backoff after a refusal — are slept in 100 ms slices
+      that give up the moment the preview is told to stop. A photo stops the preview and then waits for that
+      task: without this, a dead camera's two seconds were waited out before the photo could have the device.
+- [x] A pill the page clears itself (the camera switched off, `_showMessage`) forgets the stall it was saying,
+      so the same cause coming back is said again — that state is what holds `_update` back from speaking.
 - [ ] Device test, still the gate: the picture moves, the machine stays quiet, and a camera that refuses
       names itself in the pill.

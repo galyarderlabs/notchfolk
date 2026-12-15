@@ -422,12 +422,12 @@ class CameraPage extends Page {
                 try {
                     this._upload(pixbuf);
                     this._previewKey = key;
-                    this._previewStalled = 0;
                     this._lastError = null;
                     if (this._previewStallShown) {
-                        this._previewStallShown = false;
-                        this._previewCause = null;
                         this._say('');
+                        this._clearStall();
+                    } else {
+                        this._previewStalled = 0;
                     }
                 } catch (e) {
                     // The image content itself refused the frame: an API
@@ -497,6 +497,14 @@ class CameraPage extends Page {
         this._previewStallShown = true;
         this._previewCause = cause;
         this._say(cause);
+    }
+
+    /** Forgets a stall note: nothing is being said for a stall, so the next one starts its count from nought and
+     * is said even when its cause is the one before it. */
+    _clearStall() {
+        this._previewStalled = 0;
+        this._previewStallShown = false;
+        this._previewCause = null;
     }
 
     /** A photo with the camera; the new thumbnail arrives with the state. */
@@ -598,7 +606,11 @@ class CameraPage extends Page {
             this._status.text = text;
         if (!this.has_style_class_name('notchfolk-camera-no-preview'))
             this.add_style_class_name('notchfolk-camera-no-preview');
+        // The pill is cleared here, so what it was saying must be forgotten with it: a stall note left standing
+        // would tell the next `_stallPreview` its cause is already up and hold `_update` back from saying the
+        // daemon's words \u2014 a black page with no reason, which is the failure this says so much about.
         this._say('');
+        this._clearStall();
         this._syncBarInset();
     }
 

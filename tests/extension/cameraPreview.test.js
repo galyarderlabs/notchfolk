@@ -93,8 +93,25 @@ test('the preview is paced on both sides, and a stall is not a busy loop', () =>
         'a preview grab cannot wait the photo timeout: a camera that never answers would burn it');
     const loop = daemon.slice(daemon.indexOf('async fn preview_loop('),
         daemon.indexOf('fn camera_nodes()'));
-    assert.ok(loop.includes('sleep(PREVIEW_BACKOFF).await;'),
+    assert.ok(loop.includes('nap(&stop, PREVIEW_BACKOFF).await;'),
         'a refused grab backs off, or a camera that gives nothing is asked in a loop');
+    assert.ok(daemon.includes('async fn nap(stop: &AtomicBool, total: Duration) {'),
+        'and the wait gives up as soon as the preview is told to stop: a photo stops it first and then waits');
+    const nap = daemon.slice(daemon.indexOf('async fn nap('), daemon.indexOf('}', daemon.indexOf('async fn nap(')));
+    assert.ok(nap.includes('const SLICE: Duration = Duration::from_millis(100);'),
+        'in short slices, so the two seconds are only the dead camera\'s');
+});
+
+test('clearing the pill forgets the stall, so the same cause is said again', () => {
+    const source = page();
+    const message = source.slice(source.indexOf('    _showMessage(text) {'),
+        source.indexOf('    _say(text) {'));
+    assert.ok(message.includes("this._say('');") && message.includes('this._clearStall();'),
+        'a page that clears its own pill must forget what the pill was saying');
+    const clear = source.slice(source.indexOf('    _clearStall() {'),
+        source.indexOf('    async _capturePhoto() {'));
+    assert.ok(clear.includes('this._previewStallShown = false;') && clear.includes('this._previewCause = null;'),
+        'the note and its cause go with it, or `_stallPreview` thinks the reason is still up');
 });
 
 test('a preview grab is small, so the page does not scale the sensor', () => {

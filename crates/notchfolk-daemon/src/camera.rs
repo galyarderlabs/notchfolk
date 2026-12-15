@@ -188,9 +188,7 @@ impl CameraService {
                     }
                     // A frame landed: the next is due one interval after this one began, the grab's own time
                     // being the camera's.
-                    if let Some(left) = PREVIEW_INTERVAL.checked_sub(started.elapsed()) {
-                        sleep(left).await;
-                    }
+                    nap(&stop, PREVIEW_INTERVAL.saturating_sub(started.elapsed())).await;
                 }
                 Err(err) => {
                     let _ = fs::remove_file(&frame);
@@ -204,7 +202,7 @@ impl CameraService {
                     }
                     // Nothing landed, so the backoff is waited whole: counting a refusal's own seconds against
                     // it is what made a camera that never answers a loop with no rest in it.
-                    sleep(PREVIEW_BACKOFF).await;
+                    nap(&stop, PREVIEW_BACKOFF).await;
                 }
             }
         }
@@ -716,6 +714,20 @@ pub async fn run(iface: InterfaceRef<CameraService>) {
     }
     if let Err(err) = iface.get().await.publish(iface.signal_emitter()).await {
         log::warn!("could not publish the camera state: {err}");
+    }
+}
+
+/// Sleeps `total`, in slices that give up the moment the preview is told to stop. A preview torn down for a
+/// photo stops the flag and then waits for this task: a dead camera's two-second backoff would otherwise hold
+/// the device for both of them, and the photo waits for a camera that was only resting.
+async fn nap(stop: &AtomicBool, total: Duration) {
+    // Short enough that a stop is not felt, long enough that a backoff is not a spin.
+    const SLICE: Duration = Duration::from_millis(100);
+    let mut left = total;
+    while !stop.load(Ordering::Relaxed) && !left.is_zero() {
+        let step = left.min(SLICE);
+        sleep(step).await;
+        left -= step;
     }
 }
 

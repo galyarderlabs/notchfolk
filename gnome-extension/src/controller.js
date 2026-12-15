@@ -122,6 +122,11 @@ const HELLO_WAIT_MS = 500;
 /** The greeting stays up this long, or until it is opened, clicked away or an alert comes (ms): the reveal takes
  * ~1.1 s of it, and the word then rests in view for the rest. */
 const HELLO_MS = 3000;
+/** An arrival lands in whatever the session left on screen — an alert still showing, the island already opened, a
+ * full-screen app — and the greeting only opens a resting island. It is looked for again this soon, this many
+ * times (~4 s), and then that arrival's greeting is let go rather than pushed onto a busy island (ms, count). */
+const HELLO_RETRY_MS = 800;
+const HELLO_RETRIES = 5;
 export const EXPANDED_RADIUS = 32;
 const EXPANDED_SHOULDER = 22;
 const VOICE_RADIUS = 26;
@@ -2300,11 +2305,17 @@ export class Controller {
      * directory starts empty) or an unlock \u2014 this extension runs on the lock screen too, so nothing reloads it
      * while the screen is locked, and `_syncSessionMode` lifts the note as the screen comes back (see
      * `_forgetHelloSaid`). `force` is Settings' Show button, which asks for it again. */
-    _showHello({force = false} = {}) {
+    _showHello({force = false, tries = 0} = {}) {
         if (!force && this._helloSaid())
             return;
-        if (this._destroying || this._presentation !== 'compact' || !this._island.visible)
+        if (this._destroying || this._presentation !== 'compact' || !this._island.visible) {
+            // Not greetable yet, and the note is already spent: an arrival that lands on an alert or on an island
+            // already open would never greet at all if this were the end of it. Looked for again, a few times —
+            // but not while the screen is locked, where the unlock is what asks next anyway.
+            if (tries < HELLO_RETRIES && !Main.sessionMode.isLocked)
+                this._later('hello-show', HELLO_RETRY_MS, () => this._showHello({force, tries: tries + 1}));
             return;
+        }
         if (!force && !this._settings.get_boolean('hello-greeting'))
             return;
         this._markHelloSaid();
