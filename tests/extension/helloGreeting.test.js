@@ -97,17 +97,47 @@ test('every greeting decision leaves a line in the journal', () => {
         assert.ok(source.includes(line), `"${line}" must be said`);
 });
 
-test('the greeting is the first scene, not the notch with the word on top', () => {
-    const source = controller();
-    const build = source.slice(source.indexOf('if (this._helloDue()) {'),
-        source.indexOf('this._daemon.release();') + 80);
-    assert.ok(build.indexOf('this._helloWanted = true;') < build.indexOf('this._render();'),
-        'asked for before the first render: the shape that appears is the word, and the notch comes after it');
-    assert.ok(build.includes('this._markHelloSaid();'),
-        'and the arrival is spent there, so the timer below does not ask again');
+test('the greeting is the island\'s first shape, drawn before the notch', () => {
+    const first = block('_buildInitialIsland() {', '_buildIsland() {');
+    assert.ok(first.includes('const greet = this._helloDue();'),
+        'the one moment the island shows a first shape is where the greeting is decided');
+    const word = first.indexOf('this._island.morph(hello, this._hello);');
+    const notch = first.indexOf('this._island.morph(size, this._compact);');
+    assert.ok(first.indexOf('this._island.addView(this._hello);') < word,
+        'the word is a view of the island before it can be the island\'s shape');
+    assert.ok(word !== -1 && word < notch,
+        'and the notch comes after it: the word is the first scene, not a thing that lands on the notch');
+    const greeting = first.slice(first.indexOf('if (greet) {'), notch);
+    assert.ok(!greeting.includes('this._holdHello();'),
+        'its three seconds do not start here: a load of several seconds would spend the greeting it delays');
+    assert.ok(greeting.includes("this._later('hello-first', HELLO_FIRST_WAIT_MS, () => this._holdHello());"),
+        'the only clock started here is the fallback, for a build that never finishes');
+
+    const build = block('_buildIsland() {', '_connectAll() {');
+    assert.ok(build.includes('if (view === this._hello && this._helloAdded)'),
+        'the word is added to the island once: a second add would put it on top of itself');
+
+    const all = block('_connectAll() {', '_pageMakers() {');
+    assert.ok(all.includes("this._cancel('hello-first');") && all.includes('this._holdHello();'),
+        'built: the word\'s time starts now, on an island that has finished being laid out');
     const due = block('_helloDue() {', '_showHello({force');
     assert.ok(due.includes('!Main.sessionMode.isLocked') && due.includes("get_boolean('hello-greeting')"),
         'owed only when the switch is on and the screen is not locked');
+});
+
+test('the load is timed, so a greeting lost to it can be proved or cleared', () => {
+    const source = controller();
+    assert.ok(source.includes('this._loadBegan = GLib.get_monotonic_time();'),
+        'the clock starts with the controller, before any page is imported');
+    assert.ok(source.includes('this._helloLog(`the pages are built, ${this._sinceLoad()} ms after the load began`);'),
+        'the end of the pages, in the log that can be read back');
+    assert.ok(source.includes('this._helloLog(`ready, ${this._sinceLoad()} ms after the load began`);'),
+        'and the end of the load');
+    assert.ok(source.includes('if (held >= LOAD_SLOW_MS)'),
+        'a step that holds the Shell is named, because the main loop is where a greeting goes missing');
+    assert.ok(source.includes('const LOAD_SLOW_MS = 250;'));
+    assert.ok(source.includes('this._helloLog(`session mode: ${locked ? \'locked\' : \'unlocked\'}`);'),
+        'an unlock the Shell never announced is the one thing the log could not tell apart from a silent one');
 });
 
 test('the greeting logs where it can actually be read', () => {
