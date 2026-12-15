@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.7] - 2026-12-15
+
 ### Fixed
 
 - **The greeting is the island's first scene, not the notch with the word on top of it.** It was asked for half a
