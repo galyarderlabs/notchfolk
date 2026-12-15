@@ -8,7 +8,7 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
-## [1.7.7] - 2026-12-15
+## [1.7.8] - 2026-12-15
 
 ### Fixed
 
