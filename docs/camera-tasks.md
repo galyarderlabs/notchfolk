@@ -208,5 +208,19 @@ while its page was open.
       frames now says so, and a frame that cannot be read says what Gio said.
 - [x] The greeting logs every decision to the Shell's journal (`notchfolk: hello — …`): a greeting that does not
       come can be asked why instead of guessed at.
+- [x] The one thing that had never been right, and had never been looked at: **the path was an array**. A D-Bus
+      method's out values come back from GJS's proxy wrapper as an array — one element for the one `s` these
+      methods answer with (`Calendars`, `GetStats`, `Parse` elsewhere in this extension are read `result[0]` for
+      the same reason) — so `StartPreview` answered `['/home/…/camera-preview.jpg']` and the page kept it whole.
+      `Gio.File.new_for_path()` refuses an array, so every tick threw and the pill said
+      *expected type string for argument 'path' got the array* over a preview the daemon was writing perfectly.
+      `asPath()` unwraps it, and `_hasFrame` refuses anything that is not a name before Gio sees it.
+- [x] The format: `ffmpeg -f v4l2 -list_formats all` lists `Raw: yuyv422` **and** `Compressed: mjpeg` at 640×480,
+      and a v4l2 open that names none is given the driver's default — the raw one, 614 400 bytes a frame converted
+      and re-encoded in software. The stream and the still grab both ask for `-input_format mjpeg`; a camera that
+      will not take it is asked plainly from then on.
+- [x] The load is timed (`hello.log`: the pages built, ready, and any build step holding the Shell for 250 ms or
+      more), so "the load is heavy" can be read instead of believed. The greeting is drawn as the island's first
+      shape now, before any page is imported, and its clock starts when the build is over.
 - [ ] Device test, still the gate: the picture moves, the machine stays quiet, and a camera that refuses
       names itself in the pill.

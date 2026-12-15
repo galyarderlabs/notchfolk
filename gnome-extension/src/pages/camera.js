@@ -40,6 +40,17 @@ const TICK_MS = 1000;
 const PREVIEW_MS = 250;
 /** Ticks with no frame shown before the bar says why (~2 s). */
 const STALL_TICKS = Math.round(2000 / PREVIEW_MS);
+/** A file name out of a D-Bus answer. A method's out values come back from `makeProxyWrapper` as an array — one
+ * element for a method with one out argument, which is every method here — so `StartPreview` answers
+ * `['/home/…/camera-preview.jpg']`, not the path. Kept as the array, it travelled as far as
+ * `Gio.File.new_for_path()`, which refuses it: "expected type string for argument 'path' got the array" — every
+ * tick, for every frame the daemon wrote, which is a live preview that never once showed a picture. Everything
+ * that names a file on this page goes through here, so a shape from the bus can never reach Gio again. */
+function asPath(answer) {
+    const value = Array.isArray(answer) ? answer[0] : answer;
+    return typeof value === 'string' && value !== '' ? value : null;
+}
+
 /** How dark a frame's mean has to be (0-255) to be called black, and how many frames in a row. */
 const DARK_LEVEL = 3;
 const DARK_FRAMES = 9;
@@ -330,7 +341,8 @@ class CameraPage extends Page {
         // that does not depend on the state arriving: a page that waited for
         // `preview_path` in the property alone showed a black page whenever
         // that change was missed, with nothing to read and nothing to press.
-        this._path = result;
+        // Read with `asPath`, because it arrives as one element of an array.
+        this._path = asPath(result);
         this._tickPreview();
     }
 
@@ -393,7 +405,10 @@ class CameraPage extends Page {
     _tickPreview() {
         if (!this.active || this._destroyed)
             return;
-        const path = this._path ?? this.daemon.state.camera?.preview_path ?? null;
+        // Both are run through `asPath`: the answer is an array from the bus, and the state's own path is a plain
+        // string from the daemon's JSON, but one function that always answers a name or nothing is what keeps a
+        // Gio type error out of a tick.
+        const path = this._path ?? asPath(this.daemon.state.camera?.preview_path);
         if (!path) {
             // Nothing is writing a preview. That is the page's worst failure —
             // a black rectangle with no words and no button that helps — so it
@@ -518,6 +533,13 @@ class CameraPage extends Page {
     /** Whether the daemon has written a frame to read yet: present, and with something in it. An empty file
      * is a camera that has delivered nothing, not a frame that will not decode. */
     _hasFrame(path) {
+        // A name is what `Gio.File.new_for_path` takes. Anything else — an array from the bus, the null a state
+        // without a preview carries — is not a frame that could not be read, it is a path that never was one, and
+        // saying so keeps a type error out of a message meant to explain the picture.
+        if (typeof path !== 'string' || path === '') {
+            this._readError = 'the preview named no file';
+            return false;
+        }
         try {
             const info = Gio.File.new_for_path(path)
                 .query_info('standard::size', Gio.FileQueryInfoFlags.NONE, null);

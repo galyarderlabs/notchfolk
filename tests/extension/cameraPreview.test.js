@@ -20,12 +20,33 @@ const widgets = () => readFileSync(resolve(root, 'gnome-extension/src/widgets.js
 
 test('the page reads the JPEG the daemon answered with, not the state alone', () => {
     const source = page();
-    assert.ok(source.includes('this._path = result;'),
+    assert.ok(source.includes('this._path = asPath(result);'),
         'StartPreview answers the path it is writing: keeping it means a missed property is not a black page');
-    assert.ok(source.includes('this._path ?? this.daemon.state.camera?.preview_path ?? null'),
+    assert.ok(source.includes('this._path ?? asPath(this.daemon.state.camera?.preview_path)'),
         'the answer comes first, the state is the fallback');
     assert.ok(source.includes('this._path = null;'),
         'the page going off screen drops it with the preview it names');
+});
+
+// The D-Bus wrapper hands a method's out values back as an array — one element for the one `s` these methods
+// answer with — so `StartPreview` answers `['/home/…/camera-preview.jpg']`. Kept whole, it reached
+// `Gio.File.new_for_path()` on every tick and threw "expected type string for argument 'path' got the array":
+// a live preview that never showed a single frame, however well the daemon was writing them.
+test('a path from the bus is one name, never the array it arrives in', () => {
+    const source = page();
+    const helper = source.slice(source.indexOf('function asPath(answer)'),
+        source.indexOf('/** How dark a frame'));
+    assert.ok(helper.includes('Array.isArray(answer) ? answer[0] : answer'),
+        'a single out argument still comes back as one element of an array');
+    assert.ok(helper.includes("typeof value === 'string' && value !== ''"),
+        'and anything that is not a name answers nothing, rather than reaching Gio');
+    const frame = source.slice(source.indexOf('_hasFrame(path) {'), source.indexOf('/** A tick that showed no frame'));
+    assert.ok(frame.includes("if (typeof path !== 'string' || path === '') {"),
+        'the last line of defence: a Gio type error must never be the explanation for a missing picture');
+    assert.ok(frame.includes('this._readError = \'the preview named no file\';'),
+        'and what it says is what happened');
+    assert.ok(!source.includes('Gio.File.new_for_path(result)'),
+        'the raw answer is never handed to Gio');
 });
 
 test('a tick with no preview to read says so, and keeps asking', () => {
@@ -97,6 +118,14 @@ test('the preview is one stream at a small size, paced on both sides', () => {
         'one ffmpeg holds the camera and writes MJPEG frames as they come');
     assert.ok(daemon.includes('"-c:v", "mjpeg", "-q:v", "6", "-f", "mjpeg", "-"'),
         'on its standard output, so the daemon never guesses at a file');
+    assert.ok(daemon.includes('const PREVIEW_FORMAT: &str = "mjpeg";'),
+        'and in the camera\'s own compressed format: a v4l2 open that names none takes the driver\'s default, '
+        + 'which on the camera that reported this is raw YUYV at 614 400 bytes a frame');
+    const stream = daemon.slice(daemon.indexOf('async fn stream_preview('), daemon.indexOf('async fn still_preview('));
+    assert.ok(stream.includes('.args(["-f", "v4l2", "-input_format", PREVIEW_FORMAT])'),
+        'the stream names it before the device is opened, or it is not read');
+    assert.ok(daemon.includes('Self::grab_preview(device, &frame, format)'),
+        'the still grab names it too, and can leave it unnamed where a camera will not take it');
     assert.ok(daemon.includes('async fn still_preview('),
         'a camera that gives the stream nothing falls back to the still grabs a photo is');
     const stills = daemon.slice(daemon.indexOf('async fn still_preview('),

@@ -39,7 +39,7 @@ All sizes are logical pixels.
 | Compact, hanging | as wide as it shows, at least 164 × (P + 30; Settings 24–40) | 16 | 10 | As above |
 | Peek (alert) | fits its content, up to 380 wide × (P + 56); 56 high off a black bar; 12 px round the badge on every side, and the value or button as far from the right edge | 28 | 13 | Badge · title/subtitle (a notification's words on up to two lines) · value, level bar or button, centred |
 | Peek with buttons | fits its words up to 440, its buttons whole up to 560; buttons that don't fit go on to a line below; 16 px round one lit along its edges | 28 | 13 | Badge · title/subtitle · code · small buttons under the words, from the left |
-| Hello (greeting) | 352 wide × (P + 142); the wordmark 320 wide, 16 px round it on every side, drawn a little shorter than the script's own proportion so it sits wide | 28 | 13 | "hello" in a flowing script, white, centred; each letter fades in and grows into its place, one after the other, left to right (480 ms a letter, 200 ms apart); the island's first scene at a login — the word appears, then the notch — and once per arrival at the desktop (a login, or a lock and unlock; looked for again for up to ten seconds if the island is busy at that moment), not again on a rebuild of the island; its 3 s start when the word is on screen, not when it is asked for; every decision is logged to `~/.cache/notchfolk/hello.log` (the letters take ~1.1 s of it), or until the island opens or an alert comes; Settings → Hello greeting has a Show button to see it again |
+| Hello (greeting) | 352 wide × (P + 142); the wordmark 320 wide, 16 px round it on every side, drawn a little shorter than the script's own proportion so it sits wide | 28 | 13 | "hello" in a flowing script, white, centred; each letter fades in and grows into its place, one after the other, left to right (480 ms a letter, 200 ms apart); the island's first scene at a login — the word is drawn as the island's very first shape, before any page is loaded, and the notch follows it, so a slow load cannot show the notch first or eat the greeting; its 3 s start when the build is over, not at the paint — and once per arrival at the desktop (a login, or a lock and unlock; looked for again for up to ten seconds if the island is busy at that moment), not again on a rebuild of the island; every decision is logged to `~/.cache/notchfolk/hello.log` (the letters take ~1.1 s of it), or until the island opens or an alert comes; Settings → Hello greeting has a Show button to see it again |
 | Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
 
 Every width is even, so the island sits centred on its display to the pixel.
@@ -682,10 +682,16 @@ is a source to hear, and writes the preview beside itself, so the picture keeps
 moving while it records — a machine with no microphone records silently rather
 than not at all. The preview stops while a photo is taken and starts again
 after; with the island closed, nothing is asked of the camera. The picture is one
-one long-lived ffmpeg holding the device: 640×480 at 3 frames a second, its MJPEG
-images written to the JPEG as they complete, so an open page costs the machine
-little; a camera that gives that nothing falls back to still grabs, which are
-waited out between rather than run back to back. A run of near-black frames says
+long-lived ffmpeg holding the device: the camera's own compressed format
+(`mjpeg`) at 640×480 and 3 frames a second, its images written to the JPEG as
+they complete, so an open page costs the machine little; asking for neither lets
+ffmpeg take the driver's default, which is raw YUYV — 614 400 bytes a frame that
+is then JPEG-encoded in software. A camera that gives the stream nothing falls
+back to still grabs, which are waited out between rather than run back to back,
+and which ask for the same format but go on working if a camera will not take
+it. The path a method answers with is one name out of the array the D-Bus wrapper
+hands back, never the array: passed on whole, `Gio.File.new_for_path` refuses it
+and no frame is ever read. A run of near-black frames says
 the camera is sending a black picture, so a covered lens is not mistaken for a
 broken preview. The daemon reports its own version and how
 many bytes it wrote, so a page that cannot read a frame says which half failed and

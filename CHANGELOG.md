@@ -8,6 +8,33 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The live preview never showed a picture because the path it was given was a list.** A D-Bus method's out
+  values come back from GJS's proxy wrapper as an array — one element for the one string these methods answer
+  with — so `StartPreview` answered `['/home/…/camera-preview.jpg']`, and the page kept the array as its path.
+  `Gio.File.new_for_path()` refuses an array, so every tick threw, and the pill said, truthfully and uselessly,
+  *the frame could not be read: expected type string for argument 'path' got the array*. The daemon was writing
+  good frames the whole time. The answer is unwrapped to one name now, and the last line before Gio refuses
+  anything that is not a name, so a shape from the bus can never be the explanation for a missing picture again.
+- **The preview asks the camera for its own compressed format.** `ffmpeg -f v4l2 -list_formats all` on the machine
+  this was reported from lists `Raw: yuyv422` and `Compressed: mjpeg` at 640×480, and a v4l2 open that names no
+  format is given the driver's default — the raw one: 614 400 bytes a frame read off the wire, converted and
+  JPEG-encoded in software, where the camera already has a JPEG encoder. Both the stream and the still-grab
+  fallback ask for `-input_format mjpeg` now; a camera that will not take it is asked plainly from then on, so
+  nothing that worked before stops.
+- **The greeting is the island's very first shape, not a word that lands on the notch.** The last attempt asked
+  for it before the *first render it controlled*, but the resting notch had already been drawn a build step
+  earlier, and the pages load in between: at a login the notch came up, then seconds later the word appeared on
+  it, and after a lock and unlock the word did not appear at all. The greeting is now decided at the one moment
+  the island shows its first shape, before any page is imported, and the word is drawn from its own size there —
+  the notch follows it. Its three seconds start when the build is over and the word is still up, so a slow load
+  can no longer spend the greeting it is delaying; a build that never finishes still lets go of it after 15 s.
+- **The load is timed, because "the load is heavy" has been reported five times and never measured.** The start,
+  the end of the pages and the end of the load are logged with their milliseconds to `~/.cache/notchfolk/hello.log`,
+  any build step that holds the Shell for 250 ms or more is named, and so is every session-mode change — an
+  unlock the Shell never announced looked exactly like an unlock it announced and was not greeted at.
+
 ## [1.7.8] - 2026-12-15
 
 ### Fixed

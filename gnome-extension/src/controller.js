@@ -133,6 +133,12 @@ const HELLO_RETRIES = 10;
  * which read as a greeting that only ever came when Settings asked for it later, on a quiet machine (ms). */
 const HELLO_PAINT_MS = 100;
 const HELLO_PAINT_WAIT_MS = 6000;
+/** How long the word may be held as the island's first shape before its time is started anyway, if the build
+ * never finishes: a greeting is not allowed to stay on screen forever because a page failed to import (ms). */
+const HELLO_FIRST_WAIT_MS = 15000;
+/** A build step that holds the Shell longer than this is worth a line of its own: "the load is heavy" was reported
+ * five times and never measured, and the main loop is where a greeting goes missing (ms). */
+const LOAD_SLOW_MS = 250;
 export const EXPANDED_RADIUS = 32;
 const EXPANDED_SHOULDER = 22;
 const VOICE_RADIUS = 26;
@@ -194,6 +200,9 @@ export class Controller {
     /** Starts building on idle; nothing shows until `_buildIsland`. */
     constructor(extension) {
         this._extension = extension;
+        // When the island started being built, so the journal can say how long a login's load took: the greeting
+        // used to be blamed on a load nobody had timed, and a number is cheaper to argue with than a guess.
+        this._loadBegan = GLib.get_monotonic_time();
         this._settings = extension.getSettings();
         // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock).
         Format.setClockFormat(this._settings.get_string('clock-format'));
@@ -221,6 +230,8 @@ export class Controller {
         this._helloPending = true;
         /** The greeting on screen now. */
         this._helloWanted = false;
+        /** The greeting was the island's first shape, so it is already one of its views (see `_buildInitialIsland`). */
+        this._helloAdded = false;
         /** The island is pinned open: the pointer leaving does not close it (one opening). */
         this._pinned = false;
         this._alert = null;
@@ -304,7 +315,13 @@ export class Controller {
             if (this._destroying)
                 return GLib.SOURCE_REMOVE;
             try {
+                const began = GLib.get_monotonic_time();
                 const pending = this._buildSteps.shift()();
+                // Only the synchronous part is timed, which is the part that holds the Shell: a step that returns a
+                // promise is the page imports giving the main loop back between one page and the next.
+                const held = Math.round((GLib.get_monotonic_time() - began) / 1000);
+                if (held >= LOAD_SLOW_MS)
+                    this._helloLog(`a build step held the Shell for ${held} ms`);
                 if (pending && typeof pending.then === 'function') {
                     this._buildPending = true;
                     pending.then(() => {
@@ -399,6 +416,29 @@ export class Controller {
         this._compact.style = inBar ? null : `padding-top: ${top / scale}px;`;
         if (this._onBar)
             this._topBar.reserveWidth(this._compact.preferredWidth);
+        // The greeting is the first scene, so it is decided here — the one moment when the island shows its first
+        // shape — and not after the pages have been loaded. The word is a view like any other, and the expanded
+        // island's `_render` is not available yet, so the first shape is drawn from the hello's own size: what
+        // appears at a login is the word, and the notch comes after it. Its three seconds are not started here:
+        // they start when the build is over and the word is still up (see `_holdHello`), so a slow load cannot
+        // spend the greeting it is delaying.
+        const greet = this._helloDue();
+        if (greet) {
+            this._helloLog('the greeting is the first shape: the word, before the notch');
+            this._helloWanted = true;
+            this._presentation = 'hello';
+            this._markHelloSaid();
+            this._island.addView(this._hello);
+            this._helloAdded = true;
+            const hello = this._helloShape(this._hello, this._onBar);
+            hello.width = 2 * Math.round(hello.width / 2);
+            this._hello.set_size(hello.width, hello.height);
+            this._island.morph(hello, this._hello);
+            // A build that never finishes must not leave the word up forever: its time is started anyway, late.
+            this._later('hello-first', HELLO_FIRST_WAIT_MS, () => this._holdHello());
+            this._syncFullscreen();
+            return;
+        }
         this._island.morph(size, this._compact);
         this._syncFullscreen();
     }
@@ -416,8 +456,13 @@ export class Controller {
         });
         this._terminal.connect('held-changed', () => this._syncTerminalHover());
         this._terminalPage.connect('active-changed', () => this._syncTerminalHover());
-        for (const view of [...this._peeks, this._expanded, this._voice, this._hello])
+        for (const view of [...this._peeks, this._expanded, this._voice, this._hello]) {
+            // Already on the island: the greeting was the first shape, and a second add would put the word on top
+            // of itself (see `_buildInitialIsland`).
+            if (view === this._hello && this._helloAdded)
+                continue;
             this._island.addView(view);
+        }
         // GNOME Shell shutting down takes the island with the stage, Notchfolk still on, and GNOME 51 runs on a
         // moment after: nothing of Notchfolk's may run on it then.
         this._island.connect('destroy', () => {
@@ -428,6 +473,13 @@ export class Controller {
         });
         this._updateGeometry();
         this._render();
+        this._helloLog(`the pages are built, ${this._sinceLoad()} ms after the load began`);
+    }
+
+    /** How long ago the island started being built, in milliseconds: said in the greeting's log, because a load
+     * that takes too long is what a greeting that "seems not to appear" is made of. */
+    _sinceLoad() {
+        return Math.round((GLib.get_monotonic_time() - this._loadBegan) / 1000);
     }
 
     /** The last step: hooks the island to GNOME and notchfolkd, then lets notchfolkd's held changes through. */
@@ -526,6 +578,8 @@ export class Controller {
         // Once per arrival, the island says hello, like unboxing an iPhone or a Mac — and it says it *first*:
         // asked for before the first render, so the shape that appears is the word, and the notch comes after it.
         // Said a beat later instead, the island showed the notch, then the word on top of it.
+        // The greeting was decided at the first shape (`_buildInitialIsland`); this is only for a load where it
+        // could not be — the switch turned on while the pages were still being made.
         if (this._helloDue()) {
             this._helloLog('due at load: greeting the first scene');
             this._helloWanted = true;
@@ -533,10 +587,15 @@ export class Controller {
         }
         this._render();
         this._daemon.release();
-        if (this._helloWanted)
+        // Built: the word's own time starts now, on a machine that has finished laying the island out, so the
+        // three seconds are the greeting's and not the load's.
+        if (this._helloWanted) {
+            this._cancel('hello-first');
             this._holdHello();
-        else
+        } else {
             this._later('hello-show', HELLO_WAIT_MS, () => this._showHello());
+        }
+        this._helloLog(`ready, ${this._sinceLoad()} ms after the load began`);
     }
 
     /** Makes each page, in tab order. */
@@ -1164,6 +1223,10 @@ export class Controller {
     /** Hides the island when the screen locks, and brings it back when unlocked. */
     _syncSessionMode() {
         const locked = Main.sessionMode.isLocked;
+        // Said when it changes, and only then: an unlock that the Shell never announced is the one failure the
+        // greeting's log could not tell apart from an unlock it announced and was not greeted at.
+        if (locked !== this._wasLocked)
+            this._helloLog(`session mode: ${locked ? 'locked' : 'unlocked'}`);
         if (locked) {
             this.collapse();
             this._island.visible = false;
@@ -2375,7 +2438,7 @@ export class Controller {
             this._later('hello-paint', HELLO_PAINT_MS, () => this._holdHello(waited + HELLO_PAINT_MS));
             return;
         }
-        this._helloLog(`painted after ${waited} ms, up for ${HELLO_MS} ms`);
+        this._helloLog(`painted after ${waited} ms, up for ${HELLO_MS} ms, ${this._sinceLoad()} ms into the load`);
         this._later('hello', HELLO_MS, () => this._dismissHello());
     }
 
@@ -2455,7 +2518,11 @@ export class Controller {
         this._helloWanted = false;
         this._cancel('hello');
         this._cancel('hello-paint');
-        this._render();
+        this._cancel('hello-first');
+        // The word can be the island's first shape now, before the expanded island it renders against exists: a
+        // greeting let go that early is simply not shown, and the build finishes with the notch.
+        if (this._expanded)
+            this._render();
     }
 
     /** Opens the island, on `pageName` or the most useful page. */

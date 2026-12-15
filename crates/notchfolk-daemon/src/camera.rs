@@ -39,6 +39,13 @@ const START_SETTLE: Duration = Duration::from_millis(300);
 /// which on a laptop is its largest mode: streaming a 1080p sensor into a 640-wide JPEG several times a second
 /// is where an open camera page's heat actually came from.
 const PREVIEW_SIZE: &str = "640x480";
+/// The format the preview asks the camera for. A v4l2 open that does not say is given the driver's own default,
+/// and a UVC camera's default is the raw one: `ffmpeg -f v4l2 -list_formats all -i /dev/video0` on the machine this
+/// was reported from lists `Raw: yuyv422` *and* `Compressed: mjpeg` at 640x480, and ffmpeg takes the raw one unless
+/// it is told otherwise (ffmpeg trac #7596). That means 614 400 bytes per frame off the wire, converted to YUV and
+/// then JPEG-encoded again in software, where the camera already has a JPEG encoder: the sensor's own pictures are
+/// what a preview wants, and reading them as they are costs the machine almost nothing.
+const PREVIEW_FORMAT: &str = "mjpeg";
 /// The rate the preview asks ffmpeg for, in frames a second: a moving picture, and a camera that is not being
 /// read any faster than it is shown.
 const PREVIEW_FPS: &str = "3";
@@ -229,7 +236,8 @@ impl CameraService {
     ) -> fdo::Result<()> {
         let mut child = Command::new("ffmpeg")
             .args(["-hide_banner", "-loglevel", "error"])
-            .args(["-f", "v4l2", "-video_size", PREVIEW_SIZE])
+            .args(["-f", "v4l2", "-input_format", PREVIEW_FORMAT])
+            .args(["-video_size", PREVIEW_SIZE])
             .arg("-i")
             .arg(device)
             .args(["-an", "-vf", &format!("fps={PREVIEW_FPS}")])
@@ -326,8 +334,19 @@ impl CameraService {
         trouble: &Mutex<Option<String>>,
     ) {
         let frame = path.with_extension("grab.jpg");
+        // What the camera is asked for, and what it is asked for if it will not give that: a driver that takes
+        // no `mjpeg` at this size still previews, exactly as it did before the format was named. Only a refusal
+        // costs the second ask, and the backoff below follows either way.
+        let mut format = Some(PREVIEW_FORMAT);
         while !stop.load(Ordering::Relaxed) {
-            match Self::grab_preview(device, &frame).await {
+            let grabbed = match Self::grab_preview(device, &frame, format).await {
+                Err(_) if format.is_some() => {
+                    format = None;
+                    Self::grab_preview(device, &frame, format).await
+                }
+                other => other,
+            };
+            match grabbed {
                 Ok(()) => {
                     if fs::rename(&frame, path).is_ok()
                         && let Ok(mut said) = trouble.lock()
@@ -412,12 +431,19 @@ impl CameraService {
     }
 
     /// One frame for the fallback preview: the grab a photo is, asked for the preview's own size and downscaled
-    /// inside ffmpeg, so the sensor is never read at its largest mode for a picture that is 640 wide.
-    fn grab_preview_command(device: &Path, path: &Path) -> Command {
+    /// inside ffmpeg, so the sensor is never read at its largest mode for a picture that is 640 wide. `format`
+    /// names the camera's own format where the camera lists one (`PREVIEW_FORMAT`); `None` leaves the choice to
+    /// ffmpeg, which is the driver's default — the raw one, on the camera that reported this.
+    fn grab_preview_command(device: &Path, path: &Path, format: Option<&str>) -> Command {
         let mut command = Command::new("ffmpeg");
         command
             .args(["-hide_banner", "-loglevel", "error"])
-            .args(["-f", "v4l2", "-video_size", PREVIEW_SIZE, "-i"])
+            .args(["-f", "v4l2"]);
+        if let Some(format) = format {
+            command.args(["-input_format", format]);
+        }
+        command
+            .args(["-video_size", PREVIEW_SIZE, "-i"])
             .arg(device)
             .args(["-frames:v", "1", "-vf", "scale=640:-2", "-q:v", "6", "-y"])
             .arg(path)
@@ -429,10 +455,10 @@ impl CameraService {
     }
 
     /// Runs that grab, and answers in the camera's own words when it wrote nothing.
-    async fn grab_preview(device: &Path, path: &Path) -> fdo::Result<()> {
+    async fn grab_preview(device: &Path, path: &Path, format: Option<&str>) -> fdo::Result<()> {
         let output = timeout(
             PREVIEW_GRAB_TIMEOUT,
-            Self::grab_preview_command(device, path).output(),
+            Self::grab_preview_command(device, path, format).output(),
         )
         .await
         .map_err(|_| {
@@ -818,8 +844,11 @@ impl CameraService {
             Arc::clone(&stop),
             Arc::clone(&trouble),
         ));
+        // What is on disk at the moment of the ask, not a frame this call took: the loop below writes the
+        // pictures. Said as `on disk` because a start that logged `first frame, 0 bytes` read as a camera that had
+        // answered with nothing, when it was a file that had been cleared a line earlier.
         log::info!(
-            "camera preview: first frame, {} bytes at {}",
+            "camera preview: starting; {} bytes on disk at {}",
             fs::metadata(&path).map_or(0, |meta| meta.len()),
             path.to_string_lossy()
         );
@@ -1145,20 +1174,49 @@ mod tests {
     }
 
     /// A quiet `ffmpeg` left the page with no words at all: the exit status is still something to act on.
-    /// The preview asks the camera for a small picture: a v4l2 open that does not say takes the device's own
-    /// largest mode, and streaming that into a 640-wide JPEG is where an open camera page's heat came from.
+    /// The preview asks the camera for a small picture, in the camera's own compressed format: a v4l2 open that
+    /// does not say takes the device's own largest mode and its own format — raw YUYV, 614 400 bytes a frame at
+    /// 640x480, re-encoded to JPEG in software — and streaming that into a 640-wide JPEG is where an open camera
+    /// page's heat came from.
     #[test]
     fn the_preview_asks_for_a_small_picture() {
         let command = CameraService::grab_preview_command(
             Path::new("/dev/video0"),
             Path::new("/tmp/preview.jpg"),
+            Some(PREVIEW_FORMAT),
         );
         let args = arguments(&command);
+        let input = args.iter().position(|arg| arg == "-i").expect("a device");
+        // The format and the size are chosen before the device is opened; said after it, they are not read.
+        for pair in [
+            ["-input_format", PREVIEW_FORMAT],
+            ["-video_size", PREVIEW_SIZE],
+        ] {
+            let at = args
+                .iter()
+                .position(|arg| arg == pair[0])
+                .unwrap_or_else(|| panic!("{} is asked for", pair[0]));
+            assert_eq!(args[at + 1], pair[1], "{} takes {}", pair[0], pair[1]);
+            assert!(at < input, "{} comes before -i", pair[0]);
+        }
+        assert!(args.windows(2).any(|pair| pair == ["-vf", "scale=640:-2"]));
+    }
+
+    /// A camera that will not take the compressed format is asked plainly: naming the format is a choice made
+    /// here, and not one a camera can be required to accept.
+    #[test]
+    fn a_grab_can_leave_the_format_to_ffmpeg() {
+        let command = CameraService::grab_preview_command(
+            Path::new("/dev/video0"),
+            Path::new("/tmp/preview.jpg"),
+            None,
+        );
+        let args = arguments(&command);
+        assert!(!args.iter().any(|arg| arg == "-input_format"));
         assert!(
             args.windows(2)
                 .any(|pair| pair == ["-video_size", PREVIEW_SIZE])
         );
-        assert!(args.windows(2).any(|pair| pair == ["-vf", "scale=640:-2"]));
     }
 
     #[test]
