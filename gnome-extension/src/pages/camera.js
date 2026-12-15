@@ -34,8 +34,10 @@ const THUMB_SIZE = 48;
 const BAR_INSET = 12;
 /** How often the recording time is re-read, in milliseconds. */
 const TICK_MS = 1000;
-/** How often the preview JPEG is re-read, in milliseconds. */
-const PREVIEW_MS = 125;
+/** How often the preview JPEG is re-read, in milliseconds. The daemon writes a frame every 400 ms, so a look
+ * every 250 ms catches each one once: the page decoded and scaled the sensor's own frame at eight a second
+ * before this, its half of the heat an open camera page made. */
+const PREVIEW_MS = 250;
 /** Ticks with no frame shown before the bar says why (~2 s). */
 const STALL_TICKS = Math.round(2000 / PREVIEW_MS);
 /** How long the page waits before asking a dark camera again, in milliseconds. */
@@ -65,9 +67,13 @@ class CameraPage extends Page {
         this._path = null;
         /** A StartPreview call is in flight; the daemon's answer is its own guard. */
         this._previewStarting = false;
-        /** Ticks in a row that showed no frame, and whether the bar says why. */
+        /** Ticks in a row that showed no frame, and the word the bar is saying for them. */
         this._previewStalled = 0;
         this._previewStallShown = false;
+        this._previewCause = null;
+        /** The daemon's answer to a failed `StartPreview`, kept after the call returns: the state carrying the
+         * same words arrives a moment later, and the page reads them before the state does. */
+        this._lastError = null;
         /** The bar's inset the controls are at, so _syncBarInset only writes when it changes. */
         this._barInset = null;
         /** Asks a dark camera has made this visit, and whether one is waiting (see `_retryPreview`). */
@@ -229,6 +235,7 @@ class CameraPage extends Page {
         this.cancel('retry');
         this._retryPending = false;
         this._path = null;
+        this._lastError = null;
         this.daemon.attempt('camera', 'StopPreview');
     }
 
@@ -293,8 +300,11 @@ class CameraPage extends Page {
         if (this._destroyed || !this.active)
             return;
         if (error || unknownMethod) {
+            // Kept, not just said: a preview that never starts keeps stalling, and the tick that says so must not
+            // overwrite the daemon's own refusal with its own guess.
+            this._lastError = error ?? 'Restart notchfolkd to use the camera';
             if (!again)
-                this._say(error ?? 'Restart notchfolkd to use the camera');
+                this._say(this._lastError);
             this._retryPreview();
             return;
         }
@@ -395,8 +405,9 @@ class CameraPage extends Page {
         const height = Math.round(this._liveBin.height) || Math.round(this.height);
         if (!this._hasFrame(path)) {
             // Nothing has been written yet. That is not a decode error, and calling it one sent the reader
-            // looking at the wrong half of the picture: the daemon's own words come first, where it has any.
-            this._stallPreview(this.daemon.state.camera?.error || 'The camera wrote no frame');
+            // looking at the wrong half of the picture: the daemon's own words come first, where it has any —
+            // now, or in the answer to the ask that failed before its state caught up.
+            this._stallPreview(this.daemon.state.camera?.error || this._lastError || 'The camera wrote no frame');
         } else if (width < 10 || height < 10) {
             this._stallPreview('The preview has no size yet');
         } else {
@@ -411,10 +422,12 @@ class CameraPage extends Page {
                 try {
                     this._upload(pixbuf);
                     this._previewKey = key;
-                    this._previewStalled = 0;
+                    this._lastError = null;
                     if (this._previewStallShown) {
-                        this._previewStallShown = false;
                         this._say('');
+                        this._clearStall();
+                    } else {
+                        this._previewStalled = 0;
                     }
                 } catch (e) {
                     // The image content itself refused the frame: an API
@@ -473,13 +486,25 @@ class CameraPage extends Page {
         }
     }
 
-    /** A tick that showed no frame: after ~2 s of them, the bar says why. */
+    /** A tick that showed no frame: after ~2 s of them, the bar says why — and says it again when the daemon's
+     * words change, because the first cause is a guess made before the state carrying the real one arrived. */
     _stallPreview(cause) {
         this._previewStalled += 1;
-        if (this._previewStalled === STALL_TICKS && !this._previewStallShown) {
-            this._previewStallShown = true;
-            this._say(cause);
-        }
+        if (this._previewStalled < STALL_TICKS)
+            return;
+        if (this._previewStallShown && cause === this._previewCause)
+            return;
+        this._previewStallShown = true;
+        this._previewCause = cause;
+        this._say(cause);
+    }
+
+    /** Forgets a stall note: nothing is being said for a stall, so the next one starts its count from nought and
+     * is said even when its cause is the one before it. */
+    _clearStall() {
+        this._previewStalled = 0;
+        this._previewStallShown = false;
+        this._previewCause = null;
     }
 
     /** A photo with the camera; the new thumbnail arrives with the state. */
@@ -560,7 +585,9 @@ class CameraPage extends Page {
         // A photo stopped the preview; this starts it again, and a running one
         // only needs its frames re-read.
         this._startPreview();
-        if (!recording)
+        // A stall's own word is not cleared here: the state that carried no error is the same one that shows no
+        // frame, and wiping the reason between two ticks left the pill empty with the page still black.
+        if (!recording && !this._previewStallShown)
             this._say(state.error ?? '');
         this._updateCapture(state.last_capture);
     }
@@ -579,7 +606,11 @@ class CameraPage extends Page {
             this._status.text = text;
         if (!this.has_style_class_name('notchfolk-camera-no-preview'))
             this.add_style_class_name('notchfolk-camera-no-preview');
+        // The pill is cleared here, so what it was saying must be forgotten with it: a stall note left standing
+        // would tell the next `_stallPreview` its cause is already up and hold `_update` back from saying the
+        // daemon's words \u2014 a black page with no reason, which is the failure this says so much about.
         this._say('');
+        this._clearStall();
         this._syncBarInset();
     }
 

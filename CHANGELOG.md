@@ -8,6 +8,35 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The camera page stopped cooking the laptop.** The preview is one `ffmpeg` per frame, and it was being run
+  eight times a second at the sensor's own size, then decoded and scaled again by the page: an open camera
+  page held a whole core and took a machine to 90 °C. The daemon now takes two and a half frames a second
+  (400 ms apart), downscaled to 640 px wide inside `ffmpeg`, and waits two seconds after a grab the camera
+  refused instead of asking again at once; a preview grab also gets its own four-second timeout, not the
+  photo's fifteen, because a camera that answers nothing spent fifteen seconds of `ffmpeg` polling the device
+  before coming back for more. The page looks for a frame every 250 ms instead of every 125 ms. The waits
+  are slept in short slices and give up when the preview is told to stop, so a photo — which stops the
+  preview first and then waits for it — is not held behind a dead camera's backoff.
+- **A camera that gives nothing says so, in words.** A grab that exited nought having written an empty file
+  was counted as a frame, so the page showed a black preview and then guessed at its own sentence. An empty
+  file is now a refusal — `the camera wrote an empty frame`, with ffmpeg's own last line when it left one —
+  and a silent `ffmpeg` is quoted with its exit status rather than an empty message. The page keeps the
+  daemon's words from the answer that failed, not only from the state that follows it, and says them again
+  when they change, so a still-blank preview is a readable reason rather than "The camera wrote no frame".
+  A pill the page clears itself (the camera turned off) forgets what it was saying, so the same cause coming
+  back is said again instead of being taken for a reason already up.
+  Each refusal is also written to the journal once per change.
+- **The greeting comes back after a lock.** It was noted once per session, and the note was a file in the
+  runtime directory — which a login empties and a lock does not. Notchfolk runs on the lock screen
+  (`unlock-dialog`), so nothing reloads it at an unlock either: the greeting was spent for the rest of the
+  session, and the report was a locked screen that came back to a plain island. The note is now lifted when
+  the screen unlocks, and the word is said once the island is up again: hello for a login, hello for a lock
+  and unlock, and still one word per arrival rather than one per rebuild of the island. An arrival that
+  lands on a busy island — an alert still up, the island already open, a full-screen app — is looked for
+  again a few times over the next few seconds rather than lost, and let go if the island stays busy.
+
 ## [1.7.3] - 2026-12-14
 
 ### Fixed
