@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-15
+
 ### Fixed
 
 - **The camera page stopped cooking the laptop.** The preview is one `ffmpeg` per frame, and it was being run
