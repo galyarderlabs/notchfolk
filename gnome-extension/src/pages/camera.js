@@ -40,6 +40,9 @@ const TICK_MS = 1000;
 const PREVIEW_MS = 250;
 /** Ticks with no frame shown before the bar says why (~2 s). */
 const STALL_TICKS = Math.round(2000 / PREVIEW_MS);
+/** How dark a frame's mean has to be (0-255) to be called black, and how many frames in a row. */
+const DARK_LEVEL = 3;
+const DARK_FRAMES = 9;
 /** How long the page waits before asking a dark camera again, in milliseconds. */
 const RETRY_MS = 4000;
 /** How many of those asks a page open on a missing camera makes (~40 s), before it leaves the words on the page. */
@@ -74,6 +77,10 @@ class CameraPage extends Page {
         /** The daemon's answer to a failed `StartPreview`, kept after the call returns: the state carrying the
          * same words arrives a moment later, and the page reads them before the state does. */
         this._lastError = null;
+        /** Why the frame file could not be read, in Gio's own words; and whether a black picture was said. */
+        this._readError = null;
+        this._darkFrames = 0;
+        this._darkSaid = false;
         /** The bar's inset the controls are at, so _syncBarInset only writes when it changes. */
         this._barInset = null;
         /** Asks a dark camera has made this visit, and whether one is waiting (see `_retryPreview`). */
@@ -236,6 +243,9 @@ class CameraPage extends Page {
         this._retryPending = false;
         this._path = null;
         this._lastError = null;
+        this._readError = null;
+        this._darkFrames = 0;
+        this._darkSaid = false;
         this.daemon.attempt('camera', 'StopPreview');
     }
 
@@ -423,6 +433,7 @@ class CameraPage extends Page {
                     this._upload(pixbuf);
                     this._previewKey = key;
                     this._lastError = null;
+                    this._checkDark(pixbuf);
                     if (this._previewStallShown) {
                         this._say('');
                         this._clearStall();
@@ -482,6 +493,8 @@ class CameraPage extends Page {
         const said = state?.error || this._lastError;
         if (said)
             return said;
+        if (this._readError)
+            return `the frame could not be read: ${this._readError}`;
         const wrote = Number(state?.frame_bytes ?? 0);
         if (wrote > 0)
             return `notchfolkd wrote ${wrote} bytes and none of them could be read`;
@@ -508,8 +521,12 @@ class CameraPage extends Page {
         try {
             const info = Gio.File.new_for_path(path)
                 .query_info('standard::size', Gio.FileQueryInfoFlags.NONE, null);
+            this._readError = null;
             return info.get_size() > 0;
-        } catch {
+        } catch (e) {
+            // Kept, not swallowed: "no frame" and "cannot read the frame" are different reports, and the second
+            // one has an errno that says which.
+            this._readError = e.message;
             return false;
         }
     }
@@ -525,6 +542,37 @@ class CameraPage extends Page {
         this._previewStallShown = true;
         this._previewCause = cause;
         this._say(cause);
+    }
+
+    /** Says a dark picture once: a camera behind a closed shutter, a cover or a privacy switch sends black frames,
+     * and a live preview of black reads exactly like a preview that does not work. Counted over a few frames so a
+     * dark room is not mistaken for a covered lens. */
+    _checkDark(pixbuf) {
+        if (this._darkSaid)
+            return;
+        if (!this._isDark(pixbuf)) {
+            this._darkFrames = 0;
+            return;
+        }
+        this._darkFrames = (this._darkFrames ?? 0) + 1;
+        if (this._darkFrames < DARK_FRAMES)
+            return;
+        this._darkSaid = true;
+        this._say('The camera is sending a black picture — check its cover or shutter');
+    }
+
+    /** Whether a frame is near black, sampled every 64th pixel: cheap, and a bright picture has no long dark run. */
+    _isDark(pixbuf) {
+        const pixels = pixbuf.get_pixels();
+        const channels = pixbuf.get_n_channels();
+        let sum = 0;
+        let seen = 0;
+        for (let i = 0; i + channels <= pixels.length; i += 64 * channels) {
+            for (let channel = 0; channel < Math.min(channels, 3); channel += 1)
+                sum += pixels[i + channel];
+            seen += Math.min(channels, 3);
+        }
+        return seen > 0 && sum / seen < DARK_LEVEL;
     }
 
     /** Forgets a stall note: nothing is being said for a stall, so the next one starts its count from nought and

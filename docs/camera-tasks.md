@@ -195,5 +195,18 @@ while its page was open.
       refusal of the first frame, and the first frame that landed with its size and path; the page reads them in
       that order and, when the daemon is not the build the extension was made beside, names it and the one
       command that fixes it (`systemctl --user restart notchfolkd`).
+- [x] The heat, found: every preview frame was its own `ffmpeg`, opened on the device **with no `-video_size`**,
+      so the sensor was read at whatever it offers (a laptop camera's largest mode) — and a grab takes longer than
+      the interval, so the pause between them was always zero. The sensor streamed at full resolution, back to
+      back, the whole time the page was open. The preview is one long-lived `ffmpeg` now: 640×480, 3 fps, MJPEG on
+      stdout, each image written to the JPEG as it completes; the still grabs remain as a fallback, asking for
+      640×480 too and pausing a whole interval between them.
+- [x] `StartPreview` no longer clears the frame before taking a new one: between two starts the page had a path,
+      no file, and said it could read none of the bytes the daemon had just written. The last frame is kept and
+      cleared only when it is over ten seconds old.
+- [x] A camera behind a shutter sends black frames, and a preview of black said nothing: a run of near-black
+      frames now says so, and a frame that cannot be read says what Gio said.
+- [x] The greeting logs every decision to the Shell's journal (`notchfolk: hello — …`): a greeting that does not
+      come can be asked why instead of guessed at.
 - [ ] Device test, still the gate: the picture moves, the machine stays quiet, and a camera that refuses
       names itself in the pill.
