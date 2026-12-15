@@ -1146,8 +1146,16 @@ export class Controller {
         } else {
             // The unlock: noted so the warm-up gives the Shell time to settle before
             // it lays its pages out again (see `_scheduleWarm`).
-            if (this._wasLocked)
+            if (this._wasLocked) {
                 this._unlockedAt = GLib.get_monotonic_time() / 1000;
+                // Back at the desktop, which is the greeting's occasion: the note is lifted and the word said once
+                // the island is up again, a beat later than at a login because the Shell is still settling. A word
+                // the lock caught on screen is put away first, so the island is resting when it is asked to greet
+                // again (the greeting only opens a resting island).
+                this._forgetHelloSaid();
+                this._dismissHello();
+                this._later('hello-show', HELLO_WAIT_MS, () => this._showHello());
+            }
             this._syncFullscreen();
         }
         this._wasLocked = locked;
@@ -2286,10 +2294,12 @@ export class Controller {
         }
     }
 
-    /** Once per session, the island says hello, like unboxing an iPhone or a Mac: the resting island opens on the
-     * word, then goes back to resting after a moment. Once per *session*, not per load: the Shell rebuilt this
-     * island after a lock is not a new day, and the marker file in the runtime directory says so \u2014 a logout
-     * clears that directory, a lock does not. `force` is Settings' Show button, which asks for it again. */
+    /** Once per arrival at the desktop, the island says hello, like unboxing an iPhone or a Mac: the resting island
+     * opens on the word, then goes back to resting after a moment. Once per arrival, not per load: a rebuild of the
+     * island is not a new day, and the marker file in the runtime directory says so. An arrival is a login (that
+     * directory starts empty) or an unlock \u2014 this extension runs on the lock screen too, so nothing reloads it
+     * while the screen is locked, and `_syncSessionMode` lifts the note as the screen comes back (see
+     * `_forgetHelloSaid`). `force` is Settings' Show button, which asks for it again. */
     _showHello({force = false} = {}) {
         if (!force && this._helloSaid())
             return;
@@ -2309,7 +2319,7 @@ export class Controller {
         this._later('hello', HELLO_MS, () => this._dismissHello());
     }
 
-    /** Where this session notes that it greeted: the runtime directory, which a logout clears and a lock does not. */
+    /** Where the greeting is noted: the runtime directory, which starts empty at a login and outlives a rebuild. */
     _helloMarker() {
         const dir = GLib.get_user_runtime_dir();
         return dir ? GLib.build_filenamev([dir, 'notchfolk-hello-greeted']) : null;
@@ -2323,7 +2333,7 @@ export class Controller {
         return GLib.file_test(marker, GLib.FileTest.EXISTS);
     }
 
-    /** Notes that this session greeted, so no later rebuild of the island says it again. */
+    /** Notes that it greeted, so no later rebuild of the island says it again. */
     _markHelloSaid() {
         this._helloPending = false;
         const marker = this._helloMarker();
@@ -2334,6 +2344,17 @@ export class Controller {
         } catch {
             // A read-only runtime directory: the flag above still spends it for this load.
         }
+    }
+
+    /** Lifts the note, so the next `_showHello` greets again: the screen came back, and that is an arrival. Its own
+     * flag is lifted too, so a session with no runtime directory behaves the same. */
+    _forgetHelloSaid() {
+        this._helloPending = true;
+        const marker = this._helloMarker();
+        if (!marker)
+            return;
+        // Nothing there is nothing to lift; `unlink` answers -1 rather than throwing.
+        GLib.unlink(marker);
     }
 
     /** Puts the greeting away, back to the resting island. */

@@ -166,3 +166,23 @@ while its page was open.
       stream opened, kept quiet, and wrote no file at all on the camera that reported it, while a photo from
       the same device worked every time. `StartPreview` takes one frame before answering, and a grab that
       refuses becomes `Camera1.State`'s own words.
+
+## Phase 8 — the heat, and the frame that was never written (Dec 2026)
+
+- [x] An open camera page held a whole core and took a laptop to 90 °C. The preview is one `ffmpeg` per
+      frame, and it ran eight of them a second at the sensor's own size; the page then decoded and scaled
+      every one. The daemon now takes a frame every 400 ms, downscaled to 640 px wide inside `ffmpeg`, and
+      waits two seconds after a grab the camera refused — the old pacing asked a camera that gives nothing as
+      fast as one that works. A preview grab also gets its own four-second timeout, not the photo's fifteen:
+      a silent camera spent the whole of it polling the device before the next ask. The page reads a frame
+      every 250 ms instead of every 125.
+- [x] An `ffmpeg` that exited nought having written an empty file was counted as a frame, so the page showed
+      a black preview and then its own guess at why. An empty file is a refusal now — "the camera wrote an
+      empty frame", with ffmpeg's last line when it left one — and a silent `ffmpeg` is quoted with its exit
+      status. Every refusal is written to the journal once per change, so a report has a record even when the
+      pill has moved on.
+- [x] The page reads the daemon's words from the answer that failed as well as from the state that follows
+      it, and says them again when they change: the pill used to fall back to "The camera wrote no frame"
+      while the daemon had a better sentence that arrived a moment later.
+- [ ] Device test, still the gate: the picture moves, the machine stays quiet, and a camera that refuses
+      names itself in the pill.
