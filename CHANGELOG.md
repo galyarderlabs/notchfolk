@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.9] - 2026-12-15
+
 ### Fixed
 
 - **The live preview never showed a picture because the path it was given was a list.** A D-Bus method's out
