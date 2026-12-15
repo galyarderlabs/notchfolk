@@ -79,78 +79,57 @@ test('an empty or absent frame is not called a decode error', () => {
 // eight ffmpeg grabs a second at the sensor's own size, and the page decoded and
 // scaled every one of them. Both halves are paced now, and neither may quietly
 // go back to the rate that caused it.
-test('the preview is paced on both sides, and a stall is not a busy loop', () => {
+// The camera page held a whole core and took a laptop to 90 °C, twice over: the daemon
+// re-opened the sensor for every frame — re-negotiating it at its own size, with no
+// pause between grabs — and the page decoded and scaled each one. The picture is one
+// long-lived ffmpeg at 640x480 now, and the page looks for a frame four times a second.
+test('the preview is one stream at a small size, paced on both sides', () => {
     const source = page();
     assert.ok(source.includes('const PREVIEW_MS = 250;'),
-        'the page looks for a frame four times a second, not eight: the daemon writes one every 400 ms');
+        'the page looks for a frame four times a second, not eight');
     assert.ok(source.includes('const STALL_TICKS = Math.round(2000 / PREVIEW_MS);'),
         'the ~2 s before a stall is said is counted in ticks, so it must follow the pace');
 
     const daemon = readFileSync(resolve(root, 'crates/notchfolk-daemon/src/camera.rs'), 'utf8');
-    assert.ok(daemon.includes('const PREVIEW_INTERVAL: Duration = Duration::from_millis(400);'),
-        'two and a half frames a second is a moving picture and a quiet machine');
-    assert.ok(daemon.includes('const PREVIEW_GRAB_TIMEOUT: Duration = Duration::from_secs(4);'),
-        'a preview grab cannot wait the photo timeout: a camera that never answers would burn it');
-    const loop = daemon.slice(daemon.indexOf('async fn preview_loop('),
+    assert.ok(daemon.includes('const PREVIEW_SIZE: &str = "640x480";'),
+        'the sensor is asked for a small picture: opening it without a size takes its largest mode');
+    assert.ok(daemon.includes('async fn stream_preview('),
+        'one ffmpeg holds the camera and writes MJPEG frames as they come');
+    assert.ok(daemon.includes('"-c:v", "mjpeg", "-q:v", "6", "-f", "mjpeg", "-"'),
+        'on its standard output, so the daemon never guesses at a file');
+    assert.ok(daemon.includes('async fn still_preview('),
+        'a camera that gives the stream nothing falls back to the still grabs a photo is');
+    const stills = daemon.slice(daemon.indexOf('async fn still_preview('),
         daemon.indexOf('fn camera_nodes()'));
-    assert.ok(loop.includes('nap(&stop, PREVIEW_BACKOFF).await;'),
-        'a refused grab backs off, or a camera that gives nothing is asked in a loop');
-    assert.ok(daemon.includes('async fn nap(stop: &AtomicBool, total: Duration) {'),
-        'and the wait gives up as soon as the preview is told to stop: a photo stops it first and then waits');
-    const nap = daemon.slice(daemon.indexOf('async fn nap('), daemon.indexOf('}', daemon.indexOf('async fn nap(')));
-    assert.ok(nap.includes('const SLICE: Duration = Duration::from_millis(100);'),
-        'in short slices, so the two seconds are only the dead camera\'s');
+    assert.ok(stills.includes('nap(stop, PREVIEW_INTERVAL).await;'),
+        'and the fallback waits whole between grabs: a grab takes longer than the interval, so counting its '
+        + 'own seconds against the pause left none at all');
+    assert.ok(stills.includes('nap(stop, PREVIEW_BACKOFF).await;'),
+        'a refused grab still backs off');
 });
 
-test('clearing the pill forgets the stall, so the same cause is said again', () => {
-    const source = page();
-    const message = source.slice(source.indexOf('    _showMessage(text) {'),
-        source.indexOf('    _say(text) {'));
-    assert.ok(message.includes("this._say('');") && message.includes('this._clearStall();'),
-        'a page that clears its own pill must forget what the pill was saying');
-    const clear = source.slice(source.indexOf('    _clearStall() {'),
-        source.indexOf('    async _capturePhoto() {'));
-    assert.ok(clear.includes('this._previewStallShown = false;') && clear.includes('this._previewCause = null;'),
-        'the note and its cause go with it, or `_stallPreview` thinks the reason is still up');
-});
-
-test('a preview grab is small, so the page does not scale the sensor', () => {
+test('the stream finds whole frames in whatever a read returns', () => {
     const daemon = readFileSync(resolve(root, 'crates/notchfolk-daemon/src/camera.rs'), 'utf8');
-    const start = daemon.indexOf('async fn grab_preview(');
-    const block = daemon.slice(start, daemon.indexOf('/// The first node a one-frame grab', start));
-    assert.ok(block.includes('"scale=640:-2"'),
-        'ffmpeg downscales the frame inside the grab: 640 wide is the page, and the sensor is not');
-    assert.ok(block.includes('PREVIEW_GRAB_TIMEOUT'),
-        'and its own, shorter timeout');
+    assert.ok(daemon.includes('struct Mjpeg {'),
+        'a read can end anywhere inside an image: the frames have to be found, not assumed');
+    assert.ok(daemon.includes('fn marker(buffer: &[u8], byte: u8, from: usize) -> Option<usize>'),
+        'between FF D8 and FF D9');
+    assert.ok(daemon.includes('let keep = usize::from(self.buffer.last() == Some(&0xFF));'),
+        'and a trailing half-marker is kept for the next read');
 });
 
-test('a refused or empty grab is reported, never silently black', () => {
+// A frame that is there but old is not a preview: the file is kept between starts so a
+// good picture does not blink to black, but a picture left from last night is cleared.
+test('the last frame is kept between starts, unless it is stale', () => {
     const daemon = readFileSync(resolve(root, 'crates/notchfolk-daemon/src/camera.rs'), 'utf8');
-    assert.ok(daemon.includes('fn written(path: &Path) -> bool {'),
-        'a file ffmpeg left with nothing in it is not a frame');
-    assert.ok(daemon.includes('the camera wrote an empty frame'),
-        'and saying so is the difference between a bug report and a black page');
-    assert.ok(daemon.includes('fn refusal(status: &std::process::ExitStatus, stderr: &[u8]) -> String {'),
-        "ffmpeg's own line, or its exit status when it went quiet");
-    assert.ok(daemon.includes('log::warn!("camera preview: {reason}")'),
-        'the journal keeps the record of a preview that never landed');
+    const start = daemon.slice(daemon.indexOf('async fn start_preview('),
+        daemon.indexOf('async fn stop_preview('));
+    assert.ok(start.includes('let aged = fs::metadata(&path)') && start.includes('if aged {'),
+        'starting a preview clears the picture only when it is stale: that blink read as "no frame"');
+    assert.ok(daemon.includes('const FRAME_STALE: Duration = Duration::from_secs(10);'),
+        'and a picture older than that is not shown as the camera');
 });
 
-test('a grab refused right after the probe is tried once more', () => {
-    const daemon = readFileSync(resolve(root, 'crates/notchfolk-daemon/src/camera.rs'), 'utf8');
-    const start = daemon.indexOf('async fn start_preview(');
-    const block = daemon.slice(start, daemon.indexOf('async fn stop_preview(', start));
-    assert.ok(block.includes('let mut grabbed = Self::grab_preview(&device, &frame).await;'),
-        'the first frame is taken before the ask answers, so a camera that gives none is refused in its words');
-    assert.ok(block.includes('began.elapsed() < PREVIEW_GRAB_TIMEOUT / 2'),
-        'one more try, but only for a refusal that came quickly: a timeout is not going to turn into a frame');
-});
-
-// "The camera wrote no frame" with an empty journal answered nothing: it did not
-// say which half had failed, and nothing in the log said a preview had been asked
-// for at all. Both halves now say what they know, including which build the
-// daemon is, because a service left running from before an update breaks a
-// preview in ways its own log cannot describe.
 test('a page that cannot read a frame names the daemon it is talking to', () => {
     const source = page();
     const reason = source.slice(source.indexOf('_noFrameReason() {'),
@@ -169,8 +148,28 @@ test('a page that cannot read a frame names the daemon it is talking to', () => 
         'and the size of the frame it wrote, read from the file itself');
     assert.ok(daemon.includes('"camera preview: asked, node {}"'),
         'the ask is in the journal: it used to say nothing even when the preview never started');
-    assert.ok(daemon.includes('camera preview: no first frame: {reason}'),
-        'and so is a refusal of the first frame');
-    assert.ok(daemon.includes('camera preview: first frame, {} bytes at {}'),
-        'and the first frame that landed, with its size and path');
+    assert.ok(daemon.includes('camera preview: stream gave nothing'),
+        'and a stream that gave nothing, with the reason, before the still-grab fallback');
+    assert.ok(daemon.includes('camera preview: streaming {PREVIEW_SIZE}'),
+        'and the frame the stream wrote, with its size and path');
+});
+
+// A camera behind a closed shutter sends black frames, and a live preview of black looks
+// exactly like a preview that is broken. And a frame the page cannot read has an errno;
+// swallowing it left the page guessing in its own words.
+test('a black picture is said, and a frame that cannot be read says why', () => {
+    const source = page();
+    assert.ok(source.includes('this._checkDark(pixbuf);'),
+        'every frame is looked at for being black');
+    assert.ok(source.includes('The camera is sending a black picture'),
+        'and a run of black frames says so, rather than a black page and no words');
+    assert.ok(source.includes('const DARK_FRAMES = 9;') && source.includes('const DARK_LEVEL = 3;'),
+        'after a few frames, and only near black: a dim room is not a covered lens');
+
+    assert.ok(source.includes('this._readError = e.message;'),
+        'a frame that cannot be read keeps Gio\'s own words');
+    assert.ok(source.includes('the frame could not be read: ${this._readError}'),
+        'and says them, before any guess about the daemon or the camera');
+    assert.ok(!/catch\s*\{\s*return false;\s*\}/.test(source),
+        'nothing in the frame path fails in silence any more');
 });

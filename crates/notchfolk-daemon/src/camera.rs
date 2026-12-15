@@ -35,10 +35,21 @@ use crate::clock::now_ms;
 const GRAB_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a fresh recording has to prove it is really running.
 const START_SETTLE: Duration = Duration::from_millis(300);
-/// How long the preview waits between frames, once one has been taken: a grab is one `ffmpeg`, and at a
-/// hundred milliseconds apart this ran eight of them a second and took a laptop's CPU to 90°C. Two and a
-/// half frames a second is a moving picture and a quiet machine.
-const PREVIEW_INTERVAL: Duration = Duration::from_millis(400);
+/// The size the preview asks the camera for. A v4l2 open that does not say takes whatever the device offers,
+/// which on a laptop is its largest mode: streaming a 1080p sensor into a 640-wide JPEG several times a second
+/// is where an open camera page's heat actually came from.
+const PREVIEW_SIZE: &str = "640x480";
+/// The rate the preview asks ffmpeg for, in frames a second: a moving picture, and a camera that is not being
+/// read any faster than it is shown.
+const PREVIEW_FPS: &str = "3";
+/// How long the stream gets to produce its first frame before the still-grab fallback takes over.
+const STREAM_GRACE: Duration = Duration::from_secs(3);
+/// How long the last preview frame is still worth showing as live. Longer than that (a picture left from the
+/// last session) and it is cleared instead: a stale frame shown as the camera would be a lie about privacy.
+const FRAME_STALE: Duration = Duration::from_secs(10);
+/// How long the still-grab fallback waits between grabs: a grab is one `ffmpeg`, run back to back they streamed
+/// the sensor continuously, which took a laptop's CPU to 90 °C.
+const PREVIEW_INTERVAL: Duration = Duration::from_millis(500);
 /// How long a preview grab may take. A photo gets `GRAB_TIMEOUT`, a preview cannot: a camera that answers
 /// nothing spent those fifteen seconds of `ffmpeg` polling the device over and over, which is the other half
 /// of the heat an open camera page made. Four seconds is longer than any camera here took, and short enough
@@ -174,28 +185,159 @@ impl CameraService {
         let _ = timeout(STOP_TIMEOUT, preview.task).await;
     }
 
-    /// Keeps one JPEG fresh: a still grab with the command a photo uses, renamed into place so a reader never
-    /// sees half a frame and the file's mtime moves with every picture. A grab that refuses is kept as the
-    /// state's own words, and cleared by the next frame that lands.
+    /// Keeps the preview JPEG fresh, streaming first: one `ffmpeg` holding the camera, read at 640×480 three
+    /// times a second, its MJPEG frames written to the JPEG as they arrive. A camera that gives no frame to that
+    /// at all falls back to the still grabs — the command a photo uses, which works on every camera here — and
+    /// the reason it gave is kept as the state's own words, cleared by the next frame that lands.
     async fn preview_loop(
         device: PathBuf,
         path: PathBuf,
         stop: Arc<AtomicBool>,
         trouble: Arc<Mutex<Option<String>>>,
     ) {
+        match Self::stream_preview(&device, &path, &stop, &trouble).await {
+            // Stopped on request: the stream ran, and there is nothing left to do.
+            Ok(()) => return,
+            Err(err) => {
+                if stop.load(Ordering::Relaxed) {
+                    return;
+                }
+                let reason = plain(&err);
+                log::warn!("camera preview: stream gave nothing ({reason}); using still grabs");
+                if let Ok(mut said) = trouble.lock()
+                    && said.as_deref() != Some(reason.as_str())
+                {
+                    *said = Some(reason);
+                }
+            }
+        }
+        Self::still_preview(&device, &path, &stop, &trouble).await;
+    }
+
+    /// The preview as one long-lived `ffmpeg`: the device is opened once, asked for 640×480 at `PREVIEW_FPS`, and
+    /// the MJPEG images it writes to its standard output are written to the JPEG the page reads as they complete.
+    /// Re-opening the camera for every frame — what the still-grab loop did — re-negotiated the sensor at its own
+    /// size each time and, because a grab took longer than the interval, left no pause between two of them: the
+    /// sensor streamed at full resolution for as long as the page was open. That was the heat.
+    ///
+    /// `Ok` when the preview was told to stop, `Err` with ffmpeg's own words when it produced no frame at all.
+    async fn stream_preview(
+        device: &Path,
+        path: &Path,
+        stop: &AtomicBool,
+        trouble: &Mutex<Option<String>>,
+    ) -> fdo::Result<()> {
+        let mut child = Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error"])
+            .args(["-f", "v4l2", "-video_size", PREVIEW_SIZE])
+            .arg("-i")
+            .arg(device)
+            .args(["-an", "-vf", &format!("fps={PREVIEW_FPS}")])
+            .args(["-c:v", "mjpeg", "-q:v", "6", "-f", "mjpeg", "-"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(|err| {
+                if err.kind() == std::io::ErrorKind::NotFound {
+                    fdo::Error::Failed("ffmpeg is missing (sudo pacman -S ffmpeg)".into())
+                } else {
+                    fdo::Error::Failed(format!("could not run ffmpeg: {err}"))
+                }
+            })?;
+        let mut stdout = child.stdout.take().expect("the stream's stdout is piped");
+        let mut stderr = child.stderr.take().expect("the stream's stderr is piped");
+        // Drained as it comes: a full pipe would stop ffmpeg instead of leaving a message for us.
+        let said = Arc::new(Mutex::new(Vec::<u8>::new()));
+        let sink = Arc::clone(&said);
+        let drain = tokio::spawn(async move {
+            let mut buf = [0u8; 4096];
+            while let Ok(read) = stderr.read(&mut buf).await {
+                if read == 0 {
+                    break;
+                }
+                if let Ok(mut all) = sink.lock() {
+                    all.extend_from_slice(&buf[..read]);
+                }
+            }
+        });
+
+        let temp = path.with_extension("stream.jpg");
+        let began = std::time::Instant::now();
+        let mut frames = Mjpeg::default();
+        let mut written = 0usize;
+        let mut buf = vec![0u8; 64 * 1024];
+        while !stop.load(Ordering::Relaxed) {
+            // A stream with nothing to say yet is given its grace, then the caller falls back.
+            if written == 0 && began.elapsed() > STREAM_GRACE {
+                break;
+            }
+            let read = match timeout(Duration::from_millis(400), stdout.read(&mut buf)).await {
+                Err(_) => continue,
+                Ok(Ok(0)) => break,
+                Ok(Ok(read)) => read,
+                Ok(Err(err)) => {
+                    let _ = child.start_kill();
+                    let _ = drain.await;
+                    return Err(fdo::Error::Failed(format!(
+                        "could not read the camera: {err}"
+                    )));
+                }
+            };
+            for frame in frames.push(&buf[..read]) {
+                // Written beside it and renamed over it: a reader never sees half a picture.
+                if fs::write(&temp, &frame).is_err() || fs::rename(&temp, path).is_err() {
+                    continue;
+                }
+                written += 1;
+                if written == 1 {
+                    log::info!(
+                        "camera preview: streaming {PREVIEW_SIZE} at {PREVIEW_FPS} fps, first frame {} bytes at {}",
+                        frame.len(),
+                        path.to_string_lossy()
+                    );
+                }
+                if let Ok(mut note) = trouble.lock() {
+                    *note = None;
+                }
+            }
+        }
+        let _ = child.start_kill();
+        let _ = child.wait().await;
+        let _ = drain.await;
+        let _ = fs::remove_file(&temp);
+        if written > 0 || stop.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        let words = said.lock().map(|all| last_line(&all)).unwrap_or_default();
+        Err(fdo::Error::Failed(format!(
+            "no frame in {} s: {words}",
+            STREAM_GRACE.as_secs()
+        )))
+    }
+
+    /// The fallback: a still grab renamed into place, one at a time, with a real pause between them. A grab that
+    /// refuses is kept as the state's own words, and cleared by the next frame that lands.
+    async fn still_preview(
+        device: &Path,
+        path: &Path,
+        stop: &AtomicBool,
+        trouble: &Mutex<Option<String>>,
+    ) {
         let frame = path.with_extension("grab.jpg");
         while !stop.load(Ordering::Relaxed) {
-            let started = std::time::Instant::now();
-            match Self::grab_preview(&device, &frame).await {
+            match Self::grab_preview(device, &frame).await {
                 Ok(()) => {
-                    if fs::rename(&frame, &path).is_ok()
+                    if fs::rename(&frame, path).is_ok()
                         && let Ok(mut said) = trouble.lock()
                     {
                         *said = None;
                     }
-                    // A frame landed: the next is due one interval after this one began, the grab's own time
-                    // being the camera's.
-                    nap(&stop, PREVIEW_INTERVAL.saturating_sub(started.elapsed())).await;
+                    // A pause between grabs, waited whole: a grab takes the camera's own time (often longer than
+                    // the interval itself), and counting its seconds against the pause left none at all — the
+                    // sensor then streamed continuously, which is what took a machine to 90 °C.
+                    nap(stop, PREVIEW_INTERVAL).await;
                 }
                 Err(err) => {
                     let _ = fs::remove_file(&frame);
@@ -209,7 +351,7 @@ impl CameraService {
                     }
                     // Nothing landed, so the backoff is waited whole: counting a refusal's own seconds against
                     // it is what made a camera that never answers a loop with no rest in it.
-                    nap(&stop, PREVIEW_BACKOFF).await;
+                    nap(stop, PREVIEW_BACKOFF).await;
                 }
             }
         }
@@ -269,23 +411,28 @@ impl CameraService {
         Err(fdo::Error::Failed(refusal(&output.status, &output.stderr)))
     }
 
-    /// One frame for the preview: the same grab as a photo, downscaled inside ffmpeg so the page decodes a
-    /// 640-wide JPEG instead of the sensor's own size. The full-size frame was the other half of the heat:
-    /// the daemon encoded it and the page decoded and scaled it again, eight times a second.
+    /// One frame for the fallback preview: the grab a photo is, asked for the preview's own size and downscaled
+    /// inside ffmpeg, so the sensor is never read at its largest mode for a picture that is 640 wide.
+    fn grab_preview_command(device: &Path, path: &Path) -> Command {
+        let mut command = Command::new("ffmpeg");
+        command
+            .args(["-hide_banner", "-loglevel", "error"])
+            .args(["-f", "v4l2", "-video_size", PREVIEW_SIZE, "-i"])
+            .arg(device)
+            .args(["-frames:v", "1", "-vf", "scale=640:-2", "-q:v", "6", "-y"])
+            .arg(path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+        command
+    }
+
+    /// Runs that grab, and answers in the camera's own words when it wrote nothing.
     async fn grab_preview(device: &Path, path: &Path) -> fdo::Result<()> {
         let output = timeout(
             PREVIEW_GRAB_TIMEOUT,
-            Command::new("ffmpeg")
-                .args(["-hide_banner", "-loglevel", "error"])
-                .args(["-f", "v4l2", "-i"])
-                .arg(device)
-                .args(["-frames:v", "1", "-vf", "scale=640:-2", "-q:v", "6", "-y"])
-                .arg(path)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::piped())
-                .kill_on_drop(true)
-                .output(),
+            Self::grab_preview_command(device, path).output(),
         )
         .await
         .map_err(|_| {
@@ -651,33 +798,18 @@ impl CameraService {
                 fdo::Error::Failed(format!("could not make a cache folder: {err}"))
             })?;
         }
-        // One frame before answering, so the answer is a picture the page can read: a camera that will not
-        // give one is refused here, in its own words, rather than leaving the page to guess at an empty file.
-        let _ = fs::remove_file(&path);
-        let frame = path.with_extension("grab.jpg");
-        let began = std::time::Instant::now();
-        let mut grabbed = Self::grab_preview(&device, &frame).await;
-        if grabbed.is_err() && began.elapsed() < PREVIEW_GRAB_TIMEOUT / 2 {
-            // The probe has just let the device go, and a v4l2 node takes one reader: a grab an instant later
-            // can be refused (EBUSY) because of it, which read on the page as a camera that gives no frame. A
-            // refusal that came quickly is worth one more try; one that took its whole timeout is a camera that
-            // is not going to answer, and waiting again would only cost the same twice.
-            let _ = fs::remove_file(&frame);
-            sleep(Duration::from_millis(250)).await;
-            grabbed = Self::grab_preview(&device, &frame).await;
+        // The last picture stays unless it is old enough to be yesterday's: a preview that is starting is not a
+        // page with nothing to read, and clearing the file between two starts was what made a good picture blink
+        // to black and say it had no frame. `probe_device` has already taken a full-size frame, so the node works;
+        // the stream — or the still grabs behind it — fills the file from here.
+        let aged = fs::metadata(&path)
+            .and_then(|meta| meta.modified())
+            .ok()
+            .and_then(|when| when.elapsed().ok())
+            .is_none_or(|age| age > FRAME_STALE);
+        if aged {
+            let _ = fs::remove_file(&path);
         }
-        if let Err(err) = grabbed {
-            let _ = fs::remove_file(&frame);
-            let reason = plain(&err);
-            log::warn!("camera preview: no first frame: {reason}");
-            self.error = Some(reason.clone());
-            self.publish(&emitter).await?;
-            return Err(fdo::Error::Failed(reason));
-        }
-        fs::rename(&frame, &path).map_err(|err| {
-            let _ = fs::remove_file(&frame);
-            fdo::Error::Failed(format!("could not keep the camera's frame: {err}"))
-        })?;
         let stop = Arc::new(AtomicBool::new(false));
         let trouble = Arc::new(Mutex::new(None));
         let task = tokio::spawn(Self::preview_loop(
@@ -736,6 +868,42 @@ pub async fn run(iface: InterfaceRef<CameraService>) {
     if let Err(err) = iface.get().await.publish(iface.signal_emitter()).await {
         log::warn!("could not publish the camera state: {err}");
     }
+}
+
+/// Complete JPEGs out of a byte stream, kept between reads: what a camera writes on a pipe is a run of
+/// `FF D8 … FF D9` images with nothing between them, and a read may end anywhere inside one.
+#[derive(Default)]
+struct Mjpeg {
+    buffer: Vec<u8>,
+}
+
+impl Mjpeg {
+    /// Adds `data` and returns every image it completes, in order.
+    fn push(&mut self, data: &[u8]) -> Vec<Vec<u8>> {
+        self.buffer.extend_from_slice(data);
+        let mut frames = Vec::new();
+        loop {
+            let Some(start) = marker(&self.buffer, 0xD8, 0) else {
+                // Not the start of an image: keep a trailing 0xFF, which may be the first half of one.
+                let keep = usize::from(self.buffer.last() == Some(&0xFF));
+                let end = self.buffer.len() - keep;
+                self.buffer.drain(..end);
+                break;
+            };
+            self.buffer.drain(..start);
+            let Some(end) = marker(&self.buffer, 0xD9, 2) else {
+                // Half an image: the rest is the next read's.
+                break;
+            };
+            frames.push(self.buffer.drain(..end + 2).collect());
+        }
+        frames
+    }
+}
+
+/// Where `FF <byte>` sits in `buffer`, from `from` on.
+fn marker(buffer: &[u8], byte: u8, from: usize) -> Option<usize> {
+    (from..buffer.len().saturating_sub(1)).find(|&at| buffer[at] == 0xFF && buffer[at + 1] == byte)
 }
 
 /// Sleeps `total`, in slices that give up the moment the preview is told to stop. A preview torn down for a
@@ -941,7 +1109,58 @@ mod tests {
         );
     }
 
+    /// A camera on a pipe writes a run of JPEGs: the splitter has to find them whole, even when a read ends in
+    /// the middle of one.
+    #[test]
+    fn the_streams_frames_are_found_whole() {
+        let mut split = Mjpeg::default();
+        let one = [0xFF, 0xD8, 1, 2, 3, 0xFF, 0xD9];
+        let two = [0xFF, 0xD8, 9, 0xFF, 0xD9];
+        let mut both = one.to_vec();
+        both.extend_from_slice(&two);
+        let frames = split.push(&both);
+        assert_eq!(frames, vec![one.to_vec(), two.to_vec()]);
+        assert!(
+            split.buffer.is_empty(),
+            "nothing left over from two whole images"
+        );
+
+        // Half an image, then the rest: one frame, in two reads.
+        let frames = split.push(&one[..4]);
+        assert!(frames.is_empty(), "a half image is not a frame");
+        let frames = split.push(&one[4..]);
+        assert_eq!(frames, vec![one.to_vec()]);
+    }
+
+    #[test]
+    fn the_splitter_drops_what_is_not_an_image() {
+        let mut split = Mjpeg::default();
+        assert!(split.push(b"ffmpeg says something").is_empty());
+        assert!(
+            split.buffer.len() <= 1,
+            "only a possible marker half is kept"
+        );
+        let frames = split.push(&[0xFF, 0xD8, 7, 0xFF, 0xD9]);
+        assert_eq!(frames.len(), 1);
+    }
+
     /// A quiet `ffmpeg` left the page with no words at all: the exit status is still something to act on.
+    /// The preview asks the camera for a small picture: a v4l2 open that does not say takes the device's own
+    /// largest mode, and streaming that into a 640-wide JPEG is where an open camera page's heat came from.
+    #[test]
+    fn the_preview_asks_for_a_small_picture() {
+        let command = CameraService::grab_preview_command(
+            Path::new("/dev/video0"),
+            Path::new("/tmp/preview.jpg"),
+        );
+        let args = arguments(&command);
+        assert!(
+            args.windows(2)
+                .any(|pair| pair == ["-video_size", PREVIEW_SIZE])
+        );
+        assert!(args.windows(2).any(|pair| pair == ["-vf", "scale=640:-2"]));
+    }
+
     #[test]
     fn a_silent_refusal_carries_its_exit_status() {
         let status = std::process::ExitStatus::default();

@@ -87,3 +87,12 @@ test('the greeting runs on the lock screen too, which is why the note is lifted 
     assert.deepEqual(metadata['session-modes'], ['user', 'unlock-dialog'],
         'with unlock-dialog the extension is not disabled at a lock, so no load happens at an unlock');
 });
+
+test('every greeting decision leaves a line in the journal', () => {
+    const source = controller();
+    assert.ok(source.includes('_helloLog(what) {'),
+        'the Shell keeps it: nothing here can be seen from outside otherwise');
+    for (const line of ['already said this arrival', 'island not ready', 'hello-greeting is off in Settings',
+        'painted after', 'never painted in'])
+        assert.ok(source.includes(line), `"${line}" must be said`);
+});

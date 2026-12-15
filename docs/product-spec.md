@@ -682,9 +682,12 @@ is a source to hear, and writes the preview beside itself, so the picture keeps
 moving while it records — a machine with no microphone records silently rather
 than not at all. The preview stops while a photo is taken and starts again
 after; with the island closed, nothing is asked of the camera. The picture is one
-still grab at a time — 640 px wide inside ffmpeg, two and a half a second — so an
-open page costs the machine little; a camera that refuses is waited out for two
-seconds rather than asked again at once. The daemon reports its own version and how
+one long-lived ffmpeg holding the device: 640×480 at 3 frames a second, its MJPEG
+images written to the JPEG as they complete, so an open page costs the machine
+little; a camera that gives that nothing falls back to still grabs, which are
+waited out between rather than run back to back. A run of near-black frames says
+the camera is sending a black picture, so a covered lens is not mistaken for a
+broken preview. The daemon reports its own version and how
 many bytes it wrote, so a page that cannot read a frame says which half failed and
 names a service that is not the build the extension was made beside. A page that
 cannot show the preview says why in a pill over the picture — no camera, no

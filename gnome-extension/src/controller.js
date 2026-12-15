@@ -2315,18 +2315,25 @@ export class Controller {
      * while the screen is locked, and `_syncSessionMode` lifts the note as the screen comes back (see
      * `_forgetHelloSaid`). `force` is Settings' Show button, which asks for it again. */
     _showHello({force = false, tries = 0} = {}) {
-        if (!force && this._helloSaid())
+        if (!force && this._helloSaid()) {
+            this._helloLog('already said this arrival');
             return;
+        }
         if (this._destroying || this._presentation !== 'compact' || !this._island.visible) {
             // Not greetable yet, and the note is already spent: an arrival that lands on an alert or on an island
             // already open would never greet at all if this were the end of it. Looked for again, a few times —
             // but not while the screen is locked, where the unlock is what asks next anyway.
+            this._helloLog(`island not ready (${this._presentation}, visible ${this._island.visible}, locked ` +
+                `${Main.sessionMode.isLocked}, try ${tries})`);
             if (tries < HELLO_RETRIES && !Main.sessionMode.isLocked)
                 this._later('hello-show', HELLO_RETRY_MS, () => this._showHello({force, tries: tries + 1}));
             return;
         }
-        if (!force && !this._settings.get_boolean('hello-greeting'))
+        if (!force && !this._settings.get_boolean('hello-greeting')) {
+            // Its own switch, and the one reason Settings' Show still works when nothing else does.
+            this._helloLog('hello-greeting is off in Settings');
             return;
+        }
         this._markHelloSaid();
         if (this._helloWanted) {
             // Already up: written again, rather than asked for and ignored.
@@ -2350,12 +2357,14 @@ export class Controller {
         const painted = this._hello.mapped && this._hello.height > 0;
         if (!painted) {
             if (this._destroying || waited >= HELLO_PAINT_WAIT_MS) {
+                this._helloLog(`never painted in ${waited} ms, let go`);
                 this._dismissHello();
                 return;
             }
             this._later('hello-paint', HELLO_PAINT_MS, () => this._holdHello(waited + HELLO_PAINT_MS));
             return;
         }
+        this._helloLog(`painted after ${waited} ms, up for ${HELLO_MS} ms`);
         this._later('hello', HELLO_MS, () => this._dismissHello());
     }
 
@@ -2395,6 +2404,13 @@ export class Controller {
             return;
         // Nothing there is nothing to lift; `unlink` answers -1 rather than throwing.
         GLib.unlink(marker);
+    }
+
+    /** One line per greeting decision, in the Shell's own journal: whether the word was said, and why not. Nothing
+     * here could be seen from outside, and a greeting that does not come said as little as a camera that did not
+     * write a frame — the two bugs this file kept paying for. */
+    _helloLog(what) {
+        console.debug(`notchfolk: hello — ${what}`);
     }
 
     /** Puts the greeting away, back to the resting island. */

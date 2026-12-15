@@ -8,6 +8,30 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The camera page's heat, found at last: the sensor was being read at its largest size, continuously.** Every
+  preview frame was its own `ffmpeg` opened on the device with no `-video_size`, and a v4l2 open that says nothing
+  takes whatever the device offers — a laptop camera's largest mode. And because a grab takes longer than the
+  interval between frames, the "pause" was always zero: the sensor streamed at full resolution, back to back, for
+  as long as the page was open. That is what took a machine to 90 °C, and re-pacing the same grabs could not have
+  fixed it. The preview is now **one long-lived `ffmpeg`**, holding the device, asked for 640×480 at 3 frames a
+  second, its MJPEG images written to the JPEG the page reads as they complete; a camera that gives that stream
+  nothing falls back to the still grabs a photo is, now asking for 640×480 too and pausing a whole interval
+  between them.
+- **A live preview of a black picture said nothing.** A camera behind a closed shutter, a cover or a privacy
+  switch sends black frames, and a preview of black reads exactly like a preview that does not work. A run of
+  near-black frames now says so: *the camera is sending a black picture — check its cover or shutter*.
+- **A picture that is starting is no longer a picture with nothing to read.** `StartPreview` cleared the frame
+  file before taking a new one, so between two starts the page had a path, no file, and said it could read none
+  of the 2689 bytes the daemon had written — a good picture blinking to black, reported as a camera that wrote no
+  frame. The last frame is kept until a new one lands, and cleared only when it is older than ten seconds, so
+  yesterday's picture is never shown as the camera. A frame the page cannot read now says what Gio said
+  (`the frame could not be read: …`) instead of failing in silence.
+- **The greeting says why it did not come.** Every decision now leaves a line in the Shell's own journal —
+  already said, the island was not ready, `hello-greeting` is off in Settings, painted after N ms, never painted —
+  so a greeting that does not appear can be asked why instead of guessed at.
+
 ## [1.7.5] - 2026-12-15
 
 ### Fixed
