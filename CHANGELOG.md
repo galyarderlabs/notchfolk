@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.5] - 2026-12-15
+
 ### Fixed
 
 - **The greeting's time starts when the word is on screen, not when it is asked for.** At a login the Shell is
