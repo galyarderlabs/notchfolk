@@ -407,7 +407,7 @@ class CameraPage extends Page {
             // Nothing has been written yet. That is not a decode error, and calling it one sent the reader
             // looking at the wrong half of the picture: the daemon's own words come first, where it has any —
             // now, or in the answer to the ask that failed before its state caught up.
-            this._stallPreview(this.daemon.state.camera?.error || this._lastError || 'The camera wrote no frame');
+            this._stallPreview(this._noFrameReason());
         } else if (width < 10 || height < 10) {
             this._stallPreview('The preview has no size yet');
         } else {
@@ -472,6 +472,34 @@ class CameraPage extends Page {
         const x = Math.floor((pixbuf.get_width() - width) / 2);
         const y = Math.floor((pixbuf.get_height() - height) / 2);
         return pixbuf.new_subpixbuf(x, y, width, height);
+    }
+
+    /** Why no frame is readable, most useful word first: what the daemon said, then how much it wrote, then
+     * which build it is — a service left running from before an update writes no frame this page can use, and its
+     * own log says nothing about it, because the old code is what is running. */
+    _noFrameReason() {
+        const state = this.daemon.state.camera;
+        const said = state?.error || this._lastError;
+        if (said)
+            return said;
+        const wrote = Number(state?.frame_bytes ?? 0);
+        if (wrote > 0)
+            return `notchfolkd wrote ${wrote} bytes and none of them could be read`;
+        const behind = this._daemonBehind();
+        if (behind)
+            return `notchfolkd is ${behind} and Notchfolk is ${this.daemon.version} \u2014 restart notchfolkd`;
+        return 'The camera wrote no frame';
+    }
+
+    /** The daemon's version when it is not the one this extension was built with, or null when it is. A service
+     * kept running across an update answers every ask with the old code's behaviour: the page names it rather
+     * than guessing, and offers the one command that fixes it. */
+    _daemonBehind() {
+        const mine = this.daemon.version || null;
+        const theirs = this.daemon.state.camera?.version || null;
+        if (!mine || theirs === mine)
+            return null;
+        return theirs ?? 'an older build';
     }
 
     /** Whether the daemon has written a frame to read yet: present, and with something in it. An empty file

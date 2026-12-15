@@ -189,5 +189,11 @@ while its page was open.
       task: without this, a dead camera's two seconds were waited out before the photo could have the device.
 - [x] A pill the page clears itself (the camera switched off, `_showMessage`) forgets the stall it was saying,
       so the same cause coming back is said again — that state is what holds `_update` back from speaking.
+- [x] Reporting a preview that never came left the journal empty — "check the logs" answered nothing, because a
+      `StartPreview` that refused before the loop logged nothing at all. `Camera1.State` now carries the daemon's
+      own `version` and `frame_bytes` (the size of the file it wrote), `StartPreview` logs the ask and its node, a
+      refusal of the first frame, and the first frame that landed with its size and path; the page reads them in
+      that order and, when the daemon is not the build the extension was made beside, names it and the one
+      command that fixes it (`systemctl --user restart notchfolkd`).
 - [ ] Device test, still the gate: the picture moves, the machine stays quiet, and a camera that refuses
       names itself in the pill.

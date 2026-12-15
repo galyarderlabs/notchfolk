@@ -71,8 +71,8 @@ test('an empty or absent frame is not called a decode error', () => {
     const block = source.slice(start, source.indexOf('_stallPreview(cause) {', start));
     assert.ok(block.includes("query_info('standard::size'") && block.includes('return info.get_size() > 0;'),
         'a frame is there when it has something in it: an empty JPEG is a silent camera');
-    assert.ok(source.includes("this._stallPreview(this.daemon.state.camera?.error || this._lastError || 'The camera wrote no frame');"),
-        "and the daemon's own words come first when it has any, in the state or in the answer that failed");
+    assert.ok(source.includes('this._stallPreview(this._noFrameReason());'),
+        "and the reason comes from `_noFrameReason`, which puts the daemon's own words first");
 });
 
 // The camera page held a whole core and took a laptop to 90 °C: the daemon ran
@@ -144,4 +144,33 @@ test('a grab refused right after the probe is tried once more', () => {
         'the first frame is taken before the ask answers, so a camera that gives none is refused in its words');
     assert.ok(block.includes('began.elapsed() < PREVIEW_GRAB_TIMEOUT / 2'),
         'one more try, but only for a refusal that came quickly: a timeout is not going to turn into a frame');
+});
+
+// "The camera wrote no frame" with an empty journal answered nothing: it did not
+// say which half had failed, and nothing in the log said a preview had been asked
+// for at all. Both halves now say what they know, including which build the
+// daemon is, because a service left running from before an update breaks a
+// preview in ways its own log cannot describe.
+test('a page that cannot read a frame names the daemon it is talking to', () => {
+    const source = page();
+    const reason = source.slice(source.indexOf('_noFrameReason() {'),
+        source.indexOf('_hasFrame(path) {'));
+    assert.ok(reason.includes('state?.error || this._lastError'),
+        'the daemon\'s own words still come first');
+    assert.ok(reason.includes('state?.frame_bytes'),
+        'then how much the daemon wrote: none of it is not the same as some of it');
+    assert.ok(reason.includes('restart notchfolkd'),
+        'and when the daemon is another build, the one command that fixes it');
+
+    const daemon = readFileSync(resolve(root, 'crates/notchfolk-daemon/src/camera.rs'), 'utf8');
+    assert.ok(daemon.includes('version: env!("CARGO_PKG_VERSION").to_string(),'),
+        'the service reports its own version, so a page can tell it apart');
+    assert.ok(daemon.includes('frame_bytes: self'),
+        'and the size of the frame it wrote, read from the file itself');
+    assert.ok(daemon.includes('"camera preview: asked, node {}"'),
+        'the ask is in the journal: it used to say nothing even when the preview never started');
+    assert.ok(daemon.includes('camera preview: no first frame: {reason}'),
+        'and so is a refusal of the first frame');
+    assert.ok(daemon.includes('camera preview: first frame, {} bytes at {}'),
+        'and the first frame that landed, with its size and path');
 });
