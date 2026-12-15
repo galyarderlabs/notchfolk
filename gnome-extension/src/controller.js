@@ -523,10 +523,20 @@ export class Controller {
         // The pointer met while it was still being built (after unlocking, at rest on it) is told now.
         if (this._island.hovered)
             this._onHoverChanged();
+        // Once per arrival, the island says hello, like unboxing an iPhone or a Mac — and it says it *first*:
+        // asked for before the first render, so the shape that appears is the word, and the notch comes after it.
+        // Said a beat later instead, the island showed the notch, then the word on top of it.
+        if (this._helloDue()) {
+            this._helloLog('due at load: greeting the first scene');
+            this._helloWanted = true;
+            this._markHelloSaid();
+        }
         this._render();
         this._daemon.release();
-        // Once per load, the island says hello, like unboxing an iPhone or a Mac.
-        this._later('hello-show', HELLO_WAIT_MS, () => this._showHello());
+        if (this._helloWanted)
+            this._holdHello();
+        else
+            this._later('hello-show', HELLO_WAIT_MS, () => this._showHello());
     }
 
     /** Makes each page, in tab order. */
@@ -1166,6 +1176,7 @@ export class Controller {
                 // the island is up again, a beat later than at a login because the Shell is still settling. A word
                 // the lock caught on screen is put away first, so the island is resting when it is asked to greet
                 // again (the greeting only opens a resting island).
+                this._helloLog('unlocked: greeting re-armed');
                 this._forgetHelloSaid();
                 this._dismissHello();
                 this._later('hello-show', HELLO_WAIT_MS, () => this._showHello());
@@ -2406,11 +2417,35 @@ export class Controller {
         GLib.unlink(marker);
     }
 
-    /** One line per greeting decision, in the Shell's own journal: whether the word was said, and why not. Nothing
-     * here could be seen from outside, and a greeting that does not come said as little as a camera that did not
-     * write a frame — the two bugs this file kept paying for. */
+    /** One line per greeting decision, in the Shell's journal and in a file. `console.log`, not `console.debug`:
+     * GJS drops debug and info unless `G_MESSAGES_DEBUG` is set, which is why the first attempt at this answered
+     * nothing when it was read back. The file is there because the journal needs the right command to read, and a
+     * greeting that does not come has cost four releases of guessing at it. */
     _helloLog(what) {
-        console.debug(`notchfolk: hello — ${what}`);
+        console.log(`notchfolk: hello — ${what}`);
+        try {
+            const dir = GLib.build_filenamev([GLib.get_user_cache_dir(), 'notchfolk']);
+            GLib.mkdir_with_parents(dir, 0o755);
+            const file = GLib.build_filenamev([dir, 'hello.log']);
+            let kept = '';
+            try {
+                const [, contents] = GLib.file_get_contents(file);
+                // The last forty lines: what four arrivals did, and no unbounded file in a cache directory.
+                kept = new TextDecoder().decode(contents).split('\n').slice(-40).join('\n');
+            } catch {
+                // No file yet: the first arrival of this install.
+            }
+            GLib.file_set_contents(file, `${kept.trimEnd()}${kept.trim() ? '\n' : ''}${what}\n`);
+        } catch {
+            // A cache directory that cannot be written still leaves the journal line.
+        }
+    }
+
+    /** Whether this arrival is owed a greeting: its switch is on, the screen is not locked, and it has not been
+     * said yet. Asked before the island's first render, so the first thing it shows is the word. */
+    _helloDue() {
+        return !this._helloSaid() && !Main.sessionMode.isLocked &&
+            this._settings.get_boolean('hello-greeting');
     }
 
     /** Puts the greeting away, back to the resting island. */

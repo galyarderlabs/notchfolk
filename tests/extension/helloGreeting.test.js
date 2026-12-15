@@ -96,3 +96,29 @@ test('every greeting decision leaves a line in the journal', () => {
         'painted after', 'never painted in'])
         assert.ok(source.includes(line), `"${line}" must be said`);
 });
+
+test('the greeting is the first scene, not the notch with the word on top', () => {
+    const source = controller();
+    const build = source.slice(source.indexOf('if (this._helloDue()) {'),
+        source.indexOf('this._daemon.release();') + 80);
+    assert.ok(build.indexOf('this._helloWanted = true;') < build.indexOf('this._render();'),
+        'asked for before the first render: the shape that appears is the word, and the notch comes after it');
+    assert.ok(build.includes('this._markHelloSaid();'),
+        'and the arrival is spent there, so the timer below does not ask again');
+    const due = block('_helloDue() {', '_showHello({force');
+    assert.ok(due.includes('!Main.sessionMode.isLocked') && due.includes("get_boolean('hello-greeting')"),
+        'owed only when the switch is on and the screen is not locked');
+});
+
+test('the greeting logs where it can actually be read', () => {
+    const source = controller();
+    const log = block('_helloLog(what) {', '_helloDue() {');
+    assert.ok(log.includes('console.log(`notchfolk: hello'), 'console.debug is dropped by GJS unless '
+        + 'G_MESSAGES_DEBUG is set: the journal had nothing because of it');
+    assert.ok(!log.includes('console.debug'),
+        'and it must not come back');
+    assert.ok(log.includes('hello.log') && log.includes('GLib.file_set_contents'),
+        'a file too, because reading the journal needs the right command and this has cost four releases');
+    assert.ok(source.includes("this._helloLog('unlocked: greeting re-armed');"),
+        'the unlock says so, so a greeting that does not come can be asked why');
+});
