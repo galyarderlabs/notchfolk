@@ -709,7 +709,9 @@ function fileKey(path) {
         // Sub-second where the file system keeps it: a camera's preview JPEG is rewritten eight times a
         // second, and the whole seconds alone made seven frames of every eight look like the one before
         // them — a live preview that moved once a second. A file system without it still reads the same.
-        const usec = info.get_attribute_uint64('time::modified-usec');
+        // `time::modified-usec` is a uint32 (G_FILE_ATTRIBUTE_TYPE_UINT32): asked for as uint64, GIO asserts
+        // and answers 0, so every frame again looked like the one before.
+        const usec = info.get_attribute_uint32('time::modified-usec');
         return `${path}\u001f${usec || info.get_attribute_uint64('time::modified') * 1000000}`;
     } catch {
         return null;

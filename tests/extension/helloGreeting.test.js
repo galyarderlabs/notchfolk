@@ -42,13 +42,32 @@ test('lifting the note lifts the load\'s own flag with it', () => {
 
 test('the note is still written, so a rebuild does not repeat the word', () => {
     const said = block('_markHelloSaid() {', '_forgetHelloSaid');
-    assert.ok(said.includes('GLib.file_set_contents(marker, \'1\');'),
+    assert.ok(said.includes('GLib.file_set_contents(marker, noted);'),
         'one greeting per arrival, and a rebuild of the island is not an arrival');
     const show = block('_showHello({force = false, tries = 0} = {}) {', '_helloMarker() {');
     assert.ok(show.includes('if (!force && this._helloSaid())'),
         'the note is read before the word is said');
     assert.ok(show.includes('this._markHelloSaid();'),
         'and written when it is');
+});
+
+test('the note belongs to the Shell that wrote it, not to the user\'s runtime directory', () => {
+    const source = controller();
+    assert.ok(source.includes("'/proc/self/stat'"),
+        'the Shell\'s own start time changes at a login and not when the extension is rebuilt');
+    const said = block('_helloSaid() {', '_markHelloSaid() {');
+    assert.ok(said.includes('noted === shell'),
+        'a note from another Shell is another arrival: /run/user lasts across a logout on a lingering machine');
+});
+
+test('an alert that kept the greeting off asks again when it goes', () => {
+    const dismiss = block('_dismissAlert(showNext) {', '_shelveAlert() {');
+    assert.ok(dismiss.includes("this._later('hello-show', HELLO_WAIT_MS, () => this._showHello());"),
+        'the island is resting again: the word the alert held off is still owed');
+    assert.ok(dismiss.includes('!this._helloSaid()'),
+        'only for an arrival that has not been greeted yet');
+    assert.ok(dismiss.includes('this._expanded'),
+        'and only once the expanded island it renders against exists');
 });
 
 test('an arrival that lands on a busy island is greeted a moment later', () => {

@@ -50,10 +50,12 @@ pub struct Vitals {
 }
 
 impl Vitals {
-    /// One sample: every source read once, the deltas from the ones before.
-    fn sample(previous: Option<&Vitals>, net_totals: Option<(u64, u64)>) -> Vitals {
+    /// One sample: every source read once, the deltas from the ones before. The CPU's two reads are a real
+    /// wait, so it yields to the runtime: the daemon serves the camera preview and D-Bus on one thread, and a
+    /// blocking wait here froze them for 250 ms every two seconds.
+    async fn sample(previous: Option<&Vitals>, net_totals: Option<(u64, u64)>) -> Vitals {
         let _ = previous;
-        let (cpu_percent, cpu_cores) = cpu_usage();
+        let (cpu_percent, cpu_cores) = cpu_usage().await;
         let (memory_used, memory_total) = memory();
         let (swap_used, swap_total) = swap();
         let temperature = temperature();
@@ -119,10 +121,11 @@ fn cpu_counters() -> Vec<Vec<u64>> {
         .unwrap_or_default()
 }
 
-/// The CPU's usage: the aggregate and each core, from two reads a gap apart.
-fn cpu_usage() -> (f64, Vec<f64>) {
+/// The CPU's usage: the aggregate and each core, from two reads a gap apart. The gap is a timer, not a
+/// blocking sleep, so the daemon keeps serving while it waits.
+async fn cpu_usage() -> (f64, Vec<f64>) {
     let before = cpu_counters();
-    std::thread::sleep(CPU_GAP);
+    tokio::time::sleep(CPU_GAP).await;
     let after = cpu_counters();
     let aggregate = before
         .first()
@@ -334,7 +337,7 @@ pub async fn run(iface: InterfaceRef<VitalsService>) {
     ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
     loop {
         ticker.tick().await;
-        let sample = Vitals::sample(previous.as_ref(), net_totals);
+        let sample = Vitals::sample(previous.as_ref(), net_totals).await;
         net_totals = Some(net_counters());
         let changed = previous.as_ref() != Some(&sample);
         previous = Some(sample);
@@ -347,5 +350,30 @@ pub async fn run(iface: InterfaceRef<VitalsService>) {
         if let Err(err) = service.vitals_changed(emitter).await {
             log::warn!("could not publish vitals: {err}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    /// The daemon runs its services and the camera preview on one thread. A sample that waited for the CPU's
+    /// two reads with `std::thread::sleep` held that thread for 250 ms every two seconds: measured as a 300 ms
+    /// gap in the preview's frames, and seen as a small freeze after a movement. A timer must not do that.
+    #[tokio::test]
+    async fn sampling_the_cpu_does_not_freeze_the_runtime() {
+        let sample = tokio::spawn(async { Vitals::sample(None, None).await });
+        let mut worst = Duration::ZERO;
+        for _ in 0..8 {
+            let began = Instant::now();
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            worst = worst.max(began.elapsed());
+        }
+        sample.await.unwrap();
+        assert!(
+            worst < Duration::from_millis(100),
+            "a vitals sample held the runtime for {worst:?}"
+        );
     }
 }
