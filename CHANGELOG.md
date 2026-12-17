@@ -8,6 +8,12 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.11] - 2026-12-17
+
+### Fixed
+
+- **A photo came out black, because it kept the camera's first frame.** A still grab reads one frame and stops, and the camera's auto exposure starts dark: measured on the laptop this was reported from, frame 1 was mean 1.2% brightness and frame 15 (about 0.5 s) was 12.5%, so the photo was practically black. The live preview never showed this because its stream stays open, so exposure settles while it runs. The grab now discards frames until 0.6 s have passed and keeps the first one after that, so a photo is as bright as the preview beside it.
+
 ## [1.7.10] - 2026-12-16
 
 ### Fixed
