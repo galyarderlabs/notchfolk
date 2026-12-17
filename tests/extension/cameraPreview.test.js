@@ -80,8 +80,61 @@ test('a preview frame rewritten sub-second is read as it changes', () => {
     const block = source.slice(start, source.indexOf('export function coverKey', start));
     assert.ok(block.includes('time::modified-usec'),
         'whole seconds made seven frames of every eight look like the one before them');
+    assert.ok(block.includes("info.get_attribute_uint32('time::modified-usec')"),
+        'usec is a uint32: read as uint64 it asserts and answers 0, so every frame looks like the one before');
+    assert.ok(!block.includes("get_attribute_uint64('time::modified-usec')"),
+        'and the wrong getter must not come back');
     assert.ok(block.includes("info.get_attribute_uint64('time::modified') * 1000000"),
         'and a file system without sub-second times still reads the same as before');
+});
+
+test('the camera page is taller than a page of text', () => {
+    const source = page();
+    assert.ok(source.includes('const CAMERA_EXTRA = 330;'),
+        '480 px at standard and 540 on Large: a 4:3 frame at the island\'s width needs almost all of it');
+    assert.ok(source.includes('this.pageHeight = height + CAMERA_EXTRA;'),
+        'the preview is the page: at the base 150 px a camera frame shows only its middle band');
+    assert.ok(source.includes('height === PAGE_HEIGHT || height === LARGE_PAGE_HEIGHT'),
+        'and both size settings keep their own extra instead of the page shrinking back');
+});
+
+test('the camera bar sits at the foot of the page', () => {
+    const source = page();
+    const start = source.indexOf('const controls = this._controls = new St.BoxLayout(');
+    const block = source.slice(start, source.indexOf('});', start));
+    assert.ok(block.includes('y_align: Clutter.ActorAlign.END'),
+        'the bar floats over the preview\'s foot');
+    assert.ok(block.includes('y_expand: true'),
+        'Clutter.BinLayout centers a child that does not expand vertically and ignores y_align on it');
+});
+
+test('the frame actor takes its size from its content', () => {
+    const source = page();
+    assert.ok(source.includes('request_mode: Clutter.RequestMode.CONTENT_SIZE'),
+        'an actor with no layout manager asks for 0x0 unless its request mode is the content\'s size');
+    assert.ok(source.includes('this._liveImage.set_preferred_width(width);'),
+        'and the content has to have a size to answer with');
+});
+
+// GdkPixbuf decoding 640x480 takes ~4 ms; scaling and cropping the same frame in GdkPixbuf took ~60 ms,
+// which at 15 fps is most of a core and made a smooth preview impossible. The GPU scales the uploaded frame.
+test('the preview is cropped and scaled on the GPU, not on the main thread', () => {
+    const source = page();
+    assert.ok(!source.includes('scale_simple('),
+        'scaling a 640x480 frame to the bin in GdkPixbuf cost ~60 ms a frame: at 15 fps that is most of a core');
+    assert.ok(!source.includes('new_subpixbuf('),
+        'the crop is the bin clipping an actor sized to cover it, not another pixel buffer copy');
+    assert.ok(source.includes('Math.max(binWidth / this._frameWidth, binHeight / this._frameHeight)'),
+        'the actor takes the larger of the width and height factors so it covers the bin on both sides');
+    assert.ok(source.includes('Math.ceil(this._frameWidth * scale)'),
+        'rounded up, so no edge falls short and leaves a black band');
+    assert.ok(source.includes('layout_manager: new Clutter.FixedLayout()'),
+        'St.Bin clamps its child to the bin, so an actor larger than the bin could never cover it');
+    assert.ok(source.includes('this._liveActor.set_position('),
+        'the actor\'s middle sits on the bin\'s middle, and the bin clips the overhang');
+    const tick = source.slice(source.indexOf('    _tickPreview() {'), source.indexOf('    _fitPreview('));
+    assert.ok(/key === this\._previewKey[\s\S]*?this\._fitPreview\(width, height\)/.test(tick),
+        'a bin resized while the frame stays the same still refits the actor without decoding again');
 });
 
 test('an empty or absent frame is not called a decode error', () => {
@@ -103,15 +156,19 @@ test('an empty or absent frame is not called a decode error', () => {
 // The camera page held a whole core and took a laptop to 90 °C, twice over: the daemon
 // re-opened the sensor for every frame — re-negotiating it at its own size, with no
 // pause between grabs — and the page decoded and scaled each one. The picture is one
-// long-lived ffmpeg at 640x480 now, and the page looks for a frame four times a second.
+// long-lived ffmpeg at 640x480 now, streamed at 30 fps and looked for every 10 ms: 3 fps
+// read as a slideshow and 15 fps sampled every 50 ms juddered, while the camera itself
+// does 30 fps at this size and costs about a fifth of one core.
 test('the preview is one stream at a small size, paced on both sides', () => {
     const source = page();
-    assert.ok(source.includes('const PREVIEW_MS = 250;'),
-        'the page looks for a frame four times a second, not eight');
+    assert.ok(source.includes('const PREVIEW_MS = 10;'),
+        'a look every 10 ms catches each 33 ms frame with at most 10 ms of jitter, not a 50 ms grid');
     assert.ok(source.includes('const STALL_TICKS = Math.round(2000 / PREVIEW_MS);'),
         'the ~2 s before a stall is said is counted in ticks, so it must follow the pace');
 
     const daemon = readFileSync(resolve(root, 'crates/notchfolk-daemon/src/camera.rs'), 'utf8');
+    assert.ok(daemon.includes('const PREVIEW_FPS: &str = "30";'),
+        'the camera does 30 fps at 640x480; 15 fps still read as slightly choppy');
     assert.ok(daemon.includes('const PREVIEW_SIZE: &str = "640x480";'),
         'the sensor is asked for a small picture: opening it without a size takes its largest mode');
     assert.ok(daemon.includes('async fn stream_preview('),
@@ -124,6 +181,8 @@ test('the preview is one stream at a small size, paced on both sides', () => {
     const stream = daemon.slice(daemon.indexOf('async fn stream_preview('), daemon.indexOf('async fn still_preview('));
     assert.ok(stream.includes('.args(["-f", "v4l2", "-input_format", PREVIEW_FORMAT])'),
         'the stream names it before the device is opened, or it is not read');
+    assert.ok(stream.includes('.args(["-framerate", PREVIEW_FPS])'),
+        'and names the rate before -i: left to the driver, 30 fps came out 27');
     assert.ok(daemon.includes('Self::grab_preview(device, &frame, format)'),
         'the still grab names it too, and can leave it unnamed where a camera will not take it');
     assert.ok(daemon.includes('async fn still_preview('),

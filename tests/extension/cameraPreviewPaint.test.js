@@ -19,15 +19,16 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 test('camera preview sets the image preferred size from each frame, before it uploads it', () => {
     const source = readFileSync(resolve(root, 'gnome-extension/src/pages/camera.js'), 'utf8');
-    const uploadAt = source.indexOf('_upload(pixbuf) {');
+    const uploadAt = source.indexOf('_upload(pixbuf, binWidth, binHeight) {');
     assert.ok(uploadAt !== -1, 'camera.js must have the one place a frame is uploaded');
     const block = source.slice(uploadAt, source.indexOf('_coglContext() {', uploadAt));
-    const widthAt = block.indexOf('set_preferred_width(width)');
-    const heightAt = block.indexOf('set_preferred_height(height)');
+    const fitAt = block.indexOf('this._fitPreview(binWidth, binHeight);');
     const shapesAt = block.indexOf('const shapes = [');
-    assert.ok(widthAt !== -1, 'the preferred width must come from the decoded frame');
-    assert.ok(heightAt !== -1, 'the preferred height must come from the decoded frame');
+    assert.ok(fitAt !== -1, 'the frame actor is fitted to the bin before the frame is uploaded');
     assert.ok(shapesAt !== -1, 'the upload must go through the shapes this Shell takes');
-    assert.ok(widthAt < shapesAt && heightAt < shapesAt,
-        'the preferred size must be set before an upload invalidates it');
+    assert.ok(fitAt < shapesAt, 'the preferred size must be set before an upload invalidates it');
+    const fit = source.slice(source.indexOf('    _fitPreview(binWidth, binHeight) {'),
+        source.indexOf('    _readFrame(path) {'));
+    assert.ok(fit.includes('set_preferred_width(width)') && fit.includes('set_preferred_height(height)'),
+        'the preferred size is the frame fitted to cover the bin, set before the upload');
 });

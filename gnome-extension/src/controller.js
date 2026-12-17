@@ -2448,12 +2448,34 @@ export class Controller {
         return dir ? GLib.build_filenamev([dir, 'notchfolk-hello-greeted']) : null;
     }
 
+    /** The Shell this extension runs in, as the kernel sees it: its start time in clock ticks. A new login is a new
+     * Shell and a new time; a rebuild of the extension is the same one. Null where `/proc` does not answer. */
+    _shellBirth() {
+        try {
+            const [, contents] = GLib.file_get_contents('/proc/self/stat');
+            const text = new TextDecoder().decode(contents);
+            // Field 22, counted from after the last ')': the process name may hold spaces and parentheses.
+            return text.slice(text.lastIndexOf(')') + 2).split(' ')[19] ?? null;
+        } catch {
+            return null;
+        }
+    }
+
     /** Whether this session already said hello; without a runtime directory, the load's own flag stands in. */
     _helloSaid() {
         const marker = this._helloMarker();
         if (!marker)
             return !this._helloPending;
-        return GLib.file_test(marker, GLib.FileTest.EXISTS);
+        try {
+            const [, contents] = GLib.file_get_contents(marker);
+            const noted = new TextDecoder().decode(contents).trim();
+            const shell = this._shellBirth();
+            // `/run/user` outlives a logout on a lingering machine, so the note is only this arrival's when the
+            // Shell that wrote it is the Shell reading it.
+            return shell ? noted === shell : noted !== '';
+        } catch {
+            return false;
+        }
     }
 
     /** Notes that it greeted, so no later rebuild of the island says it again. */
@@ -2463,7 +2485,8 @@ export class Controller {
         if (!marker)
             return;
         try {
-            GLib.file_set_contents(marker, '1');
+            const noted = this._shellBirth() ?? '1';
+            GLib.file_set_contents(marker, noted);
         } catch {
             // A read-only runtime directory: the flag above still spends it for this load.
         }
@@ -2853,6 +2876,10 @@ export class Controller {
         this._alert = null;
         if (showNext)
             this._nextAlert();
+        // The alert is what kept the island from resting, and the greeting gives up after ten tries rather than
+        // wait on it: an arrival the alert outlasted is still owed its word, and it is owed now.
+        if (!this._alert && !this._expandWanted && this._expanded && !this._helloSaid())
+            this._later('hello-show', HELLO_WAIT_MS, () => this._showHello());
     }
 
     /** Puts the alert on screen back first in line, not put away (an agent's ask keeps waiting for its answer);

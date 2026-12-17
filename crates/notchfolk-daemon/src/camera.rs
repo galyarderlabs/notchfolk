@@ -14,6 +14,7 @@
 //! there is a source to hear.
 
 use std::fs;
+use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -46,9 +47,10 @@ const PREVIEW_SIZE: &str = "640x480";
 /// then JPEG-encoded again in software, where the camera already has a JPEG encoder: the sensor's own pictures are
 /// what a preview wants, and reading them as they are costs the machine almost nothing.
 const PREVIEW_FORMAT: &str = "mjpeg";
-/// The rate the preview asks ffmpeg for, in frames a second: a moving picture, and a camera that is not being
-/// read any faster than it is shown.
-const PREVIEW_FPS: &str = "3";
+/// The rate the preview asks ffmpeg for, in frames a second: 3 fps read as a slideshow, and 15 fps still juddered
+/// against the page's polling; 30 fps is what this camera does at 640×480, and ffmpeg costs about a fifth of one
+/// core for it (measured on the reporting laptop's camera).
+const PREVIEW_FPS: &str = "30";
 /// How long the stream gets to produce its first frame before the still-grab fallback takes over.
 const STREAM_GRACE: Duration = Duration::from_secs(3);
 /// How long the last preview frame is still worth showing as live. Longer than that (a picture left from the
@@ -192,7 +194,7 @@ impl CameraService {
         let _ = timeout(STOP_TIMEOUT, preview.task).await;
     }
 
-    /// Keeps the preview JPEG fresh, streaming first: one `ffmpeg` holding the camera, read at 640×480 three
+    /// Keeps the preview JPEG fresh, streaming first: one `ffmpeg` holding the camera, read at 640×480 thirty
     /// times a second, its MJPEG frames written to the JPEG as they arrive. A camera that gives no frame to that
     /// at all falls back to the still grabs — the command a photo uses, which works on every camera here — and
     /// the reason it gave is kept as the state's own words, cleared by the next frame that lands.
@@ -234,10 +236,13 @@ impl CameraService {
         stop: &AtomicBool,
         trouble: &Mutex<Option<String>>,
     ) -> fdo::Result<()> {
-        let mut child = Command::new("ffmpeg")
+        hold_steady_frame_rate(device);
+        let mut command = Command::new("ffmpeg");
+        command
             .args(["-hide_banner", "-loglevel", "error"])
             .args(["-f", "v4l2", "-input_format", PREVIEW_FORMAT])
             .args(["-video_size", PREVIEW_SIZE])
+            .args(["-framerate", PREVIEW_FPS])
             .arg("-i")
             .arg(device)
             .args(["-an", "-vf", &format!("fps={PREVIEW_FPS}")])
@@ -245,15 +250,24 @@ impl CameraService {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .map_err(|err| {
-                if err.kind() == std::io::ErrorKind::NotFound {
-                    fdo::Error::Failed("ffmpeg is missing (sudo pacman -S ffmpeg)".into())
-                } else {
-                    fdo::Error::Failed(format!("could not run ffmpeg: {err}"))
-                }
-            })?;
+            .kill_on_drop(true);
+        // The service runs with 50 ms timer slack so its own timers bunch up. ffmpeg inherited that and its
+        // 33 ms poll waited the whole slack: it wrote two frames at once every ~60 ms instead of one every
+        // 33 ms. The child resets its own slack to the kernel's 50 us default (measured 30 fps, 30-41 ms apart).
+        // SAFETY: prctl is async-signal-safe and only reads its integer arguments.
+        unsafe {
+            command.pre_exec(|| {
+                libc::prctl(libc::PR_SET_TIMERSLACK, 50_000 as libc::c_ulong, 0, 0, 0);
+                Ok(())
+            });
+        }
+        let mut child = command.spawn().map_err(|err| {
+            if err.kind() == std::io::ErrorKind::NotFound {
+                fdo::Error::Failed("ffmpeg is missing (sudo pacman -S ffmpeg)".into())
+            } else {
+                fdo::Error::Failed(format!("could not run ffmpeg: {err}"))
+            }
+        })?;
         let mut stdout = child.stdout.take().expect("the stream's stdout is piped");
         let mut stderr = child.stderr.take().expect("the stream's stderr is piped");
         // Drained as it comes: a full pipe would stop ffmpeg instead of leaving a message for us.
@@ -887,6 +901,32 @@ impl CameraService {
     }
 }
 
+/// Makes the camera hold its frame rate in dim light. With `exposure_dynamic_framerate` on (the driver's
+/// default), auto exposure stretched each frame to ~100 ms in a dim room, about 10 unique frames a second,
+/// and ffmpeg's `fps=30` filled the gap by repeating each one. Turning the control off measured ~28 unique
+/// frames a second at 640x480. A camera that does not have the control answers the ioctl with an error,
+/// which is left alone.
+fn hold_steady_frame_rate(device: &Path) {
+    const VIDIOC_S_CTRL: libc::c_ulong = 0xC008_561C;
+    const V4L2_CID_EXPOSURE_AUTO_PRIORITY: u32 = 0x009a_0903;
+    #[repr(C)]
+    struct V4l2Control {
+        id: u32,
+        value: i32,
+    }
+    let Ok(file) = fs::OpenOptions::new().read(true).write(true).open(device) else {
+        return;
+    };
+    let mut control = V4l2Control {
+        id: V4L2_CID_EXPOSURE_AUTO_PRIORITY,
+        value: 0,
+    };
+    // SAFETY: VIDIOC_S_CTRL reads and writes one `struct v4l2_control`, which `V4l2Control` matches by layout.
+    unsafe {
+        libc::ioctl(file.as_raw_fd(), VIDIOC_S_CTRL as _, &mut control);
+    }
+}
+
 /// Probes once at start-up, so the page knows before the first tap whether
 /// there is a camera to use.
 pub async fn run(iface: InterfaceRef<CameraService>) {
@@ -1230,5 +1270,39 @@ mod tests {
             refusal(&status, b"[v4l2 @ 0x1] Device or resource busy\n"),
             "Device or resource busy"
         );
+    }
+
+    /// The preview asked for 3 fps and read as a slideshow, then 15 fps still juddered against the 50 ms poll;
+    /// 30 fps is what the camera does at 640×480 and costs about a fifth of one core.
+    #[test]
+    fn the_preview_streams_at_a_smooth_rate() {
+        let fps: u32 = PREVIEW_FPS
+            .parse()
+            .expect("a whole number of frames a second");
+        assert!(
+            (24..=30).contains(&fps),
+            "preview at {fps} fps: below 24 still judders, above 30 only costs CPU at this camera size"
+        );
+    }
+
+    /// Two things outside ffmpeg's own arguments decided whether those 30 frames arrived smoothly: the
+    /// camera's low-light frame dropping (10 real frames a second, repeated three times) and the service's
+    /// 50 ms timer slack, which made ffmpeg write pairs of frames every 60 ms instead of one every 33 ms.
+    #[test]
+    fn the_preview_stream_keeps_camera_and_child_clocks_steady() {
+        let source = include_str!("camera.rs");
+        assert!(
+            source.contains("hold_steady_frame_rate(device);"),
+            "the camera is asked to hold its frame rate before ffmpeg opens it"
+        );
+        assert!(
+            source.contains("libc::PR_SET_TIMERSLACK, 50_000"),
+            "ffmpeg gets the kernel's 50 us timer slack, not the service's 50 ms"
+        );
+        assert!(
+            source.contains("V4L2_CID_EXPOSURE_AUTO_PRIORITY: u32 = 0x009a_0903"),
+            "the control is exposure_dynamic_framerate, disabled by writing 0"
+        );
+        hold_steady_frame_rate(Path::new("/dev/not-a-camera"));
     }
 }

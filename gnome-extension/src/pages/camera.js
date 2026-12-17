@@ -4,8 +4,8 @@
 
 // The camera, from the notch: a photo, or a video, with the computer's camera.
 // A live preview fills the page edge to edge — ffmpeg in the daemon
-// replacing one JPEG a few times a second, the page decoding it as it changes
-// and cropping it to the page's shape — with a camera bar floating over its
+// replacing one JPEG thirty times a second, the page decoding it as it
+// changes and the GPU covering the page's shape with it — with a camera bar floating over its
 // foot: the last capture at the left, the shutter and record in the middle,
 // what is happening at the right. Tap the thumbnail and it opens in the
 // default viewer. The daemon owns capture (Camera1 over ffmpeg); this page
@@ -24,6 +24,7 @@ import St from 'gi://St';
 
 import {EXPANDED_RADIUS} from '../controller.js';
 import {onUiScale, px, uiScale} from '../compat.js';
+import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT} from '../expanded.js';
 import {Thumbnails} from '../thumbnails.js';
 import {coverKey, icon, iconButton, label, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
@@ -32,12 +33,15 @@ import {Page} from './page.js';
 const THUMB_SIZE = 48;
 /** How far the camera bar floats off the preview's edges, in CSS pixels. */
 const BAR_INSET = 12;
+/** Taller than the page of text the island hands every page: the preview is the page, and a 4:3 frame at the
+ * island's width needs almost all of 480 px (540 on Large). */
+const CAMERA_EXTRA = 330;
 /** How often the recording time is re-read, in milliseconds. */
 const TICK_MS = 1000;
-/** How often the preview JPEG is re-read, in milliseconds. The daemon writes a frame every 400 ms, so a look
- * every 250 ms catches each one once: the page decoded and scaled the sensor's own frame at eight a second
- * before this, its half of the heat an open camera page made. */
-const PREVIEW_MS = 250;
+/** How often the preview JPEG is re-read, in milliseconds. The daemon writes a frame every 33 ms (30 fps);
+ * looking every 10 ms catches each one within 10 ms and keeps the spacing between updates even, where 15 fps
+ * sampled every 50 ms fell on a mismatched grid and visibly juddered. */
+const PREVIEW_MS = 10;
 /** Ticks with no frame shown before the bar says why (~2 s). */
 const STALL_TICKS = Math.round(2000 / PREVIEW_MS);
 /** A file name out of a D-Bus answer. A method's out values come back from `makeProxyWrapper` as an array — one
@@ -77,6 +81,13 @@ class CameraPage extends Page {
         this._busy = false;
         /** The preview JPEG's key (path + mtime) the image on screen is of, if any. */
         this._previewKey = null;
+        /** The decoded frame's own size, and the size its actor is fitted to so it covers the bin. */
+        this._frameWidth = 0;
+        this._frameHeight = 0;
+        this._fitWidth = 0;
+        this._fitHeight = 0;
+        this._fitX = 0;
+        this._fitY = 0;
         /** The JPEG `StartPreview` answered with: the page reads this one even if the state misses it. */
         this._path = null;
         /** A StartPreview call is in flight; the daemon's answer is its own guard. */
@@ -114,23 +125,26 @@ class CameraPage extends Page {
             x_expand: true, y_expand: true});
         this.add_child(layout);
 
-        // The live preview: one JPEG the daemon replaces a few times a second,
-        // decoded as it changes into this image, cropped to the bin. St.Bin
-        // clips its child, which is what makes the crop read as full-bleed
-        // rather than as an image spilling over the page's corners.
+        // The live preview: one JPEG the daemon replaces 30 times a second,
+        // decoded as it changes into this image. FixedLayout, not St.Bin: a bin
+        // clamps its child to the bin's size, and the actor has to be larger
+        // than the bin to cover it and let the clip take the overhang.
         // St.ImageContent, not Clutter.Image: Clutter.Image was removed in
         // GNOME Shell 48 (Mutter 48.alpha), and St.ImageContent is its
         // replacement since Shell 45 — it covers every version we support.
         // Its preferred size is explicit only (default -1) and set_data
-        // never sets it, so _tickPreview sets it from each frame before
-        // set_data; without that the actor allocates 0x0 and nothing paints.
-        this._liveBin = new St.Bin({style_class: 'notchfolk-camera-preview',
+        // never sets it, so _fitPreview sets it before each new frame shape
+        // and the actor asks its content for its size.
+        this._liveBin = new St.Widget({style_class: 'notchfolk-camera-preview',
+            layout_manager: new Clutter.FixedLayout(),
             clip_to_allocation: true,
             x_expand: true, y_expand: true});
         this._liveImage = new St.ImageContent();
         this._liveActor = new Clutter.Actor({content: this._liveImage,
-            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
-        this._liveBin.child = this._liveActor;
+            // CONTENT_SIZE is what makes the actor ask its content for a size. Left at the default, the actor
+            // asks its (absent) layout manager instead, answers 0x0, and a perfectly good frame paints nothing.
+            request_mode: Clutter.RequestMode.CONTENT_SIZE});
+        this._liveBin.add_child(this._liveActor);
         layout.add_child(this._liveBin);
 
         // The bar, floating over the preview's foot, shaped like a camera:
@@ -142,7 +156,9 @@ class CameraPage extends Page {
         // through to it.
         const controls = this._controls = new St.BoxLayout({style_class: 'notchfolk-camera-controls',
             x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.END,
-            x_expand: true});
+            // Clutter.BinLayout only reads y_align on a child that expands vertically; without this it centers
+            // the bar in the page instead of putting it at the foot.
+            x_expand: true, y_expand: true});
         this._thumb = new St.Button({style_class: 'notchfolk-camera-thumb',
             can_focus: true, accessible_name: 'Open the last capture'});
         this._preview = new St.Bin({style_class: 'notchfolk-shelf-preview',
@@ -204,6 +220,8 @@ class CameraPage extends Page {
         // the bar: a message that came and went there moved the shutter.
         this._hintPill = new St.Bin({style_class: 'notchfolk-camera-pill',
             x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.START,
+            // As with the bar: BinLayout centers a child without vertical expand, ignoring y_align.
+            y_expand: true,
             visible: false});
         this._hint = label('', 'notchfolk-camera-hint');
         this._hintPill.child = this._hint;
@@ -213,6 +231,8 @@ class CameraPage extends Page {
         onUiScale(this._hintPill, scale => this._hintPill.set_translation(0, BAR_INSET * scale, 0));
 
         this.watch(['camera'], () => this._update());
+        // Build time, not only when Large toggles: the page is taller from its first layout (see `onPageHeight`).
+        this.onPageHeight(height);
         this._update();
     }
 
@@ -280,8 +300,13 @@ class CameraPage extends Page {
             border-radius: 0 0 ${radius}px ${radius}px;`;
     }
 
-    /** Called when the room the page has changes (Settings → Size): the foot's corners follow it. */
-    onPageHeight(_height) {
+    /** Called when the room the page has changes (Settings → Size): the camera is given more of it than a page
+     * of text, and the foot's corners follow the height. */
+    onPageHeight(height) {
+        // The preview is the page (see `CAMERA_EXTRA`). The setter calls back here with the grown height, which
+        // the guard passes, so the two base heights are the only ones that grow.
+        if (height === PAGE_HEIGHT || height === LARGE_PAGE_HEIGHT)
+            this.pageHeight = height + CAMERA_EXTRA;
         if (this._liveBin?.visible)
             this._shapeFoot(true);
     }
@@ -357,13 +382,17 @@ class CameraPage extends Page {
      *
      * The preferred size is set *before* the upload: `St.ImageContent` reports no size of its own (it is
      * -1 until told), so the actor would allocate 0x0 and paint a decoded frame as nothing at all. */
-    _upload(pixbuf) {
+    _upload(pixbuf, binWidth, binHeight) {
         const format = pixbuf.get_has_alpha() ? Cogl.PixelFormat.RGBA_8888 : Cogl.PixelFormat.RGB_888;
         const width = pixbuf.get_width();
         const height = pixbuf.get_height();
         const rowstride = pixbuf.get_rowstride();
-        this._liveImage.set_preferred_width(width);
-        this._liveImage.set_preferred_height(height);
+        // Fit the actor to the bin before the upload: `St.ImageContent` reports
+        // the preferred size, not the texture's, so the actor would allocate
+        // 0x0 (or the previous shape) and a good frame would paint wrong.
+        this._frameWidth = width;
+        this._frameHeight = height;
+        this._fitPreview(binWidth, binHeight);
         const context = this._coglContext();
         const bytes = pixbuf.read_pixel_bytes();
         const pixels = pixbuf.get_pixels();
@@ -396,8 +425,9 @@ class CameraPage extends Page {
         }
     }
 
-    /** One preview frame, cut to the bin's size, when it changed since the
-     * last one, and again shortly while the page is open. A frame torn
+    /** One frame, decoded to its own pixels and uploaded when it changed since the
+     * last one, and again shortly while the page is open. The crop and scale to
+     * the page's shape happen on the GPU (see `_fitPreview`). A frame torn
      * mid-write fails its decode and is skipped, the last good one staying; a
      * frame the image content itself refuses is an API error, and the bar
      * says so. Ticks that show nothing say why after ~2 s, so a blank
@@ -418,16 +448,18 @@ class CameraPage extends Page {
             this.later('preview', PREVIEW_MS, () => this._tickPreview());
             return;
         }
-        const key = coverKey(path);
-        if (key === this._previewKey) {
-            this._previewStalled = 0;
-            this.later('preview', PREVIEW_MS, () => this._tickPreview());
-            return;
-        }
         // The bin's own box, and the page's when the bin has not been laid out yet: a preview read
         // against a 0x0 box is skipped as "no size", which on a first look is a page with no picture.
         const width = Math.round(this._liveBin.width) || Math.round(this.width);
         const height = Math.round(this._liveBin.height) || Math.round(this.height);
+        const key = coverKey(path);
+        if (key === this._previewKey) {
+            // Same frame, but the island may have been resized under it: refit the actor without decoding.
+            this._fitPreview(width, height);
+            this._previewStalled = 0;
+            this.later('preview', PREVIEW_MS, () => this._tickPreview());
+            return;
+        }
         if (!this._hasFrame(path)) {
             // Nothing has been written yet. That is not a decode error, and calling it one sent the reader
             // looking at the wrong half of the picture: the daemon's own words come first, where it has any —
@@ -438,14 +470,14 @@ class CameraPage extends Page {
         } else {
             let pixbuf = null;
             try {
-                pixbuf = this._cropToBin(path, width, height);
+                pixbuf = this._readFrame(path);
             } catch {
                 // Torn mid-write: keep the last good frame.
                 this._stallPreview('The camera\'s frame would not decode');
             }
             if (pixbuf) {
                 try {
-                    this._upload(pixbuf);
+                    this._upload(pixbuf, width, height);
                     this._previewKey = key;
                     this._lastError = null;
                     this._checkDark(pixbuf);
@@ -468,36 +500,43 @@ class CameraPage extends Page {
         this.later('preview', PREVIEW_MS, () => this._tickPreview());
     }
 
-    /** One frame, cut to the bin's exact size, filling it: a camera sends
-     * 4:3 or 16:9 and the page is neither, and scaling to fit left black
-     * bands top and bottom or at the sides where the two disagree. Scaling
-     * to cover (the larger of the width and height factors) and keeping the
-     * middle leaves the image's own pixels across the whole bin, and the
-     * bin clips the overhang. A frame torn mid-write is skipped whole, the
-     * last good one staying. */
-    _cropToBin(path, width, height) {
-        // The frame's own size, read once and kept: from it the scale, and a
-        // file that will not decode at all throws out of here to be skipped.
-        const frame = GdkPixbuf.Pixbuf.new_from_file(path);
-        const scale = Math.max(width / frame.get_width(), height / frame.get_height());
-        // The scale is a factor the file is read by, multiplied into it, not
-        // the bin's size passed to it: a size handed to the read is read down
-        // to, and a frame that had to be cut across would come back too short
-        // to keep any of its middle. A factor under 1 would grow a small frame
-        // into a soft one; the page is a whole island and the daemon sends
-        // what the camera gives.
-        let pixbuf = frame;
-        if (scale !== 1) {
-            // Rounded up, never down: the crop below needs the frame to
-            // cover the bin on both sides, and a scale to the bin's exact
-            // size would stretch it and bend the picture.
-            pixbuf = frame.scale_simple(Math.ceil(frame.get_width() * scale),
-                Math.ceil(frame.get_height() * scale), GdkPixbuf.InterpType.BILINEAR);
+    /** Sizes the frame actor to cover the bin, keeping the frame's middle: the
+     * larger of the width and height factors, rounded up so neither edge falls
+     * short. The bin clips the overhang, and the GPU scales the uploaded texture
+     * to the actor's size. A no-op until the frame or the bin changes size. */
+    _fitPreview(binWidth, binHeight) {
+        if (!this._frameWidth || !this._frameHeight)
+            return;
+        const scale = binWidth >= 10 && binHeight >= 10
+            ? Math.max(binWidth / this._frameWidth, binHeight / this._frameHeight)
+            : 1;
+        const width = Math.ceil(this._frameWidth * scale);
+        const height = Math.ceil(this._frameHeight * scale);
+        if (width !== this._fitWidth || height !== this._fitHeight) {
+            this._fitWidth = width;
+            this._fitHeight = height;
+            this._liveImage.set_preferred_width(width);
+            this._liveImage.set_preferred_height(height);
         }
-        // Keep the middle: the overhang is split evenly on both sides.
-        const x = Math.floor((pixbuf.get_width() - width) / 2);
-        const y = Math.floor((pixbuf.get_height() - height) / 2);
-        return pixbuf.new_subpixbuf(x, y, width, height);
+        const x = binWidth >= 10 ? -Math.floor((width - binWidth) / 2) : 0;
+        const y = binHeight >= 10 ? -Math.floor((height - binHeight) / 2) : 0;
+        if (x === this._fitX && y === this._fitY && width === this._liveActor.width
+            && height === this._liveActor.height)
+            return;
+        this._fitX = x;
+        this._fitY = y;
+        this._liveActor.set_position(x, y);
+        // Preferred size is not part of the actor's layout cache: queue the bin so FixedLayout
+        // re-reads it, and the first frame after the page opens is sized before it paints.
+        this._liveBin.queue_relayout();
+    }
+
+    /** The frame file, decoded to its own pixels. A camera sends 4:3 or 16:9
+     * and the page is neither; scaling and cropping those pixels here cost ~60
+     * ms a frame, so the actor is fitted to cover the bin and the GPU does the
+     * rest. A frame torn mid-write throws out of here and is skipped whole. */
+    _readFrame(path) {
+        return GdkPixbuf.Pixbuf.new_from_file(path);
     }
 
     /** Why no frame is readable, most useful word first: what the daemon said, then how much it wrote, then

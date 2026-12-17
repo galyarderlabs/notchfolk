@@ -8,6 +8,14 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.7.10] - 2026-12-16
+
+### Fixed
+
+- **The live preview still juddered, because its frames arrived in pairs and stopped in dim light.** It streamed at 3 fps, so movement read as a slideshow; it now asks for 30 fps at 640×480, the rate the camera does at that size and about a fifth of one core. Two things outside ffmpeg's arguments broke that rate: the service's 50 ms timer slack made ffmpeg write two frames every ~60 ms instead of one every 33 ms, and `exposure_dynamic_framerate` stretched each frame to ~100 ms in dim light. The ffmpeg child resets its slack to 50 µs, and the daemon writes `V4L2_CID_EXPOSURE_AUTO_PRIORITY` to 0 before opening the stream. The page checks for a new JPEG every 10 ms, reads `time::modified-usec` as the uint32 it is so every frame is seen, and lets the GPU scale a covering actor instead of cropping and scaling each frame in GdkPixbuf (~60 ms a frame). The camera page is 480 px tall (540 on Large), with its bar at the foot and its hint pill at the top.
+- **Every two seconds the camera preview froze for about 300 ms.** The vitals sampler read CPU counters 250 ms apart with a blocking sleep on the daemon's single runtime thread, so preview writes and D-Bus stopped for the whole wait. The wait is an async timer now, and a regression test checks that a vitals sample cannot hold the runtime for 100 ms.
+- **A new login could skip the greeting on a machine left running.** The greeting note was a plain file in `/run/user`, which outlives a logout there, so the next Shell thought it had already greeted. The note now records the Shell's start time from `/proc/self/stat`, so a new login greets again and a rebuild of the extension does not. A greeting held back by an alert asks again when the alert goes.
+
 ## [1.7.9] - 2026-12-15
 
 ### Fixed
