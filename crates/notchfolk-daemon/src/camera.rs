@@ -34,6 +34,11 @@ use crate::clock::now_ms;
 
 /// How long a one-frame grab may take before the camera is called unanswering.
 const GRAB_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long a photo lets the camera's auto exposure settle before keeping a frame. A still grab is the
+/// camera's first frame, and that frame is dark: measured on the reporting laptop, frame 1 was mean 0.012
+/// and frame 15 (~0.5 s) was 0.125, so a photo taken immediately was black. The grab discards the frames
+/// before this time and keeps the first one after it; the streamed preview stays open, so it was never dark.
+const GRAB_SETTLE: Duration = Duration::from_millis(600);
 /// How long a fresh recording has to prove it is really running.
 const START_SETTLE: Duration = Duration::from_millis(300);
 /// The size the preview asks the camera for. A v4l2 open that does not say takes whatever the device offers,
@@ -407,22 +412,33 @@ impl CameraService {
         nodes
     }
 
+    /// The one-frame grab a photo is. Its command is built here so the tests can read what the camera is
+    /// asked for, as the preview's own command is.
+    fn grab_frame_command(device: &Path, path: &Path) -> Command {
+        let mut command = Command::new("ffmpeg");
+        command
+            .args(["-hide_banner", "-loglevel", "error"])
+            .args(["-f", "v4l2", "-i"])
+            .arg(device)
+            .args([
+                "-vf",
+                &format!("select=gte(t\\,{:.1})", GRAB_SETTLE.as_secs_f32()),
+            ])
+            .args(["-frames:v", "1", "-y"])
+            .arg(path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+        command
+    }
+
     /// One frame from `device` into `path`: the probe and the photo are the same
     /// command, so a node the probe accepts is one a photo can use.
     async fn grab_frame(device: &Path, path: &Path) -> fdo::Result<()> {
         let output = timeout(
             GRAB_TIMEOUT,
-            Command::new("ffmpeg")
-                .args(["-hide_banner", "-loglevel", "error"])
-                .args(["-f", "v4l2", "-i"])
-                .arg(device)
-                .args(["-frames:v", "1", "-y"])
-                .arg(path)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::piped())
-                .kill_on_drop(true)
-                .output(),
+            Self::grab_frame_command(device, path).output(),
         )
         .await
         .map_err(|_| fdo::Error::Failed("the camera did not answer".into()))?
@@ -1211,6 +1227,27 @@ mod tests {
         );
         let frames = split.push(&[0xFF, 0xD8, 7, 0xFF, 0xD9]);
         assert_eq!(frames.len(), 1);
+    }
+
+    /// A photo is the camera's first frame, and the camera's auto exposure starts dark: measured on the
+    /// reporting laptop, frame 1 was mean 0.012 and frame 15 was 0.125, so an immediate photo was black.
+    /// The grab discards the first frames and keeps the first one after the exposure settles.
+    #[test]
+    fn a_photo_waits_for_the_camera_to_expose() {
+        let command = CameraService::grab_frame_command(
+            Path::new("/dev/video0"),
+            Path::new("/tmp/photo.jpg"),
+        );
+        let args = arguments(&command);
+        let filter = args
+            .windows(2)
+            .find(|pair| pair[0] == "-vf")
+            .map(|pair| pair[1].as_str())
+            .expect("a filter that waits for the exposure to settle");
+        assert!(
+            filter.starts_with("select=gte(t\\,"),
+            "the grab keeps the first frame after the exposure settles, not the dark first frame: {filter}"
+        );
     }
 
     /// A quiet `ffmpeg` left the page with no words at all: the exit status is still something to act on.
