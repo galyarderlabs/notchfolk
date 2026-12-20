@@ -3560,39 +3560,41 @@ export class Controller {
     _openVoice({typing = false, byHover = false} = {}) {
         if (!this._voiceBound)
             return;
-        this._dismissHello();
-        // Opened again before the last answer's actions ran: they belonged to that one.
-        this._cancel('voice-after');
-        this._voiceAfter = [];
-        this._voiceTarget = global.display.focus_window;
-        this._cancel('expand');
-        this._cancel('collapse');
-        this._expandWanted = false;
-        // The pin lasted this opening; the next starts unpinned.
-        this._expanded?.resetPin();
-        this._shelveAnswer();
-        this._voiceOpen = true;
-        this._voiceByHover = byHover;
-        this._voiceInBackground = false;
-        this._voiceTurn = this._daemon.state.assistant?.turn ?? 0;
-        this._voiceStep = this._daemon.state.assistant?.step ?? 0;
-        this._autoListens = 0;
-        // The conversation open last time stays shut, unless opened with the mouse (just below).
-        this._voice.closeChat();
-        if (!typing) {
-            this._listen({greet: true});
+        this._renderOnce(() => {
+            this._dismissHello();
+            // Opened again before the last answer's actions ran: they belonged to that one.
+            this._cancel('voice-after');
+            this._voiceAfter = [];
+            this._voiceTarget = global.display.focus_window;
+            this._cancel('expand');
+            this._cancel('collapse');
+            this._expandWanted = false;
+            // The pin lasted this opening; the next starts unpinned.
+            this._expanded?.resetPin();
+            this._shelveAnswer();
+            this._voiceOpen = true;
+            this._voiceByHover = byHover;
+            this._voiceInBackground = false;
+            this._voiceTurn = this._daemon.state.assistant?.turn ?? 0;
+            this._voiceStep = this._daemon.state.assistant?.step ?? 0;
+            this._autoListens = 0;
+            // The conversation open last time stays shut, unless opened with the mouse (just below).
+            this._voice.closeChat();
+            if (!typing) {
+                this._listen({greet: true});
+                if (this._history.length) {
+                    this._voice.setHistory(this._history);
+                    this._voice.openChat();
+                }
+                return;
+            }
+            this._startTyping('', {focus: !byHover, byHover});
+            this._warm();
             if (this._history.length) {
                 this._voice.setHistory(this._history);
                 this._voice.openChat();
             }
-            return;
-        }
-        this._startTyping('', {focus: !byHover, byHover});
-        this._warm();
-        if (this._history.length) {
-            this._voice.setHistory(this._history);
-            this._voice.openChat();
-        }
+        });
     }
 
     /** The AI starts as the field opens, ready by the time the request is typed (see `Warm` in notchfolkd). */
