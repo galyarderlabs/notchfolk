@@ -19,6 +19,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {DesktopAppInfo} from './src/appInfo.js';
 import {Bot, COLORS, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
+import {movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
 import * as WorldClocks from './src/worldClocks.js';
 
@@ -1314,6 +1315,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         delay.connect('destroy', () => settings.disconnect(openOnChanged));
         byHover();
         look.add(delay);
+        look.add(switchRow(settings, 'hover-tabs', 'Switch tabs on hover',
+            'Rest the pointer on a tab to turn to its page'));
         look.add(choiceRow(settings, 'auto-hide', 'Auto-hide', 'Hide the closed island; alerts still show, and pointing at its place brings it back', [
             ['off', 'Off'],
             ['always', 'Always'],
@@ -2152,8 +2155,11 @@ function vitalsGroup(settings) {
     return group;
 }
 
+/** A switch per page, in tab order, with arrows to move each tab; the last one on can't be turned off, so the island
+ * always has a page. */
 function pagesGroup(settings, window) {
-    const group = new Adw.PreferencesGroup({title: 'Pages', description: 'The tabs of the open island. Turn off the ones you don\u2019t use.'});
+    const group = new Adw.PreferencesGroup({title: 'Pages',
+        description: 'The open island’s tabs, top here is left there. Use the arrows to reorder them and the switches to hide the ones you don’t use.'});
     const rows = PAGES.map(([name, title, iconName, subtitle]) => {
         const row = new Adw.SwitchRow({title, subtitle});
         row.add_prefix(new Gtk.Image({icon_name: iconName}));
@@ -2164,57 +2170,105 @@ function pagesGroup(settings, window) {
             if (hidden.join() !== settings.get_strv('hidden-pages').join())
                 settings.set_strv('hidden-pages', hidden);
         });
-        group.add(row);
         return [name, row];
     });
-    // The Apps, Devices and Usage pages' own switches, here too, so every tab is in one place.
+    // The Apps, Devices, Phone, Weather, Usage and Router pages' own switches, here too, so every tab is in one place.
     const apps = switchRow(settings, 'app-usage', 'Apps', 'Time spent in each app, kept on this computer for 30 days');
     apps.add_prefix(new Gtk.Image({icon_name: 'view-app-grid-symbolic'}));
-    group.add(apps);
     const devices = switchRow(settings, 'devices-page', 'Devices',
         'Connected Bluetooth devices and their battery; its tab shows while one is connected');
     devices.add_prefix(new Gtk.Image({icon_name: 'bluetooth-active-symbolic'}));
-    group.add(devices);
     const phone = switchRow(settings, 'phone-page', 'Phone',
         'A phone or tablet paired through GSConnect: its battery, a ring to find it, and the clipboard sent over. Its tab shows while one is connected');
     phone.add_prefix(new Gtk.Image({icon_name: 'phone-symbolic'}));
-    group.add(phone);
     const weather = switchRow(settings, 'weather-enabled', 'Weather',
         'Current conditions, humidity, wind, sunrise and sunset, hourly forecast, five-day forecast, and nearby earthquakes');
     weather.add_prefix(new Gtk.Image({icon_name: 'weather-clear-symbolic'}));
-    group.add(weather);
     const usage = switchRow(settings, 'usage-enabled', 'AI Usage', 'Your AI plans’ limits, and warnings as one nears its end');
     usage.add_prefix(new Gtk.Image({icon_name: 'power-profile-performance-symbolic'}));
+    // Only its switch goes grey: its tab can still be moved meanwhile.
     if (!usageProviders().length) {
-        usage.sensitive = false;
+        lockSwitch(usage, true);
         usage.subtitle = 'Sign in to Claude Code, Codex or Grok to see your plan';
     }
-    group.add(usage);
     const router = switchRow(settings, 'router-enabled', 'Router',
         'Gateway usage; configure the connection on the Router settings page');
     router.add_prefix(new Gtk.Image({icon_name: 'network-transmit-receive-symbolic'}));
-    group.add(router);
     // Not a page but the ✦ beside the tabs: turning it off is how to use Notchfolk without any AI.
     const assistant = switchRow(settings, 'voice-assistant', 'AI Assistant', 'The ✦ in the open island and its shortcut');
     assistant.add_prefix(new Gtk.Image({icon_name: 'audio-input-microphone-symbolic'}));
-    group.add(assistant);
+
+    // Every page's row by name, each with arrows to move its tab; laid out in the tabs' order, the assistant last.
+    const byName = new Map([...rows, ['apps', apps], ['devices', devices], ['phone', phone], ['weather', weather],
+        ['usage', usage], ['router', router]]);
+    const order = () => pageOrder(settings.get_strv('page-order'));
+    const arrows = new Map();
+    for (const [name, row] of byName) {
+        const move = (step, iconName, tooltip) => {
+            const button = new Gtk.Button({icon_name: iconName, css_classes: ['flat', 'circular'], tooltip_text: tooltip,
+                valign: Gtk.Align.CENTER});
+            button.connect('clicked', () => settings.set_strv('page-order', storedOrder(movePage(order(), name, step))));
+            row.add_suffix(button);
+            return button;
+        };
+        const earlier = move(-1, 'go-up-symbolic', 'Move up: the tab goes left');
+        const later = move(1, 'go-down-symbolic', 'Move down: the tab goes right');
+        // The arrows before its switch, which stays last, as in every other row.
+        const toggle = row.activatable_widget;
+        const box = toggle?.get_parent();
+        if (box && box.get_last_child() !== toggle)
+            toggle.insert_after(box, box.get_last_child());
+        arrows.set(name, {earlier, later});
+    }
+    const reset = new Gtk.Button({label: 'Reset Order', css_classes: ['flat'], valign: Gtk.Align.CENTER,
+        tooltip_text: 'Put the tabs back in Notchfolk’s own order'});
+    reset.connect('clicked', () => settings.reset('page-order'));
+    group.header_suffix = reset;
+    const laidOut = [];
+    const layOut = () => {
+        const wanted = [...order().map(name => byName.get(name)), assistant];
+        if (wanted.every((row, at) => laidOut[at] === row))
+            return;
+        laidOut.forEach(row => group.remove(row));
+        wanted.forEach(row => group.add(row));
+        laidOut.splice(0, laidOut.length, ...wanted);
+    };
+    const syncOrder = () => {
+        const current = order();
+        current.forEach((name, at) => {
+            const {earlier, later} = arrows.get(name);
+            earlier.sensitive = at > 0;
+            later.sensitive = at < current.length - 1;
+        });
+        reset.visible = settings.get_strv('page-order').length > 0;
+        layOut();
+    };
+    syncOrder();
+    const orderChanged = settings.connect('changed::page-order', syncOrder);
     const sync = () => {
         const hidden = settings.get_strv('hidden-pages');
         const shown = rows.filter(([name]) => !hidden.includes(name));
         for (const [name, row] of rows) {
             row.active = !hidden.includes(name);
             const last = shown.length === 1 && row.active;
-            row.sensitive = !last;
+            lockSwitch(row, last);
             row.subtitle = last ? 'The island keeps at least one page' : PAGES.find(([page]) => page === name)[3];
         }
     };
     const changed = settings.connect('changed::hidden-pages', sync);
     window.connect('close-request', () => {
         settings.disconnect(changed);
+        settings.disconnect(orderChanged);
         return false;
     });
     sync();
     return group;
+}
+
+/** Greys out `row`'s switch alone (`locked`), so it can't be turned, its arrows still working. */
+function lockSwitch(row, locked) {
+    row.activatable_widget.sensitive = !locked;
+    row.activatable = !locked;
 }
 
 /** What the Apps page keeps, and a way to forget it; its switch is with the other pages. */

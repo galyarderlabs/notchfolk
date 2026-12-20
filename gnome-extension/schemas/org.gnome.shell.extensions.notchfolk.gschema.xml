@@ -118,6 +118,11 @@
       <default>120</default>
       <summary>How long the pointer rests before the island opens, in milliseconds</summary>
     </key>
+    <key name="hover-tabs" type="b">
+      <default>false</default>
+      <summary>Switch tabs on hover</summary>
+      <description>In the open island, resting the pointer on a tab turns to its page, without a click.</description>
+    </key>
     <key name="hello-greeting" type="b">
       <default>true</default>
       <summary>Whether the island says hello once per session</summary>
@@ -242,6 +247,11 @@
       <default>[]</default>
       <summary>Pages left out of the island</summary>
       <description>Names of the open island’s pages that have no tab: music, devices, notifications, focus, reminders, shelf, calendar, calories, water, prayer. Apps, Usage and Router have their own switches (app-usage, usage-enabled, router-enabled).</description>
+    </key>
+    <key name="page-order" type="as">
+      <default>[]</default>
+      <summary>The order of the open island’s tabs</summary>
+      <description>Page names, left to right: music, notifications, focus, reminders, shelf, terminal, calendar, calories, water, prayer, weather, usage, router, apps, phone, devices, vitals, camera. Empty for Notchfolk’s own order (as listed); a page left out goes after the one it follows there. The Call tab always comes first, during a call.</description>
     </key>
     <key name="compact-timer" type="b">
       <default>false</default>

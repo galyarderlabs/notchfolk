@@ -30,6 +30,11 @@ export const LARGE_PAGE_HEIGHT = 210;
 /** Room below the page, as at its sides (.notchfolk-page): 20 px all round, cards' 12 px corners concentric with the 32. */
 export const BOTTOM_PADDING = 20;
 
+/** With Settings → Island → Appearance → Switch tabs on hover: the pointer rests this long on a tab before its page
+ * opens (ms), so passing over the tabs opens none; and not this soon after the island opened under the pointer. */
+const HOVER_TAB_MS = 150;
+const HOVER_TAB_AFTER_OPEN_MS = 400;
+
 /** Each page's tab: its icon, and the label shown while it is open. */
 const TABS = {
     call: {icon: 'notchfolk-phone', label: 'Call'},
@@ -110,6 +115,10 @@ export const ExpandedView = GObject.registerClass({
         // Some pages (Call) have no tab until there is something on them.
         this._index = Math.max(0, pages.findIndex(page => page.available));
         this._active = false;
+        this._activeSince = 0;
+        this._hoverTabId = 0;
+        /** Where the pointer was as hovering last opened a page (see `_onTabHover`). */
+        this._hoverTabAt = null;
         this._width = px(EXPANDED_WIDTH);
         /** Set once smooth scrolling is seen; its click-style copies are then dropped. */
         this._smoothScrolling = false;
@@ -281,9 +290,9 @@ export const ExpandedView = GObject.registerClass({
     /** A tab per page; the open one is lit and says its name. */
     _buildTabs() {
         const tabs = new St.BoxLayout({style_class: 'notchfolk-tabs', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
-        /** The open name's width per tab, measured once (see `_syncTabs`). */
+        /** The open name's width per page name, measured once (see `_syncTabs`); by name, as tabs may move. */
         this._nameWidths = new Map();
-        this._tabs = this._pages.map((page, index) => {
+        this._tabs = this._pages.map(page => {
             const {icon: iconName, label: text} = TABS[page.name];
             const glyph = new St.Widget({layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
             const tabIcon = new St.Icon({gicon: icon(iconName), icon_size: 16});
@@ -313,17 +322,49 @@ export const ExpandedView = GObject.registerClass({
                 accessible_name: text,
                 y_align: Clutter.ActorAlign.CENTER,
             });
+            // Drawn in lines; filled while its page is open (`-fill`, see `_syncTabs`).
+            const entry = {page, tab, icon: tabIcon, name, nameClip, badge, gicons: [icon(iconName), icon(`${iconName}-fill`)]};
+            // Its page wherever it is now: the tabs may be put in another order (`order`).
             tab.connect('clicked', () => {
-                this.showPage(index);
+                this._cancelHoverTab();
+                this.showPage(this._pages.indexOf(page));
                 this.emit('page-activated', page.name);
             });
-            // Hovering fades its icon only: nothing else of the tabs changes.
-            tab.connect('notify::hover', () => this._syncTabIcon(this._tabs[index]));
+            // Hovering fades its icon only: nothing else of the tabs changes, unless hovering opens pages (Settings).
+            tab.connect('notify::hover', () => {
+                this._syncTabIcon(entry);
+                this._onTabHover(entry);
+            });
             tabs.add_child(tab);
-            // Drawn in lines; filled while its page is open (`-fill`, see `_syncTabs`).
-            return {tab, icon: tabIcon, name, nameClip, badge, gicons: [icon(iconName), icon(`${iconName}-fill`)]};
+            return entry;
         });
         return tabs;
+    }
+
+    /** With hovering set to open pages: the tab's page, once the pointer has rested on it. */
+    _onTabHover({page, tab}) {
+        this._cancelHoverTab();
+        if (!tab.hover || !this._active || !this._settings.get_boolean('hover-tabs') || page === this.page ||
+            GLib.get_monotonic_time() / 1000 - this._activeSince < HOVER_TAB_AFTER_OPEN_MS)
+            return;
+        // The tabs slide as one opens: a tab that came under a pointer at rest was not pointed at.
+        const [x, y] = global.get_pointer();
+        if (this._hoverTabAt && Math.abs(x - this._hoverTabAt[0]) < 2 && Math.abs(y - this._hoverTabAt[1]) < 2)
+            return;
+        this._hoverTabId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, HOVER_TAB_MS, () => {
+            this._hoverTabId = 0;
+            if (tab.hover && this._active) {
+                this._hoverTabAt = global.get_pointer();
+                this.showPage(this._pages.indexOf(page));
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _cancelHoverTab() {
+        if (this._hoverTabId)
+            GLib.source_remove(this._hoverTabId);
+        this._hoverTabId = 0;
     }
 
     /** The tab's icon as bright as its state (open, hovered or idle), fading with its background. */
@@ -354,12 +395,13 @@ export const ExpandedView = GObject.registerClass({
             // style and lay the name out in this frame. Until then the open name keeps its width.
             let width = 0;
             if (open) {
-                if (!this._nameWidths.has(index) && this.get_stage()) {
+                const key = this._pages[index].name;
+                if (!this._nameWidths.has(key) && this.get_stage()) {
                     // In the current style: just after a scale change its text would still be the old size.
                     name.ensure_style();
-                    this._nameWidths.set(index, name.get_preferred_width(-1)[1]);
+                    this._nameWidths.set(key, name.get_preferred_width(-1)[1]);
                 }
-                width = this._nameWidths.get(index) ?? nameClip.width;
+                width = this._nameWidths.get(key) ?? nameClip.width;
             }
             // Only a tab that opened, closed or got its name's width changes: touching the others would restyle
             // or measure them in the frame the pages start to slide.
@@ -511,6 +553,27 @@ export const ExpandedView = GObject.registerClass({
         return this._pages;
     }
 
+    /** Puts the tabs in the order of `names` (Settings → Island → Pages), at once, the open page kept open; a page not
+     * named keeps its place before those that are (the Call tab, first). */
+    set order(names) {
+        const rank = page => {
+            const at = names.indexOf(page.name);
+            return at < 0 ? -1 : at;
+        };
+        // Sorted stably: the pages not named keep their order among themselves.
+        const pages = this._pages.map((page, at) => ({page, at}))
+            .sort((a, b) => rank(a.page) - rank(b.page) || a.at - b.at)
+            .map(({page}) => page);
+        if (pages.every((page, at) => page === this._pages[at]))
+            return;
+        const open = this.page;
+        this._tabs = pages.map(page => this._tabs.find(entry => entry.page === page));
+        this._pages = pages;
+        this._index = pages.indexOf(open);
+        this._tabs.forEach(({tab}, at) => this._tabsBox.set_child_at_index(tab, at));
+        this._syncTabs();
+    }
+
     /** While the view is out of sight (see `Island.warmView`), shows `page` for a frame so it is styled
      * and laid out ahead; with `shown` false, hides it again. */
     warmPage(page, shown) {
@@ -621,7 +684,9 @@ export const ExpandedView = GObject.registerClass({
             return;
         this._active = active;
         this.page.setActive(active);
+        this._cancelHoverTab();
         if (active) {
+            this._activeSince = GLib.get_monotonic_time() / 1000;
             this._updateHeader();
             this._tickClock();
             // Pages that changed since the warm-up closed, once the island has opened.
@@ -987,6 +1052,7 @@ export const ExpandedView = GObject.registerClass({
     /** Lets go of the timers and the signals of objects that outlive the view. */
     _onDestroy() {
         this._endOpenWarm();
+        this._cancelHoverTab();
         St.ThemeContext.get_for_stage(global.stage).disconnect(this._themeChanged);
         this._stopClock();
         this._stopRecordingTick();

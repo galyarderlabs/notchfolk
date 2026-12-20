@@ -193,6 +193,8 @@ place, dimmed, so the layout never jumps.
 | Super+V (GNOME's calendar shortcut) | Open the clipboard history, search ready, held open (Settings → Clipboard → Clipboard History may leave it to GNOME's calendar) | Close |
 | Super+I (Settings: any shortcut) | Ask the assistant; typing while it listens types the request instead | Speak again |
 | Click a tab | – | Go to that page |
+| Pointer rests on a tab (Settings → Island → Appearance: Switch tabs on hover, off by default) | – | Go to that page once the pointer has rested on it 150 ms; never in the first 400 ms after the island opened, and not again while the pointer stays still as the tabs slide |
+| Ctrl+Tab or Ctrl+PageDown/Up, Ctrl+1–9 (the open island holding the keyboard) | – | Turn the tabs (Shift goes back); pick the nth tab shown, in the order Settings gives |
 | Scroll, or swipe with two fingers, over the header (tabs and status) | – | Change page: down or right the next, up or left the one before; one page a swipe, one a wheel click (at most one every 0.2 s while it spins); stops at the first and last page |
 | Scroll, or swipe with two fingers, over a page | – | Lists, lyrics and the calendar's events scroll; the page never changes |
 | ← → Enter (search field) | – | Choose a clipboard card; Enter pastes it into the window in front |
@@ -206,9 +208,15 @@ call starts → Call during a call → Notifications if some arrived unseen
 runs → Music.
 
 Pages, in order: **Call** (only during a call) **· Music · Notifications ·
-Timer · Reminders · Shelf · Calendar · Apps · Usage** (Apps only with its switch
-on, Usage only with an AI plan found), one tab each in the header. Lists scroll
-with the wheel or touchpad and never show a scrollbar.
+Timer · Reminders · Shelf · Terminal · Calendar · Calories · Water · Prayer ·
+Weather · Usage · Router · Apps · Phone · Devices · Vitals · Camera** (a page
+with its own switch — Apps, Weather, Usage, Router, Phone, Devices — only with
+it on; Usage only with an AI plan found, Phone and Devices only while one is
+connected), one tab each in the header. Settings → Island → Pages reorders them:
+its arrows move each tab and Reset Order puts Notchfolk's own back (`page-order`,
+empty for the order above, a page left out going after the one it follows
+there); the open island and Ctrl+1–9 follow at once, and the Call tab always
+comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
 
 ## 4. Closed island
 
