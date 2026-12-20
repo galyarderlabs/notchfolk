@@ -2,11 +2,17 @@
    gnome-extension/stylesheet.css (ported in real-island.css). */
 (function(){
   const ICONS='icons/';
-  const TABS=[['call','notchfolk-phone-symbolic.svg','Call'],['music','notchfolk-music.svg','Music'],
-    ['lyrics','notchfolk-lyrics.svg','Lyrics'],['timer','notchfolk-timer.svg','Timer'],
-    ['tasks','notchfolk-tasks.svg','Reminders'],['shelf','notchfolk-shelf.svg','Shelf'],
-    ['agents','notchfolk-terminal-symbolic.svg','Terminal'],['calendar','notchfolk-calendar.svg','Calendar'],
-    ['weather','notchfolk-sun-symbolic.svg','Weather'],['vitals','notchfolk-gauge.svg','Vitals']];
+  // Exactly the tabs of gnome-extension/src/expanded.js TABS, in its order.
+  const TABS=[['call','notchfolk-phone.svg','Call'],['music','notchfolk-music.svg','Music'],
+    ['notifications','notchfolk-bell.svg','Notifications'],['focus','notchfolk-timer.svg','Timer'],
+    ['reminders','notchfolk-tasks.svg','Reminders'],['shelf','notchfolk-shelf.svg','Shelf'],
+    ['terminal','notchfolk-terminal.svg','Terminal'],['calendar','notchfolk-calendar.svg','Calendar'],
+    ['calories','notchfolk-flame.svg','Calories'],['water','notchfolk-water-tab.svg','Water'],
+    ['prayer','notchfolk-prayer.svg','Prayer'],['weather','notchfolk-weather.svg','Weather'],
+    ['vitals','notchfolk-heartbeat.svg','Vitals'],['apps','notchfolk-apps.svg','Apps'],
+    ['usage','notchfolk-gauge.svg','Usage'],['phone','notchfolk-devices.svg','Phone'],
+    ['devices','notchfolk-headphones.svg','Devices'],['router','notchfolk-router.svg','Router'],
+    ['camera','notchfolk-camera.svg','Camera']];
   const ico=(f,cls='')=>`<img class="nfk-ico ${cls}" src="${ICONS}${f}" alt="">`;
   const btn=(f,cls='')=>`<button class="notchfolk-button-flat ${cls}">${ico(f)}</button>`;
 
