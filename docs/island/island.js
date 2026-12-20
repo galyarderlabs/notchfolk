@@ -404,8 +404,9 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:330,vitals:230,terminal:180,agents:250,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:330,shelf:200};
-  const PAGE_W={lyrics:720,terminal:880,agents:720,router:880,weather:880,shelf:880};
+  // Sizes measured from docs/images/*.png, which are 1x: the real island is much wider than the old 600.
+  const PAGE_H={music:226,lyrics:184,timer:184,tasks:184,weather:335,vitals:247,call:184,usage:396,devices:197,shelf:200,notifications:184,agents:240,calendar:184,phone:184,router:350,apps:192,calories:184,water:192,prayer:229,terminal:308,camera:330};
+  const PAGE_W={music:1108,lyrics:983,timer:983,tasks:983,weather:1065,vitals:1050,call:983,usage:1280,devices:966,shelf:966,notifications:983,agents:983,calendar:983,phone:983,router:1107,apps:962,calories:983,water:962,prayer:1105,terminal:1114};
   function render(root){
     const open=root.dataset.open==='1';
     const page=root.dataset.page||'music';
@@ -413,7 +414,7 @@
       const on=id===page;
       return `<button class="notchfolk-tab nfk-tab${on?' checked':''}" data-tab="${id}" aria-current="${on}" aria-label="${l}">${ico(f,'nfk-tab-ico')}${on?`<span class="notchfolk-tab-label">${l}</span>`:''}</button>`;
     }).join('');
-    root.style.width=(PAGE_W[page]||600)+'px';
+    root.style.width=(PAGE_W[page]||983)+'px';
     root.innerHTML=`<div class="nfk-shell">
       <div class="nfk-compact" role="button" tabindex="0" aria-label="Open the island">
         <img class="nfk-avatar" src="covers/avatar.png" alt="">
@@ -425,7 +426,7 @@
         <div class="notchfolk-header-clock"><span class="notchfolk-header-date">Sel 17 Nov</span><span class="notchfolk-header-time">18:33</span></div>
         <div class="notchfolk-tabs nfk-tabs">${tabs}</div>
       </div>
-      <div class="nfk-page" style="height:${PAGE_H[page]||150}px;width:${PAGE_W[page]||600}px">${(P[page]||P.music)(root)}</div>
+      <div class="nfk-page" style="height:${PAGE_H[page]||184}px;width:${PAGE_W[page]||983}px">${(P[page]||P.music)(root)}</div>
     </div>`;
     root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();root.dataset.page=b.dataset.tab;render(root);}));
     // the notch is only so wide: keep the open page's tab in view, the way the extension scrolls its header

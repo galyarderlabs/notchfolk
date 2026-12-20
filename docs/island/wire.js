@@ -113,3 +113,26 @@
     if(low==='windows') note(row,'Windows is next. The extension runs on GNOME today.');
   },true);
 })();
+
+/* The glass variants repaint the accent buttons with their own !important rules, so the accent is applied
+   inline after every render: the start pill keeps its red/green, karaoke keeps its amber. */
+(function(){
+  function paint(){
+    document.querySelectorAll('.notchfolk-start-pill').forEach(function(el){
+      const brk=el.classList.contains('notchfolk-phase-break');
+      el.style.setProperty('background-color',brk?'#30d158':'#ff453a','important');
+      el.style.setProperty('color',brk?'#07140a':'#ffffff','important');
+      el.style.setProperty('border','0','important');
+    });
+    document.querySelectorAll('.notchfolk-karaoke-toggle').forEach(function(el){
+      el.style.setProperty('background-color','rgba(255,190,60,.16)','important');
+      el.style.setProperty('color','#ffc247','important');
+      el.style.setProperty('border','0','important');
+    });
+  }
+  try{
+    new MutationObserver(()=>paint()).observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
+  document.addEventListener('click',()=>setTimeout(paint,30),true);
+  if(document.readyState!=='loading') setTimeout(paint,50); else document.addEventListener('DOMContentLoaded',()=>setTimeout(paint,50));
+})();

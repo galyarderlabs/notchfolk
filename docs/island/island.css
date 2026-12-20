@@ -1116,3 +1116,14 @@
 [role="tab"][data-state="on"]{color:#fff}
 button[aria-pressed="true"]{outline:1px solid rgba(255,255,255,.45);outline-offset:2px}
 .nfk-note{display:none;margin-top:10px;font-size:13px;color:rgba(255,255,255,.6)}
+
+/* karaoke and the timer's start pill, as docs/images show them */
+.nfk-i .notchfolk-karaoke-toggle{background:rgba(255,190,60,.14)!important;color:#ffc247!important;
+  font-size:11.5px!important;font-weight:600!important;padding:3px 9px!important;border-radius:999px!important;border:0!important}
+.nfk-i .notchfolk-karaoke-toggle.on{background:rgba(255,190,60,.2)!important;color:#ffd071!important}
+.nfk-i .notchfolk-start-pill{background:#ff453a!important;border-radius:999px!important;padding:7px 16px!important;
+  color:#fff!important;font-size:13px!important;font-weight:600!important;border:0!important;
+  display:inline-flex!important;align-items:center!important;gap:6px!important}
+.nfk-i .notchfolk-start-pill-label{color:#fff!important;font-size:13px!important;font-weight:600!important}
+.nfk-i .notchfolk-start-pill .nfk-ico{filter:brightness(0) invert(1)!important}
+.nfk-i .notchfolk-timer-ring-wrap svg{width:86px!important;height:86px!important}
