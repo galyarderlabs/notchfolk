@@ -889,3 +889,9 @@
 .nfk-i .notchfolk-camera-thumb{width:26px;height:26px;border-radius:6px;background:rgba(255,255,255,.12)}
 .nfk-i .notchfolk-camera-shutter{width:40px;height:40px;border-radius:99px;border:2px solid rgba(255,255,255,.85);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .nfk-i .notchfolk-camera-shutter-disc{width:30px;height:30px;border-radius:99px;background:#fff;display:block}
+.nfk-i .notchfolk-device-ring{position:relative;width:34px;height:34px;flex:none;margin-left:10px}
+.nfk-i .notchfolk-device-ring-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:600;color:#fff}
+.nfk-i .notchfolk-call-name{display:flex;align-items:center;gap:6px}
+.nfk-i .notchfolk-call-name .nfk-ico{width:12px;height:12px;opacity:.85}
+.nfk-i .notchfolk-usage-mark{display:flex;align-items:center;justify-content:center;background:none}
+.nfk-i .notchfolk-usage-mark .nfk-ico{width:14px;height:14px;opacity:1}

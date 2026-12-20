@@ -102,11 +102,11 @@
       </div>`;
     },
     tasks(){
-      const row=(t,done)=>`<div class="notchfolk-reminder${done?' done':''}"><span class="notchfolk-reminder-check">${done?'✓':''}</span><span class="notchfolk-reminder-text">${t}</span></div>`;
+      const row=(t,done)=>`<div class="notchfolk-reminder${done?' notchfolk-reminder-done':''}"><span class="notchfolk-reminder-check">${done?'✓':''}</span><span class="notchfolk-reminder-text">${t}</span></div>`;
       return `<div class="notchfolk-page notchfolk-reminders-layout">
         <div class="notchfolk-reminders-summary">
           <span class="notchfolk-reminders-title">Reminders</span>
-          <span class="notchfolk-reminders-progress">1/3</span>
+          <span class="notchfolk-reminders-progress">1/1</span>
           <span class="notchfolk-reminders-progress-summary">tasks completed</span>
           <div class="notchfolk-reminders-actions">
             <button class="notchfolk-reminders-action notchfolk-reminders-add-action"><span class="notchfolk-reminders-action-contents"><span class="notchfolk-reminders-action-label">Add task</span></span></button>
@@ -114,10 +114,8 @@
           </div>
         </div>
         <div class="notchfolk-reminders-content"><div class="notchfolk-reminder-list">
-          ${row('Ship 1.7.11 release notes',true)}
-          ${row('Answer the first comments',false)}
-          ${row('Record the demo video',false)}
-        </div></div>
+          ${row('testy',true)}
+        
       </div>`;
     },
     weather(){
@@ -142,8 +140,8 @@
       return `<div class="notchfolk-page notchfolk-call">
         <div class="notchfolk-call-preview"><span class="notchfolk-call-placeholder">${ico('notchfolk-phone.svg')}</span></div>
         <div class="notchfolk-call-side">
-          <div class="notchfolk-call-head"><span class="notchfolk-call-name">Rina</span></div>
-          <div class="notchfolk-call-status"><span class="notchfolk-call-kind">Unknown Caller</span><span class="notchfolk-call-duration">0:08</span></div>
+          <div class="notchfolk-call-head"><span class="notchfolk-call-name">${ico('notchfolk-phone-symbolic.svg')} telegram-desktop</span></div>
+          <div class="notchfolk-call-status"><span class="notchfolk-call-kind">Voice call ·</span><span class="notchfolk-call-duration">0:08</span></div>
           <div class="notchfolk-call-controls">
             <span class="notchfolk-call-control-box"><button class="notchfolk-call-control">${ico('notchfolk-headphones.svg')}</button><span class="notchfolk-call-control-label">Mute</span></span>
             <span class="notchfolk-call-control-box"><button class="notchfolk-call-control">${ico('notchfolk-phone.svg')}</button><span class="notchfolk-call-control-label">Open</span></span>
@@ -158,7 +156,7 @@
         </div>`;
       return `<div class="notchfolk-page notchfolk-usage">
         <div class="notchfolk-usage-content">
-          <div class="notchfolk-usage-head"><span class="notchfolk-usage-mark" style="background:#d97757"></span><span class="notchfolk-usage-name">Claude</span><span class="notchfolk-usage-plan">Max</span><span class="notchfolk-usage-stamp">Updated 10:56</span></div>
+          <div class="notchfolk-usage-head"><span class="notchfolk-usage-mark">${ico('notchfolk-claude.svg')}</span><span class="notchfolk-usage-name">Claude</span><span class="notchfolk-usage-plan">Max</span><span class="notchfolk-usage-stamp">Updated 10:56</span></div>
           <div class="notchfolk-usage-limits">
             ${limit('5 hours',42,'resets in 2h 18m','#ff9f0a')}
             ${limit('Week',18,'resets in 4d','#ff9f0a')}
@@ -175,7 +173,7 @@
             <span class="notchfolk-device-name">galyarder</span>
             <span class="notchfolk-device-status"><span class="notchfolk-device-dot"></span>Connected via GSConnect</span>
           </div>
-          <span class="notchfolk-device-battery">73%<span class="notchfolk-device-power">Not charging</span></span>
+          <span class="notchfolk-device-battery"><span class="notchfolk-device-power">Battery</span><span class="notchfolk-device-power">Not charging</span></span><span class="notchfolk-device-ring"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle cx="17" cy="17" r="14" fill="none" stroke="#30d158" stroke-width="3" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="22" transform="rotate(-90 17 17)"/></svg><span class="notchfolk-device-ring-text">73%</span></span>
           <div class="notchfolk-device-actions">
             <button class="notchfolk-pill notchfolk-pill-small">${ico('notchfolk-phone.svg')}Ring phone</button>
             <button class="notchfolk-pill notchfolk-pill-small">${ico('notchfolk-shelf.svg')}Send clipboard</button>
