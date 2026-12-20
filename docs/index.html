@@ -186,15 +186,15 @@ a { color: inherit; }
   --w: 150px; --h: 30px; --r: 14px; --e: 10px;
   position: relative; width: var(--w); height: var(--h); transform-origin: 50% 0;
   background: #000; border-radius: 0 0 var(--r) var(--r);
-  /* no CSS transition: the island is driven by the same spring the extension uses (see spring.js) */
+  transition: width .6s cubic-bezier(.34,1.3,.64,1), height .6s cubic-bezier(.34,1.3,.64,1), border-radius .45s cubic-bezier(.34,1.2,.64,1);
   font-family: var(--ui); color: #fff; font-size: 13px; line-height: 1;
   box-shadow: 0 14px 34px -16px rgba(0,0,0,.95);
 }
-.mn::before, .mn::after { content: ""; position: absolute; top: 0; width: var(--e); height: var(--e); }
+.mn::before, .mn::after { content: ""; position: absolute; top: 0; width: var(--e); height: var(--e); transition: width .45s cubic-bezier(.34,1.2,.64,1), height .45s cubic-bezier(.34,1.2,.64,1); }
 .mn::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--e) - .5px), #000 var(--e)); }
 .mn::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--e) - .5px), #000 var(--e)); }
-.mn[data-s="music"], .mn[data-s="pomo"], .mn[data-s="water"], .mn[data-s="shelf"], .mn[data-s="todo"], .mn[data-s="prayer"], .mn[data-s="clip"], .mn[data-s="ai"], .mn[data-s="cal"] { --w: 600px; --h: 150px; --r: 32px; --e: 22px; } /* expanded.js: EXPANDED_WIDTH 600, PAGE_HEIGHT 150 */
-.mn[data-s="lyrics"] { --w: 600px; --h: 150px; --r: 32px; --e: 22px; }
+.mn[data-s="music"], .mn[data-s="pomo"], .mn[data-s="water"], .mn[data-s="shelf"], .mn[data-s="todo"], .mn[data-s="prayer"], .mn[data-s="clip"], .mn[data-s="ai"], .mn[data-s="cal"] { --w: 420px; --h: 140px; --r: 32px; --e: 22px; }
+.mn[data-s="lyrics"] { --w: 520px; --h: 140px; --r: 32px; --e: 22px; }
 .mn[data-s="remind"], .mn[data-s="notif"] { --w: 310px; --h: 60px; --r: 19px; --e: 13px; }
 
 .ly { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; opacity: 0; pointer-events: none;
@@ -713,7 +713,7 @@ footer a:hover { color: var(--ink); }
   background: rgba(255,255,255,.12); font-size: 12.5px; line-height: 1.35; }
 .ai-a { left: 44px; top: 76px; max-width: 330px; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.85); }
 .ai-a b { color: #fff; }
-.cal-row { left: 44px; width: 332px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.07);
+.cal-row { left: 52px; width: 316px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.07);
   display: flex; align-items: center; gap: 9px; padding: 0 11px; font-size: 12px; }
 .cal-row .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .cal-row b { font-weight: 600; }
@@ -851,14 +851,14 @@ footer a:hover { color: var(--ink); }
 
               <!-- Pomodoro (Aurora, 1.2) -->
               <div class="ly l-pomo">
-                <span class="a ttl vc">Pomodoro</span><span class="a arw c" style="left:22px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a dim" style="left:46px;top:30px;font-size:10.5px">Focus · 2 of 4</span><span class="a b" style="left:45px;top:41px;font-size:28px;line-height:34px;font-variant-numeric:tabular-nums">18:42</span><span class="a sb" style="left:46px;top:79px;font-size:14px">10:27</span><span class="a sb" style="left:92px;top:80.5px;font-size:12px;color:#a855f7">until done</span><i class="a" style="left:46px;top:106px;width:128px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)"></i><i class="a pm-bar" style="left:46px;top:106px;height:4px;border-radius:2px;background:linear-gradient(90deg,#5B6CFF,#A855F7)"></i><i class="a" style="left:192px;top:30px;width:1px;height:88px;background:rgba(255,255,255,.1)"></i><span class="a dim" style="left:206px;top:30px;font-size:10.5px">This round</span><span class="a" style="left:292px;top:30px;width:60px;height:20px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:10.5px;font-weight:700">Pause</span><span class="a" style="left:358px;top:31px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center"><svg viewBox="0 0 24 24" style="width:11px;height:11px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2-5"/><path d="M4 3.5v4.5h4.5"/></svg></span><svg class="a" style="left:0;top:0;width:420px;height:140px;overflow:visible" viewBox="0 0 420 140"><defs><linearGradient id="mpf" x1="0" x2="1"><stop offset="0" stop-color="#5B6CFF"/><stop offset="1" stop-color="#A855F7"/></linearGradient><linearGradient id="mps" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#34D399"/></linearGradient><radialGradient id="mph"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#A855F7" stop-opacity=".55"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></radialGradient></defs><rect x="206" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="206" y="71" width="28.65" height="6" rx="3" fill="url(#mpf)"/><rect x="237.65" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="237.65" y="71" width="5.73" height="6" rx="3" fill="url(#mps)"/><rect x="246.38" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="278.03" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="286.76" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="318.41" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="327.14" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="358.79" y="71" width="17.19" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect class="pm-run" x="246.38" y="71" height="6" rx="3" fill="url(#mpf)"/><g class="pm-head"><circle cx="0" cy="74" r="10" fill="url(#mph)"/><circle cx="0" cy="74" r="3.4" fill="#fff"/></g></svg><span class="a hc pm-lab past" style="left:220.33px;top:87px;font-size:8.6px;font-weight:600">1</span><span class="a hc pm-lab on" style="left:260.71px;top:87px;font-size:8.6px;font-weight:600">2</span><span class="a hc pm-lab" style="left:301.08px;top:87px;font-size:8.6px;font-weight:600">3</span><span class="a hc pm-lab" style="left:341.46px;top:87px;font-size:8.6px;font-weight:600">4</span><span class="a hc pm-lab" style="left:367.39px;top:87px;font-size:8.6px;font-weight:600">Long</span><span class="a dim" style="left:206px;top:102px;font-size:9.5px">2 h 10 min · 4 sessions</span>
+                <span class="a ttl vc">Pomodoro</span><span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a dim" style="left:46px;top:30px;font-size:10.5px">Focus · 2 of 4</span><span class="a b" style="left:45px;top:41px;font-size:28px;line-height:34px;font-variant-numeric:tabular-nums">18:42</span><span class="a sb" style="left:46px;top:79px;font-size:14px">10:27</span><span class="a sb" style="left:92px;top:80.5px;font-size:12px;color:#a855f7">until done</span><i class="a" style="left:46px;top:106px;width:128px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)"></i><i class="a pm-bar" style="left:46px;top:106px;height:4px;border-radius:2px;background:linear-gradient(90deg,#5B6CFF,#A855F7)"></i><i class="a" style="left:192px;top:30px;width:1px;height:88px;background:rgba(255,255,255,.1)"></i><span class="a dim" style="left:206px;top:30px;font-size:10.5px">This round</span><span class="a" style="left:292px;top:30px;width:60px;height:20px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:10.5px;font-weight:700">Pause</span><span class="a" style="left:358px;top:31px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center"><svg viewBox="0 0 24 24" style="width:11px;height:11px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2-5"/><path d="M4 3.5v4.5h4.5"/></svg></span><svg class="a" style="left:0;top:0;width:420px;height:140px;overflow:visible" viewBox="0 0 420 140"><defs><linearGradient id="mpf" x1="0" x2="1"><stop offset="0" stop-color="#5B6CFF"/><stop offset="1" stop-color="#A855F7"/></linearGradient><linearGradient id="mps" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#34D399"/></linearGradient><radialGradient id="mph"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#A855F7" stop-opacity=".55"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></radialGradient></defs><rect x="206" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="206" y="71" width="28.65" height="6" rx="3" fill="url(#mpf)"/><rect x="237.65" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="237.65" y="71" width="5.73" height="6" rx="3" fill="url(#mps)"/><rect x="246.38" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="278.03" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="286.76" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="318.41" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="327.14" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="358.79" y="71" width="17.19" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect class="pm-run" x="246.38" y="71" height="6" rx="3" fill="url(#mpf)"/><g class="pm-head"><circle cx="0" cy="74" r="10" fill="url(#mph)"/><circle cx="0" cy="74" r="3.4" fill="#fff"/></g></svg><span class="a hc pm-lab past" style="left:220.33px;top:87px;font-size:8.6px;font-weight:600">1</span><span class="a hc pm-lab on" style="left:260.71px;top:87px;font-size:8.6px;font-weight:600">2</span><span class="a hc pm-lab" style="left:301.08px;top:87px;font-size:8.6px;font-weight:600">3</span><span class="a hc pm-lab" style="left:341.46px;top:87px;font-size:8.6px;font-weight:600">4</span><span class="a hc pm-lab" style="left:367.39px;top:87px;font-size:8.6px;font-weight:600">Long</span><span class="a dim" style="left:206px;top:102px;font-size:9.5px">2 h 10 min · 4 sessions</span>
               </div>
 
               <!-- Reminder -->
               <div class="ly l-notif"><span class="a" style="left:16px;top:14px;width:32px;height:32px;border-radius:8.5px;background:#1f6fb8"></span><svg class="a" style="left:22px;top:20px;width:20px;height:20px" viewBox="0 0 24 24"><path d="M12 3a6.3 6.3 0 0 1 6.3 6.3v5.4l1.7 2.3c.4.5 0 1.3-.7 1.3H4.7c-.7 0-1.1-.8-.7-1.3l1.7-2.3V9.5A6.3 6.3 0 0 1 12 3.2z" fill="#fff"/><path d="M9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z" fill="#fff"/></svg><span class="a dim" style="left:58px;top:9px;font-size:9.5px">Reminder</span><span class="a b" style="left:58px;top:21px;font-size:13px">Notchfolk</span><span class="a" style="left:58px;top:38px;font-size:11px;color:rgba(255,255,255,.66)">Team standup in 10 minutes</span><span class="a dim" style="right:20px;top:9px;font-size:9.5px">now</span></div>
 <!-- Prayer (1.2) -->
               <div class="ly l-prayer">
-                <span class="a ttl vc">Prayer</span><span class="a dim vc" style="left:84px;top:19.5px;font-size:11px">Jakarta</span><span class="a arw c" style="left:22px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a dim" style="left:46px;top:30px;font-size:10.5px">Next</span><span class="a b" style="left:45px;top:41px;font-size:26px;line-height:32px">Maghrib</span><span class="a sb" style="left:46px;top:79px;font-size:14px">17:48</span><span class="a sb" style="left:92px;top:80.5px;font-size:12px;color:#64b5ff">in 1 h 8 min</span><i class="a" style="left:46px;top:106px;width:128px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)"></i><i class="a pr-bar" style="left:46px;top:106px;height:4px;border-radius:2px;background:linear-gradient(90deg,#19b8ff,#2d5bff,#7b4bff)"></i><i class="a" style="left:192px;top:30px;width:1px;height:88px;background:rgba(255,255,255,.1)"></i><svg class="a" style="left:0;top:0;width:420px;height:140px;overflow:visible" viewBox="0 0 420 140"><defs><linearGradient id="mpa" x1="212" x2="370" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19b8ff"/><stop offset=".55" stop-color="#2d5bff"/><stop offset="1" stop-color="#7b4bff"/></linearGradient><radialGradient id="mpsun"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#ffe9a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs><line x1="206" y1="92" x2="376" y2="92" stroke="rgba(255,255,255,.12)"/><path d="M212.0 92.0 L215.9 88.4 L219.9 84.8 L223.8 81.3 L227.8 77.8 L231.8 74.4 L235.7 71.1 L239.7 68.0 L243.6 65.0 L247.6 62.1 L251.5 59.5 L255.4 57.0 L259.4 54.8 L263.4 52.8 L267.3 51.0 L271.2 49.5 L275.2 48.3 L279.1 47.3 L283.1 46.6 L287.1 46.1 L291.0 46.0 L294.9 46.1 L298.9 46.6 L302.9 47.3 L306.8 48.3 L310.8 49.5 L314.7 51.0 L318.6 52.8 L322.6 54.8 L326.6 57.0 L330.5 59.5 L334.4 62.1 L338.4 65.0 L342.4 68.0 L346.3 71.1 L350.2 74.4 L354.2 77.8 L358.1 81.3 L362.1 84.8 L366.0 88.4 L370.0 92.0" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.8" stroke-linecap="round"/><path class="pr-arc" d="M212.0 92.0 L215.9 88.4 L219.9 84.8 L223.8 81.3 L227.8 77.8 L231.8 74.4 L235.7 71.1 L239.7 68.0 L243.6 65.0 L247.6 62.1 L251.5 59.5 L255.4 57.0 L259.4 54.8 L263.4 52.8 L267.3 51.0 L271.2 49.5 L275.2 48.3 L279.1 47.3 L283.1 46.6 L287.1 46.1 L291.0 46.0 L294.9 46.1 L298.9 46.6 L302.9 47.3 L306.8 48.3 L310.8 49.5 L314.7 51.0 L318.6 52.8 L322.6 54.8 L326.6 57.0 L330.5 59.5 L334.4 62.1 L338.4 65.0 L342.4 68.0 L346.3 71.1 L350.2 74.4 L354.2 77.8 L358.1 81.3 L362.1 84.8 L366.0 88.4 L370.0 92.0" pathLength="1" fill="none" stroke="url(#mpa)" stroke-width="2.4" stroke-linecap="round"/><circle cx="221.5" cy="83.4" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="268.9" cy="50.4" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="302.1" cy="47.1" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="335.2" cy="62.7" r="2.2" fill="#fff"/><circle cx="365.3" cy="87.7" r="2.2" fill="rgba(255,255,255,.45)"/><g class="pr-sun" style="transform-origin:322.6px 54.8px"><circle cx="322.6" cy="54.8" r="11" fill="url(#mpsun)"/><circle cx="322.6" cy="54.8" r="3.6" fill="#fff"/></g></svg><span class="a hc dim" style="left:221.5px;top:100px;font-size:7px">Subuh</span><span class="a hc dim" style="left:221.5px;top:110px;font-size:7px">04:32</span><span class="a hc dim" style="left:268.9px;top:100px;font-size:7px">Dzuhur</span><span class="a hc dim" style="left:268.9px;top:110px;font-size:7px">11:52</span><span class="a hc dim" style="left:302.1px;top:100px;font-size:7px">Ashar</span><span class="a hc dim" style="left:302.1px;top:110px;font-size:7px">15:12</span><span class="a hc sb" style="left:335.2px;top:100px;font-size:7px">Maghrib</span><span class="a hc dim" style="left:335.2px;top:110px;font-size:7px">17:48</span><span class="a hc dim" style="left:365.3px;top:100px;font-size:7px">Isya</span><span class="a hc dim" style="left:365.3px;top:110px;font-size:7px">19:01</span>
+                <span class="a ttl vc">Prayer</span><span class="a dim vc" style="left:84px;top:19.5px;font-size:11px">Jakarta</span><span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a dim" style="left:46px;top:30px;font-size:10.5px">Next</span><span class="a b" style="left:45px;top:41px;font-size:26px;line-height:32px">Maghrib</span><span class="a sb" style="left:46px;top:79px;font-size:14px">17:48</span><span class="a sb" style="left:92px;top:80.5px;font-size:12px;color:#64b5ff">in 1 h 8 min</span><i class="a" style="left:46px;top:106px;width:128px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)"></i><i class="a pr-bar" style="left:46px;top:106px;height:4px;border-radius:2px;background:linear-gradient(90deg,#19b8ff,#2d5bff,#7b4bff)"></i><i class="a" style="left:192px;top:30px;width:1px;height:88px;background:rgba(255,255,255,.1)"></i><svg class="a" style="left:0;top:0;width:420px;height:140px;overflow:visible" viewBox="0 0 420 140"><defs><linearGradient id="mpa" x1="212" x2="370" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19b8ff"/><stop offset=".55" stop-color="#2d5bff"/><stop offset="1" stop-color="#7b4bff"/></linearGradient><radialGradient id="mpsun"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#ffe9a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs><line x1="206" y1="92" x2="376" y2="92" stroke="rgba(255,255,255,.12)"/><path d="M212.0 92.0 L215.9 88.4 L219.9 84.8 L223.8 81.3 L227.8 77.8 L231.8 74.4 L235.7 71.1 L239.7 68.0 L243.6 65.0 L247.6 62.1 L251.5 59.5 L255.4 57.0 L259.4 54.8 L263.4 52.8 L267.3 51.0 L271.2 49.5 L275.2 48.3 L279.1 47.3 L283.1 46.6 L287.1 46.1 L291.0 46.0 L294.9 46.1 L298.9 46.6 L302.9 47.3 L306.8 48.3 L310.8 49.5 L314.7 51.0 L318.6 52.8 L322.6 54.8 L326.6 57.0 L330.5 59.5 L334.4 62.1 L338.4 65.0 L342.4 68.0 L346.3 71.1 L350.2 74.4 L354.2 77.8 L358.1 81.3 L362.1 84.8 L366.0 88.4 L370.0 92.0" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.8" stroke-linecap="round"/><path class="pr-arc" d="M212.0 92.0 L215.9 88.4 L219.9 84.8 L223.8 81.3 L227.8 77.8 L231.8 74.4 L235.7 71.1 L239.7 68.0 L243.6 65.0 L247.6 62.1 L251.5 59.5 L255.4 57.0 L259.4 54.8 L263.4 52.8 L267.3 51.0 L271.2 49.5 L275.2 48.3 L279.1 47.3 L283.1 46.6 L287.1 46.1 L291.0 46.0 L294.9 46.1 L298.9 46.6 L302.9 47.3 L306.8 48.3 L310.8 49.5 L314.7 51.0 L318.6 52.8 L322.6 54.8 L326.6 57.0 L330.5 59.5 L334.4 62.1 L338.4 65.0 L342.4 68.0 L346.3 71.1 L350.2 74.4 L354.2 77.8 L358.1 81.3 L362.1 84.8 L366.0 88.4 L370.0 92.0" pathLength="1" fill="none" stroke="url(#mpa)" stroke-width="2.4" stroke-linecap="round"/><circle cx="221.5" cy="83.4" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="268.9" cy="50.4" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="302.1" cy="47.1" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="335.2" cy="62.7" r="2.2" fill="#fff"/><circle cx="365.3" cy="87.7" r="2.2" fill="rgba(255,255,255,.45)"/><g class="pr-sun" style="transform-origin:322.6px 54.8px"><circle cx="322.6" cy="54.8" r="11" fill="url(#mpsun)"/><circle cx="322.6" cy="54.8" r="3.6" fill="#fff"/></g></svg><span class="a hc dim" style="left:221.5px;top:100px;font-size:7px">Subuh</span><span class="a hc dim" style="left:221.5px;top:110px;font-size:7px">04:32</span><span class="a hc dim" style="left:268.9px;top:100px;font-size:7px">Dzuhur</span><span class="a hc dim" style="left:268.9px;top:110px;font-size:7px">11:52</span><span class="a hc dim" style="left:302.1px;top:100px;font-size:7px">Ashar</span><span class="a hc dim" style="left:302.1px;top:110px;font-size:7px">15:12</span><span class="a hc sb" style="left:335.2px;top:100px;font-size:7px">Maghrib</span><span class="a hc dim" style="left:335.2px;top:110px;font-size:7px">17:48</span><span class="a hc dim" style="left:365.3px;top:100px;font-size:7px">Isya</span><span class="a hc dim" style="left:365.3px;top:110px;font-size:7px">19:01</span>
               </div>
 
               <!-- Pengingat Maghrib (pil) -->
@@ -867,7 +867,7 @@ footer a:hover { color: var(--ink); }
               <!-- Water -->
               <div class="ly l-water">
                 <span class="a ttl vc">Water <span style="color:#56c8ff">Reminder</span></span>
-                <span class="a arw c" style="left:22px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
                 <span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
                 <span class="a vc" style="left:44px;top:47px"><b style="font-size:30px">1.5</b> <span class="dim sb" style="font-size:13px">/ 1.5 L</span></span>
                 <span class="a sw"><i><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/></svg></i></span>
@@ -896,7 +896,7 @@ footer a:hover { color: var(--ink); }
                 <canvas class="a" id="shCv" width="840" height="280" style="left:0;top:0;width:420px;height:140px" aria-hidden="true"></canvas>
                 <span class="a ttl vc">Shelf</span>
                 <span class="a sh-clear vc">Clear</span>
-                <span class="a arw c" style="left:22px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
                 <span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
                 <!-- Kartu file (jatuh masuk satu per satu) -->
                 <div class="a sh-card" style="left:44px"><span class="sh-thumb t-img"></span><span class="sh-name">beach.jpg</span><span class="sh-size">2.4 MB</span></div>
@@ -913,13 +913,13 @@ footer a:hover { color: var(--ink); }
 
               <!-- Clipboard (1.2) -->
               <div class="ly l-clip">
-                <span class="a ttl vc">Clipboard</span><span class="a arw c" style="left:22px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a" style="left:334px;top:10px;width:64px;height:18px;border-radius:9px;background:rgba(255,255,255,.1)"></span><span class="a" style="left:368px;top:12px;width:28px;height:14px;border-radius:7px;background:#5c54ff"></span><svg class="a" style="left:0;top:0;width:420px;height:140px" viewBox="0 0 420 140"><rect x="344" y="15.5" width="12" height="8" rx="1.8" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.3"/><path d="M344 15.5h4.5" stroke="rgba(255,255,255,.6)" stroke-width="2.2" stroke-linecap="round"/><rect x="377" y="14" width="10" height="10.5" rx="1.8" fill="none" stroke="#fff" stroke-width="1.3"/><rect x="379.5" y="12.8" width="5" height="2.6" rx="1" fill="#fff"/></svg><div class="a cb-card cb-new" style="left:44px"><span class="cb-t">Meeting moved to 3 PM, see you in room B</span><span class="cb-s">Just now</span></div><div class="a cb-card" style="left:126px"><span class="cb-t">github.com/galyarderlabs/notchfolk</span><span class="cb-s">2 min ago</span></div><div class="a cb-card" style="left:208px"><span class="cb-t">Order #48213 shipped</span><span class="cb-s">10 min ago</span></div><div class="a cb-card" style="left:290px"><span class="cb-t">Kopi susu 2, roti bakar 1</span><span class="cb-s">1 h ago</span></div><span class="a dim" style="left:46px;top:121px;font-size:9.5px">4 items · click to copy</span>
+                <span class="a ttl vc">Clipboard</span><span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a" style="left:334px;top:10px;width:64px;height:18px;border-radius:9px;background:rgba(255,255,255,.1)"></span><span class="a" style="left:368px;top:12px;width:28px;height:14px;border-radius:7px;background:#5c54ff"></span><svg class="a" style="left:0;top:0;width:420px;height:140px" viewBox="0 0 420 140"><rect x="344" y="15.5" width="12" height="8" rx="1.8" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.3"/><path d="M344 15.5h4.5" stroke="rgba(255,255,255,.6)" stroke-width="2.2" stroke-linecap="round"/><rect x="377" y="14" width="10" height="10.5" rx="1.8" fill="none" stroke="#fff" stroke-width="1.3"/><rect x="379.5" y="12.8" width="5" height="2.6" rx="1" fill="#fff"/></svg><div class="a cb-card cb-new" style="left:44px"><span class="cb-t">Meeting moved to 3 PM, see you in room B</span><span class="cb-s">Just now</span></div><div class="a cb-card" style="left:126px"><span class="cb-t">github.com/galyarderlabs/notchfolk</span><span class="cb-s">2 min ago</span></div><div class="a cb-card" style="left:208px"><span class="cb-t">Order #48213 shipped</span><span class="cb-s">10 min ago</span></div><div class="a cb-card" style="left:290px"><span class="cb-t">Kopi susu 2, roti bakar 1</span><span class="cb-s">1 h ago</span></div><span class="a dim" style="left:46px;top:121px;font-size:9.5px">4 items · click to copy</span>
               </div>
 
               <!-- To-do -->
               <div class="ly l-todo">
                 <span class="a ttl vc">Todo<span style="color:#38d36f">List</span></span>
-                <span class="a arw c" style="left:22px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
                 <span class="a b vc" style="left:44px;top:48px;font-size:32px">4/5</span>
                 <span class="a vc dim" style="left:44px;top:76px;font-size:11.5px">Task Done Today</span>
                 <span class="a pill" style="left:41px;top:93px;width:69px;font-size:11.5px;gap:5px"><svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7z"/></svg>Add Task</span>
@@ -933,7 +933,7 @@ footer a:hover { color: var(--ink); }
                             <!-- AI assistant -->
               <div class="ly l-ai">
                 <span class="a ttl vc">AI Assistant</span>
-                <span class="a arw c" style="left:22px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
                 <span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
                 <span class="a ai-q">What&apos;s on my calendar today?</span>
                 <span class="a ai-a"><b>Notchfolk:</b> Two meetings — standup at 10:00, design review at 14:30. And a reminder at 17:48.</span>
@@ -941,10 +941,8 @@ footer a:hover { color: var(--ink); }
 
               <!-- Calendar -->
               <div class="ly l-cal">
-                <span class="a ttl vc">Calendar</span>
-                <span class="a arw c" style="left:22px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
-                <span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
-                <span class="a vc dim" style="left:44px;top:19px;font-size:11px"><span class="js-date">Fri 6 Nov 2026</span></span>
+                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="right:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
                 <span class="a cal-row" style="top:36px"><i class="dot" style="background:#8ecdf0"></i><b>Team standup</b><span>10:00</span></span>
                 <span class="a cal-row" style="top:68px"><i class="dot" style="background:#7dd8ae"></i><b>Design review</b><span>14:30</span></span>
                 <span class="a cal-row" style="top:100px"><i class="dot" style="background:#ffc890"></i><b>Maghrib reminder</b><span>17:48</span></span>
@@ -1614,7 +1612,7 @@ lyric(); setInterval(() => { if (mn.dataset.s === "lyrics") lyric(); }, 2600);
 // Skala notch mengikuti lebar layar (notch lirik 520 dp + telinga harus muat)
 function fit() {
   const w = document.getElementById("laptop").clientWidth;
-  const u = Math.max(0.55, Math.min(1.3, (w - 30) / 650)); /* 600 dp open island + the ears */
+  const u = Math.max(0.55, Math.min(1.3, (w - 30) / 570)); /* 600 dp open island + the ears */
   document.documentElement.style.setProperty("--u", u.toFixed(3));
 }
 fit(); addEventListener("resize", fit);
@@ -1865,78 +1863,13 @@ fit(); addEventListener("resize", fit);
 </script>
 
 <script>
-/* The island's motion, taken from the extension: gnome-extension/src/spring.js.
-   Size and shoulders are damped springs, not CSS easing: stiffness 155 / damping 18
-   for the body (~3.5% overshoot, peaking ~0.37s, at rest by ~0.57s), and the same
-   speed without overshoot (damping 25) for the corner and shoulder radii. */
+/* A page change slides the old page out and the new one in by the same distance,
+   in the direction of travel (gnome-extension/src/expanded.js: SLIDE_DISTANCE 48,
+   SLIDE_DURATION 260, EASE_OUT_CUBIC). Geometry itself is CSS, on a curve with the
+   same overshoot the extension's spring has (stiffness 155, damping 18). */
 (() => {
-  const ISLAND = {stiffness: 155, damping: 18};
-  const GENTLE = {stiffness: 155, damping: 25};
-  const MAX_STEP = 1 / 240, MAX_FRAME = 0.25, REST_DISTANCE = 0.25, REST_SPEED = 2;
-
-  class Spring {
-    constructor(value, config) {
-      this.value = this.target = value;
-      this.velocity = 0;
-      this.config = config;
-    }
-    setTarget(target) { this.target = target; }
-    get settled() {
-      return Math.abs(this.value - this.target) < REST_DISTANCE && Math.abs(this.velocity) < REST_SPEED;
-    }
-    step(dt) {
-      let remaining = Math.min(Math.max(dt, 0), MAX_FRAME);
-      while (remaining > 0 && !this.settled) {
-        const h = Math.min(remaining, MAX_STEP);
-        const {stiffness, damping} = this.config;
-        const acceleration = -stiffness * (this.value - this.target) - damping * this.velocity;
-        this.velocity += acceleration * h;
-        this.value += this.velocity * h;
-        remaining -= h;
-      }
-      return this.settled;
-    }
-  }
-
   const mn = document.getElementById('mn');
   if (!mn) return;
-
-  const read = () => {
-    const cs = getComputedStyle(mn);
-    const n = (k, d) => { const v = parseFloat(cs.getPropertyValue(k)); return Number.isFinite(v) ? v : d; };
-    return {w: n('--w', 150), h: n('--h', 30), r: n('--r', 14), e: n('--e', 10)};
-  };
-
-  const t0 = read();
-  const w = new Spring(t0.w, ISLAND), h = new Spring(t0.h, ISLAND);
-  const r = new Spring(t0.r, GENTLE), e = new Spring(t0.e, GENTLE);
-  let raf = 0, last = 0;
-
-  const apply = () => {
-    mn.style.width = `${w.value}px`;
-    mn.style.height = `${h.value}px`;
-    mn.style.borderRadius = `0 0 ${r.value}px ${r.value}px`;
-    mn.style.setProperty('--e', `${e.value}px`);
-  };
-  apply();
-
-  const frame = (now) => {
-    const dt = last ? (now - last) / 1000 : 1 / 60;
-    last = now;
-    const done = [w.step(dt), h.step(dt), r.step(dt), e.step(dt)].every(Boolean);
-    apply();
-    raf = done ? 0 : requestAnimationFrame(frame);
-    if (done) last = 0;
-  };
-
-  const retarget = () => {
-    const t = read();
-    w.setTarget(t.w); h.setTarget(t.h); r.setTarget(t.r); e.setTarget(t.e);
-    if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
-  };
-
-  /* A page change slides the old page out and the new one in by the same distance,
-     in the direction of travel (expanded.js: SLIDE_DISTANCE 48, SLIDE_DURATION 260). */
   const SLIDE_DISTANCE = 48;
   const layers = () => [...mn.querySelectorAll('.ly')];
   let shown = layers().findIndex(el => getComputedStyle(el).opacity !== '0');
@@ -1951,6 +1884,7 @@ fit(); addEventListener("resize", fit);
     if (outgoing) {
       outgoing.style.transform = `translateX(${-direction * SLIDE_DISTANCE}px)`;
       outgoing.style.opacity = '0';
+      setTimeout(() => { outgoing.style.transform = ''; outgoing.style.opacity = ''; }, 300);
     }
     incoming.style.transition = 'none';
     incoming.style.transform = `translateX(${direction * SLIDE_DISTANCE}px)`;
@@ -1959,19 +1893,9 @@ fit(); addEventListener("resize", fit);
     incoming.style.transition = '';
     incoming.style.transform = 'translateX(0)';
     incoming.style.opacity = '1';
-    if (outgoing) {
-      const done = () => {
-        outgoing.style.transform = 'translateX(0)';
-        outgoing.style.opacity = '';
-        outgoing.style.transition = '';
-        outgoing.removeEventListener('transitionend', done);
-      };
-      outgoing.addEventListener('transitionend', done);
-    }
     shown = next;
   };
 
-  new MutationObserver(retarget).observe(mn, {attributes: true, attributeFilter: ['data-s']});
   new MutationObserver(slide).observe(mn, {attributes: true, attributeFilter: ['data-s']});
 })();
 </script>
