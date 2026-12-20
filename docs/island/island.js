@@ -16,6 +16,7 @@
   const ico=(f,cls='')=>`<img class="nfk-ico ${cls}" src="${ICONS}${f}" alt="">`;
   const btn=(f,cls='')=>`<button class="notchfolk-button-flat ${cls}">${ico(f)}</button>`;
 
+  const realPage=n=>(root)=>'<div class="nfk-real" data-real="'+n+'"></div>';
   const P={
     music(){
       return `<div class="notchfolk-page notchfolk-media"><div class="notchfolk-player">
@@ -222,18 +223,31 @@
         </div>
       </div>`;
     },
-    shelf(){
+    shelf(root){
+      const tab=(root&&root.dataset.shelfTab)||'clip';
       const dims=['1024×1024','736×736','1200×1593','736×414','736×414','736×414'];
       const when=['now','now','now','now','now','1m'];
       const cards=dims.map((d,i)=>`<div class="notchfolk-shelf-card"><img src="shelf/shot-${i+1}.png" alt=""><span class="notchfolk-shelf-badge">${ico('notchfolk-shelf.svg')}${when[i]}</span><span class="notchfolk-shelf-dims">${d}</span></div>`).join('');
       const addCard='<div class="notchfolk-shelf-card notchfolk-shelf-add"><span>+</span></div>';
+      const fileList=[
+        ['EASY-L.pdf','#c0392b','PDF'],['Investigasi-dan-P.it.pdf','#2d6cdf','PDF'],['Atomic-Habits_Pe.s.pdf','#e67e22','PDF'],
+        ['Beginner_Unders.e.pdf','#16a085','PDF'],['bitcoin.pdf','#f1c40f','PDF'],['SejarahDunia_.pdf','#8e44ad','PDF'],
+        ['atomic-habits_.webp','#d35400','WEBP'],['Freends-h-owtown.webp','#2980b9','WEBP'],['The 48 Laws Of Power.pdf','#c0392b','PDF'],
+        ['newbd.docx','#3498db','DOCX'],['book.pdf','#27ae60','PDF'],['notes.txt','#7f8c8d','TXT']
+      ];
+      const filesHtml=fileList.map(([n,c,k])=>`<div class="nfk-file"><div class="nfk-fthumb" style="--c:${c}"><i></i><i></i><i></i><i></i><span>${k}</span></div><span class="nfk-fx">×</span><div class="nfk-fname">${n}</div></div>`).join('');
+      const body = tab==='files'
+        ? `<div class="notchfolk-shelf-strip nfk-shelf-files">${filesHtml}</div>`
+        : (tab==='phone'
+          ? `<div class="notchfolk-shelf-strip nfk-shelf-phone"><div class="nfk-phone-empty">${ico('notchfolk-phone.svg')}<span>Phone clipboard is empty</span><em>Copy something on galyarder's phone and it shows up here.</em></div></div>`
+          : `<div class="notchfolk-shelf-strip">${cards}${addCard}</div>`);
       return `<div class="notchfolk-page notchfolk-shelf">
         <div class="notchfolk-shelf-bar">
-          <span class="notchfolk-segmented"><span class="notchfolk-segment checked">Clipboard</span><span class="notchfolk-segment">Files</span><span class="notchfolk-segment">Phone</span></span>
+          <span class="notchfolk-segmented"><span class="notchfolk-segment ${tab==='clip'?'checked':''}" data-shelf="clip">Clipboard</span><span class="notchfolk-segment ${tab==='files'?'checked':''}" data-shelf="files">Files</span><span class="notchfolk-segment ${tab==='phone'?'checked':''}" data-shelf="phone">Phone</span></span>
           <span class="notchfolk-shelf-filters">${ico('notchfolk-shelf.svg')}${ico('notchfolk-apps.svg')}${ico('notchfolk-terminal.svg')}</span>
-          <span class="notchfolk-shelf-tools">${ico('notchfolk-apps.svg')}${ico('notchfolk-shelf.svg')}</span>
+          ${tab==='files'?`<span class="notchfolk-shelf-hintrow"><span class="notchfolk-shelf-hint">13 of 14 · click to copy, or drag into any app</span><button class="notchfolk-pill notchfolk-pill-small">${ico('notchfolk-phone.svg')}Phone</button></span>`:`<span class="notchfolk-shelf-tools">${ico('notchfolk-apps.svg')}${ico('notchfolk-shelf.svg')}</span>`}
         </div>
-        <div class="notchfolk-shelf-strip">${cards}${addCard}</div>
+        ${body}
       </div>`;
     },
     agents(){
@@ -463,6 +477,8 @@
       </div>`;
     },
   };
+  Object.assign(P,{water:realPage('water'),timer:realPage('timer'),prayer:realPage('prayer'),vitals:realPage('vitals'),apps:realPage('apps'),devices:realPage('devices'),notifications:realPage('notifications')});
+
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
@@ -490,11 +506,17 @@
       </div>
       <div class="nfk-page" style="height:${PAGE_H[page]||184}px;width:${PAGE_W[page]||983}px">${(P[page]||P.music)(root)}</div>
     </div>`;
+    { const realEl=root.querySelector('.nfk-page .nfk-real');
+      if(realEl){ const nm=realEl.dataset.real;
+        (window.NFK_REAL?Promise.resolve(window.NFK_REAL):import('./real.js')).then(m=>m.mount(realEl,nm)).catch(e=>console.log('real mount',e)); } }
     root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();root.dataset.page=b.dataset.tab;render(root);}));
     // the notch is only so wide: keep the open page's tab in view, the way the extension scrolls its header
     { const tabsEl=root.querySelector('.nfk-tabs'), activeEl=tabsEl&&tabsEl.querySelector('.nfk-tab.checked');
       if(tabsEl&&activeEl&&tabsEl.scrollWidth>tabsEl.clientWidth){ tabsEl.scrollLeft=Math.max(0, activeEl.offsetLeft-tabsEl.clientWidth/2+activeEl.offsetWidth/2); } }
     root.querySelector('.nfk-compact').addEventListener('click',()=>{root.dataset.open='1';render(root);});
+    root.querySelectorAll('[data-shelf]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();root.dataset.shelfTab=b.dataset.shelf;render(root);}));
+    if(page==='shelf'){ const t2=root.dataset.shelfTab||'clip', wrap=root.querySelector('.nfk-page');
+      if(wrap){ wrap.style.width=(t2==='files'?1098:983)+'px'; wrap.style.height='216px'; } }
     if(root.dataset.cycle==='1'){
       clearInterval(root._nfkCycle);
       root._nfkCycle=setInterval(()=>{

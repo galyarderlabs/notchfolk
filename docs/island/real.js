@@ -1,0 +1,361 @@
+/* Real island renderer: every page is transcribed from gnome-extension/src/pages/<name>.js
+   and styled by the extension's own stylesheet.css (island/real.css). No invented markup. */
+const ico = n => `icons/${n}.svg`;
+const img = (n, s, cls = '') => `<img class="st-icon ${cls}" src="${ico(n)}" width="${s}" height="${s}" alt="">`;
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+/* ── widgets.js: Ring ───────────────────────────────────────────────────────── */
+export function ring({ size = 82, lineWidth = 5, progress = 0, color = '#ff453a', trackOpacity = 0.22, child = '' }) {
+  const r = (size - lineWidth) / 2, c = 2 * Math.PI * r;
+  return `<div class="st-bin" style="width:${size}px;height:${size}px;flex:none">
+    <svg width="${size}" height="${size}" style="position:absolute;inset:0;transform:rotate(-90deg)">
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,${trackOpacity})" stroke-width="${lineWidth}"/>
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${lineWidth}"
+        stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, Math.max(0, progress)))}"/>
+    </svg>
+    <div class="st-bin" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${child}</div>
+  </div>`;
+}
+
+/* ── pages/water.js ─────────────────────────────────────────────────────────── */
+function water() {
+  const GOAL = 2000, SERVING = 250, HOURS = 12;
+  const entries = [
+    { at_ms: Date.parse('2026-12-20T07:40:00'), amount_ml: 250 },
+    { at_ms: Date.parse('2026-12-20T09:10:00'), amount_ml: 250 },
+    { at_ms: Date.parse('2026-12-20T11:30:00'), amount_ml: 500 },
+    { at_ms: Date.parse('2026-12-20T13:05:00'), amount_ml: 250 },
+    { at_ms: Date.parse('2026-12-20T15:20:00'), amount_ml: 250 }];
+  const L = ml => `${(ml / 1000).toFixed(1)} L`;
+  const total = entries.reduce((s, e) => s + e.amount_ml, 0);
+  const pct = Math.round(total / GOAL * 100);
+  const html = `<div class="notchfolk-water st-bin">
+    <div class="notchfolk-water-layout st-box">
+      <div class="notchfolk-water-summary st-box-v">
+        <div class="notchfolk-water-heading st-box">${img('notchfolk-water-blue', 16)}<span class="notchfolk-water-title">Water Reminder</span></div>
+        <div class="notchfolk-water-amount st-box">
+          <span class="notchfolk-water-total">${(total / 1000).toFixed(1)}</span>
+          <span class="notchfolk-water-goal">/ ${L(GOAL)}</span></div>
+        <span class="notchfolk-water-status">${total >= GOAL ? `Today · ${pct}% · Goal reached` : `Today · ${pct}% · ${L(GOAL - total)} left`}</span>
+        <div class="notchfolk-water-progress-track st-bin"><div class="notchfolk-water-progress-fill" style="width:${Math.min(100, total / GOAL * 100)}%"></div></div>
+        <div class="notchfolk-water-actions st-box">
+          <button class="notchfolk-water-button notchfolk-water-drink st-button"><span class="notchfolk-water-button-contents st-box">${img('notchfolk-water-fill', 13)}<span class="notchfolk-water-button-label">Drink · ${SERVING} ml</span></span></button>
+          <button class="notchfolk-water-button notchfolk-water-settings st-button"><span class="notchfolk-water-button-contents st-box">${img('notchfolk-settings', 13)}<span class="notchfolk-water-button-label">Settings</span></span></button>
+        </div>
+      </div>
+      <canvas class="notchfolk-water-chart st-fill"></canvas>
+    </div></div>`;
+  return { html, after(root) { paintWaterChart(root.querySelector('.notchfolk-water-chart'), entries); } };
+}
+
+function paintWaterChart(cv, entries) {
+  const HOURS = 12, dpr = 2, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const cr = cv.getContext('2d'); cr.scale(dpr, dpr);
+  const now = new Date('2026-12-20T15:40:00');
+  const startHour = Math.max(0, now.getHours() - 6);
+  const hourly = Array(HOURS).fill(0);
+  for (const e of entries) { const i = new Date(e.at_ms).getHours() - startHour; if (i >= 0 && i < HOURS) hourly[i] += e.amount_ml; }
+  const peak = Math.max(0, ...hourly), scale = Math.max(400, Math.ceil(peak / 200) * 200);
+  const left = 4, right = 30, padTop = 8, bottom = 22;
+  const plotWidth = Math.max(1, W - left - right), plotHeight = Math.max(1, H - padTop - bottom);
+  cr.lineWidth = 1; cr.strokeStyle = 'rgba(255,255,255,.1)';
+  for (const f of [0, .5, 1]) { const y = padTop + plotHeight * (1 - f); cr.beginPath(); cr.moveTo(left, y); cr.lineTo(left + plotWidth, y); cr.stroke(); }
+  cr.font = '9px Inter, sans-serif'; cr.fillStyle = 'rgba(255,255,255,.42)';
+  cr.fillText(`${scale}`, left + plotWidth + 5, padTop + 11);
+  cr.fillText(`${Math.round(scale / 2)}`, left + plotWidth + 5, padTop + plotHeight / 2 + 11);
+  cr.fillText('0 ml', left + plotWidth + 5, padTop + plotHeight + 11);
+  const slot = plotWidth / HOURS, barWidth = Math.min(10, slot * .58);
+  for (let i = 0; i < HOURS; i++) {
+    const barHeight = Math.min(plotHeight, hourly[i] / scale * plotHeight);
+    const x = left + slot * i + (slot - barWidth) / 2;
+    if (barHeight > 0) { cr.fillStyle = 'rgba(56,173,255,.9)'; cr.beginPath(); cr.roundRect(x, padTop + plotHeight - barHeight, barWidth, barHeight, Math.min(barWidth / 2, barHeight / 2, 5)); cr.fill(); }
+    else { cr.fillStyle = 'rgba(56,173,255,.16)'; cr.fillRect(x, padTop + plotHeight - 3, barWidth, 3); }
+    const hour = (startHour + i) % 24;
+    if (hour % 3 === 0) { cr.fillStyle = 'rgba(255,255,255,.42)'; cr.fillText(String(hour).padStart(2, '0'), left + slot * i, H - 5); }
+  }
+}
+
+/* ── pages/timer.js ─────────────────────────────────────────────────────────── */
+function timer() {
+  const RING = 82, state = { phase: 'focus', running: true, remaining_ms: 40 * 60000 + 42000, duration_ms: 60 * 60000 };
+  const onBreak = state.phase === 'short_break' || state.phase === 'long_break';
+  const time = `${String(Math.floor(state.remaining_ms / 60000)).padStart(2, '0')}:${String(Math.floor(state.remaining_ms / 1000) % 60).padStart(2, '0')}`;
+  const progress = 1 - state.remaining_ms / state.duration_ms;
+  const phaseName = { idle: 'Focus', focus: 'Focus', short_break: 'Break', long_break: 'Long break' }[state.phase];
+  const stepper = (name, value, key) => `<div class="notchfolk-stepper st-box">
+      <span class="notchfolk-stepper-name">${name}</span>
+      <span class="notchfolk-stepper-value">${value}</span>
+      <button class="notchfolk-button notchfolk-button-flat notchfolk-stepper-button st-button" data-step="${key}:-1" aria-label="Shorter ${name.toLowerCase()}">${img('notchfolk-minus-symbolic', 12)}</button>
+      <button class="notchfolk-button notchfolk-button-flat notchfolk-stepper-button st-button" data-step="${key}:1" aria-label="Longer ${name.toLowerCase()}">${img('notchfolk-plus-symbolic', 12)}</button>
+    </div>`;
+  const html = `<div class="notchfolk-timer st-box">
+    ${ring({ size: RING, lineWidth: 5, progress, color: '#ff453a', trackOpacity: 0.22, child: img('notchfolk-timer', 29) })}
+    <div class="notchfolk-timer-main st-box-v" style="flex:1 1 auto">
+      <span class="notchfolk-timer-time" style="align-self:center">${time}</span>
+      <span class="notchfolk-timer-phase" style="align-self:center">${phaseName}</span>
+      <div class="notchfolk-steppers st-box" style="align-self:center">${stepper('Work', 60, 'focus_minutes')}${stepper('Break', 15, 'short_break_minutes')}</div>
+    </div>
+    <div class="notchfolk-timer-controls st-box" style="flex:1 1 auto;justify-content:flex-end">
+      <button class="notchfolk-button notchfolk-button-round st-button" data-act="reset" aria-label="Reset the timer">${img('notchfolk-reset', 14)}</button>
+      <button class="notchfolk-start-pill notchfolk-phase-focus st-button" data-act="toggle">
+        <span class="notchfolk-start-pill-box st-box">${img('notchfolk-pause-symbolic', 13)}<span class="notchfolk-start-pill-label">Pause</span></span>
+      </button>
+    </div></div>`;
+  return { html, after(root) { wireTimer(root); } };
+}
+
+function wireTimer(root) {
+  const timeEl = root.querySelector('.notchfolk-timer-time');
+  const phaseEl = root.querySelector('.notchfolk-timer-phase');
+  const pill = root.querySelector('.notchfolk-start-pill');
+  const label = root.querySelector('.notchfolk-start-pill-label');
+  const pillIcon = pill.querySelector('img');
+  const reset = root.querySelector('[data-act="reset"]');
+  const ringArc = root.querySelector('.notchfolk-timer svg circle:last-of-type');
+  const r = +ringArc.getAttribute('r'), c = 2 * Math.PI * r;
+  let phase = 'focus', running = true, remaining = 40 * 60000 + 42000, duration = 60 * 60000, tick = null;
+  const paint = () => {
+    const onBreak = phase === 'short_break' || phase === 'long_break';
+    ringArc.setAttribute('stroke', onBreak ? '#30d158' : '#ff453a');
+    ringArc.setAttribute('stroke-dashoffset', String(c * (1 - (phase === 'idle' ? 0 : 1 - remaining / duration))));
+    timeEl.textContent = `${String(Math.floor(remaining / 60000)).padStart(2, '0')}:${String(Math.floor(remaining / 1000) % 60).padStart(2, '0')}`;
+    phaseEl.textContent = { idle: 'Focus', focus: 'Focus', short_break: 'Break', long_break: 'Long break' }[phase];
+    pillIcon.setAttribute('src', ico(running ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic'));
+    label.textContent = running ? 'Pause' : phase === 'idle' ? 'Start' : 'Resume';
+    reset.style.visibility = phase === 'idle' ? 'hidden' : 'visible';
+    pill.classList.toggle('notchfolk-phase-focus', !onBreak);
+    pill.classList.toggle('notchfolk-phase-break', onBreak);
+  };
+  const stop = () => { clearInterval(tick); tick = null; };
+  pill.addEventListener('click', () => {
+    if (!running) {
+      if (phase === 'idle') { phase = 'focus'; remaining = duration; }
+      running = true;
+      stop();
+      tick = setInterval(() => { remaining = Math.max(0, remaining - 1000); if (remaining === 0) { running = false; stop(); phase = phase === 'focus' ? 'short_break' : 'idle'; remaining = phase === 'short_break' ? 5 * 60000 : 25 * 60000; duration = remaining; } paint(); }, 1000);
+    } else { running = false; stop(); }
+    paint();
+  });
+  reset.addEventListener('click', () => { stop(); running = false; phase = 'idle'; remaining = duration = 25 * 60000; paint(); });
+  root.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
+    const [key, d] = b.dataset.step.split(':');
+    const el = b.closest('.notchfolk-stepper').querySelector('.notchfolk-stepper-value');
+    const max = key === 'focus_minutes' ? 180 : 60;
+    el.textContent = String(Math.min(max, Math.max(1, +el.textContent + +d)));
+  }));
+  if (running) { tick = setInterval(() => { remaining = Math.max(0, remaining - 1000); if (remaining === 0) { running = false; clearInterval(tick); } paint(); }, 1000); }
+  paint();
+}
+
+
+/* ── pages/prayer.js ────────────────────────────────────────────────────────── */
+function prayer() {
+  const P = [['Subuh', '04:31'], ['Dzuhur', '11:52'], ['Asr', '15:12'], ['Maghrib', '18:03'], ['Isya', '19:14']];
+  const nextIndex = 2, nextName = P[nextIndex][0], nextTime = P[nextIndex][1];
+  const html = `<div class="notchfolk-prayer st-bin">
+    <div class="notchfolk-prayer-column st-box-v" style="display:flex;flex-direction:column;align-items:stretch;width:100%">
+      <div class="notchfolk-prayer-heading st-box">
+        ${img('notchfolk-prayer', 15, 'notchfolk-prayer-heading-icon')}
+        <span class="notchfolk-prayer-title" style="flex:1 1 auto">Prayer</span>
+        <span class="notchfolk-prayer-date">Jakarta · Selasa, 20 Desember</span>
+      </div>
+      <div class="notchfolk-prayer-row st-box" style="display:flex;align-items:center;width:100%">
+        <div class="notchfolk-prayer-hero st-box-v" style="flex:0 0 auto">
+          <div class="notchfolk-prayer-hero-top st-box">
+            <span class="notchfolk-prayer-eyebrow">UP NEXT</span>
+            <img class="st-icon notchfolk-prayer-time-icon" src="${ico('notchfolk-sun')}" width="11" height="11" alt="">
+          </div>
+          <span class="notchfolk-prayer-next-name">${nextName}</span>
+          <div class="notchfolk-prayer-next-details st-box">
+            <span class="notchfolk-prayer-next-time">${nextTime}</span>
+            <span class="notchfolk-prayer-next-countdown">in 1h 32m</span>
+          </div>
+          <div class="notchfolk-prayer-progress-track st-bin"><div class="notchfolk-prayer-progress-fill" style="width:46%"></div></div>
+        </div>
+        <div class="notchfolk-prayer-timeline st-box-v" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column">
+          <canvas class="notchfolk-prayer-arc st-fill"></canvas>
+          <div class="notchfolk-prayer-labels st-box">
+            ${P.map(([n, t], i) => `<div class="notchfolk-prayer-mark st-box-v" style="flex:1 1 0" data-i="${i === nextIndex ? 'notchfolk-prayer-mark-next' : i < nextIndex ? 'notchfolk-prayer-mark-past' : ''}">
+              <span class="notchfolk-prayer-mark-name">${n}</span><span class="notchfolk-prayer-mark-time">${t}</span></div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="notchfolk-prayer-footer st-box"><span class="notchfolk-prayer-source">Aladhan · Asia/Jakarta</span></div>
+    </div></div>`;
+  return { html, after(root) { const col=root.querySelector('.notchfolk-prayer-column'), row=root.querySelector('.notchfolk-prayer-row');
+    if(col&&row){ const w=root.querySelector('.notchfolk-page')?.clientWidth||0; if(w){col.style.width=(w-36)+'px'; row.style.width=(w-36)+'px';} }
+    paintPrayerArc(root.querySelector('.notchfolk-prayer-arc'), P.length, nextIndex); } };
+}
+
+function paintPrayerArc(cv, count, nextIndex) {
+  const dpr = 2, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const cr = cv.getContext('2d'); cr.scale(dpr, dpr);
+  const padX = 26, base = H - 6, apex = 8;
+  const cx = W / 2, cy = base;
+  const pt = t => { // quadratic bezier from (padX,base) to (W-padX,base) with control (cx, base - 2*(base-apex))
+    const x0 = padX, y0 = base, x1 = cx, y1 = base - 2 * (base - apex), x2 = W - padX, y2 = base;
+    const mt = 1 - t;
+    return [mt * mt * x0 + 2 * mt * t * x1 + t * t * x2, mt * mt * y0 + 2 * mt * t * y1 + t * t * y2];
+  };
+  cr.lineWidth = 1.5; cr.strokeStyle = 'rgba(255,255,255,.14)';
+  cr.beginPath();
+  for (let i = 0; i <= 60; i++) { const [x, y] = pt(i / 60); i ? cr.lineTo(x, y) : cr.moveTo(x, y); }
+  cr.stroke();
+  const done = (nextIndex + 0.5) / count;
+  cr.strokeStyle = '#5e5ce6'; cr.lineWidth = 2.5; cr.lineCap = 'round';
+  cr.beginPath();
+  for (let i = 0; i <= 60 * done; i++) { const [x, y] = pt(i / 60); i ? cr.lineTo(x, y) : cr.moveTo(x, y); }
+  cr.stroke();
+  for (let i = 0; i < count; i++) {
+    const [x, y] = pt((i + 0.5) / count);
+    cr.beginPath(); cr.arc(x, y, i === nextIndex ? 4 : 2.5, 0, Math.PI * 2);
+    cr.fillStyle = i === nextIndex ? '#fff' : i < nextIndex ? 'rgba(94,92,230,.95)' : 'rgba(255,255,255,.35)';
+    cr.fill();
+  }
+}
+
+/* ── pages/vitals.js ────────────────────────────────────────────────────────── */
+function vitals() {
+  const storage = (name, used, total, pct) => `<div class="notchfolk-vitals-storage st-box">
+      <span class="notchfolk-vitals-storage-name">${name}</span>
+      <div class="notchfolk-vitals-bar-track st-fill st-bin"><div class="notchfolk-vitals-bar-fill" style="width:${pct}%"></div></div>
+      <span class="notchfolk-vitals-storage-value">${used} / ${total}</span></div>`;
+  const html = `<div class="notchfolk-vitals st-bin">
+    <div class="notchfolk-vitals-column st-box-v">
+      <div class="notchfolk-vitals-pulse st-box">
+        <div class="notchfolk-vitals-figure st-box-v"><span class="notchfolk-vitals-figure-value">15%</span><span class="notchfolk-vitals-figure-name">CPU load</span></div>
+        <canvas class="notchfolk-vitals-spark st-fill"></canvas>
+        <div class="notchfolk-vitals-figure st-box-v"><span class="notchfolk-vitals-figure-value notchfolk-vitals-temp">73°C</span><span class="notchfolk-vitals-figure-note">Warm</span><span class="notchfolk-vitals-figure-name">Temperature</span></div>
+      </div>
+      <div class="notchfolk-vitals-info-row st-box"><span class="notchfolk-vitals-info-name">Cores</span>
+        <div class="notchfolk-vitals-cores st-box">${Array.from({ length: 8 }, (_, i) => `<div class="notchfolk-vitals-core-track"><div class="notchfolk-vitals-core-fill" style="height:${[38, 22, 61, 14, 45, 30, 52, 18][i]}%"></div></div>`).join('')}</div>
+        <span class="notchfolk-vitals-info-value" style="margin-left:auto">1.80 GHz</span></div>
+      <div class="notchfolk-vitals-info-row st-box"><span class="notchfolk-vitals-info-name">Load</span>
+        <span class="notchfolk-vitals-info-value" style="margin-left:auto">2.75 · 1.07 · 0.46</span><span class="notchfolk-vitals-info-proc">323 procs</span></div>
+      <div class="notchfolk-vitals-hairline"></div>
+      ${storage('Memory', '4.8 GB', '15.2 GB', 32)}
+      ${storage('Swap', '0 MB', '15.2 GB', 0)}
+      ${storage('Disk', '181.8 GB', '238.2 GB', 76)}
+      <div class="notchfolk-vitals-hairline"></div>
+      <div class="notchfolk-vitals-footer st-box">
+        <span class="notchfolk-vitals-footer-value">↓ 1.2 MB/s</span>
+        <span class="notchfolk-vitals-footer-value">↑ 240 KB/s</span>
+        <span class="notchfolk-vitals-footer-value">Battery 86%</span>
+        <span class="notchfolk-vitals-footer-value">Up 3d 4h</span></div>
+    </div></div>`;
+  return { html, after(root) { paintSpark(root.querySelector('.notchfolk-vitals-spark')); } };
+}
+
+function paintSpark(cv) {
+  const dpr = 2, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const cr = cv.getContext('2d'); cr.scale(dpr, dpr);
+  const pts = [.32, .28, .4, .35, .5, .44, .62, .5, .46, .58, .52, .66, .6, .55, .7, .62, .58, .72, .66, .6];
+  const step = W / (pts.length - 1);
+  cr.beginPath();
+  pts.forEach((v, i) => { const x = i * step, y = H - 4 - v * (H - 10); i ? cr.lineTo(x, y) : cr.moveTo(x, y); });
+  cr.strokeStyle = '#ff9f0a'; cr.lineWidth = 1.6; cr.lineJoin = 'round'; cr.stroke();
+  cr.lineTo(W, H); cr.lineTo(0, H); cr.closePath();
+  const g = cr.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(255,159,10,.26)'); g.addColorStop(1, 'rgba(255,159,10,0)');
+  cr.fillStyle = g; cr.fill();
+}
+
+/* ── pages/apps.js ──────────────────────────────────────────────────────────── */
+function apps() {
+  const rows = [['Firefox', 96, 100, 'notchfolk-apps'], ['ChatGPT', 7, 7, 'notchfolk-claude'],
+    ['Muse', 6, 6, 'notchfolk-apps'], ['Files', 3, 3, 'notchfolk-apps']];
+  const hm = m => m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
+  const html = `<div class="notchfolk-apps st-box-v">
+    <div class="notchfolk-apps-bar st-box">
+      <span class="notchfolk-apps-heading" style="flex:1 1 auto">App Usage</span>
+      <span class="notchfolk-apps-total">1h 56m today</span>
+      <div class="notchfolk-segmented notchfolk-apps-toggle st-box">
+        <span class="notchfolk-segment checked">Today</span><span class="notchfolk-segment">7 days</span><span class="notchfolk-segment">30 days</span></div>
+    </div>
+    <div class="notchfolk-apps-list st-box-v">
+      ${rows.map(([name, ms, pct, icon]) => `<div class="notchfolk-apps-row st-box">
+        ${img(icon, 16, 'notchfolk-apps-icon')}
+        <span class="notchfolk-apps-name">${name}</span>
+        <div class="notchfolk-apps-track st-fill st-bin"><div class="notchfolk-apps-fill" style="width:${pct}%"></div></div>
+        <span class="notchfolk-apps-time">${hm(ms)}</span></div>`).join('')}
+    </div></div>`;
+  return { html };
+}
+
+/* ── pages/gsconnect.js (the Devices page) ─────────────────────────────────── */
+function devices() {
+  const html = `<div class="notchfolk-phone-page st-box-v">
+    <div class="notchfolk-phone-page-list st-box-v">
+      <div class="notchfolk-phone-page-card st-box-v">
+        <div class="notchfolk-phone-page-header st-box">
+          <div class="notchfolk-phone-page-icon-well">${img('notchfolk-phone', 20)}</div>
+          <div class="notchfolk-phone-page-identity st-box-v">
+            <span class="notchfolk-phone-page-name">galyarder</span>
+            <span class="notchfolk-phone-page-connection">Connected via GSConnect</span>
+          </div>
+          <div class="notchfolk-phone-page-battery st-box">
+            <div class="notchfolk-phone-page-battery-info st-box-v">
+              <span class="notchfolk-phone-page-battery-caption">Battery</span>
+              <span class="notchfolk-phone-page-charge">Not charging</span>
+            </div>
+            ${ring({ size: 34, lineWidth: 3, progress: 0.5, color: '#ffffff', trackOpacity: 0.18, child: '<span style="font-size:9px;font-weight:700">50%</span>' })}
+          </div>
+        </div>
+        <div class="notchfolk-phone-page-divider" style="flex:1 1 auto"></div>
+        <div class="notchfolk-phone-page-actions st-box" style="flex:1 1 auto">
+          <button class="notchfolk-pill st-button"><span class="notchfolk-phone-page-action-content st-box">${img('notchfolk-phone', 13)}<span>Ring phone</span></span></button>
+          <button class="notchfolk-pill st-button"><span class="notchfolk-phone-page-action-content st-box">${img('notchfolk-clipboard', 13)}<span>Send clipboard</span></span></button>
+        </div>
+      </div>
+    </div></div>`;
+  return { html };
+}
+
+/* ── pages/notifications.js ─────────────────────────────────────────────────── */
+function notifications() {
+  const rows = [
+    ['Calendar', 'Meeting in 5 min', 'Design sync · 10:30', '2m'],
+    ['Claude Code', 'Claude Code asks', 'Run the test suite in ~/notchfolk?', '9m'],
+    ['Messages', 'Sarah', 'running 10 late, order me a flat white?', '21m'],
+  ];
+  const html = `<div class="notchfolk-notifications st-box-v">
+    <div class="notchfolk-notifications-bar st-box">
+      <span class="notchfolk-notifications-heading">Notifications</span>
+      <button class="notchfolk-button notchfolk-button-round notchfolk-pill-small st-button" aria-label="Do not disturb">${img('notchfolk-moon', 12)}</button>
+      <button class="notchfolk-button notchfolk-pill-small st-button">Clear</button>
+    </div>
+    <div class="notchfolk-notification-list st-box-v">
+      ${rows.map(([src, title, body, ago]) => `<button class="notchfolk-notification-row st-button" style="width:100%;justify-content:flex-start">
+        <div class="notchfolk-notification st-box" style="width:100%">
+          <div class="notchfolk-notification-glyph">${img('notchfolk-bell', 12)}</div>
+          <div class="notchfolk-notification-texts st-box-v" style="flex:1 1 auto;align-items:flex-start">
+            <span class="notchfolk-notification-title">${esc(title)}</span>
+            <span class="notchfolk-notification-body">${esc(body)}</span>
+          </div>
+          <div class="notchfolk-notification-corner"><span class="notchfolk-notification-time">${ago}</span></div>
+        </div></button>`).join('')}
+    </div></div>`;
+  return { html };
+}
+
+/* ── registry ───────────────────────────────────────────────────────────────── */
+export const PAGES = {
+  water: { w: 962, h: 192, page: water },
+  timer: { w: 983, h: 184, page: timer },
+  prayer: { w: 1105, h: 229, page: prayer },
+  vitals: { w: 1050, h: 247, page: vitals },
+  apps: { w: 962, h: 192, page: apps },
+  devices: { w: 966, h: 197, page: devices },
+  notifications: { w: 983, h: 184, page: notifications },
+};
+
+export function mount(el, name) {
+  const p = PAGES[name];
+  if (!p) { el.textContent = `no page: ${name}`; return; }
+  const { html, after } = p.page();
+  el.innerHTML = `<div class="notchfolk-page" style="width:${p.w}px;height:${p.h}px">${html}</div>`;
+  if (after) after(el);
+}

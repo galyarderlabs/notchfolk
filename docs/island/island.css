@@ -63,41 +63,17 @@
 
 .nfk-i .notchfolk-lyric{font-size:12.5px;color:rgba(255,255,255,.3)}
 .nfk-i .notchfolk-lyric-current{font-size:19px;font-weight:700;color:#fff}
-
-/* timer */
-.nfk-i .notchfolk-timer{justify-content:flex-start;gap:18px}
-.nfk-i .notchfolk-timer-ring{position:relative;width:82px;height:82px;flex:none}
-.nfk-i .notchfolk-timer-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.nfk-i .notchfolk-timer-time{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
-.nfk-i .notchfolk-timer-phase{font-size:10px;color:rgba(255,255,255,.5)}
-.nfk-i .notchfolk-timer-controls{display:flex;gap:8px}
-.nfk-i .notchfolk-stepper{display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.08);border-radius:10px;padding:6px 10px}
-.nfk-i .notchfolk-stepper-label{font-size:10px;color:rgba(255,255,255,.5)}
-.nfk-i .notchfolk-stepper-value{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
-.nfk-i .notchfolk-timer-actions{display:flex;gap:8px;margin-left:auto}
 .nfk-i .notchfolk-pill-accent{border:0;background:#0a84ff;color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:99px;cursor:pointer}
 .nfk-i .notchfolk-pill-small{border:0;background:#2c2c2e;color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:99px;cursor:pointer}
-
-/* lists: tasks, devices, shelf, notifications, calendar */
-.nfk-i .notchfolk-tasks,.nfk-i .notchfolk-devices,.nfk-i .notchfolk-shelf,.nfk-i .notchfolk-notifications,.nfk-i .notchfolk-calendar{display:block;flex:1;width:100%}
 .nfk-i .notchfolk-task-scroll{display:flex;flex-direction:column;gap:8px}
 .nfk-i .notchfolk-task{display:flex;align-items:center;gap:9px;font-size:12.5px}
 .nfk-i .notchfolk-task.done{color:rgba(255,255,255,.4)}
 .nfk-i .notchfolk-task-check{width:15px;height:15px;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;flex:none}
 .nfk-i .notchfolk-task.done .notchfolk-task-check{background:#30d158;border-color:#30d158}
 .nfk-i .notchfolk-task.done .notchfolk-task-check .nfk-ico{width:10px;height:10px;opacity:1}
-.nfk-i .notchfolk-device-card{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:5px 0}
-.nfk-i .notchfolk-device-battery{display:flex;align-items:center;gap:2px;margin-left:auto}
-.nfk-i .notchfolk-device-battery-body{width:26px;height:11px;border:1px solid rgba(255,255,255,.35);border-radius:3px;padding:1px;display:block}
-.nfk-i .notchfolk-device-battery-fill{display:block;height:100%;border-radius:1px;background:#30d158}
-.nfk-i .notchfolk-device-battery-nub{width:2px;height:5px;background:rgba(255,255,255,.35);border-radius:0 1px 1px 0}
-.nfk-i .notchfolk-device-level{width:36px;text-align:right;color:rgba(255,255,255,.5);font-size:11.5px}
 .nfk-i .notchfolk-shelf-files{display:flex;flex-direction:column;gap:8px}
 .nfk-i .notchfolk-shelf-field{display:flex;align-items:center;gap:9px;font-size:12.5px}
 .nfk-i .notchfolk-shelf-hint{margin-left:auto;color:rgba(255,255,255,.4);font-size:11.5px}
-.nfk-i .notchfolk-notification{display:flex;gap:10px;font-size:12.5px;padding:5px 0}
-.nfk-i .notchfolk-notification-app{font-weight:650;width:82px;flex:none}
-.nfk-i .notchfolk-notification-text{color:rgba(255,255,255,.65)}
 .nfk-i .notchfolk-cal-event{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:4px 0}
 .nfk-i .notchfolk-cal-event-time{width:46px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
 .nfk-i .notchfolk-cal-event-dot{width:3px;height:13px;border-radius:99px;background:#30d158}
@@ -115,14 +91,6 @@
 .nfk-i .notchfolk-weather-day{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:rgba(255,255,255,.55)}
 .nfk-i .notchfolk-weather-day-high{font-size:13px;font-weight:600;color:#fff}
 .nfk-i .notchfolk-weather-day-low{color:rgba(255,255,255,.45)}
-
-/* vitals */
-.nfk-i .notchfolk-vitals-column{display:flex;flex-direction:column;gap:11px;flex:1}
-.nfk-i .notchfolk-vitals-figure{display:flex;align-items:center;gap:12px;font-size:12px}
-.nfk-i .notchfolk-vitals-figure-name{width:52px;color:rgba(255,255,255,.55)}
-.nfk-i .notchfolk-vitals-bar-track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.13);display:block;overflow:hidden}
-.nfk-i .notchfolk-vitals-bar-fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#30d158,#0a84ff)}
-.nfk-i .notchfolk-vitals-figure-value{min-width:56px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 
 /* call */
 .nfk-i .notchfolk-call{gap:20px}
@@ -192,60 +160,6 @@
 .nfk-i .notchfolk-lyric-line{font-size:15px;letter-spacing:-.2px}
 /* reference has no button chrome: flat icons only */
 .nfk-i .notchfolk-button-flat{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;min-width:0!important;min-height:0!important}
-/* ── Focus ────────────────────────────────────────────── */
-
-/* The Focus page (timer.js): a coloured progress ring, a prominent countdown and compact controls. */
-.nfk-i .notchfolk-timer{ gap:16px; }
-.nfk-i .notchfolk-timer-glyph{ color: rgba(255, 255, 255, 0.92); }
-.nfk-i .notchfolk-timer-main{ gap:3px; }
-.nfk-i .notchfolk-timer-time{ font-size: 38px; font-weight: 700; letter-spacing: -1px; }
-.nfk-i .notchfolk-timer-phase{ font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); margin-bottom: 3px; }
-
-/* "Work  25  −  +", as a pill. */
-.nfk-i .notchfolk-steppers{ gap:8px; }
-.nfk-i .notchfolk-stepper{ padding: 3px 4px 3px 8px; gap:4px; border-radius: 999px; background-color: #1c1c1e; }
-.nfk-i .notchfolk-stepper-name{ font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); width: 34px; }
-.nfk-i .notchfolk-stepper-value{ font-size: 15px; font-weight: 600; letter-spacing: -0.1px; width: 22px; text-align: right; padding-right: 4px; }
-.nfk-i .notchfolk-stepper-button{ padding: 4px; border-radius: 999px; color: rgba(255, 255, 255, 0.8); }
-.nfk-i .notchfolk-stepper-button:hover{ color: #ffffff; background-color: rgba(255, 255, 255, 0.1); }
-
-/* The length is a field as well: quiet until the pointer is on it or it is being typed in. */
-.nfk-i .notchfolk-stepper-entry,
-.nfk-i .notchfolk-stepper-entry:hover,
-.nfk-i .notchfolk-stepper-entry:focus,
-.nfk-i .notchfolk-stepper-entry:focus:hover{
-  /* Room for three digits ("180"), in step with the text's size: a field scrolls what it can't fit. */
-  width: 2.4em;
-  min-height: 0;
-  padding: 0 6px 0 0;
-  border: none !important;
-  border-radius: 6px;
-  color: #ffffff !important;
-  background-color: transparent !important;
-  box-shadow: none !important;
-  caret-color: #ffffff;
-  selection-background-color: rgba(255, 255, 255, 0.28);
-  selected-color: #ffffff;
-}
-.nfk-i .notchfolk-stepper-entry:hover{ background-color: rgba(255, 255, 255, 0.08) !important; }
-.nfk-i .notchfolk-stepper-entry:focus,
-.nfk-i .notchfolk-stepper-entry:focus:hover{ background-color: rgba(255, 255, 255, 0.16) !important; }
-.nfk-i .notchfolk-stepper-button{ padding: 6px; border-radius: 999px; color: rgba(255, 255, 255, 0.8); }
-.nfk-i .notchfolk-stepper-button:hover{ color: #ffffff; background-color: rgba(255, 255, 255, 0.1); }
-/* While a session runs the lengths are locked (timer.js): each reads on in grey, its − / + faint. */
-.nfk-i .notchfolk-stepper-locked .notchfolk-stepper-entry{ color: rgba(255, 255, 255, 0.6) !important; }
-
-/* Reset as tall as Start beside it. */
-.nfk-i .notchfolk-timer-controls{ gap:8px; }
-.nfk-i .notchfolk-timer-controls .notchfolk-button-round{ padding: 10px; }
-.nfk-i .notchfolk-start-pill{ padding: 8px 18px; border-radius: 999px; color: #ffffff; background-color: #2c2c2e; }
-.nfk-i .notchfolk-start-pill:hover{ background-color: #3a3a3c; }
-.nfk-i .notchfolk-start-pill.notchfolk-phase-focus{ background-color: #ff453a; }
-.nfk-i .notchfolk-start-pill.notchfolk-phase-focus:hover{ background-color: #ff6259; }
-.nfk-i .notchfolk-start-pill.notchfolk-phase-break{ color: #07140a; background-color: #30d158; }
-.nfk-i .notchfolk-start-pill.notchfolk-phase-break:hover{ background-color: #4de271; }
-.nfk-i .notchfolk-start-pill-box{ gap:7px; }
-.nfk-i .notchfolk-start-pill-label{ font-size: 14px; font-weight: 600; }
 
 /* ── Reminders ────────────────────────────────────────── */
 
@@ -499,75 +413,10 @@
 .nfk-i .notchfolk-cal-accounts{ font-size: 12px; color: rgba(10, 132, 255, 1); padding: 4px 8px; border-radius: 8px; }
 .nfk-i .notchfolk-cal-accounts:hover{ background-color: rgba(255, 255, 255, 0.08); }
 .nfk-i .notchfolk-cal-accounts:focus{ color: #ffffff; }
-
-/* ── Notifications ────────────────────────────────────── */
-
-/* As the rows' insides: the heading over their icons, Clear over their times. */
-.nfk-i .notchfolk-notifications-bar{ gap:6px; padding: 0 10px 6px 10px; }
-.nfk-i .notchfolk-notifications-heading{ font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.6); }
-.nfk-i .notchfolk-notifications-clear{ font-size: 12px; font-weight: 600; padding: 5px 12px; }
 .nfk-i .notchfolk-dnd-toggle:checked{ color: #ffffff; background-color: #5e5ce6; }
 .nfk-i .notchfolk-dnd-toggle:checked:hover{ background-color: #6e6cf0; }
-.nfk-i .notchfolk-notifications-dnd-note{ gap:6px; padding: 0 10px 8px 10px; }
-.nfk-i .notchfolk-notifications-dnd-text{ font-size: 12px; color: rgba(255, 255, 255, 0.5); }
-.nfk-i .notchfolk-notification-list{ gap:6px; padding-bottom: 8px; }
-
-/* A card each, apart from the next: the app's icon, who in white and what in grey under it, then when;
- * its buttons under them. */
-.nfk-i .notchfolk-notification-row{
-  border-radius: 12px;
-  background-color: rgba(255, 255, 255, 0.05);
-  transition-duration: 120ms;
-}
-
-.nfk-i .notchfolk-notification-row:hover{ background-color: rgba(255, 255, 255, 0.09); }
-.nfk-i .notchfolk-notification{ gap:10px; padding: 8px 10px; }
-.nfk-i .notchfolk-notification-texts{ gap:2px; }
-.nfk-i .notchfolk-notification-title{ font-size: 13px; font-weight: 600; }
-.nfk-i .notchfolk-notification-body{ font-size: 13px; color: rgba(255, 255, 255, 0.55); }
-.nfk-i .notchfolk-notification-tools{ gap:6px; }
-/* A notification's buttons, under its line, from where the title starts. */
-.nfk-i .notchfolk-notification-actions{ padding-top: 6px; }
-.nfk-i .notchfolk-notification-action{ font-size: 11px; padding: 3px 10px; }
-.nfk-i .notchfolk-notification-dismiss{ padding: 4px; border-radius: 999px; color: rgba(255, 255, 255, 0.7); background-color: #3a3a3c; }
-
-/* A system notification's symbolic icon, on a tile the size of an app icon. */
-.nfk-i .notchfolk-notification-glyph{
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  background-color: #2c2c2e;
-  color: #ffffff;
-}
-.nfk-i .notchfolk-notification-time{ font-size: 12px; color: rgba(255, 255, 255, 0.46); padding-left: 8px; }
 
 .nfk-i .notchfolk-dnd-moon{ color: rgba(255, 255, 255, 0.85); }
-/* layout for the rebuilt pages (St BoxLayouts become flex) */
-.nfk-i .notchfolk-timer{display:flex;align-items:center;justify-content:center;padding:0 20px}
-.nfk-i .notchfolk-timer-ring-wrap{position:relative;display:flex;align-items:center;justify-content:center;width:86px;height:86px;flex:none}
-.nfk-i .notchfolk-timer-glyph{position:absolute;display:flex;align-items:center;justify-content:center}
-.nfk-i .notchfolk-timer-glyph img{width:22px;height:22px}
-.nfk-i .notchfolk-timer-main{display:flex;flex-direction:column;align-items:center;min-width:150px}
-.nfk-i .notchfolk-steppers{display:flex;gap:8px}
-.nfk-i .notchfolk-stepper{display:flex;align-items:center;gap:4px}
-.nfk-i .notchfolk-stepper-button{background:none;border:0;color:rgba(255,255,255,.8);font-size:13px;cursor:pointer}
-.nfk-i .notchfolk-timer-controls{display:flex;align-items:center;gap:8px}
-.nfk-i .notchfolk-start-pill{border:0;cursor:pointer}
-.nfk-i .notchfolk-start-pill-box{display:flex;align-items:center;gap:7px}
-.nfk-i .notchfolk-start-pill-box img{width:12px;height:12px}
-.nfk-i .notchfolk-notifications{display:flex;flex-direction:column;padding:6px 12px 0}
-.nfk-i .notchfolk-notifications-bar{display:flex;align-items:center}
-.nfk-i .notchfolk-notifications-heading{flex:1}
-.nfk-i .notchfolk-notifications-bar .notchfolk-button-round,.nfk-i .notchfolk-notifications-bar .notchfolk-pill{border:0;cursor:pointer}
-.nfk-i .notchfolk-notifications-bar img{width:13px;height:13px}
-.nfk-i .notchfolk-notification-list{display:flex;flex-direction:column;gap:6px;margin-top:2px}
-.nfk-i .notchfolk-notification{display:flex;align-items:flex-start;gap:10px}
-.nfk-i .notchfolk-notification-texts{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.nfk-i .notchfolk-notification-title{font-size:13px;font-weight:600;color:#fff}
-.nfk-i .notchfolk-notification-body{font-size:13px;color:rgba(255,255,255,.55);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.nfk-i .notchfolk-notification-glyph{display:flex;align-items:center;justify-content:center;flex:none}
-.nfk-i .notchfolk-notification-glyph img{width:12px;height:12px}
-.nfk-i .notchfolk-notification-time{font-size:12px;color:rgba(255,255,255,.46);flex:none}
 .nfk-i .notchfolk-reminders-layout{display:flex;padding:6px 20px}
 .nfk-i .notchfolk-reminders-summary{display:flex;flex-direction:column}
 .nfk-i .notchfolk-reminders-actions{display:flex;gap:6px}
@@ -593,38 +442,13 @@
 .nfk-i .notchfolk-cal-event-dot{width:7px;height:7px;border-radius:99px;flex:none}
 .nfk-i .notchfolk-cal-event-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nfk-i .notchfolk-cal-event-time{color:rgba(255,255,255,.5);font-size:11.5px;flex:none}
-/* match the reference: bar left, plain reminder rows */
-.nfk-i .notchfolk-notifications-bar{justify-content:flex-start}
-.nfk-i .notchfolk-notifications-heading{text-align:left;margin-right:auto}
-.nfk-i .notchfolk-notifications{padding:2px 14px 0}
 .nfk-i .notchfolk-reminder{padding:0}
 .nfk-i .notchfolk-reminder-list{gap:9px}
 .nfk-i .notchfolk-reminders-layout{padding:4px 16px}
-.nfk-i .notchfolk-stepper{flex-direction:row!important;flex-wrap:nowrap}
-.nfk-i .notchfolk-timer{gap:18px}
-.nfk-i .notchfolk-timer-time{font-size:26px!important;letter-spacing:-.6px}
-.nfk-i .notchfolk-timer-phase{font-size:11px}
-.nfk-i .notchfolk-timer-ring-wrap{width:60px;height:60px}
-.nfk-i .notchfolk-timer-ring-wrap svg{width:60px;height:60px}
-.nfk-i .notchfolk-stepper-name{font-size:11px;width:auto}
-.nfk-i .notchfolk-stepper-value{font-size:13px;width:auto}
-.nfk-i .notchfolk-stepper{padding:2px 4px 2px 8px}
-.nfk-i .notchfolk-start-pill{padding:6px 14px}
-.nfk-i .notchfolk-start-pill-label{font-size:12.5px}
 .nfk-i .notchfolk-reminders-progress{font-size:30px!important}
 .nfk-i .notchfolk-reminders-title{font-size:14px}
-.nfk-i .notchfolk-timer-main{gap:2px;min-width:0}
-.nfk-i .notchfolk-timer{gap:14px;padding:0 16px}
-.nfk-i .notchfolk-steppers{margin-top:3px}
-.nfk-i .notchfolk-stepper-name{font-size:10.5px}
-.nfk-i .notchfolk-stepper-value{font-size:12px}
-.nfk-i .notchfolk-stepper-button{font-size:11px}
-.nfk-i .notchfolk-start-pill{padding:5px 12px}
-.nfk-i .notchfolk-start-pill-label{font-size:11.5px}
 .nfk-i .notchfolk-button-round{padding:5px;border-radius:999px;background:#2c2c2e;border:0}
 .nfk-i .notchfolk-button-round img{width:11px;height:11px}
-.nfk-i .notchfolk-start-pill.notchfolk-phase-focus{background-color:#ff453a!important;color:#fff!important}
-.nfk-i .notchfolk-start-pill.notchfolk-phase-focus:hover{background-color:#ff6259!important}
 /* call + assistant layout */
 .nfk-i .notchfolk-call{display:flex;align-items:center;gap:14px;padding:6px 16px}
 .nfk-i .notchfolk-call-preview{width:132px;height:84px;display:flex;align-items:center;justify-content:center;flex:none;background:#1c1c1e;border-radius:14px;box-shadow:0 0 0 1px rgba(48,209,88,.35),0 0 22px rgba(48,209,88,.18)}
@@ -682,8 +506,6 @@
 .nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-header{justify-content:flex-start!important;display:flex!important}
 .nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-header .notchfolk-chat-title{margin-right:auto!important;text-align:left!important;flex:1 1 auto!important}
 .nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-list .notchfolk-chat-reply{-webkit-line-clamp:2!important;display:-webkit-box!important}
-.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications-bar{justify-content:flex-start!important;display:flex!important}
-.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications-bar .notchfolk-notifications-heading{margin-right:auto!important;text-align:left!important;flex:1 1 auto!important}
 .nfk-i .notchfolk-page.notchfolk-usage{display:flex!important;align-items:center;gap:14px;padding:4px 16px}
 .nfk-i .notchfolk-usage-content{display:flex;flex-direction:column;gap:10px;flex:1}
 .nfk-i .notchfolk-usage-head{display:flex;align-items:center;gap:8px}
@@ -702,19 +524,6 @@
 .nfk-i .notchfolk-usage-dots{display:flex;flex-direction:column;gap:6px}
 .nfk-i .notchfolk-usage-dot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
 .nfk-i .notchfolk-usage-dot.shown{height:16px;background:#fff}
-.nfk-i .notchfolk-page.notchfolk-devices-page{display:flex!important;align-items:center;padding:4px 16px}
-.nfk-i .notchfolk-device-card{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:0 0 0 1px rgba(48,209,88,.35),0 0 24px rgba(48,209,88,.15)}
-.nfk-i .notchfolk-device-icon{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;flex:none}
-.nfk-i .notchfolk-device-icon img{width:16px;height:16px}
-.nfk-i .notchfolk-device-texts{display:flex;flex-direction:column;gap:2px}
-.nfk-i .notchfolk-device-name{font-size:13px;font-weight:600}
-.nfk-i .notchfolk-device-status{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.55)}
-.nfk-i .notchfolk-device-dot{width:6px;height:6px;border-radius:99px;background:#30d158}
-.nfk-i .notchfolk-device-battery{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:11px;color:rgba(255,255,255,.8)}
-.nfk-i .notchfolk-device-power{font-size:10px;color:rgba(255,255,255,.45)}
-.nfk-i .notchfolk-device-actions{display:flex;gap:6px;margin-left:10px}
-.nfk-i .notchfolk-device-actions button{display:flex;align-items:center;gap:5px;border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.1);font-size:10.5px}
-.nfk-i .notchfolk-device-actions img{width:10px;height:10px}
 .nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-content{justify-content:center}
 .nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-line{min-height:15px;align-items:center;line-height:1}
 .nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-limit{gap:5px;flex:none}
@@ -744,13 +553,6 @@
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-strip{justify-content:flex-start!important;width:100%;overflow:hidden!important;margin:0!important;padding:0!important}
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-bar{justify-content:flex-start!important;width:100%}
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-bar .notchfolk-segmented{margin-right:auto}
-/* assistant + notifications: the site centres page children; these pages fill the width */
-.nfk-i .notchfolk-page.notchfolk-chat,
-.nfk-i .notchfolk-page.notchfolk-notifications{align-items:stretch!important;justify-content:flex-start!important}
-.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat,
-.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications{width:100%!important;align-self:stretch!important}
-.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-header,
-.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications-bar{width:100%!important;justify-content:flex-start!important;align-items:center!important}
 .nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-header .notchfolk-chat-title{flex:1 1 auto!important;text-align:left!important;margin-right:auto!important}
 /* reply text: no clamp, the list scrolls instead of cutting the answer */
 .nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-list .notchfolk-chat-reply{-webkit-line-clamp:unset!important;display:block!important;overflow:visible!important}
@@ -800,67 +602,6 @@
 .nfk-i .notchfolk-calorie-field{font-size:10.5px;color:rgba(255,255,255,.45);padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.08)}
 .nfk-i .notchfolk-calorie-field-food{flex:1;min-width:0}
 .nfk-i .notchfolk-calorie-add{width:24px;height:24px;border-radius:99px;border:0;background:#ff453a;color:#fff;font-size:14px;cursor:pointer}
-/* water */
-.nfk-i .notchfolk-water{padding:0 16px}
-.nfk-i .notchfolk-water-layout{display:flex;gap:18px;width:100%;height:100%;align-items:center}
-.nfk-i .notchfolk-water-left{display:flex;flex-direction:column;gap:4px;flex:none;width:230px}
-.nfk-i .notchfolk-water-heading{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}
-.nfk-i .notchfolk-water-heading .nfk-ico{width:13px;height:13px;opacity:.9}
-.nfk-i .notchfolk-water-amount{display:flex;align-items:baseline;gap:4px}
-.nfk-i .notchfolk-water-value{font-size:26px;font-weight:700}
-.nfk-i .notchfolk-water-goal{font-size:13px;color:rgba(255,255,255,.6)}
-.nfk-i .notchfolk-water-summary{font-size:9.5px;color:rgba(255,255,255,.55)}
-.nfk-i .notchfolk-water-progress-track{height:5px;border-radius:3px;background:rgba(255,255,255,.14);display:block;overflow:hidden}
-.nfk-i .notchfolk-water-progress-fill{display:block;height:5px;border-radius:3px;background:#0a84ff}
-.nfk-i .notchfolk-water-actions{display:flex;gap:6px;margin-top:4px}
-.nfk-i .notchfolk-water-button{border:0;cursor:pointer;border-radius:99px;padding:5px 11px;font-size:10.5px;font-weight:600}
-.nfk-i .notchfolk-water-drink{background:#0a84ff;color:#fff}
-.nfk-i .notchfolk-water-settings{background:rgba(255,255,255,.12);color:rgba(255,255,255,.85)}
-.nfk-i .notchfolk-water-chart{position:relative;flex:1;height:120px;min-width:0}
-.nfk-i .notchfolk-water-axis{position:absolute;right:0;font-size:8.5px;color:rgba(255,255,255,.4)}
-.nfk-i .notchfolk-water-bar{position:absolute;bottom:14px;width:6px;border-radius:3px;background:#0a84ff}
-.nfk-i .notchfolk-water-hours{position:absolute;left:0;right:24px;bottom:0;display:flex;justify-content:space-between;font-size:8.5px;color:rgba(255,255,255,.35)}
-/* prayer */
-.nfk-i .notchfolk-prayer{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:8px 16px!important}
-.nfk-i .notchfolk-prayer-heading{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}
-.nfk-i .notchfolk-prayer-heading .nfk-ico{width:13px;height:13px;opacity:.9}
-.nfk-i .notchfolk-prayer-place{margin-left:auto;font-size:9.5px;color:rgba(255,255,255,.45)}
-.nfk-i .notchfolk-prayer-hero{display:flex;gap:16px;flex:1;min-height:0;align-items:stretch}
-.nfk-i .notchfolk-prayer-next{padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;gap:3px;width:210px;flex:none}
-.nfk-i .notchfolk-prayer-hero-top{display:flex;align-items:center;justify-content:space-between}
-.nfk-i .notchfolk-prayer-upnext{font-size:8.5px;letter-spacing:.06em;color:rgba(255,255,255,.5)}
-.nfk-i .notchfolk-prayer-next-icon .nfk-ico{width:11px;height:11px;opacity:.8}
-.nfk-i .notchfolk-prayer-next-name{font-size:17px;font-weight:700}
-.nfk-i .notchfolk-prayer-next-details{display:flex;align-items:baseline;gap:6px}
-.nfk-i .notchfolk-prayer-next-time{font-size:13px;font-weight:600;padding:0 5px;border-radius:4px;background:rgba(255,214,10,.9);color:#1a1a1a}
-.nfk-i .notchfolk-prayer-next-in{font-size:9px;color:rgba(255,255,255,.6)}
-.nfk-i .notchfolk-prayer-progress-track{height:3px;border-radius:2px;background:rgba(255,255,255,.14);display:block;margin-top:3px;overflow:hidden}
-.nfk-i .notchfolk-prayer-progress-fill{display:block;height:3px;border-radius:2px;background:#ffd60a}
-.nfk-i .notchfolk-prayer-arc{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
-.nfk-i .notchfolk-prayer-arc-svg{position:absolute;inset:0;width:100%;height:100%}
-.nfk-i .notchfolk-prayer-timeline{display:flex;justify-content:space-between;padding:0 4px;margin-bottom:14px}
-.nfk-i .notchfolk-prayer-row{display:flex;flex-direction:column;align-items:center;gap:1px}
-.nfk-i .notchfolk-prayer-name{font-size:9px;color:rgba(255,255,255,.6)}
-.nfk-i .notchfolk-prayer-time{font-size:9px;color:rgba(255,255,255,.45)}
-.nfk-i .notchfolk-prayer-next-t{color:#ffd60a;font-weight:700}
-.nfk-i .notchfolk-prayer-timeline{margin-bottom:10px}
-.nfk-i .notchfolk-prayer-footer{font-size:8.5px;color:rgba(255,255,255,.35);text-align:center;padding-top:0;line-height:1}
-/* apps */
-.nfk-i .notchfolk-apps{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px 18px!important}
-.nfk-i .notchfolk-apps-head{display:flex;align-items:center;gap:10px}
-.nfk-i .notchfolk-apps-title{font-size:14px;font-weight:500;color:rgba(255,255,255,.62)}
-.nfk-i .notchfolk-apps-total{margin-left:auto;font-size:12px;color:rgba(255,255,255,.5)}
-.nfk-i .notchfolk-apps-range{display:flex;gap:2px;padding:2px;border-radius:99px;background:rgba(255,255,255,.09)}
-.nfk-i .notchfolk-apps-range-item{font-size:11px;padding:2px 10px;border-radius:99px;color:rgba(255,255,255,.62)}
-.nfk-i .notchfolk-apps-range-item.on{background:rgba(255,255,255,.92);color:#111;font-weight:600}
-.nfk-i .notchfolk-apps-list{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:hidden}
-.nfk-i .notchfolk-apps-row{display:flex;align-items:center;gap:10px;height:29px}
-.nfk-i .notchfolk-apps-icon{width:18px;height:18px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
-.nfk-i .notchfolk-apps-name{font-size:13.5px;color:rgba(255,255,255,.94);flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nfk-i .notchfolk-apps-meter{position:relative;width:118px;height:3px;border-radius:2px;background:rgba(255,255,255,.16);flex:none}
-.nfk-i .notchfolk-apps-meter i{position:absolute;left:0;top:0;height:3px;border-radius:2px;background:#fff;display:block}
-.nfk-i .notchfolk-apps-meter b{position:absolute;top:-2px;width:7px;height:7px;border-radius:50%;background:#fff;transform:translateX(-3px);display:block}
-.nfk-i .notchfolk-apps-time{font-size:12px;width:52px;text-align:right;flex:none;color:rgba(255,255,255,.62)}
 /* router */
 .nfk-i .notchfolk-router{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:8px 14px!important}
 .nfk-i .notchfolk-router-head{display:flex;align-items:center;gap:8px}
@@ -910,8 +651,6 @@
 .nfk-i .notchfolk-camera-thumb{width:26px;height:26px;border-radius:6px;background:rgba(255,255,255,.12)}
 .nfk-i .notchfolk-camera-shutter{width:40px;height:40px;border-radius:99px;border:2px solid rgba(255,255,255,.85);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .nfk-i .notchfolk-camera-shutter-disc{width:30px;height:30px;border-radius:99px;background:#fff;display:block}
-.nfk-i .notchfolk-device-ring{position:relative;width:34px;height:34px;flex:none;margin-left:10px}
-.nfk-i .notchfolk-device-ring-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:600;color:#fff}
 .nfk-i .notchfolk-call-name{display:flex;align-items:center;gap:6px}
 .nfk-i .notchfolk-call-name .nfk-ico{width:12px;height:12px;opacity:.85}
 .nfk-i .notchfolk-usage-mark{display:flex;align-items:center;justify-content:center;background:none}
@@ -957,33 +696,6 @@
 .nfk-i .notchfolk-weather-hour{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;flex:1 1 0!important;min-width:0!important}
 .nfk-i .notchfolk-weather-days{display:flex!important;gap:12px!important}
 .nfk-i .notchfolk-weather-day{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important}
-/* vitals: figure + cores + info rows, from src/pages/vitals.js and docs/images/vitals.png */
-.nfk-i .notchfolk-vitals{display:flex!important;gap:22px!important;align-items:stretch!important;padding:8px 18px!important}
-.nfk-i .notchfolk-vitals-column{display:flex;flex-direction:column;gap:6px;min-width:0}
-.nfk-i .notchfolk-vitals-column:first-child{width:190px;flex:none;justify-content:center}
-.nfk-i .notchfolk-vitals-right{flex:1}
-.nfk-i .notchfolk-vitals-figure{display:flex;flex-direction:column}
-.nfk-i .notchfolk-vitals-pct{font-size:30px;font-weight:300;line-height:1.05}
-.nfk-i .notchfolk-vitals-pct-sign{font-size:15px}
-.nfk-i .notchfolk-vitals-label{font-size:8.5px;color:rgba(255,255,255,.45);text-transform:none}
-.nfk-i .notchfolk-vitals-spark{width:100%;height:34px;display:block}
-.nfk-i .notchfolk-vitals-temp-figure{align-items:flex-end;flex-direction:row;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.nfk-i .notchfolk-vitals-temp{font-size:26px;font-weight:300;color:#ffd60a;line-height:1}
-.nfk-i .notchfolk-vitals-temp-state{font-size:9px;font-weight:600;color:#ffd60a}
-.nfk-i .notchfolk-vitals-temp-figure .nfk-vitals-label{width:100%;text-align:right}
-.nfk-i .notchfolk-vitals-cores{display:flex;align-items:center;gap:8px}
-.nfk-i .notchfolk-vitals-cores-bars{display:flex;align-items:flex-end;gap:2px;flex:1}
-.nfk-i .notchfolk-vitals-cores-bars i{width:3px;background:rgba(255,255,255,.55);border-radius:1px;display:block}
-.nfk-i .notchfolk-vitals-core-freq{font-size:8.5px;color:rgba(255,255,255,.6)}
-.nfk-i .notchfolk-vitals-info-row{display:flex;align-items:center;gap:8px}
-.nfk-i .notchfolk-vitals-info-row .notchfolk-vitals-label{width:44px;flex:none}
-.nfk-i .notchfolk-vitals-bar-track{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.14);display:block;overflow:hidden}
-.nfk-i .notchfolk-vitals-bar-fill{display:block;height:4px;border-radius:2px}
-.nfk-i .notchfolk-vitals-info-values{font-size:9px;font-weight:600;width:34px;text-align:right;flex:none}
-.nfk-i .notchfolk-vitals-info-sub{font-size:8.5px;color:rgba(255,255,255,.5);width:88px;text-align:right;flex:none}
-.nfk-i .notchfolk-notification-dismiss{border:0;background:none;color:rgba(255,255,255,.45);font-size:12px;cursor:pointer;flex:none;padding:0 2px}
-.nfk-i .notchfolk-notification-row{flex:1}
-.nfk-i .notchfolk-notification-body{display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
 .nfk-i .notchfolk-cal-month-arrows{display:flex;gap:2px;margin-left:6px}
 .nfk-i .notchfolk-cal-arrow{border:0;background:none;color:rgba(255,255,255,.6);font-size:12px;cursor:pointer;padding:0 2px;line-height:1}
 .nfk-i .notchfolk-cal-gear{margin-left:auto;border:0;background:none;cursor:pointer;display:flex;opacity:.6}
@@ -1049,21 +761,12 @@
 /* no scrollbars anywhere inside the island, as in the extension */
 .nfk-i,.nfk-i *{scrollbar-width:none;-ms-overflow-style:none}
 .nfk-i ::-webkit-scrollbar{width:0;height:0;display:none}
-/* notifications clamp to three lines like the app's wrapped label */
-.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notification-body,
-.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notification-text{display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
 /* call: the app's round control buttons and a quieter ring on the preview tile */
 .nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-preview{box-shadow:0 0 0 1px rgba(48,209,88,.22),0 0 14px rgba(48,209,88,.10)!important;background:#141416!important}
 .nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control{width:34px!important;height:34px!important;padding:0!important;border-radius:99px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#2c2c2e!important}
 .nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control img{width:14px!important;height:14px!important}
 .nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control-box{display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important}
 .nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control-label{font-size:10px!important;color:rgba(255,255,255,.62)!important}
-/* devices: the two actions sit on their own row under the name, as in gsconnect.js */
-.nfk-i .notchfolk-page.notchfolk-devices-page .notchfolk-device-card{flex-wrap:wrap!important}
-.nfk-i .notchfolk-page.notchfolk-devices-page .notchfolk-device-actions{flex-basis:100%!important;margin-left:0!important;justify-content:flex-start!important;display:flex!important;gap:8px!important}
-
-/* phone: shelf's pairing view, QR at the right as pages/shelf.js draws it */
-.nfk-i .notchfolk-page.notchfolk-phone-page{display:flex!important;flex-direction:column!important;padding:8px 18px 0!important;gap:10px!important}
 .nfk-i .nfk-phone-body{position:relative;display:flex;align-items:flex-start;gap:12px}
 .nfk-i .nfk-phone-texts{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
 .nfk-i .nfk-phone-title{font-size:13.5px;font-weight:600;color:#fff}
@@ -1121,9 +824,3 @@ button[aria-pressed="true"]{outline:1px solid rgba(255,255,255,.45);outline-offs
 .nfk-i .notchfolk-karaoke-toggle{background:rgba(255,190,60,.14)!important;color:#ffc247!important;
   font-size:11.5px!important;font-weight:600!important;padding:3px 9px!important;border-radius:999px!important;border:0!important}
 .nfk-i .notchfolk-karaoke-toggle.on{background:rgba(255,190,60,.2)!important;color:#ffd071!important}
-.nfk-i .notchfolk-start-pill{background:#ff453a!important;border-radius:999px!important;padding:7px 16px!important;
-  color:#fff!important;font-size:13px!important;font-weight:600!important;border:0!important;
-  display:inline-flex!important;align-items:center!important;gap:6px!important}
-.nfk-i .notchfolk-start-pill-label{color:#fff!important;font-size:13px!important;font-weight:600!important}
-.nfk-i .notchfolk-start-pill .nfk-ico{filter:brightness(0) invert(1)!important}
-.nfk-i .notchfolk-timer-ring-wrap svg{width:86px!important;height:86px!important}

@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>notchfolk island — real</title>
+<link rel="stylesheet" href="island/real.css">
+<style>
+html,body{margin:0;background:#151517;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.island{background:#000;border-radius:24px;padding:10px 14px;display:inline-block}
+</style></head><body>
+<div class="island"><div id="notchfolkIsland"></div></div>
+<script type="module">
+import {mount, PAGES} from './island/real.js';
+const name=new URLSearchParams(location.search).get('p')||'water';
+mount(document.getElementById('notchfolkIsland'), name);
+document.title='real: '+name;
+</script></body></html>
