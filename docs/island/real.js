@@ -951,5 +951,5 @@ export function mount(el, name) {
   if (!p) { el.textContent = `no page: ${name}`; return; }
   const { html, after } = p.page();
   el.innerHTML = `<div class="notchfolk-page" style="width:${p.w}px;height:${p.h}px">${html}</div>`;
-  if (after) after(el);
+  if (after) { after(el); requestAnimationFrame(() => after(el)); }
 }
