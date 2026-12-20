@@ -1955,8 +1955,9 @@ export class Controller {
         return windows.filter(named).sort((a, b) => b.get_user_time() - a.get_user_time())[0] ?? null;
     }
 
-    /** Sizes and shapes the island for what it shows now: the assistant, the pages, an alert, or nothing. */
-    _render() {
+    /** Sizes and shapes the island for what it shows now: the assistant, the pages, an alert, or nothing. With
+     * `answer`, the assistant's answer came on: the island grows to it without bouncing (see `morph`). */
+    _render({answer = false} = {}) {
         if (this._destroying)
             return;
         const presentation = this._voiceOpen ? 'voice'
@@ -2042,7 +2043,7 @@ export class Controller {
                 : this._footprint(this._compact);
             this._topBar.reserveWidth(span);
         }
-        this._island.morph(size, view);
+        this._island.morph(size, view, {gentle: answer && presentation === 'voice' && this._island.view === view});
         this._expanded.setActive(presentation === 'expanded');
         this._voice.setActive(presentation === 'voice');
         // A new alert under the pointer: its × shows (or not) at once.
@@ -3805,11 +3806,11 @@ export class Controller {
             return;
         }
         this._voice.setState(state);
-        this._render();
+        this._render({answer: true});
         // New text is only measured right once styled; fit the island again then.
         this._later('voice-fit', ALERT_FIT_DELAY_MS, () => {
             if (this._presentation === 'voice')
-                this._render();
+                this._render({answer: true});
         });
         // Once answered, typing goes back to the windows; the answer closes on its own.
         if (state.phase === 'reply' || state.phase === 'error') {
