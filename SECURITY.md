@@ -52,7 +52,7 @@ connects to the network only for these:
 | Antigravity plan usage | Through the local `agy` CLI (`agy --print /usage`), which reaches Google's servers under your own Antigravity sign-in | A read-only usage request when the Usage page opens, at most every 30 minutes; the keyring item's existence is asked, its secret never read. Off when AI usage, or Antigravity in it, is turned off |
 | OpenCode Go quota | `opencode.ai/inference/go/v1/usage` with your OpenCode Go key, or opencode 2's own Console API through the local `opencode` CLI | A read-only quota request, with the key read from your own opencode sign-in (`auth.json` on 1.x, `opencode auth export` on 2.x); Notchfolk never signs in or refreshes it. Off when AI usage, or OpenCode in it, is turned off |
 | Qwen Code quota | Through the local Bailian CLI (`bl usage …`), which reaches Alibaba Cloud's plan endpoints (`*.maas.aliyuncs.com`, `*.dashscope.aliyuncs.com`) under your own Console sign-in | A read-only quota request for your Token or Coding Plan, found from Qwen Code's own configuration. Off when AI usage, or Qwen Code in it, is turned off |
-| Voice assistant | The AI provider you picked (Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi, opencode or Antigravity), through its own CLI or API under your plan or key | The text of your request (speech is turned into text on this computer), the context it needs (time, open apps and windows, reminders and events, which Linux and package managers this is), the output of the checks and commands it runs for you (with keys, tokens and passwords blanked), the conversation so far and, only if you allow it, the selected text or your notifications; for a pasted-image request, the scaled PNG images go only to Claude Code, Codex or opencode with a vision-capable model. Hermes, OMP, OpenAI-compatible/custom API, Grok and Antigravity refuse them before anything is saved or sent |
+| Voice assistant | The AI provider you picked (Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi, opencode or Antigravity), through its own CLI or API under your plan or key | The text of your request (speech is turned into text on this computer), the context it needs (time, open apps and windows, reminders and events, which Linux and package managers this is), the output of the checks and commands it runs for you (with keys, tokens and passwords blanked), the conversation so far and, only if you allow it, the selected text or your notifications; for a pasted-image request, the scaled PNG images go only to Claude Code, Codex or opencode (the gate is the provider, not the model). Hermes, OMP, OpenAI-compatible/custom API, Grok and Antigravity refuse them before anything is saved or sent |
 | Web search by the assistant | Whatever the AI's own web search and page reading reach; opencode searches with [Exa](https://exa.ai) (`mcp.exa.ai`), as opencode does for its own models, and reads no pages itself | Search words and page addresses the AI chooses for your request |
 | Package checks by the assistant | Your package managers' own servers (npm's registry, Snap and Flatpak stores, dnf's mirrors) | Package names it looks up, when a check like `npm view codex` or `snap find vlc` asks them |
 | Song check | `open.spotify.com/oembed` | A Spotify link the AI suggested, to check it exists before playing it |
@@ -82,10 +82,12 @@ Codex's own logs on this computer, with no network at all.
   `chats/` for History. opencode keeps Notchfolk's copy in
   `~/.local/share/notchfolk/opencode`, apart from your own opencode's, and its
   models list in `~/.cache/notchfolk/opencode`. With opencode 2.x, the sign-ins
-  shared into that copy live in its own database there (`opencode.db`), and the
-  `shared.json` beside it records only the ids of the sign-ins copied from
-  yours — which provider integrations are signed in, no keys or tokens — in a
-  folder mode 0700 and a file mode 0600.
+  shared into that copy live in its own database
+  (`~/.local/share/notchfolk/opencode/data/opencode/opencode.db`), and
+  `shared.json` in Notchfolk's opencode folder
+  (`~/.local/share/notchfolk/opencode/shared.json`) records only the ids of the
+  sign-ins copied from yours — which provider integrations are signed in, no
+  keys or tokens — in a folder mode 0700 and a file mode 0600.
 - Pasted chat pictures, as sent (scaled to 2576 px on the longest side and
   targeting 3.75 MB), and their thumbnails (192×144 px at most), live in
   `~/.local/share/notchfolk/chat-images` (folder mode 0700, files 0600), named
@@ -259,8 +261,7 @@ tcp`), until a phone gets through. Notchfolk never changes the firewall itself.
   subagents or skills). Only the file reader is offered, as OpenCode's free
   models answer nothing without it, and it may open only a path that never
   exists (`/nonexistent/notchfolk-reads-nothing`). It gets none of your opencode config (`opencode.json`,
-  so no MCP servers, plugins or custom providers of yours), no project files,
-  and none of your environment but the locale, time zone and proxy settings.
+  so no MCP servers, plugins or custom providers of yours) and no project files.
   Your sign-ins are shared into that sandbox by the opencode CLI itself, on
   this machine, between your own store and Notchfolk's copy; the CLI may still
   use the network under those sign-ins when it runs (a model listing, a turn).
@@ -274,8 +275,9 @@ tcp`), until a phone gets through. Notchfolk never changes the firewall itself.
   rows that are API keys or OAuth sign-ins with well-formed ids — "external",
   "well-known" and malformed rows are left out, as they would bring their
   server's config, MCP servers and permissions with them. The sandbox side runs
-  with a scrubbed environment (PATH, the locale, time zone, proxy and
-  certificate settings, and Notchfolk's own folders, nothing else). A failed
+  with a scrubbed environment: it is cleared, and only PATH, TMPDIR, the
+  locale, time zone, proxy and certificate settings come along, with
+  Notchfolk's own folders, nothing else. A failed
   export is fail-closed: it reads as an error, never as "no sign-ins", so the
   sandbox's copies are not removed over it; one credential sync runs at a time,
   and every auth command runs `--standalone` in a process group of its own,
