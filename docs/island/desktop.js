@@ -47,6 +47,23 @@
     desk.querySelector('.nfk-desk-island').appendChild(island);
     window.NotchfolkIsland.apply(island,{open:false,page:'music'});
 
+    /* the island is a fixed-width desktop layout scaled with a transform: recompute that
+       scale against the desk so the open state is never clipped on a phone */
+    function fit(){
+      const screen=desk.querySelector('.nfk-desk-screen');
+      if(!screen) return;
+      const avail=screen.clientWidth-16;
+      const base=island.offsetWidth||0;
+      if(avail<=0||!base) return;
+      const s=Math.min(1, avail/base);
+      const val='scale('+s.toFixed(4)+')';
+      if(island.style.transform!==val){ island.style.transformOrigin='top center'; island.style.transform=val; }
+    }
+    fit();
+    window.addEventListener('resize',fit);
+    new MutationObserver(fit).observe(island,{attributes:true,attributeFilter:['class','style','data-open','data-page']});
+    setTimeout(fit,300); setTimeout(fit,1200);
+
     // hover opens the island over the desktop; leaving closes it again
     let hovering=false;
     const open=()=>{ if(hovering) return; hovering=true; window.NotchfolkIsland.apply(island,{open:true,page:island.dataset.page||'music'}); };
