@@ -79,7 +79,7 @@ a { color: inherit; }
 @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 
 /* ===== Hero ======================================================================= */
-.hero { text-align: center; padding: 150px 0 30px; }
+.hero { text-align: center; padding: 112px 0 18px; }
 .hero h1 { margin: 0 auto; max-width: 13ch; font-size: clamp(44px, 8vw, 92px); line-height: .98; font-weight: 800; letter-spacing: -.035em; }
 .hero .lede { margin: 26px auto 0; max-width: 34em; color: var(--mist); font-size: 19px; }
 .cta { margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -135,7 +135,7 @@ a { color: inherit; }
 }
 
 /* ===== Laptop pratinjau ============================================================== */
-.preview { padding-top: 90px; }
+.preview { padding-top: 44px; }
 .laptop {
   position: relative; margin-inline: auto; overflow: hidden;
   height: calc(var(--u) * 260px + 30px);
@@ -551,6 +551,12 @@ section[id] { scroll-margin-top: 84px; }
 .sec-title { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.05; letter-spacing: -.03em; font-weight: 800; margin: 0 0 14px; max-width: 16ch; }
 .sec-lede { color: var(--mist); max-width: 36em; margin: 0 0 54px; }
 .features { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 64px; }
+.feature.lead { grid-column: 1 / -1; align-items: center; gap: 18px; padding: 26px 0; border-top: 1px solid var(--line); }
+.feature.lead:last-of-type { border-bottom: 1px solid var(--line); }
+.feature.lead h3 { font-size: 27px; letter-spacing: -.02em; }
+.feature.lead p { font-size: 17px; max-width: 60ch; }
+.feature.lead .app { width: 62px; height: 62px; }
+
 .feature { display: grid; grid-template-columns: 52px 1fr; gap: 20px; padding: 26px 0; border-top: 1px solid var(--line); align-items: start; }
 .feature h3 { margin: 2px 0 4px; font-size: 20px; letter-spacing: -.01em; }
 .feature p { margin: 0; color: var(--mist); font-size: 16px; }
@@ -973,11 +979,11 @@ footer a:hover { color: var(--ink); }
     <h2 class="sec-title">Everything you glance at, in one place.</h2>
     <p class="sec-lede">Hover the notch to open it. Move away and it closes. Nothing to arrange, nothing to pin.</p>
     <div class="features">
-      <div class="feature">
+      <div class="feature lead">
         <span class="app" style="--c:#ff385f"><svg viewBox="0 0 24 24"><circle cx="6.9" cy="17.3" r="2.8"/><circle cx="16.7" cy="15.3" r="2.8"/><path d="M8.6 6.9c0-.6.4-1.1 1-1.2l8.6-1.9c.8-.2 1.5.4 1.5 1.2v10.4h-2.2V8.2l-6.7 1.5v7.6H8.6z"/></svg></span>
         <div><h3>Music</h3><p>See what&apos;s playing, skip, pause and seek &mdash; from Spotify, your browser, or any MPRIS player &mdash; without switching windows.</p></div>
       </div>
-      <div class="feature">
+      <div class="feature lead">
         <span class="app" style="--c:#ff385f"><svg viewBox="0 0 24 24"><path d="M5.6 4.6h12.8A2.7 2.7 0 0 1 21.1 7.3v7.2a2.7 2.7 0 0 1-2.7 2.7h-6.1l-4.5 3.2c-.5.3-1.1 0-1.1-.6v-2.6H5.6a2.7 2.7 0 0 1-2.7-2.7V7.3a2.7 2.7 0 0 1 2.7-2.7z"/><path class="cut" d="M7.6 9.5h8.8M7.6 12.5h5.2"/></svg></span>
         <div><h3>Synced lyrics</h3><p>The island widens and takes the cover&apos;s colour, each line lighting up as it&apos;s sung. Click a line to jump there. Lyrics from LRCLIB.</p></div>
       </div>
