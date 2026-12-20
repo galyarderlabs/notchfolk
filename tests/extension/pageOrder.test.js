@@ -64,25 +64,26 @@ test('the default order is stored as none, so it follows Notchfolk', () => {
 
 test('the AI plans on the Usage page take the same rules, in their own order', () => {
     assert.deepEqual(PROVIDER_ORDER, ['claude', 'grok', 'codex', 'hermes', 'openai-compatible', 'oh-my-pi', 'opencode',
-        'agy']);
+        'agy', 'qwen']);
     assert.deepEqual(pageOrder([], PROVIDER_ORDER), PROVIDER_ORDER);
     assert.deepEqual(pageOrder(['codex'], PROVIDER_ORDER), PROVIDER_ORDER);
     // Unknown names are dropped; one left out goes after the one it follows by default: Antigravity, put first,
     // stays first, and the custom providers Notchfolk has follow Codex, which they follow by default.
     assert.deepEqual(pageOrder(['agy', 'nope', 'claude'], PROVIDER_ORDER),
-        ['agy', 'claude', 'grok', 'codex', 'hermes', 'openai-compatible', 'oh-my-pi', 'opencode']);
+        ['agy', 'qwen', 'claude', 'grok', 'codex', 'hermes', 'openai-compatible', 'oh-my-pi', 'opencode']);
     const moved = movePage(pageOrder([], PROVIDER_ORDER), 'codex', -1);
     assert.deepEqual(storedOrder(moved, PROVIDER_ORDER), ['claude', 'codex', 'grok', 'hermes', 'openai-compatible',
-        'oh-my-pi', 'opencode', 'agy']);
+        'oh-my-pi', 'opencode', 'agy', 'qwen']);
     assert.deepEqual(storedOrder(movePage(moved, 'codex', 1), PROVIDER_ORDER), []);
 });
 
 test('moving a plan listed now keeps the places of the plans not listed now', () => {
     // Hermes first, not shown on the Usage page now: Codex moved up passes Claude only, and Grok keeps its place.
     const order = pageOrder(['hermes', 'claude', 'codex'], PROVIDER_ORDER);
-    assert.deepEqual(order, ['hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy', 'claude', 'grok', 'codex']);
+    assert.deepEqual(order, ['hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy', 'qwen', 'claude', 'grok',
+        'codex']);
     assert.deepEqual(moveAmong(order, ['claude', 'codex'], 'codex', -1),
-        ['hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy', 'codex', 'grok', 'claude']);
+        ['hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy', 'qwen', 'codex', 'grok', 'claude']);
     // Past a plan not listed, to the next one listed; at the ends of those listed, nothing moves.
     assert.deepEqual(moveAmong(['claude', 'grok', 'codex', 'agy'], ['claude', 'codex', 'agy'], 'claude', 1),
         ['codex', 'grok', 'claude', 'agy']);

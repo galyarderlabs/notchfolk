@@ -402,7 +402,9 @@ export function usage(provider, window, percent, resetsAt, critical) {
     const name = provider.toLowerCase();
     return {
         key: `usage:${provider}:${window}`,
-        icon: name.includes('claude') ? 'notchfolk-claude'
+        // Antigravity first: its "Claude and GPT" pool names other AIs.
+        icon: name.includes('antigravity') ? 'notchfolk-agy'
+            : name.includes('claude') ? 'notchfolk-claude'
             : name.includes('grok') ? 'notchfolk-grok'
             : name.includes('gpt') || name.includes('codex') ? 'notchfolk-openai' : 'notchfolk-gauge',
         ring: Math.min(1, percent / 100),
@@ -411,6 +413,7 @@ export function usage(provider, window, percent, resetsAt, critical) {
         value: percentText(percent),
         // In the plan's own colour, as on the Usage page; red once nearly used up.
         tone: Math.round(percent) >= critical ? 'bad'
+            : name.includes('antigravity') ? 'agy'
             : name.includes('claude') ? 'claude'
             : name.includes('grok') ? 'grok'
             : name.includes('gpt') || name.includes('codex') ? 'codex' : 'neutral',

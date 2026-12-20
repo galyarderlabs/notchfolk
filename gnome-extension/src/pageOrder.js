@@ -12,9 +12,11 @@ export const DEFAULT_ORDER = ['music', 'notifications', 'focus', 'reminders', 's
     'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera'];
 
 /** The AI plans on the Usage page, in Notchfolk's own order (notchfolkd reports Claude, then Grok, then ChatGPT as
- * Codex saw it), then the assistant's own providers (Settings → Assistant), for a usage backend that reports them
- * (Settings → AI Usage → Order may give another). */
-export const PROVIDER_ORDER = ['claude', 'grok', 'codex', 'hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy'];
+ * Codex saw it), then the assistant's own providers (Settings → Assistant), for a usage backend that reports them,
+ * then the quota backends (OpenCode, Antigravity, Qwen Code). Antigravity's pools (agy-claude-gpt, agy-argon) follow
+ * agy. Settings → AI Usage → Order may give another. */
+export const PROVIDER_ORDER = ['claude', 'grok', 'codex', 'hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy',
+    'qwen'];
 
 /**
  * `wanted` (the `page-order` setting) made whole: names not in `defaults` and repeats are dropped, and each page it

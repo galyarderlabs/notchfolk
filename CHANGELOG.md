@@ -8,6 +8,10 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Added
+
+- **Antigravity, OpenCode and Qwen Code plans on the Usage page.** The Usage page and Settings → AI Usage now cover the backends notchfolkd gained: Antigravity's Gemini, Claude-and-GPT and Argon pools (read with `agy --print /usage` when the page opens), OpenCode Go's limits and Qwen Code's Token and Coding Plan quotas. Each has its own switch, off until turned on, found from its own sign-in (agy's keyring item, OpenCode's `auth.json`/`opencode.db`, Qwen Code's `~/.qwen`); a plan whose switch is off leaves the page and warns for nothing. Settings → AI Usage → Order reorders the plans, and an Antigravity pool's alert shows Antigravity's own logo and colour rather than the AI its pool is named for.
+
 ## [1.7.11] - 2026-12-17
 
 ### Fixed
