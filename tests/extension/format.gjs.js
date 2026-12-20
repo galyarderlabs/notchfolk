@@ -6,7 +6,7 @@
 
 import GLib from 'gi://GLib';
 
-import {answerPlain, clockParts, hoursMinutes, setClockFormat, shortcutLabel, songTimes, timeOfDay, uses12Hour, weekendDays} from '../../gnome-extension/src/format.js';
+import {answerPlain, clockParts, gnomeShowsSeconds, hoursMinutes, setClockFormat, shortcutLabel, showsSeconds, songTimes, timeOfDay, uses12Hour, weekendDays} from '../../gnome-extension/src/format.js';
 
 let failures = 0;
 // Prints a failure and counts it; JSON compares arrays by value.
@@ -36,13 +36,13 @@ check('plain stays', answerPlain('Two things today.'), 'Two things today.');
 check('say json', answerPlain('{"say":"Something."}'), 'Something.');
 check('say json fenced', answerPlain('```json\n{"say":"Hi there."}\n```'), 'Hi there.');
 
-// The clock: AM or PM, smaller, only with a 12-hour clock (#25).
+// The clock: AM or PM, smaller, only with a 12-hour clock (#25). Seconds off in these, whatever GNOME's setting.
 GLib.setenv('LC_TIME', 'C', true);
 const afternoon = GLib.DateTime.new_local(2026, 10, 31, 15, 4, 0);
 const morning = GLib.DateTime.new_local(2026, 10, 31, 9, 30, 0);
-check('24-hour clock', clockParts(afternoon, false), {time: '15:04', meridiem: ''});
-check('12-hour clock, afternoon', clockParts(afternoon, true), {time: '3:04', meridiem: 'PM'});
-check('12-hour clock, morning', clockParts(morning, true), {time: '9:30', meridiem: 'AM'});
+check('24-hour clock', clockParts(afternoon, false, false), {time: '15:04', meridiem: ''});
+check('12-hour clock, afternoon', clockParts(afternoon, true, false), {time: '3:04', meridiem: 'PM'});
+check('12-hour clock, morning', clockParts(morning, true, false), {time: '9:30', meridiem: 'AM'});
 // Notchfolk's Clock setting wins over GNOME's; 'system' asks GNOME again.
 setClockFormat('12h');
 check('Clock set to 12-hour', uses12Hour(), true);
@@ -50,12 +50,29 @@ setClockFormat('24h');
 check('Clock set to 24-hour', uses12Hour(), false);
 // Show AM/PM off (#101): the clocks drop it, lists keep it; a 24-hour clock is as it was.
 setClockFormat('12h', false);
-check('12-hour clock without AM/PM', clockParts(afternoon), {time: '3:04', meridiem: ''});
+check('12-hour clock without AM/PM', clockParts(afternoon, undefined, false), {time: '3:04', meridiem: ''});
 check('A time in a list keeps AM/PM', timeOfDay(afternoon), '3:04 PM');
 setClockFormat('24h', false);
-check('24-hour clock, Show AM/PM off', clockParts(afternoon), {time: '15:04', meridiem: ''});
+check('24-hour clock, Show AM/PM off', clockParts(afternoon, undefined, false), {time: '15:04', meridiem: ''});
 setClockFormat('12h', true);
-check('12-hour clock with AM/PM again', clockParts(afternoon), {time: '3:04', meridiem: 'PM'});
+check('12-hour clock with AM/PM again', clockParts(afternoon, undefined, false), {time: '3:04', meridiem: 'PM'});
+setClockFormat('system');
+// Seconds on the clocks (#114), AM/PM still apart; never in a list's time.
+const withSeconds = GLib.DateTime.new_local(2026, 10, 31, 15, 4, 9);
+check('24-hour clock with seconds', clockParts(withSeconds, false, true), {time: '15:04:09', meridiem: ''});
+check('12-hour clock with seconds', clockParts(withSeconds, true, true), {time: '3:04:09', meridiem: 'PM'});
+setClockFormat('24h');
+check('A time in a list has no seconds', timeOfDay(withSeconds), '15:04');
+setClockFormat('system');
+// Unasked, as GNOME's setting says (only read here).
+check('Seconds as GNOME says', clockParts(withSeconds, false).time, showsSeconds() ? '15:04:09' : '15:04');
+// Settings → Clock → Seconds: Show and Hide whatever GNOME says; As system, GNOME's own.
+setClockFormat('24h', true, 'show');
+check('Seconds shown by Notchfolk', [showsSeconds(), clockParts(withSeconds).time], [true, '15:04:09']);
+setClockFormat('24h', true, 'hide');
+check('Seconds hidden by Notchfolk', [showsSeconds(), clockParts(withSeconds).time], [false, '15:04']);
+setClockFormat('24h', true, 'system');
+check('Seconds as GNOME again', showsSeconds(), gnomeShowsSeconds());
 setClockFormat('system');
 
 // A song's times as its player shows them: whole seconds gone, and whole seconds left ("−0:00" only at the end).

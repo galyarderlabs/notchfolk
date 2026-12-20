@@ -146,6 +146,9 @@
 #panel.notchfolk-panel .panel-button.screen-sharing-indicator:active:hover,
 #panel.notchfolk-panel .panel-button.screen-sharing-indicator:checked:hover { box-shadow: inset 0 0 0 100px #ff9638; }
 
+/* Notchfolk's own clock in the bar (Settings → Clock in the top bar): figures that keep their width as minutes turn. */
+#panel .notchfolk-bar-clock-label { font-feature-settings: "tnum"; }
+
 /* The glass bar has no colour, so its text and icons carry a soft shadow to
  * stay readable on a light wallpaper. */
 #panel.notchfolk-glass-bar .panel-button {

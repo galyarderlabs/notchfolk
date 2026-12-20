@@ -212,8 +212,10 @@ export class Controller {
         this._loadBegan = GLib.get_monotonic_time();
         this._settings = extension.getSettings();
         // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock),
-        // and whether a 12-hour clock shows AM or PM (Settings → Appearance → Show AM/PM).
-        Format.setClockFormat(this._settings.get_string('clock-format'), this._settings.get_boolean('clock-meridiem'));
+        // whether a 12-hour clock shows AM or PM (Settings → Appearance → Show AM/PM), and whether the clocks show
+        // seconds (Settings → Appearance → Seconds).
+        Format.setClockFormat(this._settings.get_string('clock-format'), this._settings.get_boolean('clock-meridiem'),
+            this._settings.get_string('clock-seconds'));
         this._daemon = new Daemon();
         // This extension's own version, for a page that has to tell a daemon it can work with from one left
         // running since before an update (see `_noFrameReason` in the camera page).
@@ -423,7 +425,7 @@ export class Controller {
         this._compact.set_size(size.width, size.height);
         this._compact.style = inBar ? null : `padding-top: ${top / scale}px;`;
         if (this._onBar)
-            this._topBar.reserveWidth(this._compact.preferredWidth);
+            this._topBar.reserveWidth(this._compact.preferredWidth, this._footprint(this._compact));
         // The greeting is the first scene, so it is decided here — the one moment when the island shows its first
         // shape — and not after the pages have been loaded. The word is a view like any other, and the expanded
         // island's `_render` is not available yet, so the first shape is drawn from the hello's own size: what
@@ -888,10 +890,10 @@ export class Controller {
         for (const key of ['island-theme', 'glass-tint'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncTheme()));
         // Changed: the clocks on show change at once, the rest as they next draw.
-        for (const key of ['clock-format', 'clock-meridiem']) {
+        for (const key of ['clock-format', 'clock-meridiem', 'clock-seconds']) {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => {
                 Format.setClockFormat(this._settings.get_string('clock-format'),
-                    this._settings.get_boolean('clock-meridiem'));
+                    this._settings.get_boolean('clock-meridiem'), this._settings.get_string('clock-seconds'));
                 refreshClocks();
                 // A page on show with times in it writes them again too (the Calendar's, the Usage page's).
                 this._expanded?.pages.forEach(page => page.clockChanged?.());
@@ -905,6 +907,7 @@ export class Controller {
         this._topBar.connect('height-changed', () => this._updateGeometry());
         this._topBar.connect('style-changed', () => this._updateGeometry());
         this._topBar.connect('moved', () => this._updateGeometry());
+        this._settingsChanged.push(this._settings.connect('changed::island-clock', () => this._updateGeometry()));
         this._topBar.connect('calendar-requested', (_bar, page) => this._toggleFromKeyboard(page));
         island.connect('key-press-event', (_actor, event) => {
             // A command waiting on the user: Enter runs it, Esc denies it.
@@ -1148,6 +1151,10 @@ export class Controller {
         this._expanded.topInset = this._onBar && !this._pill ? this._topBar.height : px(HEADER_WITHOUT_BAR);
         // A copy of the island in the bar keeps the clock away as the island does.
         this._topBar.clockShown = !this._onBar && !this._mirrors.some(mirror => this._isOnBar(mirror.monitor));
+        // Settings → Clock in the island off: the closed island, and its copies, keep their size with no clock (#62).
+        const clockAway = !this._settings.get_boolean('island-clock');
+        for (const compact of [this._compact, ...this._mirrors.map(mirror => mirror.compact)])
+            compact.clockAway = clockAway;
         for (const mirror of this._mirrors) {
             mirror.island.topInset = this._bandOn(this._isOnBar(mirror.monitor));
             mirror.shown = mirror.monitor !== this._monitor;
@@ -1939,7 +1946,7 @@ export class Controller {
             this._terminalPage.setViewportWidth(size.width);
         view.set_size(size.width, size.height);
         if (this._onBar)
-            this._topBar.reserveWidth(this._compact.preferredWidth);
+            this._topBar.reserveWidth(this._compact.preferredWidth, this._footprint(this._compact));
         this._island.morph(size, view);
         this._expanded.setActive(presentation === 'expanded');
         this._voice.setActive(presentation === 'voice');
@@ -1995,6 +2002,14 @@ export class Controller {
         return size;
     }
 
+    /** How much of the top bar `compact`, closed on it, spans: its body and the shoulders flaring from it (a pill has
+     * none), in stage px. The bar's items must keep clear of it all (see TopBar `_fitBarClock`). */
+    _footprint(compact) {
+        const inBar = this._settings.get_boolean('island-in-top-bar');
+        const shoulder = this._pill ? 0 : (inBar ? IN_BAR_SHOULDER : COMPACT_SHOULDER) * uiScale();
+        return compact.preferredWidth + 2 * shoulder;
+    }
+
     /** An alert's size on a display with the top bar (`onBar`) or without, `peek` (showing it) styled for it. */
     _peekShape(peek, onBar) {
         const scale = uiScale();
@@ -2038,7 +2053,7 @@ export class Controller {
         size.width = 2 * Math.round(size.width / 2);
         view.set_size(size.width, size.height);
         if (onBar && mirror.shown)
-            this._topBar.reserveWidth(mirror.compact.preferredWidth);
+            this._topBar.reserveWidth(mirror.compact.preferredWidth, this._footprint(mirror.compact));
         mirror.island.morph(size, view);
         this._tintMirror(mirror);
     }
