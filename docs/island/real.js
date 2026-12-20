@@ -428,6 +428,45 @@ function calendar() {
   return { html };
 }
 
+
+/* ── pages/media.js (Now playing) ───────────────────────────────────────────── */
+function music() {
+  const ART = 104;
+  const html = `<div class="notchfolk-media st-bin">
+    <div class="notchfolk-player st-box">
+      <div class="notchfolk-player-art st-bin" style="width:${ART}px;height:${ART}px;flex:none">
+        <img src="covers/bleachers.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px">
+        <div class="notchfolk-app-badge">${img('notchfolk-music', 12)}</div>
+      </div>
+      <div class="notchfolk-player-column st-box-v" style="flex:1 1 auto;min-width:0">
+        <div class="notchfolk-player-head st-box" style="width:100%">
+          <div class="notchfolk-player-texts st-box-v" style="flex:1 1 auto;min-width:0;align-items:flex-start">
+            <span class="notchfolk-track-title">Modern Girl</span>
+            <span class="notchfolk-track-subtitle">Bleachers · 2024</span>
+          </div>
+          <div class="notchfolk-player-modes st-box" style="flex:none">
+            <span class="notchfolk-pill notchfolk-karaoke-toggle">Karaoke</span>
+            <button class="notchfolk-button notchfolk-button-flat notchfolk-player-switch st-button">${img('notchfolk-music', 16)}</button>
+            <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Show lyrics">${img('notchfolk-lyrics', 16)}</button>
+            <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Volume and output">${img('notchfolk-output', 16)}</button>
+            <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Close">${img('notchfolk-close-symbolic', 14)}</button>
+          </div>
+        </div>
+        <div class="notchfolk-player-progress st-box" style="width:100%">
+          <span class="notchfolk-time">1:12</span>
+          <div class="notchfolk-slider st-fill st-bin"><div class="notchfolk-slider-track" style="position:absolute;left:0;right:0;top:7px;height:2px"></div><div class="notchfolk-slider-fill" style="position:absolute;left:0;top:7px;height:2px;width:31%"></div><div class="notchfolk-slider-knob" style="position:absolute;left:calc(31% - 4px);top:3px;width:8px;height:10px"></div></div>
+          <span class="notchfolk-time notchfolk-time-end">−2:41</span>
+        </div>
+        <div class="notchfolk-transport st-box" style="align-self:center">
+          <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Previous">${img('notchfolk-backward-symbolic', 18)}</button>
+          <button class="notchfolk-button notchfolk-button-round st-button" aria-label="Play">${img('notchfolk-pause-symbolic', 18)}</button>
+          <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Next">${img('notchfolk-forward-symbolic', 18)}</button>
+        </div>
+      </div>
+    </div></div>`;
+  return { html };
+}
+
 /* ── registry ───────────────────────────────────────────────────────────────── */
 export const PAGES = {
   water: { w: 962, h: 192, page: water },
@@ -439,6 +478,7 @@ export const PAGES = {
   notifications: { w: 983, h: 184, page: notifications },
   tasks: { w: 983, h: 184, page: tasks },
   calendar: { w: 983, h: 184, page: calendar },
+  music: { w: 1108, h: 226, page: music },
 };
 
 export function mount(el, name) {

@@ -477,7 +477,7 @@
       </div>`;
     },
   };
-  Object.assign(P,{water:realPage('water'),timer:realPage('timer'),prayer:realPage('prayer'),vitals:realPage('vitals'),apps:realPage('apps'),devices:realPage('devices'),notifications:realPage('notifications'),tasks:realPage('tasks'),calendar:realPage('calendar')});
+  Object.assign(P,{water:realPage('water'),timer:realPage('timer'),prayer:realPage('prayer'),vitals:realPage('vitals'),apps:realPage('apps'),devices:realPage('devices'),notifications:realPage('notifications'),tasks:realPage('tasks'),calendar:realPage('calendar'),music:realPage('music')});
 
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
