@@ -14,10 +14,16 @@
 .nfk-bars i{width:3px;border-radius:2px;background:#fff;display:block}
 .nfk-bar{position:relative;display:flex;align-items:center;height:32px}
 .nfk-clock{font-variant-numeric:tabular-nums}
-.nfk-tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px}
-.nfk-tab{border:0;padding:0;background:none;cursor:pointer;display:flex}
+.nfk-tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px}
+.nfk-i .notchfolk-header-clock{display:flex;gap:8px;align-items:center;font-size:13px}
+.nfk-i .notchfolk-header-date{color:rgba(255,255,255,.9)}
+.nfk-i .notchfolk-header-time{font-weight:600;font-variant-numeric:tabular-nums}
+.nfk-tab{border:0;padding:3px 6px;border-radius:8px;background:none;cursor:pointer;display:flex;align-items:center;color:rgba(255,255,255,.75)}
+.nfk-tab.checked{background:rgba(255,255,255,.09);color:#fff}
+.nfk-tab .notchfolk-tab-label{font-size:13px;font-weight:600;margin-left:6px;white-space:nowrap}
 .nfk-ico{width:16px;height:16px;display:block;filter:brightness(0) invert(1);opacity:.5}
-.nfk-tab[aria-current="true"] .nfk-ico{opacity:1}
+.nfk-tab.checked .nfk-ico{opacity:1}
+.nfk-tab-ico{width:15px;height:15px}
 .nfk-page{height:var(--nfk-ph)}
 
 /* real classes need the browser's flex where GNOME used St.BoxLayout */
@@ -30,13 +36,13 @@
 .nfk-i .notchfolk-player-column{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
 .nfk-i .notchfolk-player-head{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
 .nfk-i .notchfolk-player-texts{display:flex;flex-direction:column;min-width:0;flex:1}
-.nfk-i .notchfolk-track-title{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nfk-i .notchfolk-track-subtitle{font-size:12px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nfk-i .notchfolk-track-title{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nfk-i .notchfolk-track-subtitle{font-size:13px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nfk-i .notchfolk-player-modes{display:flex;gap:2px;align-items:flex-start;flex:none}
 .nfk-i .notchfolk-button-flat{border:0;background:none;padding:5px;cursor:pointer;color:rgba(255,255,255,.75);display:flex}
 .nfk-i .notchfolk-button-flat .nfk-ico{width:16px;height:16px;opacity:1;filter:brightness(0) invert(1);opacity:.75}
-.nfk-i .notchfolk-karaoke-toggle{font-size:10.5px;font-weight:600;padding:3px 8px;border:0;border-radius:99px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.9);cursor:pointer}
-.nfk-i .notchfolk-karaoke-toggle.on{background:#fff;color:#000}
+.nfk-i .notchfolk-karaoke-toggle{font-size:11px;font-weight:600;padding:3px 9px;border:0;border-radius:99px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);cursor:pointer}
+.nfk-i .notchfolk-karaoke-toggle.on{background:rgba(255,159,10,.25);color:#ffb748}
 .nfk-i .notchfolk-player-progress{display:flex;align-items:center;gap:9px;margin-top:8px}
 .nfk-i .notchfolk-time{font-size:10.5px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
 .nfk-i .notchfolk-slider{position:relative;flex:1;height:4px;display:block}

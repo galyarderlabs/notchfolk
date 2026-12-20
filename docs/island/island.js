@@ -153,7 +153,10 @@
   function render(root){
     const open=root.dataset.open==='1';
     const page=root.dataset.page||'music';
-    const tabs=TABS.map(([id,f,l])=>`<button class="nfk-tab" data-tab="${id}" aria-current="${id===page}" aria-label="${l}">${ico(f)}</button>`).join('');
+    const tabs=TABS.map(([id,f,l])=>{
+      const on=id===page;
+      return `<button class="notchfolk-tab nfk-tab${on?' checked':''}" data-tab="${id}" aria-current="${on}" aria-label="${l}">${ico(f,'nfk-tab-ico')}${on?`<span class="notchfolk-tab-label">${l}</span>`:''}</button>`;
+    }).join('');
     root.innerHTML=`<div class="nfk-shell">
       <div class="nfk-compact" role="button" tabindex="0" aria-label="Open the island">
         <img class="nfk-cover" src="covers/sunset.webp" alt="">
@@ -161,8 +164,8 @@
         <span class="nfk-bars"><i style="height:6px"></i><i style="height:14px"></i><i style="height:9px"></i><i style="height:5px"></i></span>
       </div>
       <div class="notchfolk-header nfk-bar">
-        <span class="notchfolk-header-time nfk-clock">09:41</span>
-        <div class="nfk-tabs">${tabs}</div>
+        <div class="notchfolk-header-clock"><span class="notchfolk-header-date">Sel 17 Nov</span><span class="notchfolk-header-time">18:33</span></div>
+        <div class="notchfolk-tabs nfk-tabs">${tabs}</div>
       </div>
       <div class="nfk-page">${(P[page]||P.music)()}</div>
     </div>`;
