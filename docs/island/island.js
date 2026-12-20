@@ -314,6 +314,32 @@
         </div>
       </div>`;
     },
+    terminal(){
+      const out=[
+        ['notchfolk 1.5.0',''],
+        ['Service: running',''],
+        ['Voice assistant:',''],
+        ['  Speech recognition: /home/galyarder/.local/bin/notchfolk-whisper (models: medium), on the processor (integrated graphics are not used)',''],
+        ['  Claude Code: /home/galyarder/.local/bin/claude (signed in)',''],
+        ['  Codex: /home/galyarder/.npm/versions/node/v24.15.0/bin/codex (signed in)',''],
+        ['  Grok: not installed','cursor']
+      ];
+      return `<div class="notchfolk-page nfk-term">
+        <div class="nfk-term-dock"><span>~</span></div>
+        <div class="nfk-term-window">
+          <div class="nfk-term-head">
+            <span class="nfk-term-pill">Thu 19 Nov – 18:42</span>
+            <span class="nfk-term-chip"></span>
+            <span class="nfk-term-actions"><i></i><i>+</i><i>×</i><i>⧉</i></span>
+          </div>
+          <div class="nfk-term-counter">18:42 [12/57]</div>
+          <div class="nfk-term-body">
+            <div class="nfk-term-line"><span class="nfk-term-ps">~ 18:42</span><span class="nfk-term-cmd">notchfolk --doctor</span></div>
+            ${out.map(([t,c])=>`<div class="nfk-term-out">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}${c==='cursor'?'<span class="nfk-term-cursor"></span>':''}</div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    },
     prayer(){
       return `<div class="notchfolk-page notchfolk-prayer">
         <div class="notchfolk-prayer-heading">${ico('notchfolk-prayer.svg')}<span>Prayer</span><span class="notchfolk-prayer-place">Bogor · Sel 17 Nov</span></div>
