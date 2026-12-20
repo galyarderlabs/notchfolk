@@ -754,7 +754,7 @@ footer a:hover { color: var(--ink); }
           Star on GitHub
         </a>
       </div>
-      <small>Version <span class="js-ver">1.5.0</span> · GPL-3.0 · GNOME 46–51</small>
+      <small>Version <span class="js-ver">1.7.11</span> · GPL-3.0 · GNOME 46–51</small>
       <span class="dl-count js-dlcount"></span>
     </div>
   </div>
@@ -1021,6 +1021,14 @@ footer a:hover { color: var(--ink); }
         <span class="app" style="--c:#ffb233"><svg viewBox="0 0 24 24"><rect x="5" y="4.4" width="14" height="16.4" rx="2.8"/><rect class="cut" x="9.4" y="3" width="5.2" height="3" rx="1.2" style="fill:#fff"/><path class="cut" d="M8.6 11.2h6.8M8.6 14.8h4.4"/></svg></span>
         <div><h3>Clipboard history</h3><p>What you copy waits beside your Shelf. Click to copy it again, or drag it straight into a chat.</p></div>
       </div>
+      <div class="feature">
+        <span class="app" style="--c:#ff9f0a"><svg viewBox="0 0 24 24"><rect x="3" y="6.6" width="18" height="13" rx="2.8"/><circle cx="12" cy="13.1" r="3.5"/><path class="cut" d="M8.9 6.6l1.3-2.1h3.6l1.3 2.1"/></svg></span>
+        <div><h3>Camera</h3><p>A photo, or a live preview of what the lens sees, opened from the island. The preview asks the camera for the format it already compresses, so frames cost a fifth of one core.</p></div>
+      </div>
+      <div class="feature">
+        <span class="app" style="--c:#5e5ce6"><svg viewBox="0 0 24 24"><path class="ln" d="M3 13.4h3.4l2.1-5.6 3.4 10 2.4-7 1.6 2.6H21"/></svg></span>
+        <div><h3>Vitals</h3><p>The machine&apos;s own pulse: CPU, memory and load, on a page you can glance at instead of a terminal.</p></div>
+      </div>
     </div>
   </section>
 
@@ -1103,25 +1111,26 @@ footer a:hover { color: var(--ink); }
   </section>
 
     <section id="new" class="wrap">
-    <h2 class="sec-title">New in Notchfolk 1.5.0.</h2>
-    <p class="sec-lede">The world whole, the karaoke in your notch, and the island that stays when you pin it.</p>
+    <h2 class="sec-title">New in Notchfolk 1.7.</h2>
+    <p class="sec-lede">A camera in the island, the machine&apos;s vitals, sounds of its own, and a greeting that is the first thing you see.</p>
     <div class="news">
       <div>
         <h3>What&apos;s new</h3>
         <ul>
-          <li><b>The world MCP, whole</b><span>150 tools across eight values: your data, the machine (System), the web (Browser), memory (Hindsight + Obsidian), skills, documents, and mail and drive (Composio). A domain whose backend is absent is not offered; a restricted tool is not even visible to a key without its scope. Settings carries the world: the scope picker and the backends.</span></li>
-          <li><b>The karaoke compact</b><span>While a song with synced lyrics plays and the Music page's Karaoke is on, the closed island's centre becomes the line being sung &mdash; the cover left, the wave right, the clock waiting. The assistant keeps its click.</span></li>
-          <li><b>The pin</b><span>The open island's header carries a pin that keeps it open when the pointer leaves &mdash; for reading lyrics, watching a timer, or dragging files to the shelf while working in another window. Esc still closes; a pin lasts one opening.</span></li>
+          <li><b>The camera</b><span>A photo, or a live preview of what the lens sees, opened from the island. The preview asks the camera for the format it already compresses and runs at 30 fps on about a fifth of one core, and a still discards the dark frames auto exposure starts with, so a photo is as bright as the preview beside it.</span></li>
+          <li><b>Vitals</b><span>The machine&apos;s own pulse, on a page in the island: CPU, memory and load, sampled without holding the daemon for a quarter of a second.</span></li>
+          <li><b>Hello</b><span>The island greets you once per session, and the word is the island&apos;s first shape: it is drawn before the notch, fitted to its own size, and comes back after a lock and unlock.</span></li>
+          <li><b>Island sounds</b><span>Small sounds for what the notch does, off in Settings until you want them.</span></li>
         </ul>
       </div>
       <div>
         <h3>Changed</h3>
         <ul>
-          <li><b>The fixes beneath</b><span>The Weather page's hero renders and its forecast has its times; the assistant's endpoint reaches the daemon (two faults under "No AI is set up"); plain-only lyrics are looked up again after a week; and the installer restarts the daemon so what was installed is what answers.</span></li>
+          <li><b>The fixes beneath</b><span>The camera page stopped cooking the laptop and the preview stopped juddering; the greeting decides at the one moment the island shows its first shape, so a slow load cannot spend it; the vitals sampler no longer holds the runtime; and every build step that holds the Shell for 250 ms or more is named in hello.log.</span></li>
         </ul>
         <div class="news-note">
           <h3>Good to know</h3>
-          <p>Version 1.5.0 is the latest release. Run the install command again to update; your settings stay as you set them.</p>
+          <p>Version 1.7.11 is the latest release. Run the install command again to update; your settings stay as you set them.</p>
         </div>
       </div>
     </div>
@@ -1230,7 +1239,7 @@ addEventListener("scroll", barSync, { passive: true });
 // ---- Download ------------------------------------------------------------------------
 // Setiap rilis baru: ubah VERSION, dan SHA256 sesuai installer yang di-upload ke GitHub.
 const DOWNLOAD_URL = "https://github.com/galyarderlabs/notchfolk/releases";
-const VERSION = "1.5.0";
+const VERSION = "1.7.11";
 document.querySelectorAll(".js-dl").forEach(a => { if (a.closest("#download")) a.href = DOWNLOAD_URL; });
 document.querySelectorAll(".js-ver").forEach(e => e.textContent = VERSION);
 
