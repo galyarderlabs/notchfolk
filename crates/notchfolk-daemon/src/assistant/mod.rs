@@ -13,7 +13,7 @@ mod apps;
 mod brain;
 mod chat;
 mod check;
-mod child;
+pub(crate) mod child;
 mod claude;
 mod cloud;
 mod codex;
@@ -21,6 +21,7 @@ mod codex;
 mod eval;
 mod files;
 mod grok;
+mod keyring;
 mod mic;
 mod models;
 mod music;
@@ -47,6 +48,7 @@ use zbus::object_server::{InterfaceRef, SignalEmitter};
 use zbus::{Connection, fdo, interface};
 
 pub use self::agenda::Sources;
+pub use self::agy::{UsageError as AgyUsageError, signed_in as agy_signed_in, usage as agy_usage};
 use self::brain::{Brain, Failure};
 pub use self::brain::{Provider, install_dirs};
 use self::chat::{Chat, Item, Keep};
@@ -56,6 +58,7 @@ pub use self::grok::{
     billing_url as grok_billing_url, client_version as grok_client_version, plan as grok_plan,
     sign_in as grok_sign_in, user_home as grok_home,
 };
+pub use self::keyring::watch as watch_keyring;
 use self::mic::Mic;
 use self::models::{Catalogs, Why};
 pub use self::models::{claude_plan, codex_plan, plan_seen, set_assistant_on};
@@ -2419,6 +2422,11 @@ async fn publish(iface: &InterfaceRef<AssistantService>, update: impl FnOnce(&mu
     if let Err(err) = service.state_changed(iface.signal_emitter()).await {
         warn!("could not publish the assistant state: {err}");
     }
+}
+
+/// Asks what `report` cannot ask without waiting: agy's Secret-Service sign-in.
+pub async fn prepare_report() {
+    keyring::refresh().await;
 }
 
 /// What `notchfolkd --doctor` says about the assistant: speech recognition, and each AI and its sign-in.
