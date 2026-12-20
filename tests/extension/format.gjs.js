@@ -6,7 +6,7 @@
 
 import GLib from 'gi://GLib';
 
-import {answerPlain, clockParts, gnomeShowsSeconds, hoursMinutes, setClockFormat, shortcutLabel, showsSeconds, songTimes, timeOfDay, uses12Hour, weekendDays} from '../../gnome-extension/src/format.js';
+import {answerPlain, clockParts, gnomeShowsSeconds, hoursMinutes, localDateTime, setClockFormat, shortcutLabel, showsSeconds, songTimes, timeOfDay, uses12Hour, weekendDays} from '../../gnome-extension/src/format.js';
 
 let failures = 0;
 // Prints a failure and counts it; JSON compares arrays by value.
@@ -74,6 +74,21 @@ check('Seconds hidden by Notchfolk', [showsSeconds(), clockParts(withSeconds).ti
 setClockFormat('24h', true, 'system');
 check('Seconds as GNOME again', showsSeconds(), gnomeShowsSeconds());
 setClockFormat('system');
+
+// A Date named as JS has it, also while GLib's zone has already moved (#113: the Calendar's header said the 7th
+// under a grid on the 8th after a time-zone change).
+GLib.setenv('TZ', 'Asia/Jakarta', true);
+imports.system.clearDateCaches();
+const lateEvening = new Date(2026, 11, 8, 1, 30, 15);
+GLib.setenv('TZ', 'Europe/London', true);
+check('JS still in the old zone', lateEvening.getDate(), 8);
+check('GLib in the new zone', GLib.DateTime.new_now_local().get_utc_offset(), 0);
+check('the day named is the Date\'s', localDateTime(lateEvening).format('%A %-d %B'), 'Tuesday 8 December');
+check('the time named is the Date\'s', localDateTime(lateEvening).format('%H:%M:%S'), '01:30:15');
+imports.system.clearDateCaches();
+check('both zones moved', localDateTime(new Date(Date.UTC(2026, 11, 7, 18, 30))).format('%-d %H:%M'), '7 18:30');
+GLib.unsetenv('TZ');
+imports.system.clearDateCaches();
 
 // A song's times as its player shows them: whole seconds gone, and whole seconds left ("−0:00" only at the end).
 check('song start', songTimes(0, 354_000), ['0:00', '\u22125:54']);

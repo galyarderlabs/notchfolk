@@ -105,14 +105,9 @@ function editable(event) {
     return (event.ownId !== null && !event.waiting) || Boolean(event.desktop);
 }
 
-/** A Date as a GLib.DateTime, to format it the locale's way. */
-function dateTime(date) {
-    return GLib.DateTime.new_from_unix_local(Math.floor(date.getTime() / 1000));
-}
-
 /** "09:30", or "9:30 AM" with a 12-hour clock. */
 function timeText(date) {
-    return Format.timeOfDay(dateTime(date));
+    return Format.timeOfDay(Format.localDateTime(date));
 }
 
 /** "09:00 – 10:00", or "9:00 – 10:00 AM" with a 12-hour clock: AM or PM once when both have it. */
@@ -357,7 +352,7 @@ export const CalendarPage = GObject.registerClass({
         this._weekend = Format.weekendDays(GLib.getenv('LC_ALL') || GLib.getenv('LC_TIME') || GLib.getenv('LANG') || '');
         // 4 Jan 1970 was a Sunday.
         const days = [...Array(7).keys()].map(i => new Date(1970, 0, 4 + (this._weekStart + i) % 7));
-        const names = days.map(day => dateTime(day).format('%a'));
+        const names = days.map(day => Format.localDateTime(day).format('%a'));
         // A letter each, unless that says too little: two where most days share one ("CN T2 T3" in Vietnamese).
         const initials = names.map(name => name.slice(0, 1).toUpperCase());
         const short = new Set(initials).size < 4 ? names.map(name => name.slice(0, 2).toUpperCase()) : initials;
@@ -867,7 +862,7 @@ export const CalendarPage = GObject.registerClass({
             style_class: this._dayClass(day),
             label: String(day.getDate()),
             can_focus: true,
-            accessible_name: dateTime(day).format('%A %-d %B'),
+            accessible_name: Format.localDateTime(day).format('%A %-d %B'),
             x_expand: true,
             y_expand: true,
             x_align: Clutter.ActorAlign.CENTER,
@@ -894,9 +889,9 @@ export const CalendarPage = GObject.registerClass({
     _renderDayHeader() {
         const day = this._selected;
         const offset = Math.round((day - this._today) / DAY_MS);
-        const name = {'-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow'}[offset] ?? dateTime(day).format('%A');
+        const name = {'-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow'}[offset] ?? Format.localDateTime(day).format('%A');
         this._dayName.text = this._picking ? 'New events go to'
-            : this._showingWorld ? 'World Clocks' : `${name}, ${dateTime(day).format('%-d %B')}`;
+            : this._showingWorld ? 'World Clocks' : `${name}, ${Format.localDateTime(day).format('%-d %B')}`;
         this._todayButton.visible = !this._showingWorld && !this._picking && (offset !== 0 || this._month.getMonth() !== this._today.getMonth() ||
             this._month.getFullYear() !== this._today.getFullYear());
         // "8:00 PM" or "20:00", as the clock is set; written the way Notchfolk reads it, not the locale's "8:00 p. m.".

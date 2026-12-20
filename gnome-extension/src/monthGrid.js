@@ -13,11 +13,6 @@ import {label} from './widgets.js';
 
 export {addDays, busyDays, dayKey, startOfDay} from './calendarRules.js';
 
-/** A local Date as a GLib.DateTime, to format it the locale's way. */
-function dateTime(date) {
-    return GLib.DateTime.new_from_unix_local(Math.floor(date.getTime() / 1000));
-}
-
 /** The weekday letters and the month's weeks; `pick(day)` makes each day a button that picks it, or none (Home's
  * card, opened whole by a click). With `fill` the seven columns share the width they are given alike. The Calendar
  * page keeps its own customized grid and editing UI; this shared grid is for Home's read-only card. */
@@ -30,7 +25,7 @@ export class MonthGrid {
         this.weekdays = this._row('notchfolk-cal-weekdays');
         // 4 Jan 1970 was a Sunday.
         const days = [...Array(7).keys()].map(i => new Date(1970, 0, 4 + (this.weekStart + i) % 7));
-        const names = days.map(day => dateTime(day).format('%a'));
+        const names = days.map(day => Format.localDateTime(day).format('%a'));
         // A letter each, unless that says too little: two where most days share one ("CN T2 T3" in Vietnamese).
         const initials = names.map(name => name.slice(0, 1).toUpperCase());
         const short = new Set(initials).size < 4 ? names.map(name => name.slice(0, 2).toUpperCase()) : initials;
@@ -117,7 +112,7 @@ export class MonthGrid {
             child: face,
             can_focus: Boolean(this._pick),
             reactive: Boolean(this._pick),
-            accessible_name: dateTime(day).format('%A %-d %B'),
+            accessible_name: Format.localDateTime(day).format('%A %-d %B'),
             x_expand: true,
             y_expand: true,
             x_align: Clutter.ActorAlign.CENTER,

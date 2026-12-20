@@ -494,7 +494,7 @@ function meetingService(link) {
 export function meeting(event, link, join, onShown) {
     const start = new Date(event.start_ms);
     const minutes = Math.max(0, Math.round((event.start_ms - Date.now()) / 60000));
-    const at = date => Format.timeOfDay(GLib.DateTime.new_from_unix_local(Math.floor(date.getTime() / 1000)));
+    const at = date => Format.timeOfDay(Format.localDateTime(date));
     const span = event.end_ms ? `${at(start)} – ${at(new Date(event.end_ms))}` : at(start);
     const service = link ? meetingService(link) : null;
     const alert = {

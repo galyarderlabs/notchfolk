@@ -3,7 +3,6 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import Clutter from 'gi://Clutter';
-import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
@@ -510,8 +509,7 @@ export const HomePage = GObject.registerClass({
             if (shown === key)
                 return;
             shown = key;
-            // From the local Date's instant, so a zone whose midnight is skipped still formats its month.
-            const now = GLib.DateTime.new_from_unix_local(Math.floor(today.getTime() / 1000));
+            const now = Format.localDateTime(today);
             monthName.text = now.format('%OB').toUpperCase();
             year.text = now.format('%Y');
             const rows = monthGrid.rows(month);
