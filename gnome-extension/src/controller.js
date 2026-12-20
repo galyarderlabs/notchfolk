@@ -204,8 +204,9 @@ export class Controller {
         // used to be blamed on a load nobody had timed, and a number is cheaper to argue with than a guess.
         this._loadBegan = GLib.get_monotonic_time();
         this._settings = extension.getSettings();
-        // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock).
-        Format.setClockFormat(this._settings.get_string('clock-format'));
+        // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock),
+        // and whether a 12-hour clock shows AM or PM (Settings → Appearance → Show AM/PM).
+        Format.setClockFormat(this._settings.get_string('clock-format'), this._settings.get_boolean('clock-meridiem'));
         this._daemon = new Daemon();
         // This extension's own version, for a page that has to tell a daemon it can work with from one left
         // running since before an update (see `_noFrameReason` in the camera page).
@@ -824,12 +825,15 @@ export class Controller {
         for (const key of ['island-theme', 'glass-tint'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncTheme()));
         // Changed: the clocks on show change at once, the rest as they next draw.
-        this._settingsChanged.push(this._settings.connect('changed::clock-format', () => {
-            Format.setClockFormat(this._settings.get_string('clock-format'));
-            refreshClocks();
-            // A page on show with times in it writes them again too (the Calendar's, the Usage page's).
-            this._expanded?.pages.forEach(page => page.clockChanged?.());
-        }));
+        for (const key of ['clock-format', 'clock-meridiem']) {
+            this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => {
+                Format.setClockFormat(this._settings.get_string('clock-format'),
+                    this._settings.get_boolean('clock-meridiem'));
+                refreshClocks();
+                // A page on show with times in it writes them again too (the Calendar's, the Usage page's).
+                this._expanded?.pages.forEach(page => page.clockChanged?.());
+            }));
+        }
         for (const provider of AGENT_PROVIDERS) {
             this._settingsChanged.push(this._settings.connect(`changed::agent-alerts-${provider}`, () =>
                 this._hookAgent(provider)));
@@ -1028,7 +1032,7 @@ export class Controller {
         const notifications = this._notifications;
         notifications.connect('banner', (_center, notification) => {
             const urgent = notification.urgency === MessageTray.Urgency.CRITICAL;
-            this._post(Alerts.notification(notification, urgent, {
+            this._post(Alerts.notification(notification, urgent, this._settings.get_int('notification-seconds'), {
                 // Its sound as it comes; read once someone is there to see it (see `_timeAlert`).
                 onShown: () => notification.playSound(),
                 onSeen: () => notifications.acknowledge(notification),
@@ -2824,7 +2828,7 @@ export class Controller {
             // Counted once each, however often one was updated meanwhile.
             const items = new Set([...summary?.items ?? [], ...waiting.map(queued => queued.item)]);
             this._queue = this._queue.filter(queued => !waiting.includes(queued) && queued !== summary);
-            this._queue.push(Alerts.notificationsSummary(items));
+            this._queue.push(Alerts.notificationsSummary(items, this._settings.get_int('notification-seconds')));
         }
     }
 

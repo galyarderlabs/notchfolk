@@ -232,7 +232,7 @@ with the wheel or touchpad and never show a scrollbar.
   Appearance → Reveal in full screen on (off by default), it stays there hidden too and its top 2 px
   band takes the pointer to bring it back until the pointer leaves (while alerts still wait unless
   Over full-screen apps is on).
-- Centre: the clock (24- or 12-hour as Settings → Appearance → Clock says, by default as GNOME's clock; with 12 hours a smaller, dimmer AM or PM beside it), exactly centred; while the screen records,
+- Centre: the clock (24- or 12-hour as Settings → Appearance → Clock says, by default as GNOME's clock; with 12 hours a smaller, dimmer AM or PM beside it, unless Settings → Appearance → Show AM/PM is off; times in lists keep AM or PM either way), exactly centred; while the screen records,
   how long it has been recording in its place. A call keeps the clock (its length is on the open
   island).
 - One island, one sign on each side of the clock. Left: the first activity that applies, in the order
@@ -736,7 +736,7 @@ banner does. Right-clicking an alert puts it away without opening it.
 | New song (off by default) | cover | title / artist | – | 2.6 s |
 | Timer phase ends (+ chime) | timer | Focus session done… | Start break | 8 s |
 | Screen recording started | red record icon | Recording screen | Stop | 2.6 s |
-| Notification (GNOME's sound) | app icon, large | title / first line (only who it is from while the screen is shared) | its first button ("Mark as read") | 4 s; passing (a screenshot taken) 2.5 s; critical 20 s, instant and sticky |
+| Notification (GNOME's sound) | app icon, large | title / first line (only who it is from while the screen is shared) | its first button ("Mark as read") | 4 s (Settings → Alerts → Show for: 4–8 s); passing (a screenshot taken) 2.5 s; critical 20 s, instant and sticky |
 | Reminder (+ chime) | bell | the reminder | – | 8 s, sticky |
 | Assistant done in the background (resting the pointer holds it; it opens no page) | mic | the answer / Notchfolk Assistant (· Click to read more, when cut) | – | as long as it takes to read, at most 8 s |
 | Notchfolk's service stopped | warning | Notchfolk's service isn't running | Restart | 8 s |
