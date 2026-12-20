@@ -57,7 +57,11 @@
       if(avail<=0||!base) return;
       const s=Math.min(1, avail/base);
       const val='scale('+s.toFixed(4)+')';
-      if(island.style.transform!==val){ island.style.transformOrigin='top center'; island.style.transform=val; }
+      if(island.dataset.nfkScale!==val){
+        island.dataset.nfkScale=val;
+        island.style.setProperty('transform-origin','top center','important');
+        island.style.setProperty('transform',val,'important');
+      }
     }
     fit();
     window.addEventListener('resize',fit);
