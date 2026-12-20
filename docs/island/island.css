@@ -616,3 +616,54 @@
 .nfk-i .notchfolk-button-round img{width:11px;height:11px}
 .nfk-i .notchfolk-start-pill.notchfolk-phase-focus{background-color:#ff453a!important;color:#fff!important}
 .nfk-i .notchfolk-start-pill.notchfolk-phase-focus:hover{background-color:#ff6259!important}
+/* call + assistant layout */
+.nfk-i .notchfolk-call{display:flex;align-items:center;gap:14px;padding:6px 16px}
+.nfk-i .notchfolk-call-preview{width:132px;height:84px;display:flex;align-items:center;justify-content:center;flex:none;background:#1c1c1e;border-radius:14px;box-shadow:0 0 0 1px rgba(48,209,88,.35),0 0 22px rgba(48,209,88,.18)}
+.nfk-i .notchfolk-call-placeholder img{width:26px;height:26px}
+.nfk-i .notchfolk-call-side{display:flex;flex-direction:column;gap:2px}
+.nfk-i .notchfolk-call-head{display:flex;align-items:center;gap:8px}
+.nfk-i .notchfolk-call-name{font-size:15px;font-weight:600}
+.nfk-i .notchfolk-call-status{display:flex;align-items:center;gap:6px}
+.nfk-i .notchfolk-call-kind{font-size:11.5px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-call-duration{font-size:11.5px;font-weight:600;color:#30d158}
+.nfk-i .notchfolk-call-controls{display:flex;gap:18px;padding-top:10px}
+.nfk-i .notchfolk-call-control-box{display:flex;flex-direction:column;align-items:center;gap:4px}
+.nfk-i .notchfolk-call-control{width:34px;height:34px;border-radius:17px;background:#2c2c2e;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.nfk-i .notchfolk-call-control img{width:14px;height:14px}
+.nfk-i .notchfolk-call-control-label{font-size:10px;color:rgba(255,255,255,.6)}
+.nfk-i .notchfolk-chat{display:flex;flex-direction:column;padding:8px 16px 0;gap:8px}
+.nfk-i .notchfolk-chat-header{display:flex;align-items:center;gap:6px}
+.nfk-i .notchfolk-chat-title{flex:1;font-size:12px;font-weight:600;color:rgba(255,255,255,.46)}
+.nfk-i .notchfolk-chat-control{border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.08);border-radius:999px;color:rgba(255,255,255,.82);cursor:pointer}
+.nfk-i .notchfolk-chat-control-content{display:flex;align-items:center;gap:6px}
+.nfk-i .notchfolk-chat-control-label{font-size:11px;font-weight:600}
+.nfk-i .notchfolk-chat-close{border:0;background:rgba(255,255,255,.06);border-radius:999px;color:rgba(255,255,255,.68);width:22px;height:22px;cursor:pointer}
+.nfk-i .notchfolk-chat-list{display:flex;flex-direction:column;gap:8px;flex:1;overflow:hidden}
+.nfk-i .notchfolk-chat-time{font-size:11px;font-weight:600;color:rgba(255,255,255,.46);align-self:center}
+.nfk-i .notchfolk-chat-user{align-self:flex-end;max-width:72%;padding:6px 12px;border-radius:15px;background:rgba(255,255,255,.12)}
+.nfk-i .notchfolk-chat-user-text{font-size:12.5px}
+.nfk-i .notchfolk-chat-reply-row{display:flex;gap:8px;align-items:flex-start}
+.nfk-i .nfk-chat-avatar{width:20px;height:20px;border-radius:99px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;flex:none}
+.nfk-i .nfk-chat-avatar img{width:11px;height:11px}
+.nfk-i .notchfolk-chat-reply{font-size:12.5px;color:rgba(255,255,255,.9);line-height:1.35}
+.nfk-i .nfk-voice-row{display:flex;align-items:center;gap:8px;padding-bottom:8px}
+.nfk-i .notchfolk-voice-entry{flex:1;height:30px;display:flex;align-items:center;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.09);color:rgba(255,255,255,.45);font-size:13px}
+.nfk-i .notchfolk-voice-send{width:30px;height:30px;border-radius:999px;border:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);cursor:pointer}
+.nfk-i .notchfolk-voice-send img{width:13px;height:13px}
+.nfk-i .notchfolk-chat-header{justify-content:flex-start}
+.nfk-i .notchfolk-chat-title{margin-right:auto;text-align:left}
+.nfk-i .notchfolk-chat-list{gap:6px;min-height:0}
+.nfk-i .notchfolk-chat-reply{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nfk-i .notchfolk-chat{padding:6px 16px 0;gap:6px}
+.nfk-i .notchfolk-chat-user{padding:5px 11px}
+.nfk-i .notchfolk-chat-user-text,.nfk-i .notchfolk-chat-reply{font-size:12px}
+.nfk-i .nfk-voice-row{padding-bottom:6px}
+.nfk-i .notchfolk-chat-header{justify-content:flex-start!important;display:flex!important}
+.nfk-i .notchfolk-chat-title{margin-right:auto!important;text-align:left!important;flex:1 1 auto!important}
+.nfk-i .notchfolk-chat-reply{-webkit-line-clamp:2!important}
+.nfk-i .notchfolk-chat-list{overflow:hidden!important}
+.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-header{justify-content:flex-start!important;display:flex!important}
+.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-header .notchfolk-chat-title{margin-right:auto!important;text-align:left!important;flex:1 1 auto!important}
+.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-list .notchfolk-chat-reply{-webkit-line-clamp:2!important;display:-webkit-box!important}
+.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications-bar{justify-content:flex-start!important;display:flex!important}
+.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications-bar .notchfolk-notifications-heading{margin-right:auto!important;text-align:left!important;flex:1 1 auto!important}

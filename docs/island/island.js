@@ -140,12 +140,14 @@
     },
     call(){
       return `<div class="notchfolk-page notchfolk-call">
-        <div class="notchfolk-call-head"><span class="notchfolk-call-icon">${ico('notchfolk-phone-symbolic.svg')}</span>
-          <div><span class="notchfolk-call-name">Rina</span><span class="notchfolk-call-duration">0:08</span></div>
-        </div>
-        <div class="notchfolk-call-controls">
-          <button class="notchfolk-call-control"><span class="notchfolk-call-control-label">Mute</span></button>
-          <button class="notchfolk-call-control"><span class="notchfolk-call-control-label">Open</span></button>
+        <div class="notchfolk-call-preview"><span class="notchfolk-call-placeholder">${ico('notchfolk-phone.svg')}</span></div>
+        <div class="notchfolk-call-side">
+          <div class="notchfolk-call-head"><span class="notchfolk-call-name">Rina</span></div>
+          <div class="notchfolk-call-status"><span class="notchfolk-call-kind">Unknown Caller</span><span class="notchfolk-call-duration">0:08</span></div>
+          <div class="notchfolk-call-controls">
+            <span class="notchfolk-call-control-box"><button class="notchfolk-call-control">${ico('notchfolk-headphones.svg')}</button><span class="notchfolk-call-control-label">Mute</span></span>
+            <span class="notchfolk-call-control-box"><button class="notchfolk-call-control">${ico('notchfolk-phone.svg')}</button><span class="notchfolk-call-control-label">Open</span></span>
+          </div>
         </div>
       </div>`;
     },
@@ -168,6 +170,22 @@
         `<div class="notchfolk-shelf-field"><span class="notchfolk-shelf-field-icon">${ico('notchfolk-clipboard.svg')}</span><span class="notchfolk-shelf-name">${n}</span><span class="notchfolk-shelf-hint">${sz}</span></div>`).join('')}
       </div></div>`;
     },
+    agents(){
+      return `<div class="notchfolk-page notchfolk-chat">
+        <div class="notchfolk-chat-header">
+          <span class="notchfolk-chat-title">Conversation</span>
+          <button class="notchfolk-chat-control notchfolk-chat-new"><span class="notchfolk-chat-control-content"><span class="notchfolk-chat-control-label">+ New chat</span></span></button>
+          <button class="notchfolk-chat-control notchfolk-chat-history"><span class="notchfolk-chat-control-content"><span class="notchfolk-chat-control-label">History</span></span></button>
+          <button class="notchfolk-chat-close">×</button>
+        </div>
+        <div class="notchfolk-chat-list">
+          <span class="notchfolk-chat-time">14:46</span>
+          <div class="notchfolk-chat-user"><span class="notchfolk-chat-user-text">Hai! Kamu balik lagi setelah empat jam.</span></div>
+          <div class="notchfolk-chat-reply-row"><span class="nfk-chat-avatar">${ico('notchfolk-apps.svg')}</span><span class="notchfolk-chat-reply">Yang tadi masang menginstall: film craft belum terpasang, build-nya kepotong di tengah. Sisanya tinggal sedikit karena cache cargo-nya masih ada. Mau lanjut sekarang, atau ada yang lain dulu?</span></div>
+        </div>
+        <div class="nfk-voice-row"><span class="notchfolk-voice-entry">Ask anything…</span><button class="notchfolk-voice-send notchfolk-voice-send-mic">${ico('notchfolk-mic-symbolic.svg')}</button></div>
+      </div>`;
+    },
     notifications(){
       const card=(title,body,when,glyph)=>`<div class="notchfolk-notification-row"><div class="notchfolk-notification">
           <span class="notchfolk-notification-glyph">${ico(glyph)}</span>
@@ -187,19 +205,7 @@
         </div>
       </div>`;
     },
-    agents(root){
-      const step=(root&&root.dataset.step)||'1';
-      const L={
-        '1':[['you','install vlc for me'],['hermes','checking packages…'],['hermes','sudo pacman -S --needed vlc'],['done','vlc 3.0.21 installed']],
-        '2':[['you','kenapa laptop gua lemot'],['hermes','cpu 92% — firefox, 14 tabs'],['hermes','ram 7.1G / 8G dipakai'],['done','tutup 6 tab, cpu turun ke 31%']],
-        '3':[['hermes','run sudo pacman -S --needed vlc?'],['you','yes'],['hermes','installing…'],['done','vlc 3.0.21 installed']],
-        '4':[['you','sisa kuota claude code berapa'],['hermes','62% left this week'],['hermes','codex 81% · grok 40%'],['done','reset senin 00:00']],
-        '5':[['hermes','kemarin: install vlc, selesai'],['hermes','tadi: 6 tab ditutup'],['you','lanjut yang kemarin'],['done','siap, dari install vlc']],
-      }[step]||[];
-      return `<div class="notchfolk-page notchfolk-terminal">
-        ${L.map(([who,text])=>`<div class="notchfolk-terminal-line${who==='done'?' ok':''}"><b>${who}</b> ${text}</div>`).join('')}
-      </div>`;
-    },
+
     calendar(){
       const days=[];
       for(let i=0;i<30;i++){ const d=i+1; const cls=d===6?'notchfolk-cal-day today':'notchfolk-cal-day'; days.push(`<span class="notchfolk-cal-cell"><span class="${cls}">${d}</span></span>`); }
