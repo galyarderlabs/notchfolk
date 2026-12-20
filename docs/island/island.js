@@ -232,6 +232,9 @@
       </div>`;
     },
 
+    // the extension's Focus tab renders timer.js and its Reminders tab renders tasks.js
+    focus(){ return P.timer.apply(this,arguments); },
+    reminders(){ return P.tasks.apply(this,arguments); },
     terminal(){
       return `<div class="notchfolk-page notchfolk-terminal-page">
         <div class="nfk-term-bar"><span class="nfk-term-tab">Terminal</span><span class="nfk-term-count">18:42 [12/57]</span></div>
