@@ -895,3 +895,44 @@
 .nfk-i .notchfolk-call-name .nfk-ico{width:12px;height:12px;opacity:.85}
 .nfk-i .notchfolk-usage-mark{display:flex;align-items:center;justify-content:center;background:none}
 .nfk-i .notchfolk-usage-mark .nfk-ico{width:14px;height:14px;opacity:1}
+/* weather: overview + hourly + 5-day + quakes, from src/pages/weather.js and docs/images/weather.png */
+.nfk-i .notchfolk-weather{display:flex!important;gap:18px!important;align-items:stretch!important;padding:8px 16px!important}
+.nfk-i .notchfolk-weather-column{display:flex;flex-direction:column;gap:8px;min-width:0}
+.nfk-i .notchfolk-weather-column:first-child{width:300px;flex:none}
+.nfk-i .notchfolk-weather-right{flex:1}
+.nfk-i .notchfolk-weather-hero{display:flex;align-items:center;gap:10px}
+.nfk-i .notchfolk-weather-icon .nfk-ico{width:34px;height:34px;opacity:1}
+.nfk-i .notchfolk-weather-hero-text{display:flex;flex-direction:column}
+.nfk-i .notchfolk-weather-temp{font-size:26px;font-weight:300;line-height:1.1}
+.nfk-i .notchfolk-weather-deg{font-size:15px}
+.nfk-i .notchfolk-weather-place{font-size:11px;font-weight:600}
+.nfk-i .notchfolk-weather-cond{font-size:9.5px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-weather-details{display:flex;gap:14px}
+.nfk-i .notchfolk-weather-stat{display:flex;flex-direction:column;gap:1px}
+.nfk-i .notchfolk-weather-stat-heading{font-size:8.5px;color:rgba(255,255,255,.45)}
+.nfk-i .notchfolk-weather-stat-value{font-size:9.5px;color:rgba(255,255,255,.85)}
+.nfk-i .notchfolk-weather-block-title{font-size:9px;color:rgba(255,255,255,.5)}
+.nfk-i .notchfolk-weather-days{display:flex;gap:10px;margin-top:2px}
+.nfk-i .notchfolk-weather-day{display:flex;flex-direction:column;align-items:center;gap:2px}
+.nfk-i .notchfolk-weather-day-name{font-size:8.5px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-weather-day-icon .nfk-ico{width:13px;height:13px;opacity:.9}
+.nfk-i .notchfolk-weather-day-temps{font-size:9px}
+.nfk-i .notchfolk-weather-day-low{color:rgba(255,255,255,.5)}
+.nfk-i .notchfolk-weather-forecast{position:relative;padding-top:4px}
+.nfk-i .notchfolk-weather-curve{width:100%;height:46px;display:block}
+.nfk-i .notchfolk-weather-hours{display:flex;justify-content:space-between}
+.nfk-i .notchfolk-weather-hour{display:flex;flex-direction:column;align-items:center;gap:2px}
+.nfk-i .notchfolk-weather-hour-time{font-size:8.5px;color:rgba(255,255,255,.5)}
+.nfk-i .notchfolk-weather-hour-icon .nfk-ico{width:12px;height:12px;opacity:.85}
+.nfk-i .notchfolk-weather-hour-temp{font-size:9px;font-weight:600}
+.nfk-i .notchfolk-weather-quakes-block{display:flex;flex-direction:column;gap:4px;margin-top:auto}
+.nfk-i .notchfolk-weather-quake-heading{font-size:9px;color:rgba(255,255,255,.5)}
+.nfk-i .notchfolk-weather-quakes{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.07)}
+.nfk-i .notchfolk-weather-quake-mag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:rgba(255,159,10,.22);color:#ffb340}
+.nfk-i .notchfolk-weather-quake-texts{display:flex;flex-direction:column}
+.nfk-i .notchfolk-weather-quake-title{font-size:9.5px;font-weight:600}
+.nfk-i .notchfolk-weather-quake-sub{font-size:8.5px;color:rgba(255,255,255,.45)}
+.nfk-i .notchfolk-weather-hours{display:flex!important;justify-content:space-between!important;gap:4px!important}
+.nfk-i .notchfolk-weather-hour{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;flex:1 1 0!important;min-width:0!important}
+.nfk-i .notchfolk-weather-days{display:flex!important;gap:12px!important}
+.nfk-i .notchfolk-weather-day{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important}

@@ -119,14 +119,44 @@
       </div>`;
     },
     weather(){
+      const hour=(t,temp)=>`<div class="notchfolk-weather-hour"><span class="notchfolk-weather-hour-time">${t}</span><span class="notchfolk-weather-hour-icon">${ico('notchfolk-cloud-symbolic.svg')}</span><span class="notchfolk-weather-hour-temp">${temp}</span></div>`;
+      const day=(d,ic,hi,lo)=>`<div class="notchfolk-weather-day"><span class="notchfolk-weather-day-name">${d}</span><span class="notchfolk-weather-day-icon">${ico(ic)}</span><span class="notchfolk-weather-day-temps">${hi} <span class="notchfolk-weather-day-low">${lo}</span></span></div>`;
       return `<div class="notchfolk-page notchfolk-weather">
         <div class="notchfolk-weather-column">
-          <span class="notchfolk-weather-temperature">27°</span>
-          <span class="notchfolk-weather-hero-text">Bogor · light rain</span>
+          <div class="notchfolk-weather-hero">
+            <span class="notchfolk-weather-icon">${ico('notchfolk-moon.svg')}</span>
+            <div class="notchfolk-weather-hero-text">
+              <span class="notchfolk-weather-temp">28,0 <span class="notchfolk-weather-deg">°C</span></span>
+              <span class="notchfolk-weather-place">Bogor, Indonesia</span>
+              <span class="notchfolk-weather-cond">Bogor: Few clouds</span>
+            </div>
+          </div>
+          <div class="notchfolk-weather-details">
+            <div class="notchfolk-weather-stat"><span class="notchfolk-weather-stat-heading">Wind</span><span class="notchfolk-weather-stat-value">SE 3,7 km/h</span></div>
+            <div class="notchfolk-weather-stat"><span class="notchfolk-weather-stat-heading">Daylight</span><span class="notchfolk-weather-stat-value">05:23-17:45</span></div>
+            <div class="notchfolk-weather-stat"><span class="notchfolk-weather-stat-heading">Humidity</span><span class="notchfolk-weather-stat-value">79%</span></div>
+          </div>
+          <div class="notchfolk-weather-days-block"><span class="notchfolk-weather-block-title">5-day forecast</span>
+            <div class="notchfolk-weather-days">
+              ${day('Kam','notchfolk-cloud-symbolic.svg','27°','23°')}
+              ${day('Amb','notchfolk-cloud-symbolic.svg','30°','24°')}
+              ${day('Sab','notchfolk-sun-symbolic.svg','31°','24°')}
+              ${day('Min','notchfolk-cloud-symbolic.svg','30°','24°')}
+              ${day('Sen','notchfolk-cloud-symbolic.svg','29°','23°')}
+            </div>
+          </div>
         </div>
-        <div class="notchfolk-weather-forecast">
-          ${[['Now','27°','23°'],['Tue','29°','23°'],['Wed','28°','22°'],['Thu','30°','23°']].map(([d,h,l])=>
-            `<div class="notchfolk-weather-day"><span class="notchfolk-weather-day-name">${d}</span><span class="notchfolk-weather-day-high">${h}</span><span class="notchfolk-weather-day-low">${l}</span></div>`).join('')}
+        <div class="notchfolk-weather-column notchfolk-weather-right">
+          <span class="notchfolk-weather-block-title">Hourly forecast</span>
+          <div class="notchfolk-weather-forecast">
+            <svg viewBox="0 0 320 46" preserveAspectRatio="none" class="notchfolk-weather-curve"><path d="M0 12 L53 20 L106 8 L160 14 L213 30 L266 34 L320 32" fill="none" stroke="#5ac8fa" stroke-width="1.6"/></svg>
+            <div class="notchfolk-weather-hours">
+              ${hour('Now','28,0°C')}${hour('23','27,4°C')}${hour('00','28,8°C')}${hour('01','28,6°C')}${hour('02','26,5°C')}${hour('03','26,0°C')}${hour('04','26,2°C')}
+            </div>
+          </div>
+          <div class="notchfolk-weather-quakes-block"><span class="notchfolk-weather-quake-heading">Recent earthquakes</span>
+            <div class="notchfolk-weather-quakes"><span class="notchfolk-weather-quake-mag">M4.7</span><div class="notchfolk-weather-quake-texts"><span class="notchfolk-weather-quake-title">3 km SSE of Sukabumi, Indonesia</span><span class="notchfolk-weather-quake-sub">101 km · 10 Nov · 14:31 UTC</span></div></div>
+          </div>
         </div>
       </div>`;
     },
@@ -410,8 +440,8 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:150};
-  const PAGE_W={lyrics:720,terminal:880,agents:720,router:880};
+  const PAGE_H={weather:330,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:150};
+  const PAGE_W={lyrics:720,terminal:880,agents:720,router:880,weather:880};
   function render(root){
     const open=root.dataset.open==='1';
     const page=root.dataset.page||'music';
