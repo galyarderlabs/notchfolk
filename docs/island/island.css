@@ -142,7 +142,7 @@
 .nfk-i .notchfolk-usage-limits{display:flex;gap:14px;font-size:11.5px;color:rgba(255,255,255,.55)}
 
 @media (max-width:640px){
-  .nfk-tabs{display:none}
+  /* the island scales with zoom, so every page keeps the app's own header and tabs at any width */
   .nfk-i .notchfolk-weather-forecast{gap:12px}
 }
 
