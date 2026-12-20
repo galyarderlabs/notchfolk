@@ -1375,7 +1375,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         rests();
         look.add(rest);
         look.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
-            'Show the island when the pointer reaches the top edge of a full-screen app'));
+            'Push the pointer up against the top of a full-screen app to show the island'));
         page.add(look);
         page.add(vitalsGroup(settings));
         page.add(pagesGroup(settings, window));

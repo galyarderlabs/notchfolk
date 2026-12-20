@@ -8,7 +8,10 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
+
+import * as Layout from 'resource:///org/gnome/shell/ui/layout.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {isWayland, px, uiScale} from './compat.js';
@@ -193,6 +196,10 @@ const SHOULDER_FADE = 4;
 /** Auto-hide's tab (Settings → Rest as): flat, hanging from the middle of the top edge, its bottom corners round
  * (CSS px). */
 const TAB = {width: 64, height: 6, radius: 3};
+/** A push up against the top edge that brings the island back over a full-screen app: this many px of upward motion
+ * within this many ms, as GNOME's hot corner asks. */
+const PUSH_PRESSURE = 100;
+const PUSH_TIMEOUT = 1000;
 
 /** The shape and its views; springs drive the size, and the views stay still on screen as it moves. */
 export const Island = GObject.registerClass({
@@ -203,8 +210,9 @@ export const Island = GObject.registerClass({
         // Like `hover`, without its :hover pseudo class: setting that restyles every view.
         'hovered': GObject.ParamSpec.boolean('hovered', null, null, GObject.ParamFlags.READABLE, false),
     },
-    // `auto-hide-settled`: drawn into the edge by auto-hide, it shows no more (see `drawn`).
-    Signals: {'geometry-changed': {}, 'auto-hide-settled': {}},
+    // `auto-hide-settled`: drawn into the edge by auto-hide, it shows no more (see `drawn`). `pushed`: hidden over a
+    // full-screen app, the pointer pushed up against the top edge along it (see `setAutoHidden`).
+    Signals: {'geometry-changed': {}, 'auto-hide-settled': {}, 'pushed': {}},
 }, class Island extends St.Widget {
     /** Starts at zero size; the first `morph` gives it a shape. */
     _init() {
@@ -228,6 +236,9 @@ export const Island = GObject.registerClass({
         this._hovered = false;
         this._autoHidden = false;
         this._band = 0;
+        /** Hidden over a full-screen app, the barrier waiting for a push (see `_syncPush`), and whether it should. */
+        this._push = null;
+        this._pushWanted = false;
         /** How far auto-hide has drawn the island's layers up, in whole pixels (≤ 0), and the timeline doing it. */
         this._lift = 0;
         this._liftTimeline = null;
@@ -472,6 +483,7 @@ export const Island = GObject.registerClass({
     set monitor(monitor) {
         this._monitor = monitor;
         this._sync();
+        this._syncPush();
     }
 
     /** The `tint-strength` property, eased by `setTint`. */
@@ -642,10 +654,13 @@ export const Island = GObject.registerClass({
 
     /** Draws the closed island up into the top edge for auto-hide (its view hidden then, so nothing ticks unseen),
      * or back down. Its layers move, not the island: hidden, its top `band` px still take the pointer where it was
-     * (see `vfunc_pick`). With `tab`, it rests as a small tab at the top edge instead (see `_setTab`). */
-    setAutoHidden(hidden, band = 0, tab = false) {
+     * (see `vfunc_pick`). With `tab`, it rests as a small tab at the top edge instead (see `_setTab`). With `push`
+     * (over a full-screen app, band 0), a push up against the top edge along it brings it back (see `_syncPush`). */
+    setAutoHidden(hidden, band = 0, tab = false, push = false) {
         this._band = band;
         tab &&= hidden;
+        this._pushWanted = hidden && push;
+        this._syncPush();
         if (hidden === this._autoHidden && tab === this._tabbed)
             return;
         // Settings changed while it rested: from one way of resting to the other, through the closed island.
@@ -696,6 +711,42 @@ export const Island = GObject.registerClass({
                 this._tucked = true;
                 this.emit('auto-hide-settled');
             });
+    }
+
+    /** Over a full-screen app the top edge is the app's (its own toolbar may show there, #128): the hidden island
+     * takes no pointer there, and a barrier along its span tells a push up against the edge. */
+    _syncPush() {
+        const monitor = this._monitor;
+        let span = null;
+        if (this._pushWanted && monitor) {
+            // Where the closed island settles, centred on its display: not where it is mid-morph or before its
+            // next layout, so a song starting over the app, or another display, moves the barrier with it.
+            const width = Math.max(0, this._width.target);
+            const left = monitor.x + (monitor.width - width) / 2;
+            const [x1, x2] = [Math.round(left), Math.round(left + width)];
+            const above = Main.layoutManager.monitors.some(other => other.y + other.height === monitor.y &&
+                other.x < x2 && other.x + other.width > x1);
+            if (x2 > x1 && !above)
+                span = [x1, x2, monitor.y];
+        }
+        if (span?.join() === this._push?.span.join())
+            return;
+        this._dropPush();
+        if (!span)
+            return;
+        const [x1, x2, y] = span;
+        const barrier = new Meta.Barrier({backend: global.backend, x1, x2, y1: y, y2: y,
+            directions: Meta.BarrierDirection.POSITIVE_Y});
+        const pressure = new Layout.PressureBarrier(PUSH_PRESSURE, PUSH_TIMEOUT, Shell.ActionMode.NORMAL);
+        pressure.addBarrier(barrier);
+        pressure.connect('trigger', () => this.emit('pushed'));
+        this._push = {span, barrier, pressure};
+    }
+
+    _dropPush() {
+        this._push?.pressure.destroy();
+        this._push?.barrier.destroy();
+        this._push = null;
     }
 
     /** Whether it rests as the small tab. */
@@ -757,6 +808,7 @@ export const Island = GObject.registerClass({
     /** Has the springs go to `size` ({width, height, radius, shoulder, gap}), at once without animations. */
     _aim(size) {
         this._width.setTarget(size.width);
+        this._syncPush();
         this._height.setTarget(size.height);
         this._radius.setTarget(size.radius);
         this._shoulder.setTarget(size.shoulder);
@@ -1244,6 +1296,7 @@ export const Island = GObject.registerClass({
 
     /** Stops the springs and a pending glow redraw. */
     _onDestroy() {
+        this._dropPush();
         this._nativeBacking?.destroy();
         this._pulse?.stop();
         this._pulse = null;

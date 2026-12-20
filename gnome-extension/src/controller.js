@@ -46,7 +46,7 @@ import {PrayerWatcher, ReminderWatcher, WellbeingWatcher} from './reminders.js';
 import {isShelfCopy, saveToDownloads, showInFiles} from './downloads.js';
 import * as Theme from './theme.js';
 import {GREETING, InstalledApps, UNDO_MS, VoiceView, stopUnit, actionTypes, aiSettings, openSetUp, openSignIn, runActions, signInHint, stopPending, voiceContext} from './voice.js';
-import {autoHide, blendsIntoBar, revealBand, restsAsTab} from './visibilityRules.js';
+import {autoHide, blendsIntoBar, fullscreenTakes, revealBand, restsAsTab} from './visibilityRules.js';
 import {TextWriter} from './writer.js';
 
 /** While the pointer rests before the island opens (Settings: hover-delay), it moves at most this far (CSS px). */
@@ -96,6 +96,8 @@ const HEADER_WITHOUT_BAR = 32;
 const SCANOUT_SETTLE_MS = 400;
 /** Auto-hidden on a display without the top bar, its top this many px (CSS) still brings it back. */
 const REVEAL_EDGE_PX = 2;
+/** Pushed up against the top edge over a full-screen app, the island shows this long for the pointer to come onto it. */
+const PUSH_HOLD_MS = 1000;
 /** notchfolkd may be away this long (restarting after an update) before the island does anything about it. */
 const SERVICE_GRACE_MS = 5000;
 /** Opened from the keyboard without getting it, the island closes this soon unless the pointer is on it. */
@@ -231,6 +233,9 @@ export class Controller {
         this._presentation = 'compact';
         /** Whether auto-hide has faded the closed island away (see `_syncAutoHide`). */
         this._autoHidden = false;
+        /** The islands (the island, copies' own) a push against the top edge brought back over a full-screen app, until
+         * the pointer comes onto them or PUSH_HOLD_MS passes (see `_onPushed`). */
+        this._pushed = new Set();
         /** Whether `_warmUp` shows the open island's view out of sight. */
         this._warmShown = false;
         /** A warm-up the island opened in the middle of, and whether it was of all (see `_warmUp`); else null. */
@@ -553,6 +558,10 @@ export class Controller {
             [global.workspace_manager, ['active-workspace-changed']],
             [Main.layoutManager.panelBox, ['notify::mapped', 'notify::y', 'notify::translation-y']],
         ].flatMap(([source, signals]) => signals.map(signal => [source, source.connect(signal, sync)]));
+        // A top bar another extension shows over a full-screen app, or takes away again: the island and the copies
+        // show in it, or go (see `_fullscreenOn`); shown or hidden, the island syncs auto-hide and scanout again.
+        this._scanoutWatches.push(...['notify::mapped', 'notify::y', 'notify::translation-y'].map(signal =>
+            [Main.layoutManager.panelBox, Main.layoutManager.panelBox.connect(signal, () => this._syncBarOverFullscreen())]));
         this._syncBand();
         this._syncScanout();
         this._panelAdded = Main.layoutManager.uiGroup.connect('child-added', (_group, actor) => {
@@ -753,6 +762,7 @@ export class Controller {
     _connectSignals() {
         const island = this._island;
         island.connect('notify::hovered', () => this._onHoverChanged());
+        island.connect('pushed', () => this._onPushed());
         // Hidden (under a fullscreen window), nothing can be laid out: it waits until shown again.
         island.connect('notify::mapped', () => this._scheduleWarm());
         // A new theme, accent or text size restyles every view and page: all laid out ahead again once the
@@ -1195,8 +1205,10 @@ export class Controller {
                     this._syncAutoHide();
                 },
                 onClose: () => this._alert && !this._expandWanted && this._dismissAlert(true),
+                fullscreenOn: shownOn => this._fullscreenOn(shownOn),
             });
             mirror.island.connect('auto-hide-settled', () => this._syncScanout());
+            mirror.island.connect('pushed', () => this._onPushed(mirror));
             for (const [name, value] of Object.entries(this._compactState))
                 mirror.compact[name] = value;
             this._styleIsland(mirror.island);
@@ -1233,6 +1245,9 @@ export class Controller {
         this._pointedMonitor = mirror.monitor;
         this._pointedByTap = false;
         this._updateGeometry();
+        // A copy a push brought back over a full-screen app: the island comes there as brought back by it.
+        if (this._pushed.delete(mirror.island))
+            this._onPushed();
         // Under the pointer, where the copy was: a hover as soon as GNOME sees the pointer on it.
         if (came)
             this._island.pointerCame();
@@ -1342,27 +1357,51 @@ export class Controller {
             this._settings.get_boolean('reveal-in-fullscreen');
     }
 
+    /** Whether a full-screen app takes `monitor` from the island: not in the overview, and not while another
+     * extension shows the top bar over it there (#83, #116), the island then in that bar as on any desktop. */
+    _fullscreenOn(monitor) {
+        return fullscreenTakes({windowsShown: global.window_group.visible, inFullscreen: Boolean(monitor?.inFullscreen),
+            onBar: this._isOnBar(monitor), barHidden: this._barHidden(monitor)});
+    }
+
     /** Whether alerts and OSDs can show on the island now: visible, and either not over a full-screen app or
      * allowed over it. */
     get _alertsAllowed() {
         return this._island.visible && (this._settings.get_boolean('alerts-over-fullscreen') ||
-            !(global.window_group.visible && this._monitor?.inFullscreen));
+            !this._fullscreenOn(this._monitor));
+    }
+
+    /** Whether `monitor` has a full-screen app the island waits over for a push at the top edge (Settings). */
+    _revealsOverFullscreen(monitor) {
+        return this._settings.get_boolean('reveal-in-fullscreen') && this._fullscreenOn(monitor);
     }
 
     // GNOME hides the island under a fullscreen window only when fullscreen changes, not when it moves
-    // to another display: its rule (layout.js `_updateActorVisibility`), here.
+    // to another display: its rule (layout.js `_updateActorVisibility`), here; and it does not know of a bar shown
+    // over the app, where the island shows (see `_fullscreenOn`).
     _syncFullscreen() {
+        if (this._destroying)
+            return;
         if (Main.sessionMode.isLocked) {
             this._island.visible = false;
             return;
         }
-        this._island.visible = this._canShowOverFullscreen() ||
-            !(global.window_group.visible && this._monitor?.inFullscreen);
+        this._island.visible = this._canShowOverFullscreen() || !this._fullscreenOn(this._monitor);
+        // On X11 the input region follows the bar and the full-screen app (see `_chromeParams`).
+        this._trackIsland();
         // Leaving full screen with the island kept visible for edge reveal: queued alerts can show now. Not
         // while the island is still being built (`_buildInitialIsland`): the queue is empty then, and `_render`
         // has no expanded island to size against yet (as in `_dismissHello`).
         if (this._expanded && this._alertsAllowed && !this._alert)
             this._nextAlert();
+    }
+
+    /** The top bar came or went over a full-screen app: the island, and the copies, follow it there. */
+    _syncBarOverFullscreen() {
+        this._syncFullscreen();
+        for (const mirror of this._mirrors)
+            mirror.syncVisible();
+        this._syncAutoHide();
     }
 
     // Auto-hide
@@ -1374,8 +1413,7 @@ export class Controller {
 
     /** Whether `monitor` has a full-screen app that Settings show alerts or edge-reveal over. */
     _overFullscreenOn(monitor) {
-        return this._canShowOverFullscreen() && global.window_group.visible &&
-            Boolean(monitor?.inFullscreen);
+        return this._canShowOverFullscreen() && this._fullscreenOn(monitor);
     }
 
     /** Whether the island, or a copy of it (`mirror`), hides now ('now'), after Settings' wait ('later'), or shows
@@ -1386,20 +1424,35 @@ export class Controller {
         const monitor = mirror?.monitor ?? this._monitor;
         const mode = this._settings.get_string('auto-hide');
         const fullscreen = this._overFullscreenOn(monitor);
-        const revealInFullscreen = this._settings.get_boolean('reveal-in-fullscreen');
+        const revealInFullscreen = this._revealsOverFullscreen(monitor);
         const when = autoHide({
             mode, fullscreen, revealInFullscreen,
-            // A copy shows the island's alert, or else the closed island.
-            presentation: !mirror || this._presentation === 'peek' ? this._presentation : 'compact',
+            // A copy shows the island's alert (see `_mirrorShowsAlert`), or else the closed island.
+            presentation: !mirror ? this._presentation : this._mirrorShowsAlert(mirror) ? 'peek' : 'compact',
             visible: island.visible,
-            hovered: island.hovered,
+            hovered: island.hovered || this._pushed.has(island),
             barHidden: mode === 'top-bar' && this._barHidden(monitor),
             windowAtTop: mode === 'windows' && this._windowAtTop(monitor, island),
         });
         // A bar another extension hid is not there to point at.
         const barHeight = this._isOnBar(monitor) && !this._barHidden(monitor) ? this._topBar.height : 0;
-        const band = revealBand({mode, fullscreen, revealInFullscreen, barHeight, edge: px(REVEAL_EDGE_PX)});
+        const band = revealBand({mode, fullscreen, barHeight, edge: px(REVEAL_EDGE_PX)});
         return {when, band};
+    }
+
+    /** Hidden over a full-screen app, the island (or a copy, `mirror`) was pushed up against the top edge: it comes
+     * back as under the pointer, and the pointer, still at the edge, is on it once Clutter looks again. */
+    _onPushed(mirror = null) {
+        if (mirror && !this._mirrors.includes(mirror))
+            return;
+        const island = mirror?.island ?? this._island;
+        this._pushed.add(island);
+        // Clutter picks again as the island lays out, so the pointer, still at the edge, is on it at once.
+        this._syncAutoHideOf(mirror);
+        this._later(`${mirror?.autoHideKey ?? 'auto-hide'}-push`, PUSH_HOLD_MS, () => {
+            this._pushed.delete(island);
+            this._syncAutoHide();
+        });
     }
 
     /** Hides the closed island and its copies as Settings say, unless in use; brings them back the moment they are
@@ -1442,28 +1495,33 @@ export class Controller {
     /** Fades the island, or a copy of it (`mirror`), out or back (see Island.setAutoHidden). */
     _setAutoHidden(hidden, band = 0, mirror = null) {
         // Out of sight, or resting as a small tab at the top edge (Settings → Rest as), still drawn; never a tab over
-        // a full-screen app, whose top edge it would cover.
+        // a full-screen app, whose top it would cover: there a push against the edge brings it back (Settings).
         const monitor = mirror?.monitor ?? this._monitor;
-        const tab = restsAsTab(this._settings.get_string('auto-hide-rest'), this._overFullscreenOn(monitor));
+        const overApp = this._overFullscreenOn(monitor);
+        const tab = restsAsTab(this._settings.get_string('auto-hide-rest'), overApp);
+        const push = this._revealsOverFullscreen(monitor);
         if (mirror) {
-            if (mirror.setAutoHidden(hidden, band, this._isOnBar(mirror.monitor), tab))
-                this._syncScanout();
+            mirror.setAutoHidden(hidden, band, this._isOnBar(monitor) || overApp, tab, push);
+            this._syncScanout();
             return;
         }
-        this._island.setAutoHidden(hidden, band, tab);
+        this._island.setAutoHidden(hidden, band, tab, push);
+        this._syncScanout();
         if (hidden === this._autoHidden)
             return;
         this._autoHidden = hidden;
         this._trackIsland();
-        this._syncScanout();
     }
 
-    /** As chrome: over a full-screen app only for alerts (Settings). On X11 (GNOME 49 and older) hidden in the bar,
-     * out of the input region, so clicks below reach the windows; the band stays in the bar's own. */
+    /** As chrome: over a full-screen app only for alerts or a push against the top edge (Settings). On X11 (GNOME 49
+     * and older) hidden in the bar or over the app, out of the input region so the window gets the pointer; a barrier
+     * hears the push. GNOME would hide the island under the app even in a top bar another extension shows there. */
     _chromeParams() {
-        const params = {trackFullscreen: !this._canShowOverFullscreen()};
+        const barOverApp = global.window_group.visible && Boolean(this._monitor?.inFullscreen) &&
+            !this._fullscreenOn(this._monitor);
+        const params = {trackFullscreen: !this._canShowOverFullscreen() && !barOverApp};
         if (!isWayland())
-            params.affectsInputRegion = !this._autoHidden || !this._onBar;
+            params.affectsInputRegion = !this._autoHidden || !(this._onBar || this._overFullscreenOn(this._monitor));
         return params;
     }
 
@@ -1508,8 +1566,10 @@ export class Controller {
         const inUse = monitors[index] ?? primaryMonitor;
         // On every display, it shows its alerts on another while a fullscreen window hides it on the one in use
         // (unless Settings show alerts or edge-reveal over full-screen apps: then it stays, as do the copies).
-        if (where === 'all' && inUse.inFullscreen && !this._canShowOverFullscreen())
-            return monitors.find(monitor => !monitor.inFullscreen) ?? inUse;
+        const taken = monitor => fullscreenTakes({windowsShown: true, inFullscreen: monitor.inFullscreen,
+            onBar: this._isOnBar(monitor), barHidden: this._barHidden(monitor)});
+        if (where === 'all' && taken(inUse) && !this._canShowOverFullscreen())
+            return monitors.find(monitor => !taken(monitor)) ?? inUse;
         return inUse;
     }
 
@@ -2041,11 +2101,18 @@ export class Controller {
             this._renderMirror(mirror);
     }
 
+    /** Whether the copy on `mirror`'s display shows the island's alert: not over a full-screen app there unless
+     * Settings show alerts over them; else it rests there for a push alone, as the island does over one. */
+    _mirrorShowsAlert(mirror) {
+        return this._presentation === 'peek' &&
+            (this._settings.get_boolean('alerts-over-fullscreen') || !this._fullscreenOn(mirror.monitor));
+    }
+
     _renderMirror(mirror) {
         if (this._destroying)
             return;
         const onBar = this._isOnBar(mirror.monitor);
-        const alert = this._presentation === 'peek';
+        const alert = this._mirrorShowsAlert(mirror);
         const view = alert ? mirror.peek : mirror.compact;
         mirror.compact.inBar = this._compactInBar(onBar);
         mirror.island.pillGap = this._pillGapOn(onBar);
@@ -2213,8 +2280,9 @@ export class Controller {
         }
         else if (!this._island.hovered)
             this._leavePointed();
-        // Under the pointer, a hidden island comes back; away, its time to hide starts.
-        const wasHidden = this._autoHidden;
+        // Under the pointer, a hidden island comes back; away, its time to hide starts. One a push brought back
+        // counts as hidden until the pointer is on it.
+        const wasHidden = this._autoHidden || (this._island.hovered && this._pushed.delete(this._island));
         const wasTab = this._island.tabbed;
         if (!this._island.hovered)
             this._cancel('tab-open');
