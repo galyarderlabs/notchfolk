@@ -467,6 +467,41 @@ function music() {
   return { html };
 }
 
+
+/* ── pages/usage.js (AI usage) ──────────────────────────────────────────────── */
+function usage() {
+  const limits = [['5-hour window', 'resets in 2h 14m', 78, 'high'], ['Weekly', 'resets Mon 09:00', 41, 'ok'],
+    ['Opus', 'resets in 3d', 12, 'low']];
+  const html = `<div class="notchfolk-usage st-bin">
+    <div class="st-box" style="width:100%;height:100%;align-items:stretch">
+      <div class="notchfolk-usage-card st-bin" style="flex:1 1 auto;min-width:0">
+        <div class="notchfolk-usage-content st-box-v" style="width:100%">
+          <div class="notchfolk-usage-head st-box" style="width:100%">
+            ${img('notchfolk-claude', 18, 'notchfolk-usage-logo')}
+            <span class="notchfolk-usage-name">Claude</span>
+            <span class="notchfolk-usage-plan">Max 20×</span>
+            <span class="notchfolk-usage-reset" style="margin-left:auto">updated 2m ago</span>
+          </div>
+          <div class="notchfolk-usage-limits st-box-v" style="width:100%">
+            ${limits.map(([name, reset, pct, level]) => `<div class="notchfolk-usage-limit st-box-v" style="width:100%">
+              <div class="notchfolk-usage-line st-box" style="width:100%">
+                <span class="notchfolk-usage-window" style="flex:1 1 auto">${name}</span>
+                <span class="notchfolk-usage-reset">${reset}</span>
+                <span class="notchfolk-usage-percent ${level}">${pct}%</span>
+              </div>
+              <div class="notchfolk-usage-track st-fill"><div class="notchfolk-usage-fill ${level}" style="width:${pct}%"></div></div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="notchfolk-usage-dots st-box-v" style="flex:none">
+        <button class="notchfolk-usage-dot shown st-button" aria-label="Claude"></button>
+        <button class="notchfolk-usage-dot st-button" aria-label="Codex"></button>
+      </div>
+    </div></div>`;
+  return { html };
+}
+
 /* ── registry ───────────────────────────────────────────────────────────────── */
 export const PAGES = {
   water: { w: 962, h: 192, page: water },
@@ -479,6 +514,7 @@ export const PAGES = {
   tasks: { w: 983, h: 184, page: tasks },
   calendar: { w: 983, h: 184, page: calendar },
   music: { w: 1108, h: 226, page: music },
+  usage: { w: 1280, h: 396, page: usage },
 };
 
 export function mount(el, name) {
