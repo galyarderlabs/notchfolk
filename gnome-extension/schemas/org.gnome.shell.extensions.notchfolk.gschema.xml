@@ -95,6 +95,16 @@
       <summary>Look up lyrics online</summary>
       <description>From LRCLIB, by the song's title, artist and length.</description>
     </key>
+    <key name="lyrics-netease" type="b">
+      <default>false</default>
+      <summary>Look up lyrics on NetEase too</summary>
+      <description>When LRCLIB has no lyrics for a song, ask NetEase Cloud Music (music.163.com), sending the song's title and artist. Needs lyrics-online.</description>
+    </key>
+    <key name="seekbar-wave" type="b">
+      <default>false</default>
+      <summary>The seekbar waves with the music</summary>
+      <description>While a song plays on the open player or lyrics, the played part of the seekbar waves as loud as the music, from cava (which must be installed). Cava runs only then; it listens on this computer and sends nothing anywhere.</description>
+    </key>
     <key name="check-updates" type="b">
       <default>true</default>
       <summary>Say when a newer Notchfolk is out</summary>
@@ -297,6 +307,11 @@
       <default>false</default>
       <summary>The karaoke line in the closed island</summary>
       <description>While a song with synced lyrics plays, the closed island shows the line being sung in its centre - the cover left, the wave right - and the clock and the date wait. The switch is on the Music page; off, or a song without synced lyrics, leaves the closed island as it is. The line still opens the assistant when clicked.</description>
+    </key>
+    <key name="compact-song-title" type="b">
+      <default>false</default>
+      <summary>Song title in the closed island</summary>
+      <description>While music plays, the song's title and artist take the clock's and the date's place in the closed island, cut short past 200 px. The karaoke line, when on, keeps the centre to itself.</description>
     </key>
     <key name="compact-privacy" type="b">
       <default>false</default>

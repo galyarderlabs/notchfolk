@@ -159,7 +159,7 @@ async fn run() -> anyhow::Result<()> {
 
     // One cover and one lyrics file per song: only the latest few hundred are kept.
     tokio::task::spawn_blocking(|| {
-        for kind in ["art", "lyrics"] {
+        for kind in ["art", "lyrics", "lyrics-netease"] {
             store::prune_newest(&store::cache_dir().join(kind), CACHED_SONGS);
         }
     });

@@ -29,6 +29,8 @@ const SCROLL_EASE_MS = 520;
 const BLOCK_LINES = 8;
 /** A song whose first line comes this late opens with the pause dots. */
 const INTRO_MS = 3000;
+/** New lyrics fade in over this long (ms). */
+const LYRICS_IN_MS = 320;
 
 /** What the view says when there are no lines to show. */
 const STATES = {
@@ -226,6 +228,11 @@ class LyricsPane extends St.Widget {
         // Built out of sight (the player shown), they are laid out ahead of their showing (see `Page.markCold`).
         if (!this.mapped)
             this._page.markCold({force: true});
+        // On show, new lyrics come in softly rather than at once.
+        else if (this._rows.length && St.Settings.get().enable_animations) {
+            this._column.opacity = 0;
+            this._column.ease({opacity: 255, duration: LYRICS_IN_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        }
     }
 
     /** A line's words, or pause dots for an empty synced line; synced rows seek on click. */

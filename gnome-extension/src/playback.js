@@ -69,6 +69,16 @@ export function msUntilLine(nowPlaying, lines, index) {
     return Math.max(0, (next.time_ms - positionMs(nowPlaying)) / rate);
 }
 
+/** Milliseconds until the elapsed or remaining whole second shown turns at the current speed, or null if stalled. */
+export function msUntilSecondTurns(nowPlaying) {
+    const rate = rateOf(nowPlaying);
+    if (!(rate > 0))
+        return null;
+    const position = positionMs(nowPlaying);
+    const left = lengthMs(nowPlaying) - position;
+    return Math.min(1000 - position % 1000, left > 0 ? left % 1000 || 1000 : Infinity) / rate;
+}
+
 /** The playing app per player, looked up once: `desktop_entry|identity`. */
 const playerApps = new Map();
 /** Players remembered at most; the oldest goes first. */
