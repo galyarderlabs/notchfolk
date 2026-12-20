@@ -210,5 +210,25 @@
     apply(root,{page,open}){ if(page)root.dataset.page=page; if(open!==undefined)root.dataset.open=open?'1':'0'; render(root); },
     setPage(root,page){root.dataset.page=page;root.dataset.open='1';render(root);},
   };
+
+  // pages section: site tablist drives the live island
+  const PAGES=[['music','music'],['synced lyrics','lyrics'],['assistant','agents'],['notifications','notifications'],['focus','timer'],['reminders','tasks'],['calendar','calendar'],['clipboard','shelf'],['files tray','shelf'],['devices','devices'],['ai usage','usage'],['screen time','vitals']];
+  document.addEventListener('click',(e)=>{
+    const t=e.target.closest('[role="tab"]');
+    if(!t) return;
+    const big=document.getElementById('nfk-pages-slot');
+    if(!big) return;
+    const norm=t.textContent.replace(/\s+/g,' ').trim().replace(/^new\s*/i,'');
+    const low=norm.toLowerCase();
+    const hit=PAGES.find(([k])=>low.startsWith(k));
+    if(!hit) return;
+    const label=norm.slice(0,hit[0].length);
+    const desc=norm.slice(hit[0].length).trim();
+    big.dataset.page=hit[1];
+    const inner=big.querySelector('.nfk-i');
+    if(inner) window.NotchfolkIsland.setPage(inner,hit[1]);
+    const cap=document.querySelector('.page-in');
+    if(cap&&desc) cap.innerHTML='<span class="font-semibold text-white">'+label+'.</span> '+desc;
+  },true);
   if(document.readyState!=='loading') mountAll(); else document.addEventListener('DOMContentLoaded',mountAll);
 })();
