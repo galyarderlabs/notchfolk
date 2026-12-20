@@ -776,13 +776,15 @@ export class Controller {
         this._settingsChanged.push(this._settings.connect('changed::island-shape', () => this._updateGeometry()));
         for (const key of ['auto-hide', 'auto-hide-delay'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncAutoHide(true)));
-        this._settingsChanged.push(this._settings.connect('changed::alerts-over-fullscreen', () => {
-            this._trackIsland();
-            this._syncFullscreen();
-            this._syncAutoHide(true);
-            // On every display, the island no longer needs to leave a full-screen app's display, or now does.
-            this._syncMonitor();
-        }));
+        for (const key of ['alerts-over-fullscreen', 'reveal-in-fullscreen']) {
+            this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => {
+                this._trackIsland();
+                this._syncFullscreen();
+                this._syncAutoHide(true);
+                // On every display, the island no longer needs to leave a full-screen app's display, or now does.
+                this._syncMonitor();
+            }));
+        }
         this._settingsChanged.push(this._settings.connect('changed::island-monitor', () => this._updateGeometry()));
         // Settings' Show button: the greeting again, whether or not this session already had it.
         this._settingsChanged.push(this._settings.connect('changed::hello-preview', () => this._showHello({force: true})));
@@ -799,7 +801,10 @@ export class Controller {
         // On the display in use, it follows the window in front, once closed.
         this._focusMonitorChanged = global.display.connect('window-entered-monitor', () => this._syncMonitor());
         // On every display, it leaves one a fullscreen window takes (see `_wantedMonitor`).
-        this._fullscreenChanged = global.display.connect('in-fullscreen-changed', () => this._syncMonitor());
+        this._fullscreenChanged = global.display.connect('in-fullscreen-changed', () => {
+            this._syncMonitor();
+            this._syncFullscreen();
+        });
         this._settingsChanged.push(this._settings.connect('changed::voice-assistant', () => {
             this._syncVoiceEnabled();
             this._syncUsage();
@@ -1249,6 +1254,19 @@ export class Controller {
         this._wasLocked = locked;
     }
 
+    /** Whether the island can stay tracked and visible over a full-screen app (for alerts or top-edge reveal). */
+    _canShowOverFullscreen() {
+        return this._settings.get_boolean('alerts-over-fullscreen') ||
+            this._settings.get_boolean('reveal-in-fullscreen');
+    }
+
+    /** Whether alerts and OSDs can show on the island now: visible, and either not over a full-screen app or
+     * allowed over it. */
+    get _alertsAllowed() {
+        return this._island.visible && (this._settings.get_boolean('alerts-over-fullscreen') ||
+            !(global.window_group.visible && this._monitor?.inFullscreen));
+    }
+
     // GNOME hides the island under a fullscreen window only when fullscreen changes, not when it moves
     // to another display: its rule (layout.js `_updateActorVisibility`), here.
     _syncFullscreen() {
@@ -1256,20 +1274,25 @@ export class Controller {
             this._island.visible = false;
             return;
         }
-        this._island.visible = this._settings.get_boolean('alerts-over-fullscreen') ||
+        this._island.visible = this._canShowOverFullscreen() ||
             !(global.window_group.visible && this._monitor?.inFullscreen);
+        // Leaving full screen with the island kept visible for edge reveal: queued alerts can show now. Not
+        // while the island is still being built (`_buildInitialIsland`): the queue is empty then, and `_render`
+        // has no expanded island to size against yet (as in `_dismissHello`).
+        if (this._expanded && this._alertsAllowed && !this._alert)
+            this._nextAlert();
     }
 
     // Auto-hide
 
-    /** Over a full-screen app with Settings' alerts over it: the island stays there, hidden but for them. */
+    /** Over a full-screen app with Settings' alerts or edge reveal over it: the island stays there, hidden but for them. */
     get _overFullscreen() {
         return this._overFullscreenOn(this._monitor);
     }
 
-    /** Whether `monitor` has a full-screen app that Settings show alerts over. */
+    /** Whether `monitor` has a full-screen app that Settings show alerts or edge-reveal over. */
     _overFullscreenOn(monitor) {
-        return this._settings.get_boolean('alerts-over-fullscreen') && global.window_group.visible &&
+        return this._canShowOverFullscreen() && global.window_group.visible &&
             Boolean(monitor?.inFullscreen);
     }
 
@@ -1281,8 +1304,9 @@ export class Controller {
         const monitor = mirror?.monitor ?? this._monitor;
         const mode = this._settings.get_string('auto-hide');
         const fullscreen = this._overFullscreenOn(monitor);
+        const revealInFullscreen = this._settings.get_boolean('reveal-in-fullscreen');
         const when = autoHide({
-            mode, fullscreen,
+            mode, fullscreen, revealInFullscreen,
             // A copy shows the island's alert, or else the closed island.
             presentation: !mirror || this._presentation === 'peek' ? this._presentation : 'compact',
             visible: island.visible,
@@ -1292,7 +1316,7 @@ export class Controller {
         });
         // A bar another extension hid is not there to point at.
         const barHeight = this._isOnBar(monitor) && !this._barHidden(monitor) ? this._topBar.height : 0;
-        const band = revealBand({mode, fullscreen, barHeight, edge: px(REVEAL_EDGE_PX)});
+        const band = revealBand({mode, fullscreen, revealInFullscreen, barHeight, edge: px(REVEAL_EDGE_PX)});
         return {when, band};
     }
 
@@ -1351,7 +1375,7 @@ export class Controller {
     /** As chrome: over a full-screen app only for alerts (Settings). On X11 (GNOME 49 and older) hidden in the bar,
      * out of the input region, so clicks below reach the windows; the band stays in the bar's own. */
     _chromeParams() {
-        const params = {trackFullscreen: !this._settings.get_boolean('alerts-over-fullscreen')};
+        const params = {trackFullscreen: !this._canShowOverFullscreen()};
         if (!isWayland())
             params.affectsInputRegion = !this._autoHidden || !this._onBar;
         return params;
@@ -1397,8 +1421,8 @@ export class Controller {
         const index = global.display.focus_window?.get_monitor() ?? -1;
         const inUse = monitors[index] ?? primaryMonitor;
         // On every display, it shows its alerts on another while a fullscreen window hides it on the one in use
-        // (unless Settings show alerts over full-screen apps: then it stays, as do the copies).
-        if (where === 'all' && inUse.inFullscreen && !this._settings.get_boolean('alerts-over-fullscreen'))
+        // (unless Settings show alerts or edge-reveal over full-screen apps: then it stays, as do the copies).
+        if (where === 'all' && inUse.inFullscreen && !this._canShowOverFullscreen())
             return monitors.find(monitor => !monitor.inFullscreen) ?? inUse;
         return inUse;
     }
@@ -2393,7 +2417,7 @@ export class Controller {
             this._helloLog('already said this arrival');
             return;
         }
-        if (this._destroying || this._presentation !== 'compact' || !this._island.visible) {
+        if (this._destroying || this._presentation !== 'compact' || !this._alertsAllowed) {
             // Not greetable yet, and the note is already spent: an arrival that lands on an alert or on an island
             // already open would never greet at all if this were the end of it. Looked for again, a few times —
             // but not while the screen is locked, where the unlock is what asks next anyway.
@@ -2621,7 +2645,7 @@ export class Controller {
     // closes it.
     _toggleFromKeyboard(page = 'clipboard') {
         // Hidden by a fullscreen window, it would take the keyboard unseen.
-        if (!this._island.visible)
+        if (!this._alertsAllowed)
             return;
         const pageName = page === 'clipboard' ? 'shelf' : page;
         // A page's own shortcut while it has no tab (Devices with none connected, a page left out): nothing to open.
@@ -2750,7 +2774,7 @@ export class Controller {
         if (!alert)
             return;
         // Hidden by a fullscreen window: shown once it is gone, but a volume or Caps Lock change is stale by then.
-        if (!this._island.visible) {
+        if (!this._alertsAllowed) {
             if (!alert.transient)
                 this._enqueue(alert);
             return;
@@ -2923,7 +2947,7 @@ export class Controller {
         if (this._destroying)
             return;
         // One shows already (the command asked as the assistant closed): the queue waits behind it.
-        if (this._alert || !this._island.visible || this._expandWanted || this._voiceOpen || !this._queue.length) {
+        if (this._alert || !this._alertsAllowed || this._expandWanted || this._voiceOpen || !this._queue.length) {
             this._render();
             return;
         }
@@ -2944,7 +2968,7 @@ export class Controller {
      * shows it all, false to let GNOME show its own, or the indexes of the displays the island showed it for, GNOME
      * showing it on the others. */
     _showOsd(icon, label, level, maxLevel, displays = null) {
-        if (!this._settings.get_boolean('replace-osd') || !this._island.visible)
+        if (!this._settings.get_boolean('replace-osd') || !this._alertsAllowed)
             return false;
         // While the island is open the OSD would cover it; let GNOME show it.
         if (this._expandWanted || this._voiceOpen)
@@ -3145,7 +3169,7 @@ export class Controller {
     // and once answered it listens again for a follow-up.
     _onVoiceKey() {
         // Hidden by a fullscreen window: it would listen unseen.
-        if (!this._island.visible)
+        if (!this._alertsAllowed)
             return;
         if (!this._voiceOpen) {
             // A request still at work shows its progress; a new one waits until it is done.
@@ -3653,7 +3677,7 @@ export class Controller {
         const inside = request.provider === 'omp' || request.provider === 'hermes';
         const pass = () => this._daemon.call('agents', 'Resolve', request.id, inside ? 'deny' : '');
         if (!this._alertsOn(request.provider) || this._notifications.dnd ||
-            !this._island.visible)
+            !this._alertsAllowed)
             return pass();
         const window = inside ? null : this._agentWindow(request);
         if (!inside && window && window === global.display.focus_window)

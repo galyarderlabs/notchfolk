@@ -220,7 +220,10 @@ with the wheel or touchpad and never show a scrollbar.
   input region. Alerts, the open island and the assistant still show.
 - Over a full-screen app the island is GNOME's to hide, and alerts wait until the app leaves full
   screen; with Settings → Alerts → Over full-screen apps on, it stays there hidden instead and shows
-  only for alerts (and the open island or assistant asked for), never on pointing.
+  only for alerts (and the open island or assistant asked for), never on pointing. With Settings →
+  Appearance → Reveal in full screen on (off by default), it stays there hidden too and its top 2 px
+  band takes the pointer to bring it back until the pointer leaves (while alerts still wait unless
+  Over full-screen apps is on).
 - Centre: the clock (24- or 12-hour as Settings → Appearance → Clock says, by default as GNOME's clock; with 12 hours a smaller, dimmer AM or PM beside it), exactly centred; while the screen records,
   how long it has been recording in its place. A call keeps the clock (its length is on the open
   island).

@@ -1326,6 +1326,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         hideDelay.connect('destroy', () => settings.disconnect(waitsChanged));
         waits();
         look.add(hideDelay);
+        look.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
+            'Show the island when the pointer reaches the top edge of a full-screen app'));
         page.add(look);
         page.add(vitalsGroup(settings));
         page.add(pagesGroup(settings, window));
