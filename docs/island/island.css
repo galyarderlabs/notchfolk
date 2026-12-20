@@ -667,3 +667,39 @@
 .nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-list .notchfolk-chat-reply{-webkit-line-clamp:2!important;display:-webkit-box!important}
 .nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications-bar{justify-content:flex-start!important;display:flex!important}
 .nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications-bar .notchfolk-notifications-heading{margin-right:auto!important;text-align:left!important;flex:1 1 auto!important}
+.nfk-i .notchfolk-page.notchfolk-usage{display:flex!important;align-items:center;gap:14px;padding:4px 16px}
+.nfk-i .notchfolk-usage-content{display:flex;flex-direction:column;gap:10px;flex:1}
+.nfk-i .notchfolk-usage-head{display:flex;align-items:center;gap:8px}
+.nfk-i .notchfolk-usage-mark{width:10px;height:10px;border-radius:5px}
+.nfk-i .notchfolk-usage-name{font-size:14px;font-weight:700}
+.nfk-i .notchfolk-usage-plan{font-size:10px;font-weight:600;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7)}
+.nfk-i .notchfolk-usage-stamp{margin-left:auto;font-size:10.5px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-usage-limits{display:flex;flex-direction:column;gap:9px}
+.nfk-i .notchfolk-usage-limit{display:flex;flex-direction:column;gap:4px}
+.nfk-i .notchfolk-usage-line{display:flex;align-items:baseline;gap:10px}
+.nfk-i .notchfolk-usage-window{font-size:12px;font-weight:600;color:rgba(255,255,255,.9)}
+.nfk-i .notchfolk-usage-reset{font-size:10.5px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-usage-percent{margin-left:auto;font-size:12px;font-weight:700}
+.nfk-i .notchfolk-usage-track{height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.nfk-i .notchfolk-usage-fill{height:5px;border-radius:3px}
+.nfk-i .notchfolk-usage-dots{display:flex;flex-direction:column;gap:6px}
+.nfk-i .notchfolk-usage-dot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+.nfk-i .notchfolk-usage-dot.shown{height:16px;background:#fff}
+.nfk-i .notchfolk-page.notchfolk-devices-page{display:flex!important;align-items:center;padding:4px 16px}
+.nfk-i .notchfolk-device-card{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:0 0 0 1px rgba(48,209,88,.35),0 0 24px rgba(48,209,88,.15)}
+.nfk-i .notchfolk-device-icon{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;flex:none}
+.nfk-i .notchfolk-device-icon img{width:16px;height:16px}
+.nfk-i .notchfolk-device-texts{display:flex;flex-direction:column;gap:2px}
+.nfk-i .notchfolk-device-name{font-size:13px;font-weight:600}
+.nfk-i .notchfolk-device-status{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-device-dot{width:6px;height:6px;border-radius:99px;background:#30d158}
+.nfk-i .notchfolk-device-battery{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:11px;color:rgba(255,255,255,.8)}
+.nfk-i .notchfolk-device-power{font-size:10px;color:rgba(255,255,255,.45)}
+.nfk-i .notchfolk-device-actions{display:flex;gap:6px;margin-left:10px}
+.nfk-i .notchfolk-device-actions button{display:flex;align-items:center;gap:5px;border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.1);font-size:10.5px}
+.nfk-i .notchfolk-device-actions img{width:10px;height:10px}
+.nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-content{justify-content:center}
+.nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-line{min-height:15px;align-items:center;line-height:1}
+.nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-limit{gap:5px;flex:none}
+.nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-limits{gap:10px}
+.nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-window,.nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-percent{white-space:nowrap}

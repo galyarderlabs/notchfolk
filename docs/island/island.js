@@ -152,16 +152,35 @@
       </div>`;
     },
     usage(){
-      return `<div class="notchfolk-page notchfolk-usage"><div class="notchfolk-usage-content">
-        <div class="notchfolk-usage-head"><span class="notchfolk-usage-name">Claude Code</span><span class="notchfolk-usage-percent">62% left</span></div>
-        <div class="notchfolk-usage-line"><span class="notchfolk-usage-fill" style="width:38%"></span></div>
-        <div class="notchfolk-usage-limits"><span>Codex 81%</span><span>Grok 40%</span><span>Hermes unlimited</span></div>
-      </div></div>`;
+      const limit=(name,pct,reset,color)=>`<div class="notchfolk-usage-limit">
+          <div class="notchfolk-usage-line"><span class="notchfolk-usage-window">${name}</span><span class="notchfolk-usage-reset">${reset}</span><span class="notchfolk-usage-percent">${pct}%</span></div>
+          <div class="notchfolk-usage-track"><div class="notchfolk-usage-fill" style="width:${pct}%;background:${color}"></div></div>
+        </div>`;
+      return `<div class="notchfolk-page notchfolk-usage">
+        <div class="notchfolk-usage-content">
+          <div class="notchfolk-usage-head"><span class="notchfolk-usage-mark" style="background:#d97757"></span><span class="notchfolk-usage-name">Claude</span><span class="notchfolk-usage-plan">Max</span><span class="notchfolk-usage-stamp">Updated 10:56</span></div>
+          <div class="notchfolk-usage-limits">
+            ${limit('5 hours',42,'resets in 2h 18m','#ff9f0a')}
+            ${limit('Week',18,'resets in 4d','#ff9f0a')}
+          </div>
+        </div>
+        <div class="notchfolk-usage-dots"><span class="notchfolk-usage-dot shown"></span><span class="notchfolk-usage-dot"></span><span class="notchfolk-usage-dot"></span></div>
+      </div>`;
     },
     devices(){
-      return `<div class="notchfolk-page notchfolk-devices">
-        ${[['WH-1000XM5','78%'],['MX Keys','92%'],['MX Master 3S','64%']].map(([n,b])=>
-        `<div class="notchfolk-device-card"><span class="notchfolk-device-icon">${ico('notchfolk-headphones-symbolic.svg')}</span><span class="notchfolk-device-name">${n}</span><span class="notchfolk-device-battery"><span class="notchfolk-device-battery-body"><span class="notchfolk-device-battery-fill" style="width:${b}"></span></span><span class="notchfolk-device-battery-nub"></span></span><span class="notchfolk-device-level">${b}</span></div>`).join('')}
+      return `<div class="notchfolk-page notchfolk-devices-page">
+        <div class="notchfolk-device-card">
+          <span class="notchfolk-device-icon">${ico('notchfolk-devices.svg')}</span>
+          <div class="notchfolk-device-texts">
+            <span class="notchfolk-device-name">galyarder</span>
+            <span class="notchfolk-device-status"><span class="notchfolk-device-dot"></span>Connected via GSConnect</span>
+          </div>
+          <span class="notchfolk-device-battery">73%<span class="notchfolk-device-power">Not charging</span></span>
+          <div class="notchfolk-device-actions">
+            <button class="notchfolk-pill notchfolk-pill-small">${ico('notchfolk-phone.svg')}Ring phone</button>
+            <button class="notchfolk-pill notchfolk-pill-small">${ico('notchfolk-shelf.svg')}Send clipboard</button>
+          </div>
+        </div>
       </div>`;
     },
     shelf(){
