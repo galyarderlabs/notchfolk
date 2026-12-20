@@ -227,6 +227,10 @@ export const CompactView = GObject.registerClass({
         /** Whether the song's title and artist hold the clock's and the date's places (see `_refresh`). */
         this._showsSong = false;
         this._songShown = false;
+        /** Whether the clock and its date are kept clear (Settings → Clock in the island off), and whether they are
+         * faded out as they last were (see `clockAway`). */
+        this._clockAway = false;
+        this._clockFaded = false;
         this._pagesChanged = settings.connect('changed::hidden-pages', () => this._refresh());
         this._privacyChanged = privacy.connect('changed', () => this._refresh());
         this._callChanged = call.connect('changed', () => this._refresh());
@@ -252,6 +256,33 @@ export const CompactView = GObject.registerClass({
             this._refresh();
         }, {now: false});
         this.connect('destroy', () => this._onDestroy());
+    }
+
+    /** The clock and its date kept clear, their room kept, with Settings' Clock in the island off (#62): the island
+     * as wide as ever, with nothing in it but what comes and goes. One label each here, not upstream's split time
+     * and AM/PM labels; the open island's header keeps its clock. */
+    set clockAway(away) {
+        if (away === Boolean(this._clockAway))
+            return;
+        this._clockAway = away;
+        this._syncClockOpacity(true);
+    }
+
+    /** The clock and its date faded out or in, their room kept either way: out while the clock is away and they show
+     * the time, never while they show the song's title and artist, that being its own switch (see `_syncSongTexts`). */
+    _syncClockOpacity(animate = false) {
+        const faded = Boolean(this._clockAway && !this._showsSong);
+        if (faded === this._clockFaded)
+            return;
+        this._clockFaded = faded;
+        const opacity = faded ? 0 : 255;
+        for (const time of [this._clock, this._restDate]) {
+            time.remove_transition('opacity');
+            if (animate && this.mapped && St.Settings.get().enable_animations)
+                time.ease({opacity, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            else
+                time.opacity = opacity;
+        }
     }
 
     /** The island's natural width: the sides take only what they show, so the assistant stays centred
@@ -840,6 +871,9 @@ export const CompactView = GObject.registerClass({
             this._tickClock();
         }
         this._songShown = this._showsSong;
+        // The song in the clock's place stays shown whatever the Clock in the island switch says; the clock and its
+        // date fade back out when it leaves.
+        this._syncClockOpacity();
     }
 
     /** `label` shows the song's `text`, ellipsized past SONG_TITLE_MAX px; measured afresh for new words,

@@ -1268,6 +1268,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ['notch', 'Notch'],
             ['pill', 'Pill'],
         ]));
+        look.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
+            'Turn off to let your theme or another extension style the bar'));
         look.add(topBarRow(settings, window));
         look.add(blackBesideWindowsRow(settings, window));
         look.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
@@ -1291,12 +1293,27 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             return false;
         });
         byShape();
-        look.add(choiceRow(settings, 'clock-format', 'Clock', 'The time in the island and its pages', [
+        // Every clock row together: the format, then the island's clock, then the top bar's.
+        look.add(choiceRow(settings, 'clock-format', 'Time format', '12- or 24-hour, wherever Notchfolk shows the time', [
             ['system', 'As GNOME'],
             ['24h', '24-hour (20:40)'],
             ['12h', '12-hour (8:40 PM)'],
         ]));
+        look.add(choiceRow(settings, 'clock-seconds', 'Seconds', 'Whether the clock shows seconds', [
+            ['system', 'As system'],
+            ['show', 'Show'],
+            ['hide', 'Hide'],
+        ]));
         look.add(meridiemRow(settings));
+        look.add(switchRow(settings, 'island-clock', 'Clock in the island',
+            'Turn off for an empty island; the open island still shows the time'));
+        look.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
+            'An extra clock at the left or right end of the bar. Click it to open the calendar', [
+                ['off', 'Off'],
+                ['left', 'Left'],
+                ['right', 'Right'],
+            ]));
+        look.add(barClockShowsRow(settings));
         look.add(choiceRow(settings, 'open-size', 'Size', 'The open island, every page', [
             ['standard', 'Standard'],
             ['large', 'Large'],
@@ -2010,13 +2027,43 @@ function topBarRow(settings, window) {
             syncing = false;
         }
         describe(current());
+        // Notchfolk's colour only: left to others, the slider has nothing to set.
+        row.sensitive = settings.get_boolean('top-bar-color');
     };
-    const changed = ['top-bar-opacity', 'top-bar-style'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;
     });
     sync();
+    return row;
+}
+
+/** What Notchfolk's clock in the top bar shows, each choice with an example of now in the chosen time format; shown
+ * only while that clock is on. */
+function barClockShowsRow(settings) {
+    const examples = () => {
+        const now = GLib.DateTime.new_now_local();
+        const twelve = useTwelveHour(settings);
+        const time = now.format(!twelve ? '%H:%M' : settings.get_boolean('clock-meridiem') ? '%l:%M %p' : '%l:%M').trim();
+        return [['time', 'Time', time], ['day', 'Day and time', `${now.format('%a')} ${time}`],
+            ['date', 'Date and time', `${now.format('%a %-d %b')} ${time}`],
+            ['date-only', 'Date only', now.format('%a %-d %b')]];
+    };
+    const row = choiceRow(settings, 'top-bar-clock-shows', 'Top bar clock shows',
+        'It hides by itself while the bar is too full',
+        examples().map(([value, name, example]) => [value, `${name} · ${example}`]));
+    // The examples follow the time format; the choice stays.
+    const relabel = () => {
+        const selected = row.selected;
+        row.model = Gtk.StringList.new(examples().map(([, name, example]) => `${name} · ${example}`));
+        row.selected = selected;
+    };
+    const byClock = () => (row.visible = settings.get_string('top-bar-clock') !== 'off');
+    const changed = [settings.connect('changed::top-bar-clock', byClock), settings.connect('changed::clock-format', relabel),
+        settings.connect('changed::clock-meridiem', relabel)];
+    row.connect('destroy', () => changed.forEach(id => settings.disconnect(id)));
+    byClock();
     return row;
 }
 
@@ -2028,9 +2075,9 @@ function blackBesideWindowsRow(settings, window) {
     const sync = () => {
         const opacity = settings.get_user_value('top-bar-opacity') ? settings.get_int('top-bar-opacity')
             : settings.get_string('top-bar-style') === 'black' ? 100 : 0;
-        row.sensitive = opacity < 100;
+        row.sensitive = opacity < 100 && settings.get_boolean('top-bar-color');
     };
-    const changed = ['top-bar-opacity', 'top-bar-style'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;
@@ -2461,7 +2508,7 @@ function weatherGroup(settings, window) {
 
 /** Show AM/PM, there only while the clock is 12-hour: Notchfolk's choice, or GNOME's with As GNOME. */
 function meridiemRow(settings) {
-    const row = switchRow(settings, 'clock-meridiem', 'Show AM/PM', 'Beside the 12-hour clock in the island');
+    const row = switchRow(settings, 'clock-meridiem', 'Show AM/PM', 'Beside the 12-hour clock in the island and the top bar');
     const gnome = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     const sync = () => (row.visible = useTwelveHour(settings, gnome));
     const changed = [[settings, settings.connect('changed::clock-format', sync)],
