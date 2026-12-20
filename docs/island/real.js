@@ -189,7 +189,10 @@ function prayer() {
     const labels=root.querySelector('.notchfolk-prayer-labels'), arc=root.querySelector('.notchfolk-prayer-arc');
     if(labels&&arc&&labels.clientWidth){ arc.style.width=labels.clientWidth+'px'; arc.style.alignSelf='flex-start';
       const dx=(labels.getBoundingClientRect().left-arc.getBoundingClientRect().left); arc.style.marginLeft=Math.round(dx)+'px'; }
-    paintPrayerArc(arc, P.length, nextIndex); } };
+    const xs=paintPrayerArc(arc, P.length, nextIndex);
+    if(labels&&xs&&xs.length===P.length){ labels.style.position='relative';
+      [...labels.children].forEach((m,i)=>{ m.style.position='absolute'; m.style.left=xs[i]+'px'; m.style.top='0';
+        m.style.transform='translateX(-50%)'; m.style.flex='0 0 auto'; m.style.alignItems='center'; }); } } };
 }
 
 function paintPrayerArc(cv, count, nextIndex) {
@@ -212,12 +215,15 @@ function paintPrayerArc(cv, count, nextIndex) {
   cr.beginPath();
   for (let i = 0; i <= 60 * done; i++) { const [x, y] = pt(i / 60); i ? cr.lineTo(x, y) : cr.moveTo(x, y); }
   cr.stroke();
+  const xs = [];
   for (let i = 0; i < count; i++) {
     const [x, y] = pt((i + 0.5) / count);
+    xs.push(x);
     cr.beginPath(); cr.arc(x, y, i === nextIndex ? 4 : 2.5, 0, Math.PI * 2);
     cr.fillStyle = i === nextIndex ? '#fff' : i < nextIndex ? 'rgba(94,92,230,.95)' : 'rgba(255,255,255,.35)';
     cr.fill();
   }
+  return xs;
 }
 
 /* ── pages/vitals.js ────────────────────────────────────────────────────────── */
@@ -975,7 +981,7 @@ export const PAGES = {
   files: { w: 966, h: 200, page: files },
   shelf: { w: 966, h: 200, page: shelf },
   agents: { w: 983, h: 240, page: agents },
-  router: { w: 1107, h: 350, page: router },
+  router: { w: 1107, h: 388, page: router },
 };
 
 export function mount(el, name) {

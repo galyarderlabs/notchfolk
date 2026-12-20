@@ -1248,3 +1248,7 @@
 .nfk-i .nfk-real .notchfolk-phone-page-charge{white-space:nowrap !important}
 .nfk-i .nfk-real .notchfolk-lyrics .notchfolk-lyrics-column{justify-content:flex-start !important;padding-top:4px !important}
 .nfk-i .nfk-real .notchfolk-lyrics{overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-prayer-labels{height:30px !important;align-items:flex-start !important}
+.nfk-i .nfk-real .notchfolk-prayer-mark{align-items:center !important;gap:1px !important}
+.nfk-i .nfk-real .notchfolk-router{padding-bottom:10px !important}
+.nfk-i .nfk-real .notchfolk-router-chart{height:202px !important}
