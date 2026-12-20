@@ -5,6 +5,7 @@
 // Turns events into alerts for the peek view (see peek.js for the format).
 
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 
 import * as Format from './format.js';
 import * as Playback from './playback.js';
@@ -591,6 +592,38 @@ export function saveFailed(why) {
         subtitle: why,
         tone: 'bad',
         duration: NOTIFICATION_DURATION,
+    };
+}
+
+/** A screenshot taken, `file` the shot: shown while the screen is not shared (`sharing`), what others see staying
+ * out of the island; `fresh` rebuilds it as sharing comes and goes. */
+export function captureTaken(file, sharing = false) {
+    const fresh = shared => ({
+        key: 'capture',
+        priority: 'instant',
+        transient: true,
+        icon: 'notchfolk-capture',
+        motion: 'rise',
+        gicon: shared ? null : new Gio.FileIcon({file}),
+        title: 'Screenshot copied',
+        subtitle: 'Paste with Ctrl+V',
+        tone: 'neutral',
+        duration: 4500,
+        fresh,
+    });
+    return fresh(sharing);
+}
+
+/** GNOME's screenshot tool did not open. */
+export function captureFailed() {
+    return {
+        key: 'capture',
+        icon: 'notchfolk-capture',
+        motion: 'shake',
+        title: 'Couldn’t take a screenshot',
+        subtitle: 'Close other dialogs, then try again',
+        tone: 'bad',
+        duration: STATUS_DURATION,
     };
 }
 

@@ -38,18 +38,20 @@ import {NotificationCenter} from './notifications.js';
 import {PrivacyMonitor} from './privacy.js';
 import {PeekView} from './peek.js';
 import * as Playback from './playback.js';
-import {KeyboardWatcher, OsdHook, REACH_PX, TopBar, windowAtTop} from './shell.js';
+import {KeyboardWatcher, OsdHook, REACH_PX, TopBar, barTopInUiGroup, windowAtTop} from './shell.js';
 import {ShelfHelper} from './shelfHelper.js';
 import {TerminalHelper} from './terminal.js';
 import {PrayerWatcher, ReminderWatcher, WellbeingWatcher} from './reminders.js';
 import {isShelfCopy, saveToDownloads, showInFiles} from './downloads.js';
 import * as Theme from './theme.js';
 import {GREETING, InstalledApps, UNDO_MS, VoiceView, stopUnit, actionTypes, aiSettings, openSetUp, openSignIn, runActions, signInHint, stopPending, voiceContext} from './voice.js';
-import {autoHide, revealBand} from './visibilityRules.js';
+import {autoHide, blendsIntoBar, revealBand, restsAsTab} from './visibilityRules.js';
 import {TextWriter} from './writer.js';
 
 /** While the pointer rests before the island opens (Settings: hover-delay), it moves at most this far (CSS px). */
 const REST_DISTANCE_PX = 10;
+/** How long the pointer stays on the small tab before it opens the island (a pointer passing by doesn't). */
+const TAB_REST_MS = 100;
 const WARM_STEP_MS = 60;
 // A ring alert's parts, the alert views' warm-up (see `_warmUp`). Its words are blank, figure spaces as wide
 // as real ones, so nothing readable could ever show even if a frame caught it.
@@ -400,7 +402,7 @@ export class Controller {
         const scale = uiScale();
         const top = this._onBar ? this._topBar.height : 0;
         const inBar = this._onBar && this._settings.get_boolean('island-in-top-bar');
-        this._island.topInset = this._blendsIn ? top : 0;
+        this._island.topInset = this._bandOn(this._onBar);
         this._island.monitor = this._monitor;
         this._topBar.clockShown = !this._onBar;
         this._compact.inBar = inBar;
@@ -526,9 +528,11 @@ export class Controller {
             // The compositor can retire windows after the stage has already destroyed the island.
             if (this._destroying)
                 return;
+            this._syncBand();
             this._syncScanout();
             this._syncAutoHide();
             this._later('scanout', SCANOUT_SETTLE_MS, () => {
+                this._syncBand();
                 this._syncScanout();
                 this._syncAutoHide();
             });
@@ -541,6 +545,7 @@ export class Controller {
             [global.workspace_manager, ['active-workspace-changed']],
             [Main.layoutManager.panelBox, ['notify::mapped', 'notify::y', 'notify::translation-y']],
         ].flatMap(([source, signals]) => signals.map(signal => [source, source.connect(signal, sync)]));
+        this._syncBand();
         this._syncScanout();
         this._panelAdded = Main.layoutManager.uiGroup.connect('child-added', (_group, actor) => {
             // Once GNOME has placed it, which it does right after this.
@@ -688,12 +693,45 @@ export class Controller {
         });
         // A request still at work shows its progress, as from the closed island; a new one would be lost.
         expanded.connect('voice-requested', () => this._voiceWorking ? this._reopenVoice() : this._openVoice({typing: true}));
+        // The capture button: the island closes and GNOME's screenshot tool opens, the shot then shown in the island.
+        expanded.connect('capture-requested', () => {
+            this.collapse();
+            this._later('capture', 450, () => {
+                // The screenshot selector freezes the stage, including any unfinished spring.
+                this._island.settle();
+                this._capture();
+            });
+        });
         // Settings open in their own window; the island gets out of its way.
         expanded.connect('settings-requested', () => {
             this.collapse();
             this._extension.openPreferences();
         });
         return expanded;
+    }
+
+    /** GNOME's own screenshot tool; the shot taken shows as an alert (see Alerts.captureTaken). No daemon interface:
+     * the shell's ScreenshotUI does the work. */
+    async _capture() {
+        const ui = Main.screenshotUI;
+        const clear = () => ui.disconnectObject(this._expanded);
+        clear();
+        ui.connectObject('screenshot-taken', (_ui, file) => {
+            clear();
+            if (!this._destroying)
+                this._post(Alerts.captureTaken(file, this._sharing));
+        }, 'closed', () => {
+            // The image can finish saving after the selector closes.
+            this._later('capture-end', 3000, clear);
+        }, this._expanded);
+        this._cancel('capture-end');
+        try {
+            await ui.open();
+        } catch {
+            clear();
+            if (!this._destroying)
+                this._post(Alerts.captureFailed());
+        }
     }
 
     /** Everything else it reacts to: pointer, keys, the shelf helper, Settings, notchfolkd and notifications. */
@@ -774,7 +812,7 @@ export class Controller {
             this._settings.connect(`changed::${key}`, () => this._render()));
         // Notch or pill: where the island starts, whether it blends into a black bar, and its open header.
         this._settingsChanged.push(this._settings.connect('changed::island-shape', () => this._updateGeometry()));
-        for (const key of ['auto-hide', 'auto-hide-delay'])
+        for (const key of ['auto-hide', 'auto-hide-delay', 'auto-hide-rest'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncAutoHide(true)));
         for (const key of ['alerts-over-fullscreen', 'reveal-in-fullscreen']) {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => {
@@ -1067,7 +1105,7 @@ export class Controller {
         this._monitor = this._wantedMonitor();
         // On a black bar the island grows out of it, its shoulders below the
         // bar; on any other it hangs from the top of the screen like a notch.
-        this._island.topInset = this._blendsIn ? this._topBar.height : 0;
+        this._island.topInset = this._bandOn(this._onBar);
         this._island.monitor = this._monitor;
         // Without a top bar (another display) the open island's header is its own; in the bar, the bar's height
         // (the space below the closed island is the closed one's alone). A pill's is always its own.
@@ -1075,7 +1113,7 @@ export class Controller {
         // A copy of the island in the bar keeps the clock away as the island does.
         this._topBar.clockShown = !this._onBar && !this._mirrors.some(mirror => this._isOnBar(mirror.monitor));
         for (const mirror of this._mirrors) {
-            mirror.island.topInset = this._blendsInOn(this._isOnBar(mirror.monitor)) ? this._topBar.height : 0;
+            mirror.island.topInset = this._bandOn(this._isOnBar(mirror.monitor));
             mirror.shown = mirror.monitor !== this._monitor;
         }
         this._render();
@@ -1212,7 +1250,7 @@ export class Controller {
         if (!monitor)
             return false;
         const panelBox = Main.layoutManager.panelBox;
-        if (this._isOnBar(monitor) && panelBox.mapped && panelBox.get_transformed_position()[1] >= monitor.y)
+        if (this._isOnBar(monitor) && panelBox.mapped && barTopInUiGroup(panelBox) >= monitor.y)
             return false;
         const workspace = global.workspace_manager.get_active_workspace();
         const top = global.get_window_actors().map(actor => actor.meta_window).reverse().find(window =>
@@ -1359,12 +1397,16 @@ export class Controller {
 
     /** Fades the island, or a copy of it (`mirror`), out or back (see Island.setAutoHidden). */
     _setAutoHidden(hidden, band = 0, mirror = null) {
+        // Out of sight, or resting as a small tab at the top edge (Settings → Rest as), still drawn; never a tab over
+        // a full-screen app, whose top edge it would cover.
+        const monitor = mirror?.monitor ?? this._monitor;
+        const tab = restsAsTab(this._settings.get_string('auto-hide-rest'), this._overFullscreenOn(monitor));
         if (mirror) {
-            if (mirror.setAutoHidden(hidden, band, this._isOnBar(mirror.monitor)))
+            if (mirror.setAutoHidden(hidden, band, this._isOnBar(mirror.monitor), tab))
                 this._syncScanout();
             return;
         }
-        this._island.setAutoHidden(hidden, band);
+        this._island.setAutoHidden(hidden, band, tab);
         if (hidden === this._autoHidden)
             return;
         this._autoHidden = hidden;
@@ -1399,7 +1441,7 @@ export class Controller {
         if (!this._isOnBar(monitor))
             return false;
         const panelBox = Main.layoutManager.panelBox;
-        return !panelBox.mapped || panelBox.get_transformed_position()[1] + panelBox.height <= monitor.y + 1;
+        return !panelBox.mapped || barTopInUiGroup(panelBox) + panelBox.height <= monitor.y + 1;
     }
 
     /** Whether an app's window under the island (or `island`, a copy on `monitor`) reaches the top of its display:
@@ -1450,9 +1492,33 @@ export class Controller {
     }
 
     /** Whether the island grows out of a black top bar on a display with the bar (`onBar`): never a pill, which
-     * floats. */
+     * floats, nor while the bar is away (under a full-screen app, say). */
     _blendsInOn(onBar) {
-        return onBar && this._topBar.blendsIn && !this._pill;
+        return blendsIntoBar({onBar, blendsIn: this._topBar.blendsIn, pill: this._pill,
+            barHidden: this._barHidden(Main.layoutManager.primaryMonitor)});
+    }
+
+    /** The band above the island's shoulders on a display with the bar (`onBar`), in stage px: the black bar it grows
+     * out of, else none. */
+    _bandOn(onBar) {
+        return this._blendsInOn(onBar) ? this._topBar.height : 0;
+    }
+
+    /** The bar went away or came back, and with it the band of the island and of its copies (over a full-screen app it
+     * stayed as a black block). Only redrawn: an alert on show keeps its display (see `_syncMonitor`). */
+    _syncBand() {
+        if (this._destroying)
+            return;
+        let changed = false;
+        for (const {island, monitor} of [{island: this._island, monitor: this._monitor}, ...this._mirrors]) {
+            const band = this._bandOn(this._isOnBar(monitor));
+            if (island.topInset === band)
+                continue;
+            island.topInset = band;
+            changed = true;
+        }
+        if (changed)
+            this._render();
     }
 
     /** Whether the closed island's contents take the bar's size (a 15 px clock), notch or pill alike; hanging below
@@ -1728,7 +1794,7 @@ export class Controller {
         // CSS ones (padding) are divided by `scale` again, as St multiplies them.
         const scale = uiScale();
         const top = this._onBar ? this._topBar.height : 0;
-        this._island.topInset = this._blendsIn ? top : 0;
+        this._island.topInset = this._bandOn(this._onBar);
         this._island.monitor = this._monitor;
         // Before measuring it: inside the bar it is smaller.
         this._compact.inBar = this._compactInBar(this._onBar);
@@ -1850,7 +1916,7 @@ export class Controller {
         const scale = uiScale();
         // Off a black bar its room above counts from the screen's top, as much as below; a pill's from where it floats.
         const gap = this._pillGapOn(onBar);
-        const inset = gap ?? (this._blendsInOn(onBar) ? this._topBar.height : 0);
+        const inset = gap ?? this._bandOn(onBar);
         const size = {width: peek.preferredWidth, height: inset + peek.preferredHeight, radius: PEEK_RADIUS * scale,
             shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
         peek.style = `padding-top: ${inset / scale}px;`;
@@ -1862,7 +1928,7 @@ export class Controller {
         const scale = uiScale();
         // Like an alert, it hangs below the top bar; a pill's from where it floats.
         const gap = this._pillGapOn(onBar);
-        const inset = gap ?? (this._blendsInOn(onBar) ? this._topBar.height : 0);
+        const inset = gap ?? this._bandOn(onBar);
         const size = {width: hello.preferredWidth, height: inset + hello.preferredHeight, radius: PEEK_RADIUS * scale,
             shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
         hello.style = `padding-top: ${inset / scale}px;`;
@@ -2050,6 +2116,28 @@ export class Controller {
             this._leavePointed();
         // Under the pointer, a hidden island comes back; away, its time to hide starts.
         const wasHidden = this._autoHidden;
+        const wasTab = this._island.tabbed;
+        if (!this._island.hovered)
+            this._cancel('tab-open');
+        // Resting as the small tab, the pointer on it opens it in one move, never by way of the closed island; once
+        // it stays TAB_REST_MS, so a pointer only passing along the top edge goes on by.
+        if (wasTab && wasHidden && this._island.hovered && !this._expandWanted &&
+            this._settings.get_string('open-on') === 'hover' && !this._alertHoldsHover) {
+            this._later('tab-open', TAB_REST_MS, () => {
+                if (!this._island.hovered || this._expandWanted)
+                    return;
+                this._syncAutoHide();
+                this._stopRevealWait();
+                this._hoverUnmoved = false;
+                this._cancel('hover');
+                this._syncClose();
+                if (this._voiceWorking)
+                    this._reopenVoice({byHover: true});
+                else
+                    this.expand();
+            });
+            return;
+        }
         this._syncAutoHide();
         this._stopRevealWait();
         // Brought back by the pointer, it only shows: it opens once the pointer moves on it and rests again.

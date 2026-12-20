@@ -6,6 +6,7 @@
 // OSD and keyboard state. Everything here is undone in `destroy()`.
 
 import GLib from 'gi://GLib';
+import Graphene from 'gi://Graphene';
 import Meta from 'gi://Meta';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -370,12 +371,22 @@ export class TopBar extends Signals.EventEmitter {
     }
 }
 
+/** The top of the bar (`actor`: the panel or its box), read within GNOME's UI group rather than as drawn on the
+ * stage. A session that starts on the desktop grows that whole group, the island in it, from 75% to full size, so a
+ * bar read on the stage during that half second is taken to be as far down as it was drawn just then, and nothing
+ * reads it again once the animation is over. Within the group the island is in too, the read is the bar's own place,
+ * stable through the animation; at rest the two agree. */
+export function barTopInUiGroup(actor = Main.panel) {
+    const point = actor.apply_relative_transform_to_point(Main.layoutManager.uiGroup, new Graphene.Point3D());
+    return point && Number.isFinite(point.y) ? point.y : actor.get_transformed_position()[1];
+}
+
 /** Whether an app's window on the active workspace reaches the top bar on the main display; not in the overview,
  * nor with the bar hidden (under a fullscreen window). */
 function windowReachesBar() {
     if (!Main.panel.mapped)
         return false;
-    const bottom = Main.panel.get_transformed_position()[1] + Main.panel.height;
+    const bottom = barTopInUiGroup() + Main.panel.height;
     return windowAtTop(Main.layoutManager.primaryMonitor, bottom + REACH_PX * uiScale());
 }
 

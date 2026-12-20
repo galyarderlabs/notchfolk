@@ -29,6 +29,16 @@
       <summary>How large the open island is</summary>
       <description>"standard": 600 px wide, its pages 150 px tall. "large": 720 px wide and every page 210 px tall, each laid out for the room (a larger cover, timer ring and month, more rows and cards); the type keeps its size.</description>
     </key>
+    <key name="icon-only-tabs" type="b">
+      <default>false</default>
+      <summary>Tabs show their icons only</summary>
+      <description>When on, no tab in the open island's header says its page's name; the tabs look as ever, the open one's pill round its icon alone. The header then asks for less room. Screen readers still read each tab's name.</description>
+    </key>
+    <key name="capture-button" type="b">
+      <default>false</default>
+      <summary>Capture button in the open island</summary>
+      <description>When on, the open island's header has a screenshot button beside the assistant's sparkle: the island closes and GNOME's screenshot tool opens, the shot then shown in the island. Off, the button isn't built.</description>
+    </key>
     <key name="terminal-font" type="s">
       <default>'Monospace 10'</default>
       <summary>Terminal font</summary>
@@ -141,6 +151,15 @@
       <range min="1" max="60"/>
       <default>3</default>
       <summary>How long the closed island waits before hiding, in seconds</summary>
+    </key>
+    <key name="auto-hide-rest" type="s">
+      <choices>
+        <choice value="hidden"/>
+        <choice value="tab"/>
+      </choices>
+      <default>'hidden'</default>
+      <summary>How the hidden island rests</summary>
+      <description>hidden: drawn up out of sight. tab: shrunk to a small flat tab hanging from the middle of the top edge, in the island's look; resting the pointer on it a moment opens the island in one move, a pointer only passing by doesn't. For auto-hide; over a full-screen app it always rests out of sight.</description>
     </key>
     <key name="alerts-over-fullscreen" type="b">
       <default>false</default>

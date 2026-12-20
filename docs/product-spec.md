@@ -137,7 +137,10 @@ when Blur my Shell restyles the shell's.
 
 A slider takes the bar from glass to black; the island keeps its look. All
 the way to black, bar and island read as one shape: the shoulders then curve
-out of the bar's lower edge instead of the screen's top. The installer sets glass (and the slim
+out of the bar's lower edge instead of the screen's top. That band above the
+shoulders goes and comes back with the bar: under a full-screen app, or with
+the bar hidden by another extension, no black block stays above the island
+with no bar behind it. The installer sets glass (and the slim
 bar) on every install, turns off Blur my Shell's top bar blur (it darkens
 the bar), and turns off
 extensions that take the island's place. Notchfolk's colour is one declaration
@@ -184,6 +187,7 @@ place, dimmed, so the layout never jumps.
 |---|---|---|
 | Pointer rests 120 ms (Settings: 60–1000 ms, or click only) | Open on the default page | – |
 | Pointer on the hidden island (Settings: auto-hide) | Fades back in; then as the row above | – |
+| Pointer rests 100 ms on the small tab (Settings: auto-hide → Rest as) | Open in one move, never by way of the closed island; a pointer only passing by doesn't | – |
 | Pointer leaves | – | Close after 300 ms (not while typing or dragging a file) |
 | Click | Open now (an alert opens on its page) | Normal button clicks |
 | Middle-click | Play / pause | Play / pause |
@@ -225,7 +229,12 @@ with the wheel or touchpad and never show a scrollbar.
   extension) takes the pointer: pointing there brings it back without opening it (it opens once the
   pointer moves on it and rests again), and what is below takes clicks as if it weren't there; on X11
   (GNOME 49 and older) that holds in the top bar only, as a display without it keeps the island's
-  input region. Alerts, the open island and the assistant still show.
+  input region. Alerts, the open island and the assistant still show. How the hidden island rests
+  (Settings → Appearance → Rest as): **Out of sight**, drawn up as above, or **A small tab** — a flat
+  64 × 6 px tab hanging from the middle of the top edge in the island's look, its bottom corners round.
+  Resting the pointer on the tab a tenth of a second opens the island in one move (never by way of the
+  closed island); a pointer only passing along the top edge goes on by. Over a full-screen app it always
+  rests out of sight.
 - Over a full-screen app the island is GNOME's to hide, and alerts wait until the app leaves full
   screen; with Settings → Alerts → Over full-screen apps on, it stays there hidden instead and shows
   only for alerts (and the open island or assistant asked for), never on pointing. With Settings →
@@ -301,7 +310,11 @@ first tab's pill, the gear's icon and the pages' contents share the same 20 px e
 tall, 3 px from the band's top and bottom, the open one's name on the clock's line. When the tabs and
 the status together need more than 600, the island grows to fit them, by the same amount on both
 sides so it stays centred. The Call tab, its phone in green, only shows during a call. Scrolling or
-swiping over the header changes the page (see §3).
+swiping over the header changes the page (see §3). With Settings → Appearance → Icon-only tabs on, no
+tab says its page's name — the open one's pill rounds its icon alone and the header asks for less room
+(screen readers still read each tab's name). With Capture button on, a screenshot button sits beside the
+assistant's sparkle: the island closes, GNOME's screenshot tool opens, and the shot then shows in the
+island as an alert (its thumbnail hidden while the screen is shared).
 
 Pages sit 20 px in from the island's sides and from its bottom (cards' 12 px corners concentric with
 the island's 32); on each page rows and columns line up on shared edges, and buttons and switches

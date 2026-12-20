@@ -8,6 +8,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import {timerColor} from './compact.js';
@@ -93,6 +94,8 @@ export const ExpandedView = GObject.registerClass({
         'voice-requested': {},
         // The settings button beside the assistant.
         'settings-requested': {},
+        // The capture button beside the assistant (Settings → Capture button).
+        'capture-requested': {},
         // An explicit tab or page-key selection, including the already selected tab.
         'page-activated': {param_types: [GObject.TYPE_STRING]},
         // The pin button: keep the island open when the pointer leaves (true), or not (false).
@@ -107,6 +110,10 @@ export const ExpandedView = GObject.registerClass({
         this._call = call;
         this._settings = settings;
         this._pages = pages;
+        // Settings → Icon-only tabs: no tab says its name, the open one's pill round its icon alone.
+        this._iconOnly = settings.get_boolean('icon-only-tabs');
+        /** A remeasure of the tab names before the next frame, once their scale changed (see `_buildTabs`). */
+        this._remeasure = 0;
         // Some pages (Call) have no tab until there is something on them.
         this._index = Math.max(0, pages.findIndex(page => page.available));
         this._active = false;
@@ -156,6 +163,14 @@ export const ExpandedView = GObject.registerClass({
             page.connect('availability-changed', () => this._onAvailabilityChanged(page));
             page.connect('cold', () => this._scheduleOpenWarm());
         }
+        // Icon-only tabs and the capture button follow Settings at once; connectObject lets go of them on destroy.
+        settings.connectObject('changed::icon-only-tabs', () => {
+            this._iconOnly = settings.get_boolean('icon-only-tabs');
+            this._syncTabs();
+        }, 'changed::capture-button', () => {
+            this._syncCaptureButton();
+            this._syncWidth();
+        }, this);
 
         this._daemonChanged = daemon.connect('changed', (_daemon, key) => {
             if (key === 'nowPlaying' || key === 'pomodoro')
@@ -246,6 +261,8 @@ export const ExpandedView = GObject.registerClass({
         this._micButton = iconButton('notchfolk-sparkle-symbolic', 'notchfolk-button-flat notchfolk-header-mic',
             () => this.emit('voice-requested'), {size: 15, accessibleName: 'AI assistant'});
         status.add_child(this._micButton);
+        this._captureButton = null;
+        this._syncCaptureButton();
 
         const settings = iconButton('notchfolk-settings', 'notchfolk-button-flat notchfolk-header-settings',
             () => this.emit('settings-requested'), {size: 15, accessibleName: 'Settings'});
@@ -257,6 +274,25 @@ export const ExpandedView = GObject.registerClass({
         this._statusSlot.add_child(status);
         header.add_child(this._statusSlot);
         return header;
+    }
+
+    /** The screenshot button before the sparkle while Settings → Capture button is on; none built while off. */
+    _syncCaptureButton() {
+        const on = this._settings.get_boolean('capture-button');
+        if (on === Boolean(this._captureButton))
+            return;
+        if (on) {
+            const capture = this._captureButton = iconButton('notchfolk-capture',
+                'notchfolk-button-flat notchfolk-header-settings',
+                () => this.emit('capture-requested'), {size: 15, accessibleName: 'Take a screenshot'});
+            // An image, as the gear's: dimmed alike, lit under the pointer.
+            capture.child.opacity = SETTINGS_OPACITY;
+            capture.connect('notify::hover', () => capture.child.ease({opacity: capture.hover ? 255 : SETTINGS_OPACITY, duration: 120}));
+            this._status.insert_child_below(capture, this._micButton);
+        } else {
+            this._captureButton.destroy();
+            this._captureButton = null;
+        }
     }
 
     /** Whether the voice assistant is on, to show its mic button. */
@@ -302,6 +338,19 @@ export const ExpandedView = GObject.registerClass({
             // The name opens and closes by width, so the tabs beside it slide over instead of jumping.
             const nameClip = new St.Widget({layout_manager: new Clutter.BinLayout(), clip_to_allocation: true, width: 0, y_align: Clutter.ActorAlign.CENTER});
             nameClip.add_child(name);
+            // Closed, the name lies in no view and is laid out at 1x: on a display Mutter scales (St at 1) it is a
+            // pixel wider or narrower once it shows there, so a measured name is measured again then, before the
+            // next frame (its new size is not known yet as the scale changes).
+            name.connect('resource-scale-changed', () => {
+                if (!this._nameWidths.has(index) || this._remeasure)
+                    return;
+                this._remeasure = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+                    this._remeasure = 0;
+                    this._nameWidths.clear();
+                    this._syncTabs();
+                    return false;
+                });
+            });
             const box = new St.BoxLayout({style_class: 'notchfolk-tab-box'});
             box.add_child(glyph);
             box.add_child(nameClip);
@@ -351,9 +400,10 @@ export const ExpandedView = GObject.registerClass({
             if (badge.visible !== news)
                 badge.visible = news;
             // Measured once on the stage (styled), then kept: measuring right after the restyle below would
-            // style and lay the name out in this frame. Until then the open name keeps its width.
+            // style and lay the name out in this frame. Until then the open name keeps its width. Icon-only tabs
+            // never measure a name: no tab says its page's name.
             let width = 0;
-            if (open) {
+            if (open && !this._iconOnly) {
                 if (!this._nameWidths.has(index) && this.get_stage()) {
                     // In the current style: just after a scale change its text would still be the old size.
                     name.ensure_style();
@@ -378,10 +428,10 @@ export const ExpandedView = GObject.registerClass({
             name.remove_all_transitions();
             if (animate) {
                 easeTo(nameClip, {width}, SLIDE_DURATION, Clutter.AnimationMode.EASE_OUT_CUBIC);
-                easeTo(name, {opacity: open ? 255 : 0}, SLIDE_DURATION);
+                easeTo(name, {opacity: width ? 255 : 0}, SLIDE_DURATION);
             } else {
                 nameClip.width = width;
-                name.opacity = open ? 255 : 0;
+                name.opacity = width ? 255 : 0;
             }
             this._syncTabIcon(entry);
         });
@@ -465,8 +515,9 @@ export const ExpandedView = GObject.registerClass({
         if (!this._header?.get_stage())
             return 0;
         // As wide as with the longest tab name open, so switching tabs never resizes the island. Names
-        // are measured in the open one's font: the others, never shown yet, may not be styled.
-        const longest = this._longestName();
+        // are measured in the open one's font: the others, never shown yet, may not be styled. Icon-only
+        // tabs ask for no name's room at all.
+        const longest = this._iconOnly ? 0 : this._longestName();
         // The tabs without their names, whose widths ease while switching, then room for the longest name.
         const shown = this._tabs.reduce((sum, {nameClip}) => sum + nameClip.width, 0);
         const [, tabs] = this._tabsBox.get_preferred_width(-1);
@@ -987,6 +1038,9 @@ export const ExpandedView = GObject.registerClass({
     /** Lets go of the timers and the signals of objects that outlive the view. */
     _onDestroy() {
         this._endOpenWarm();
+        if (this._remeasure)
+            global.compositor.get_laters().remove(this._remeasure);
+        this._remeasure = 0;
         St.ThemeContext.get_for_stage(global.stage).disconnect(this._themeChanged);
         this._stopClock();
         this._stopRecordingTick();
