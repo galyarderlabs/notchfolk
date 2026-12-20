@@ -25,7 +25,7 @@ import {Page} from './page.js';
 /** The cover beside the player: as tall as its column. Sizes in CSS pixels (see `px`). */
 const ART_SIZE = 104;
 /** The island widens to this while lyrics are shown. */
-const LYRICS_WIDTH = 720;
+export const LYRICS_WIDTH = 720;
 /** The lyrics fade in over the last this many px the island widens to them (see `uncover`). */
 const UNCOVER_FADE = 24;
 /** How often the elapsed time and scrubber move while playing. */

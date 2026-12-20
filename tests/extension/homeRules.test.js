@@ -52,8 +52,8 @@ test('on every display, scale and zoom with room for a whole card, it fits even 
                     for (const count of [1, 3, 6, ALL.length]) {
                         const pages = ALL.slice(0, count);
                         const what = `${width}x${height}@${scale} zoom ${zoom} ${large ? 'large' : 'standard'} ${count} pages`;
-                        // NotchFolk currently has zoom 1; at an artificial zoom where even the first card cannot
-                        // fit whole, homeLayout correctly has no card to place and this matrix has nothing to assert.
+                        // Where even the first card cannot fit whole at this zoom, homeLayout correctly has no card
+                        // to place and this matrix has nothing to assert.
                         if (islandRoom({monitor: logical[0], zoom, shoulder: SHOULDER}) < rowWidth([pages[0]], large))
                             continue;
                         const room = logical[1] / zoom / 2 - 48 - 20;

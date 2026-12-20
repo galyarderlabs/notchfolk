@@ -75,15 +75,24 @@ export function isWayland() {
 let stageTheme = null;
 const themeContext = () => (stageTheme ??= St.ThemeContext.get_for_stage(global.stage));
 
+/** GNOME's Text Size as the island takes it (textSize.js): 1 at the usual size. */
+let zoom = 1;
+
+/** Sets the zoom textSize.js found, before anything is built at it. */
+export function setZoom(value) {
+    zoom = value;
+}
+
 /** Stage pixels per logical pixel of the display, as windows and GTK count them: 2 on a 200% display GNOME 46 to 49
- * lay out in physical pixels, else 1. NotchFolk has no separate text zoom, so this is also its UI scale. */
+ * lay out in physical pixels, else 1. Text Size has no part in it. */
 export function displayScale() {
     return themeContext().scale_factor;
 }
 
-/** Stage pixels per CSS pixel. St scales what CSS sizes, never what code sets: that takes `px`. */
+/** Stage pixels per CSS pixel: the display's scale, times Text Size's zoom. St scales what CSS sizes (NotchFolk's
+ * stylesheet, or its copy at the zoom), never what code sets: that takes `px`, and an icon's `icon_size` `iconSize`. */
 export function uiScale() {
-    return displayScale();
+    return displayScale() * zoom;
 }
 
 /** `n` CSS pixels in stage pixels, for a size, place or distance set from code (never an icon's `icon_size`). */
@@ -91,24 +100,28 @@ export function px(n) {
     return n * uiScale();
 }
 
-/** An icon `n` CSS pixels big as `icon_size`, which St itself multiplies by the display's scale. Kept as a named
- * helper so Home's cards use the same scale rule as the rest of the island. */
+/** An icon `n` CSS pixels big as `icon_size`, which St itself multiplies by the display's scale. */
 export function iconSize(n) {
-    return Math.round(n);
+    return Math.round(n * zoom);
 }
 
-/** Calls `apply(scale)` now (unless `now` is false) and whenever `uiScale` changes, while `actor` lives:
- * before the next frame, once St restyled for the new scale, so what is measured then is right. */
+/** `n` CSS pixels as a length for a style set from code, at the zoom as the stylesheet is. */
+export function cssLength(n) {
+    return `${n * zoom}px`;
+}
+
+/** Calls `apply(uiScale())` now (unless `now` is false) and whenever the display's scale changes, while `actor`
+ * lives: before the next frame, once St restyled for the new scale, so what is measured then is right. */
 export function onUiScale(actor, apply, {now = true} = {}) {
     const context = themeContext();
     if (now)
-        apply(context.scale_factor);
+        apply(uiScale());
     const laters = global.compositor.get_laters();
     let later = 0;
     const id = context.connect('notify::scale-factor', () => {
         later ||= laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
             later = 0;
-            apply(context.scale_factor);
+            apply(uiScale());
             return false;
         });
     });

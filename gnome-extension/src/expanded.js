@@ -12,7 +12,7 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import {timerColor} from './compact.js';
-import {VERTICAL, displayScale, onUiScale, px, uiScale} from './compat.js';
+import {VERTICAL, displayScale, iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import {islandRoom} from './homeRules.js';
 import {resolvedPageHeight} from './notificationRules.js';
@@ -120,6 +120,9 @@ export const ExpandedView = GObject.registerClass({
         this._pages = pages;
         // Settings → Icon-only tabs: no tab says its name, the open one's pill round its icon alone.
         this._iconOnly = settings.get_boolean('icon-only-tabs');
+        /** Whether the tabs leave out the open one's name: Settings asks for icons alone, or the named header would
+         * pass the display. */
+        this._tabsCompact = false;
         /** A remeasure of the tab names before the next frame, once their scale changed (see `_buildTabs`). */
         this._remeasure = 0;
         // Some pages (Call) have no tab until there is something on them.
@@ -362,7 +365,7 @@ export const ExpandedView = GObject.registerClass({
         this._tabs = this._pages.map(page => {
             const {icon: iconName, label: text} = TABS[page.name];
             const glyph = new St.Widget({layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
-            const tabIcon = new St.Icon({gicon: icon(iconName), icon_size: 16});
+            const tabIcon = new St.Icon({gicon: icon(iconName), icon_size: iconSize(16)});
             glyph.add_child(tabIcon);
             // Something new waits on this page (unseen notifications).
             const badge = new St.Widget({
@@ -472,10 +475,10 @@ export const ExpandedView = GObject.registerClass({
             if (badge.visible !== news)
                 badge.visible = news;
             // Measured once on the stage (styled), then kept: measuring right after the restyle below would
-            // style and lay the name out in this frame. Until then the open name keeps its width. Icon-only tabs
+            // style and lay the name out in this frame. Until then the open name keeps its width. Compact tabs
             // never measure a name: no tab says its page's name.
             let width = 0;
-            if (open && !this._iconOnly) {
+            if (open && !this._iconOnly && !this._tabsCompact) {
                 const key = this._pages[index].name;
                 if (!this._nameWidths.has(key) && this.get_stage()) {
                     // In the current style: just after a scale change its text would still be the old size.
@@ -672,14 +675,15 @@ export const ExpandedView = GObject.registerClass({
     }
 
     // The slots enforce a three-zone header: an equal-width clock and utility area
-    // sit outside the centred tabs. Grow the island to fit all three zones.
+    // sit outside the centred tabs. Grow the island to fit all three zones. With every tab on, a narrow display
+    // (or a large Text Size) may not hold them with the open one's name: then no tab says its name, the lit pill
+    // alone shows which.
     _headerWidth() {
         if (!this._header?.get_stage())
             return 0;
         // As wide as with the longest tab name open, so switching tabs never resizes the island. Names
-        // are measured in the open one's font: the others, never shown yet, may not be styled. Icon-only
-        // tabs ask for no name's room at all.
-        const longest = this._iconOnly ? 0 : this._longestName();
+        // are measured in the open one's font: the others, never shown yet, may not be styled.
+        const longest = this._longestName();
         // The tabs without their names, whose widths ease while switching, then room for the longest name.
         const shown = this._tabs.reduce((sum, {nameClip}) => sum + nameClip.width, 0);
         const [, tabs] = this._tabsBox.get_preferred_width(-1);
@@ -688,8 +692,16 @@ export const ExpandedView = GObject.registerClass({
         const side = Math.max(clock, status) + px(HEADER_GAP);
         this._clockSlot.width = side;
         this._statusSlot.width = side;
-        return Math.ceil(tabs - shown + longest + 2 * side +
+        const bare = Math.ceil(tabs - shown + 2 * side +
             this._header.get_theme_node().get_horizontal_padding());
+        // Against the whole display: beside a wide bar's items the island opens over them instead (`_fittingRoom`).
+        const compact = this._iconOnly || bare + longest > this._roomWidth({...this._displayRoom, side: 0});
+        if (compact !== this._tabsCompact) {
+            this._tabsCompact = compact;
+            // The open name goes or comes back (its width eased), measured as it is then.
+            this._syncTabs();
+        }
+        return compact ? bare : Math.ceil(bare + longest);
     }
 
     /** The widest tab name with its gap from the icon, measured once per font: names never change. */

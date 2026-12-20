@@ -32,8 +32,7 @@ const evenUp = n => Math.ceil(n / 2) * 2;
 const evenDown = n => Math.floor(n / 2) * 2;
 
 /** The widest the open island's body may be on a display `monitor` logical px wide at Text Size's `zoom`, in CSS px
- * (even): `side` logical px clear each side beyond its `shoulder`s (CSS px; 0 for a pill). NotchFolk currently has no
- * separate text zoom, but keeping it here lets the display rules be tested at every scale. */
+ * (even): `side` logical px clear each side beyond its `shoulder`s (CSS px; 0 for a pill). */
 export function islandRoom({monitor, zoom = 1, shoulder = 0, side = SIDE_ROOM}) {
     return evenDown((monitor - 2 * Math.max(SIDE_ROOM, side)) / zoom - 2 * shoulder);
 }
