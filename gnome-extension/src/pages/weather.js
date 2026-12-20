@@ -79,8 +79,9 @@ function uniformRow(styleClass, {columns, width = 0, spacing = 0, expandChildren
     return row;
 }
 
-export const WeatherPage = GObject.registerClass(
-class WeatherPage extends Page {
+export const WeatherPage = GObject.registerClass({
+    Signals: {'summary-changed': {}},
+}, class WeatherPage extends Page {
     _init(daemon, settings, {height}) {
         super._init(daemon, {
             style_class: 'notchfolk-page notchfolk-weather',
@@ -91,6 +92,7 @@ class WeatherPage extends Page {
         /** The height for the page's bare state (PAGE_HEIGHT, or LARGE_PAGE_HEIGHT on
          * Large); the sections it gains keep their extra height on top of it. */
         this._baseHeight = height;
+        this._homeShown = false;
 
         const column = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true,
             style_class: 'notchfolk-weather-column'});
@@ -388,6 +390,20 @@ class WeatherPage extends Page {
         this.pageHeight = wanted;
     }
 
+    /** The latest reading for Home's card. */
+    homeSummary() {
+        return this._weather.state;
+    }
+
+    /** Whether Home shows the card: current conditions keep refreshing while the page itself is closed. Earthquake
+     * watching remains the full page's own, since the card does not show quakes. */
+    set homeShown(shown) {
+        if (shown === Boolean(this._homeShown))
+            return;
+        this._homeShown = shown;
+        this._weather.active = this.active || shown;
+    }
+
     /** The page on screen is when the sky is worth fetching; off it, the watchers rest. */
     onActivate() {
         this._weather.active = true;
@@ -395,7 +411,7 @@ class WeatherPage extends Page {
     }
 
     onDeactivate() {
-        this._weather.active = false;
+        this._weather.active = Boolean(this._homeShown);
         this._quakeWatcher.active = false;
     }
 
@@ -459,6 +475,7 @@ class WeatherPage extends Page {
         this._empty.visible = !state.locationName;
         this._fetching.visible = Boolean(state.locationName) && !state.temperature;
         this._disc.queue_repaint();
+        this.emit('summary-changed');
     }
 
     /** Nearby earthquakes: a severity badge, place name, and compact metadata. */

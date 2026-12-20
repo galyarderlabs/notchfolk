@@ -258,10 +258,15 @@
       <summary>Temperature unit used for showing weather</summary>
       <description>auto, celsius, or fahrenheit - automatic follows the system locale</description>
     </key>
+    <key name="home-cards" type="as">
+      <default>['notifications', 'focus', 'reminders', 'calendar']</default>
+      <summary>The cards Home shows</summary>
+      <description>Page names (music, notifications, focus, reminders, calendar, calories, water, prayer, weather, usage, router, apps, phone, devices, vitals) whose card Home shows, in the tabs' fixed order whatever the order here. A card shows only while its page has a tab; Music's only with a track, so it is not picked at first. With none, Home says where to pick some.</description>
+    </key>
     <key name="hidden-pages" type="as">
       <default>[]</default>
       <summary>Pages left out of the island</summary>
-      <description>Names of the open island’s pages that have no tab: music, devices, notifications, focus, reminders, shelf, calendar, calories, water, prayer. Apps, Usage and Router have their own switches (app-usage, usage-enabled, router-enabled).</description>
+      <description>Names of the open island’s pages that have no tab: home, music, notifications, focus, reminders, shelf, terminal, calendar, calories, water, prayer, vitals and camera. Apps, Phone, Devices, Weather, Usage and Router have their own switches (app-usage, phone-page, devices-page, weather-enabled, usage-enabled, router-enabled).</description>
     </key>
     <key name="page-order" type="as">
       <default>[]</default>

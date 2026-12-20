@@ -7,8 +7,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {REMINDER_LATE_MS, nextWholeHour, occurrenceKey, parseReminderId, spanOf, standsInFor, suggestedTimes}
-    from '../../gnome-extension/src/calendarRules.js';
+import {REMINDER_LATE_MS, addDays, busyDays, dayKey, homeCalendarRange, nextWholeHour, occurrenceKey, parseReminderId,
+    spanOf, startOfDay, standsInFor, suggestedTimes} from '../../gnome-extension/src/calendarRules.js';
 
 const MINUTE = 60 * 1000;
 const NOW = new Date(2026, 9, 28, 8, 45).getTime();
@@ -113,4 +113,79 @@ test('a start gets the next whole hour as its end', () => {
     assert.equal(nextWholeHour(10 * 60), 11 * 60);
     assert.equal(nextWholeHour(23 * 60 + 58), 23 * 60 + 59);
     assert.equal(nextWholeHour(23 * 60 + 59), null);
+});
+
+test('Home and the Calendar share local day keys and midnight arithmetic', () => {
+    const late = new Date(2026, 9, 28, 23, 45, 12);
+    const midnight = startOfDay(late);
+    assert.equal(dayKey(midnight), '2026-10-28');
+    assert.deepEqual([midnight.getHours(), midnight.getMinutes(), midnight.getSeconds(), midnight.getMilliseconds()], [0, 0, 0, 0]);
+    assert.equal(dayKey(addDays(midnight, 1)), '2026-10-29');
+    assert.equal(dayKey(addDays(new Date(2028, 1, 28), 1)), '2028-02-29');
+    assert.equal(dayKey(addDays(new Date(2026, 11, 31), 1)), '2027-01-01');
+});
+
+test('Home requests the current month and alert days, including across a year boundary', () => {
+    assert.deepEqual(homeCalendarRange(new Date(2026, 9, 28, 8, 45)),
+        [new Date(2026, 9, 1), new Date(2026, 10, 1)]);
+    assert.deepEqual(homeCalendarRange(new Date(2026, 11, 31, 23, 45)),
+        [new Date(2026, 11, 1), new Date(2027, 0, 2)]);
+    // The full page's browsed month is not an input and cannot widen this range.
+    assert.deepEqual(homeCalendarRange(new Date(2026, 0, 1)),
+        [new Date(2026, 0, 1), new Date(2026, 1, 1)]);
+});
+
+test('adding days follows the date through daylight saving changes, not a fixed 24 hours', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+        const springStart = startOfDay(new Date(2026, 2, 7, 12));
+        const spring = addDays(springStart, 2);
+        assert.equal(dayKey(spring), '2026-03-09');
+        assert.equal(spring.getHours(), 0);
+        assert.equal((spring.getTime() - springStart.getTime()) / 3600000, 47);
+
+        const fallStart = startOfDay(new Date(2026, 9, 31, 12));
+        const fall = addDays(fallStart, 2);
+        assert.equal(dayKey(fall), '2026-11-02');
+        assert.equal(fall.getHours(), 0);
+        assert.equal((fall.getTime() - fallStart.getTime()) / 3600000, 49);
+    } finally {
+        if (zone === undefined)
+            delete process.env.TZ;
+        else
+            process.env.TZ = zone;
+    }
+});
+
+test('busy days include every touched day in the month from both event sources', () => {
+    const month = new Date(2026, 9, 1);
+    let asked;
+    const busy = busyDays(month, (begin, end) => {
+        asked = [begin, end];
+        return [
+            {date: new Date(2026, 9, 27, 12), end: new Date(2026, 9, 29)},
+            {date: new Date(2026, 8, 30), end: new Date(2026, 9, 2)},
+            {date: new Date(2026, 9, 31, 12), end: new Date(2026, 10, 2)},
+            {date: new Date(2026, 10, 1), end: new Date(2026, 10, 2)},
+        ];
+    }, [{date: '2026-10-05'}, {date: '2026-10-28'}, {date: '2026-11-01'}]);
+    assert.deepEqual(asked, [month, new Date(2026, 10, 1)]);
+    assert.deepEqual([...busy].sort((a, b) => a - b), [1, 5, 27, 28, 31]);
+});
+
+test('busy days walk across a daylight saving boundary by local date', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+        const busy = busyDays(new Date(2026, 2, 1), () => [
+            {date: new Date(2026, 2, 7, 12), end: new Date(2026, 2, 9, 12)},
+        ], []);
+        assert.deepEqual([...busy].sort((a, b) => a - b), [7, 8, 9]);
+    } finally {
+        if (zone === undefined)
+            delete process.env.TZ;
+        else
+            process.env.TZ = zone;
+    }
 });

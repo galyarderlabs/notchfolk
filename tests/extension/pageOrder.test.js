@@ -18,8 +18,9 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 test('none set is the order the tabs always had', () => {
     assert.deepEqual(pageOrder([]), DEFAULT_ORDER);
     assert.deepEqual(pageOrder(null), DEFAULT_ORDER);
-    assert.deepEqual(DEFAULT_ORDER, ['music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calendar',
-        'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera']);
+    assert.deepEqual(DEFAULT_ORDER, ['home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal',
+        'calendar', 'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals',
+        'camera']);
 });
 
 test('a full order is kept as it is', () => {
@@ -31,8 +32,8 @@ test('unknown names and repeats are dropped; the call never moves', () => {
     // 'call' and 'nope' are not pages of the order, the second 'calendar' a repeat: all three are dropped, and each
     // page left out goes after the one it follows by default (Calories after Calendar, which was put first).
     assert.deepEqual(pageOrder(['calendar', 'call', 'nope', 'calendar', 'music']),
-        ['calendar', 'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals',
-            'camera', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal']);
+        ['home', 'calendar', 'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices',
+            'vitals', 'camera', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal']);
 });
 
 test('a page left out goes after the one it follows by default, or first', () => {
@@ -56,7 +57,7 @@ test('moving swaps with the neighbour and stops at the ends', () => {
 test('the default order is stored as none, so it follows Notchfolk', () => {
     assert.deepEqual(storedOrder(DEFAULT_ORDER), []);
     assert.deepEqual(storedOrder(movePage(DEFAULT_ORDER, 'calendar', 1)),
-        ['music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calories', 'calendar', 'water',
+        ['home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calories', 'calendar', 'water',
             'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera']);
     // Moving a page and moving it back stores none again.
     const moved = movePage(DEFAULT_ORDER, 'calendar', 1);

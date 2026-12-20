@@ -5,6 +5,7 @@
 // How tall the taller Notifications page is: `node --experimental-default-type=module --test tests/extension/*.test.js`.
 
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
 import {ABOVE_CARDS, CARD_STEP, LARGE_ABOVE_CARDS, LARGE_CARD_STEP, MORE_CARDS, resolvedPageHeight,
@@ -52,7 +53,18 @@ test('the taller page grows only by the cards its notifications need', () => {
 test('a page keeps its own extra height on top of Size base', () => {
     assert.equal(resolvedPageHeight({name: 'calendar', extraHeight: 24}, 150), 174);
     assert.equal(resolvedPageHeight({name: 'calendar', extraHeight: 24}, 210, null, true), 234);
-    assert.equal(resolvedPageHeight({name: 'router'}, 150), 150);
+    assert.equal(resolvedPageHeight({name: 'apps'}, 150), 150);
+});
+
+test('Router extra height keeps Standard and Large distinct without recursive growth', () => {
+    const page = {name: 'router', extraHeight: 60};
+    assert.equal(resolvedPageHeight(page, 150), 210);
+    assert.equal(resolvedPageHeight(page, 210, null, true), 270);
+    const source = readFileSync(new URL('../../gnome-extension/src/pages/router.js', import.meta.url), 'utf8');
+    assert.match(source, /get extraHeight\(\) \{\s*return EXTRA_HEIGHT;\s*\}/);
+    assert.ok(source.includes('this.pageHeight = height + this.extraHeight;'));
+    assert.ok(!source.includes('this.pageHeight = height + 60;'),
+        'the old recursive assignment collided with Large base 210');
 });
 
 test('Notifications tall and fit rules compose with extra height', () => {

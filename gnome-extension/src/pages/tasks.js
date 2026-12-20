@@ -484,7 +484,8 @@ class TasksPage extends Page {
                     return;
                 const box = titleBox.width;
                 // In stage px, like the box: the layout is at the display's own scale (see `_tick`).
-                const textWidth = title.clutter_text.get_layout().get_pixel_size()[0] / title.clutter_text.get_resource_scale();
+                const textWidth = title.clutter_text.get_layout().get_pixel_size()[0] /
+                    (title.clutter_text.get_resource_scale() || 1);
                 strike.scale_x = box > 0 ? Math.min(1, textWidth / box) : 1;
             });
         }
@@ -555,7 +556,8 @@ class TasksPage extends Page {
         // The strike's box, not the title's: the title is off it while being renamed.
         const box = strike.get_parent()?.width ?? 0;
         // Its layout at the display's own scale (a 200% display Mutter scales, St at 1): in stage px.
-        const textWidth = title.clutter_text.get_layout().get_pixel_size()[0] / title.clutter_text.get_resource_scale();
+        const textWidth = title.clutter_text.get_layout().get_pixel_size()[0] /
+            (title.clutter_text.get_resource_scale() || 1);
         this._leaving.add(task.id);
         this._syncProgress();
         row.add_style_class_name('notchfolk-reminder-done');

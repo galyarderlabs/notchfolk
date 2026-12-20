@@ -2375,3 +2375,170 @@
   font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.62);
   font-feature-settings: "tnum";
 }
+
+/* ── Home cards ─────────────────────────────────────────
+ * One card per picked page, in the fixed tab order (homeRules.js sizes and places them). The full pages keep
+ * their own layouts; these rules are scoped to Home. Large changes geometry, not NotchFolk's type size. */
+.notchfolk-home-card {
+  padding: 10px;
+  border-radius: 12px;
+  background-color: #1c1c1e;
+  transition-duration: 150ms;
+}
+.notchfolk-home-card:hover { background-color: #242426; }
+.notchfolk-home-card:focus { background-color: #2c2c2e; }
+.notchfolk-home-card-music { padding: 0; }
+.notchfolk-home-content { spacing: 6px; }
+.notchfolk-home-caption { height: 24px; spacing: 6px; }
+.notchfolk-home-caption-icon { margin-top: 1px; }
+.notchfolk-home-caption-label {
+  font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.68);
+}
+.notchfolk-home-count { font-size: 12px; font-weight: 700; font-feature-settings: "tnum"; }
+.notchfolk-home-count-news {
+  padding: 0 6px; border-radius: 99px; color: #ffffff; background-color: #ff453a;
+}
+.notchfolk-home-count-reminders { color: #ff9f0a; }
+.notchfolk-home-quiet-box { spacing: 6px; }
+.notchfolk-home-quiet { font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+.notchfolk-home-rows { spacing: 6px; }
+.notchfolk-home-row-title {
+  font-size: 12px; font-weight: 600; color: #ffffff; transition-duration: 200ms;
+}
+.notchfolk-home-row-title.done { color: rgba(255, 255, 255, 0.38); }
+.notchfolk-home-row-detail { font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+.notchfolk-home-row-figure {
+  font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.75); font-feature-settings: "tnum";
+}
+.notchfolk-home-row-figure.critical { color: #ff453a; }
+.notchfolk-home-figure {
+  font-size: 20px; font-weight: 700; letter-spacing: -0.3px; color: #ffffff; font-feature-settings: "tnum";
+}
+.notchfolk-home-more { padding-top: 2px; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+
+/* Music reuses the full page's cover, progress and transport actors. A large enough cover fills the card under
+ * a thin shade; small art, a logo and the placeholder leave the card plain. */
+.notchfolk-home-music { border-radius: 12px; }
+.notchfolk-home-music-shade { border-radius: 12px; background-color: rgba(0, 0, 0, 0.2); }
+.notchfolk-home-music.cover .notchfolk-home-music-artist,
+.notchfolk-home-music.cover .notchfolk-home-music-album,
+.notchfolk-home-music.cover .notchfolk-home-music-title,
+.notchfolk-home-music.cover .notchfolk-time { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.notchfolk-home-music.cover .notchfolk-home-music-transport StIcon {
+  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.notchfolk-home-music .notchfolk-time { color: rgba(255, 255, 255, 0.85); }
+.notchfolk-home-music-player { padding: 10px 10px 8px; }
+.notchfolk-home-music-caption { height: 28px; spacing: 8px; }
+.notchfolk-home-music-names { spacing: 1px; }
+.notchfolk-home-music-artist { font-size: 12px; font-weight: 600; color: #ffffff; }
+.notchfolk-home-music-album { font-size: 11px; color: rgba(255, 255, 255, 0.86); }
+.notchfolk-home-music-title {
+  font-size: 16px; font-weight: 700; letter-spacing: -0.2px; color: #ffffff;
+}
+.notchfolk-home-music .notchfolk-player-progress { padding-top: 2px; spacing: 6px; }
+.notchfolk-home-music-transport { spacing: 16px; }
+.notchfolk-home-music .notchfolk-play { padding: 4px; }
+
+/* Timer: the ring and countdown over named controls, centred as one stack. */
+.notchfolk-home-timer { spacing: 8px; }
+.notchfolk-home-timer-time {
+  font-size: 17px; font-weight: 600; letter-spacing: -0.2px; font-feature-settings: "tnum";
+}
+.notchfolk-home-timer-controls { spacing: 20px; }
+.notchfolk-home-timer-control { min-width: 40px; spacing: 3px; }
+.notchfolk-home-timer-button { padding: 6px; }
+.notchfolk-home-timer-label { font-size: 10px; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
+
+/* Calendar: the same month/year title as the full page, then a read-only shared month grid. */
+.notchfolk-home-card-calendar { padding: 10px 10px 7px; }
+.notchfolk-home-card-calendar .notchfolk-home-content { spacing: 0; }
+.notchfolk-home-card-calendar .notchfolk-home-caption { height: 20px; }
+.notchfolk-home-month-title { spacing: 5px; }
+.notchfolk-home-card-calendar .notchfolk-cal-weekday,
+.notchfolk-home-card-calendar .notchfolk-cal-cell { width: 0; min-width: 20px; }
+.notchfolk-home-card-calendar .notchfolk-cal-grid .notchfolk-cal-dot {
+  width: 2px; height: 2px; margin-bottom: 1px; border-radius: 1px;
+}
+.notchfolk-home-card-calendar .notchfolk-cal-day {
+  width: 18px; height: 18px; border-radius: 99px;
+}
+.notchfolk-home-card-calendar .notchfolk-cal-six-weeks .notchfolk-cal-day {
+  width: 15px; height: 15px; font-size: 10px;
+}
+
+.notchfolk-home-reminder { min-height: 20px; spacing: 6px; }
+.notchfolk-home-reminder .notchfolk-reminder-check { margin-top: 1px; }
+.notchfolk-home-news { spacing: 6px; }
+.notchfolk-home-news-rows { spacing: 2px; }
+.notchfolk-home-usage { spacing: 8px; }
+.notchfolk-home-usage-limit { spacing: 4px; }
+.notchfolk-home-usage-line { spacing: 6px; }
+.notchfolk-home-usage .notchfolk-usage-track,
+.notchfolk-home-usage .notchfolk-usage-fill { height: 4px; border-radius: 2px; }
+.notchfolk-home-vitals { spacing: 10px; }
+.notchfolk-home-vitals-meter { spacing: 5px; }
+.notchfolk-home-vitals-line { spacing: 6px; }
+.notchfolk-home-apps { spacing: 2px; }
+.notchfolk-home-app { spacing: 6px; }
+.notchfolk-home-device { height: 20px; spacing: 6px; }
+.notchfolk-home-device-icon { color: rgba(255, 255, 255, 0.72); }
+.notchfolk-home-weather { spacing: 4px; }
+.notchfolk-home-weather-hero { spacing: 8px; }
+.notchfolk-home-prayer { spacing: 2px; }
+.notchfolk-home-goal { spacing: 6px; }
+.notchfolk-home-router-body { spacing: 8px; }
+.notchfolk-home-router-status { spacing: 6px; }
+.notchfolk-home-router { spacing: 6px; }
+.notchfolk-home-router-line { spacing: 6px; }
+.notchfolk-home-meter-track {
+  height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1);
+}
+.notchfolk-home-meter-fill {
+  height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.75);
+}
+.notchfolk-home-meter-fill.critical { background-color: #ff453a; }
+
+/* Large: more room and larger controls and days, with the type's size unchanged as on every NotchFolk page. */
+.notchfolk-home-large .notchfolk-home-caption { height: 27px; }
+.notchfolk-home-large .notchfolk-home-music-caption { height: 32px; }
+.notchfolk-home-large .notchfolk-home-reminder { min-height: 23px; }
+.notchfolk-home-large .notchfolk-home-device { height: 23px; }
+.notchfolk-home-large .notchfolk-home-timer { spacing: 10px; }
+.notchfolk-home-large .notchfolk-home-timer-controls { spacing: 26px; }
+.notchfolk-home-large .notchfolk-home-timer-control { min-width: 48px; spacing: 4px; }
+.notchfolk-home-large .notchfolk-home-timer-button { padding: 8px; }
+.notchfolk-home-large .notchfolk-home-rows { spacing: 10px; }
+.notchfolk-home-large .notchfolk-home-usage { spacing: 14px; }
+.notchfolk-home-large .notchfolk-home-usage-limit,
+.notchfolk-home-large .notchfolk-home-vitals-meter { spacing: 7px; }
+.notchfolk-home-large .notchfolk-home-card-calendar .notchfolk-cal-weekday,
+.notchfolk-home-large .notchfolk-home-card-calendar .notchfolk-cal-cell { min-width: 22px; }
+.notchfolk-home-large .notchfolk-home-card-calendar .notchfolk-cal-weekdays { padding-bottom: 5px; }
+.notchfolk-home-large .notchfolk-home-card-calendar .notchfolk-cal-day {
+  width: 22px; height: 22px; border-radius: 99px;
+}
+.notchfolk-home-large .notchfolk-home-card-calendar .notchfolk-cal-dot { margin-bottom: 3px; }
+.notchfolk-home-large .notchfolk-home-card-calendar .notchfolk-cal-six-weeks .notchfolk-cal-dot { margin-bottom: 2px; }
+
+/* Home's cards are a second, lighter layer of the same glass, with a hairline rather than another blur. */
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-card {
+  padding: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background-color: rgba(255, 255, 255, 0.08);
+}
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-card:hover { background-color: rgba(255, 255, 255, 0.12); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-card-music { padding: 0; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-music-player { padding: 9px 9px 7px; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-card-calendar { padding: 9px 9px 6px; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-music .notchfolk-time { color: rgba(255, 255, 255, 0.88); }
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-home-card { background-color: rgba(255, 255, 255, 0.1); }
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-home-card:hover { background-color: rgba(255, 255, 255, 0.15); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-row-title.done { color: rgba(255, 255, 255, 0.58); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-caption-label,
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-quiet,
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-row-detail,
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-more,
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-timer-label { color: rgba(255, 255, 255, 0.7); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-row-figure { color: rgba(255, 255, 255, 0.83); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-row-figure.critical { color: #ff968d; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-count-reminders { color: #ffb340; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-meter-track { background-color: rgba(255, 255, 255, 0.16); }

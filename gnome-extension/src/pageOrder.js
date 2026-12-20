@@ -8,7 +8,7 @@
 
 /** The pages that can be moved, in the order they had before it was a setting: the order with none set, as
  * controller.js `_pageMakers()` makes them (the Call page first, excluded here). */
-export const DEFAULT_ORDER = ['music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calendar',
+export const DEFAULT_ORDER = ['home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calendar',
     'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera'];
 
 /** The AI plans on the Usage page, in Notchfolk's own order (notchfolkd reports Claude, then Grok, then ChatGPT as

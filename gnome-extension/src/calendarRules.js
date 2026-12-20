@@ -53,6 +53,7 @@ export function standsInFor(reminder, events, {leadMs, now, alarmed, shown}) {
     });
 }
 
+
 /** The end a start `start` minutes past midnight gets: the next whole hour, kept to the same day (23:59 at most), as
  * the form's times are on the picked day; null at 23:59, with no minute after it. */
 export function nextWholeHour(start) {
@@ -66,4 +67,47 @@ export function suggestedTimes(now) {
     const start = now.getHours() * 60 + now.getMinutes();
     const end = nextWholeHour(start);
     return {start: field(start), end: end === null ? '' : field(end)};
+}
+
+/** "2026-10-21" for a local Date. */
+export function dayKey(date) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Local midnight starting `date`'s day. */
+export function startOfDay(date) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/** Midnight `days` later; by date, so a daylight saving change cannot shift it. */
+export function addDays(date, days) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/** The [begin, end) Home's current-month card adds to Calendar's alerts: their whole span, never a month the full
+ * page happened to browse. `today` is any local Date in the current day. */
+export function homeCalendarRange(today) {
+    const day = startOfDay(today);
+    const month = new Date(day.getFullYear(), day.getMonth(), 1);
+    const end = new Date(day.getFullYear(), day.getMonth() + 1, 1);
+    return spanOf([[day, addDays(day, 2)], [month, end]]);
+}
+
+/** The days of the month starting `month` with an event: the desktop calendars' (`systemEvents(begin, end)`) and
+ * Notchfolk's own (`ownEvents`), as day numbers. Shared by the Calendar page and Home's read-only month card. */
+export function busyDays(month, systemEvents, ownEvents) {
+    const end = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+    const busy = new Set();
+    for (const event of systemEvents(month, end)) {
+        // Each day the event touches, within the month.
+        for (let day = startOfDay(event.date < month ? month : event.date); day < end && day < event.end; day = addDays(day, 1))
+            busy.add(day.getDate());
+    }
+    const prefix = dayKey(month).slice(0, 8);
+    for (const event of ownEvents ?? []) {
+        if (event.date.startsWith(prefix))
+            busy.add(Number(event.date.slice(8)));
+    }
+    return busy;
 }

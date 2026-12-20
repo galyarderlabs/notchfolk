@@ -27,7 +27,7 @@ export function tallPageHeight(normal, room, large, cards = Infinity) {
 }
 
 /** One page's height: Size's base plus what it holds open, with Notifications' taller/fit rules where they apply.
- * Assigning the base still calls a custom page's `onPageHeight`, so its own additions are preserved. */
+ * Custom pages declare `extraHeight` here or add their own room in `onPageHeight` after the assignment. */
 export function resolvedPageHeight(page, normal, room = null, large = false, cards = Infinity) {
     const base = page.name === 'notifications' && room !== null
         ? tallPageHeight(normal, room, large, cards)

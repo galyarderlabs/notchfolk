@@ -19,6 +19,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {DesktopAppInfo} from './src/appInfo.js';
 import {Bot, COLORS, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
+import {CARD_PAGES} from './src/homeRules.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
 import * as WorldClocks from './src/worldClocks.js';
@@ -1343,6 +1344,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         page.add(look);
         page.add(vitalsGroup(settings));
         page.add(pagesGroup(settings, window));
+        page.add(homeCardsGroup(settings, window));
         page.add(compactGroup(settings));
         page.add(shortcutsGroup(settings));
         page.add(appUsageGroup(settings, window));
@@ -2041,6 +2043,7 @@ function blackBesideWindowsRow(settings, window) {
 
 /** The open island's pages that can be left out, in tab order, with what goes with each. */
 const PAGES = [
+    ['home', 'Home', 'go-home-symbolic', 'Your picked cards; Call and unseen Notifications still open first'],
     ['music', 'Music', 'audio-x-generic-symbolic', 'The player and lyrics, and the song in the closed island'],
     ['notifications', 'Notifications', 'preferences-system-notifications-symbolic', 'The list to look back at, and its unread dot; alerts show either way'],
     ['focus', 'Timer', 'alarm-symbolic', 'Pomodoro focus sessions and breaks'],
@@ -2056,10 +2059,16 @@ const PAGES = [
 ];
 
 /** The pages a shortcut of their own may open from anywhere, as the controller's SHORTCUT_PAGES, with their names. */
-const SHORTCUT_PAGES = [...PAGES.map(([name, title, iconName]) => [name, title, iconName]),
+const SHORTCUT_PAGES = [...PAGES.filter(([name]) => name !== 'home').map(([name, title, iconName]) => [name, title, iconName]),
     ['phone', 'Phone', 'phone-symbolic'], ['apps', 'Apps', 'view-app-grid-symbolic'],
     ['devices', 'Devices', 'bluetooth-active-symbolic'], ['usage', 'AI Usage', 'power-profile-performance-symbolic'],
     ['weather', 'Weather', 'weather-clear-symbolic'], ['vitals', 'Vitals', 'utilities-system-monitor-symbolic']];
+
+/** Titles and icons for Home's rows, whose order comes from CARD_PAGES rather than this shortcut list. Router has
+ * no shortcut, so its existing page details are supplied here rather than adding a shortcut row and key. */
+const CARD_PAGE_DETAILS = [['router', 'Router', 'network-transmit-receive-symbolic']];
+const PAGE_TITLES = new Map([...PAGES, ...SHORTCUT_PAGES, ...CARD_PAGE_DETAILS].map(([name, title]) => [name, title]));
+const PAGE_ICONS = new Map([...PAGES, ...SHORTCUT_PAGES, ...CARD_PAGE_DETAILS].map(([name, , iconName]) => [name, iconName]));
 
 /** Per-page shortcuts; all can be cleared or changed with the same recorder. */
 function shortcutsGroup(settings) {
@@ -2304,6 +2313,44 @@ function pagesGroup(settings, window) {
     window.connect('close-request', () => {
         settings.disconnect(changed);
         settings.disconnect(orderChanged);
+        return false;
+    });
+    sync();
+    return group;
+}
+
+/** The pages whose tab has a switch of its own, by the key that turns it on; the others use `hidden-pages`. */
+const CARD_PAGE_KEYS = {apps: 'app-usage', devices: 'devices-page', phone: 'phone-page', weather: 'weather-enabled',
+    usage: 'usage-enabled', router: 'router-enabled'};
+
+/** A switch per page that can have a card on Home, in the real tab order and grey while that page has no tab. */
+function homeCardsGroup(settings, window) {
+    const group = new Adw.PreferencesGroup({title: 'Home',
+        description: 'What Home shows. A card appears while its page has a tab; Music also needs a track. Pick fewer for a cleaner island.'});
+    const rows = CARD_PAGES.map(name => {
+        const row = new Adw.SwitchRow({title: PAGE_TITLES.get(name) ?? name});
+        row.add_prefix(new Gtk.Image({icon_name: PAGE_ICONS.get(name) ?? 'view-grid-symbolic'}));
+        row.connect('notify::active', () => {
+            const cards = settings.get_strv('home-cards');
+            if (cards.includes(name) !== row.active)
+                settings.set_strv('home-cards', row.active ? [...cards, name] : cards.filter(key => key !== name));
+        });
+        group.add(row);
+        return [name, row];
+    });
+    const sync = () => {
+        const cards = settings.get_strv('home-cards');
+        const hidden = settings.get_strv('hidden-pages');
+        for (const [name, row] of rows) {
+            row.active = cards.includes(name);
+            const key = CARD_PAGE_KEYS[name];
+            row.sensitive = key ? settings.get_boolean(key) : !hidden.includes(name);
+        }
+    };
+    const changed = ['home-cards', 'hidden-pages', ...Object.values(CARD_PAGE_KEYS)]
+        .map(key => settings.connect(`changed::${key}`, sync));
+    window.connect('close-request', () => {
+        changed.forEach(id => settings.disconnect(id));
         return false;
     });
     sync();

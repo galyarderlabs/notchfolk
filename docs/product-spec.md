@@ -40,7 +40,7 @@ All sizes are logical pixels.
 | Peek (alert) | fits its content, up to 380 wide × (P + 56); 56 high off a black bar; 12 px round the badge on every side, and the value or button as far from the right edge | 28 | 13 | Badge · title/subtitle (a notification's words on up to two lines) · value, level bar or button, centred |
 | Peek with buttons | fits its words up to 440, its buttons whole up to 560; buttons that don't fit go on to a line below; 16 px round one lit along its edges | 28 | 13 | Badge · title/subtitle · code · small buttons under the words, from the left |
 | Hello (greeting) | 352 wide × (P + 142); the wordmark 320 wide, 16 px round it on every side, drawn a little shorter than the script's own proportion so it sits wide | 28 | 13 | "hello" in a flowing script, white, centred; each letter fades in and grows into its place, one after the other, left to right (480 ms a letter, 200 ms apart); the island's first scene at a login — the word is drawn as the island's very first shape, before any page is loaded, and the notch follows it, so a slow load cannot show the notch first or eat the greeting; its 3 s start when the build is over, not at the paint — and once per arrival at the desktop (a login, or a lock and unlock; looked for again for up to ten seconds if the island is busy at that moment), not again on a rebuild of the island; every decision is logged to `~/.cache/notchfolk/hello.log` (the letters take ~1.1 s of it), or until the island opens or an alert comes; Settings → Hello greeting has a Show button to see it again |
-| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
+| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its cards (20 + cards + 8 px gaps + 20), with further balanced rows only down to the display's middle. With Settings → Island → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, the type keeping its size | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
 
 Every width is even, so the island sits centred on its display to the pixel.
 
@@ -201,13 +201,14 @@ place, dimmed, so the layout never jumps.
 | Esc | – | Clear the search, stop typing or renaming; then close when opened with Super+V |
 
 **Default page on open**, first match wins: the page of the alert being
-shown → the page picked by hand (a tab, or the Shelf after a file
+shown → the page picked by hand (a tab, a Home card, or the Shelf after a file
 was dragged onto the island), remembered for 5 minutes and forgotten when a
-call starts → Call during a call → Notifications if some arrived unseen
-(during Do Not Disturb) → Music if something plays → Timer if the timer
-runs → Music.
+call starts → Call during a call → Notifications if some arrived unseen →
+Home, when its tab is available. With Home turned off, the previous fallback
+remains: Music with a current track → Timer once a session has started → the
+first available tab.
 
-Pages, in order: **Call** (only during a call) **· Music · Notifications ·
+Pages, in order: **Call** (only during a call) **· Home · Music · Notifications ·
 Timer · Reminders · Shelf · Terminal · Calendar · Calories · Water · Prayer ·
 Weather · Usage · Router · Apps · Phone · Devices · Vitals · Camera** (a page
 with its own switch — Apps, Weather, Usage, Router, Phone, Devices — only with
@@ -320,6 +321,78 @@ swiping over the header changes the page (see §3).
 Pages sit 20 px in from the island's sides and from its bottom (cards' 12 px corners concentric with
 the island's 32); on each page rows and columns line up on shared edges, and buttons and switches
 come in one size each (text buttons 25 px tall, an alert's own included).
+
+**Home** (on by default; Settings → Island → Pages turns it off like any page) is the other pages at
+a glance. Settings → Island → Home picks its cards (`home-cards`; Notifications, Timer, Reminders and
+Calendar at first), in the fixed tab order whatever order the setting stores. A card appears only
+while its page has a tab, and Music's only with a current track; a pick remains saved while its page
+is unavailable. With none to show, one quiet line says "Pick cards for Home in Settings → Island →
+Home". Call, Home, Shelf, Terminal and Camera have no card. Opening the island lands here unless a
+call or unseen notifications come first (§3). A card's body opens its page; its own controls act in
+place (play and pause, the timer's Start, a reminder's tick).
+
+Each row is 144 px tall (204 on Large), with 12 px card corners, 8 px between cards and the page's
+20 px side and bottom insets. A regular card is 152–168 px wide, Calendar 164–176 and Music 224–256;
+on Large those are 168–188, 180–196 and 248–288. Cards grow from their least to their preferred
+width and then share all spare room, so even one or two fill the row inside the 20 px insets. The
+default four make the island 744 px wide (824 on Large), at least the header and 600 (720 on Large),
+even and centred, never past the display or the top-bar room in §2. Large changes this geometry, not
+the type size.
+
+Cards stay in one row while the display holds them at their least widths. On a narrower display they
+form as few balanced rows as fit, an earlier row taking the extra card; the island grows taller by a
+row and its 8 px gap. Only another row that would pass the display's middle leaves cards out, whole
+from the end of the order (their tabs stay). Nothing scrolls or shrinks below its least width
+(`homeRules.js`). Moving between Home and another page glides to the other width as for lyrics. Every
+card keeps its size before data arrives; with nothing to show it is quiet in the same way: the page's
+icon over one dim line. Every card but Music and Timer starts with a caption, the page's 14 px icon
+and name, dim, on one shared baseline. Wrapped content is measured and only whole rows that fit stay,
+with "+N more" where a list continues.
+
+- **Music** (wide): a cover large enough fills the card, cropped to fill (its 256 px copy enlarged at
+  most 2.25 times; a tall, tiny, logo or placeholder cover stays in its corner on a plain card), under
+  a thin 20% black shade with soft shadows on the words and controls. It shows the small cover, artist
+  and album, one-line title, seekbar and times, and previous · play/pause · next from the Music page.
+  With no current track the card leaves, without hiding the Music tab.
+- **Notifications**: unseen count on a red pill and the latest two as they fit (app icon, title and up
+  to two lines of text), or "No notifications". Message text stays hidden while the screen is shared
+  or recorded, as on the full page. Home showing a notification does not mark it seen.
+- **Timer**: no caption; the phase-coloured ring (70 px, 106 on Large) with the countdown at its
+  optical middle, and Pause (Resume, Start) and Stop as named round buttons below. Only Start shows
+  while idle. The stack is centred.
+- **Reminders**: as many open ones as fit, up to three, each on up to two lines, with the open count
+  in orange, "+N more", or "All done". Ticking works in place and draws a strike through each wrapped
+  line at its own measured width and display scale; a second tap within 0.9 s undoes it. Closing Home
+  settles a pending tick as done rather than leaving the list frozen.
+- **Calendar**: the current month titled as the full page titles it ("DECEMBER 2026", red month and
+  dim year), weekday initials in local order, today in red and a dot on days with desktop or
+  NotchFolk events, inside the day's circle (white on today's red). It is read-only: a click anywhere,
+  a date included, opens the unchanged Calendar page and its existing editors and backends.
+- **Calories**: today's meal count, kcal total, share of the daily goal, a meter, and kcal left,
+  reached or over.
+- **Water**: today's percentage, litres logged against the daily goal, a meter, and litres left or
+  "Goal reached".
+- **Prayer**: the next prayer's localized name, time, countdown (including "Tomorrow" where it applies)
+  and city, from the same schedule as the full page; loading, error, unset-city and no-upcoming-time
+  states stay quiet.
+- **Weather**: the current icon, temperature, summary and location. It does not show or start the full
+  page's earthquake watch; fetching and location-needed states explain themselves.
+- **AI Usage**: up to three plans in the Usage page's order, each with its most-used limit's percent,
+  bar and warning colours.
+- **Router**: gateway health plus requests, tokens in/out and estimated cost. Its polling watch is
+  shared with the Router page and closed-island chip, so closing one does not stop another.
+- **Apps**: today's total and most-used app with its icon and time once statistics arrive; "Nothing
+  timed today" when there are none.
+- **Phone**: up to three GSConnect-paired phones or tablets with battery or charging state, or "No
+  phone connected".
+- **Devices**: up to three Bluetooth and USB devices in the full page's order, with battery (red when
+  low) or device kind, or "No devices connected".
+- **Vitals**: CPU and memory meters with percentages and the temperature in the chosen unit, read from
+  the daemon's existing samples; Home adds no sampler of its own.
+
+In Black the cards are one step lighter than the island. In Glass and Clear Glass they are a second,
+lighter layer of the same glass with a 1 px hairline inside and no blur of their own, with the same
+brighter greys as the rest of the island.
 
 **Call**, with round controls. A call is the microphone held for over 2 s
 (sites open it briefly to ask for permission) by a call app (WhatsApp,
@@ -970,6 +1043,13 @@ hovering opens the Notifications page.
   bytes while that work and the request are under way.
 - The bot in the closed island is drawn once and moves only while the assistant works.
 - Animations run on the display's frame clock only while a spring moves.
+- Home adds no polling while closed. Its cards read the last state for layout, but their watches and
+  ticking timers run only while Home shows them: Music's seekbar moves 4×/s and the daemon reads the
+  player as for the Music page; Timer ticks once a second while running; Prayer's countdown changes once
+  a minute; Apps asks for totals on entry and then once a minute; Usage and Router refresh on entry;
+  Weather keeps its conditions watch, not its earthquake watch; and Calendar adds the current month to
+  its existing alert range. Router's watch is shared with its page and chip, and Vitals uses the daemon's existing
+  samples rather than starting another sampler. Leaving Home or removing a card stops that card's watch.
 - The open island ticks only the visible page (scrubber 4×/s, timer 1×/s); the closed island's timer
   time left ticks once a second, and its ring every 5 s, only while on screen.
 - MPRIS reports no progress, so `notchfolkd` reads the player's position only while the open island shows

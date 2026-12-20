@@ -8,11 +8,13 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import {timerColor} from './compact.js';
-import {VERTICAL, onUiScale, px, uiScale} from './compat.js';
+import {VERTICAL, displayScale, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
+import {islandRoom} from './homeRules.js';
 import {resolvedPageHeight} from './notificationRules.js';
 import * as Playback from './playback.js';
 import {watchClock} from './wallClock.js';
@@ -37,8 +39,9 @@ const HOVER_TAB_MS = 150;
 const HOVER_TAB_AFTER_OPEN_MS = 400;
 
 /** Each page's tab: its icon, and the label shown while it is open. */
-const TABS = {
+export const TABS = {
     call: {icon: 'notchfolk-phone', label: 'Call'},
+    home: {icon: 'notchfolk-home', label: 'Home'},
     music: {icon: 'notchfolk-music', label: 'Music'},
     notifications: {icon: 'notchfolk-bell', label: 'Notifications'},
     focus: {icon: 'notchfolk-timer', label: 'Timer'},
@@ -124,6 +127,11 @@ export const ExpandedView = GObject.registerClass({
         /** With Settings → Alerts → Taller page, the room the Notifications page grows into (see `notificationsRoom`). */
         this._notificationsRoom = null;
         this._notificationsFit = true;
+        /** The display the island opens on: its logical width, the island's shoulders there (CSS px) and the room
+         * kept each side; see `room`. Distinct from `_room`, which tracks the width-follow animation below. */
+        this._displayRoom = {monitor: Infinity, shoulder: 0, side: 0};
+        /** The room below the header down to the middle of the display (CSS px); until the controller says, no limit. */
+        this._pageRoom = Infinity;
         /** Set once smooth scrolling is seen; its click-style copies are then dropped. */
         this._smoothScrolling = false;
         this._lastFlip = 0;
@@ -157,11 +165,6 @@ export const ExpandedView = GObject.registerClass({
                 if (page === this.page)
                     this._syncWidth();
             });
-            page.connect('extra-height-changed', () => {
-                this._syncPageHeight(page);
-                if (page === this.page)
-                    this.syncHeight();
-            });
             page.connect('tint-changed', () => {
                 if (page === this.page)
                     this.emit('tint-changed');
@@ -179,8 +182,18 @@ export const ExpandedView = GObject.registerClass({
                 }
             });
             page.connect('availability-changed', () => this._onAvailabilityChanged(page));
+            page.connect('extra-height-changed', () => {
+                // Only the page that grew changes: NotchFolk's Vitals, Weather, Camera and Terminal pages add
+                // their own height in `onPageHeight`, which a wholesale reset here would discard.
+                this._syncPageHeight(page);
+                if (page === this.page)
+                    this.syncHeight();
+            });
             page.connect('cold', () => this._scheduleOpenWarm());
         }
+        // A card's body on Home opens its page.
+        this.pageNamed('home')?.connect('open-page', (_home, name) => this.showPage(name));
+        this._settings.connectObject('changed::home-cards', () => this._syncWidth(), this);
 
         this._daemonChanged = daemon.connect('changed', (_daemon, key) => {
             if (key === 'nowPlaying' || key === 'pomodoro')
@@ -310,6 +323,7 @@ export const ExpandedView = GObject.registerClass({
         const tabs = new St.BoxLayout({style_class: 'notchfolk-tabs', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
         /** The open name's width per page name, measured once (see `_syncTabs`); by name, as tabs may move. */
         this._nameWidths = new Map();
+        this._remeasure = 0;
         this._tabs = this._pages.map(page => {
             const {icon: iconName, label: text} = TABS[page.name];
             const glyph = new St.Widget({layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
@@ -329,6 +343,18 @@ export const ExpandedView = GObject.registerClass({
             // The name opens and closes by width, so the tabs beside it slide over instead of jumping.
             const nameClip = new St.Widget({layout_manager: new Clutter.BinLayout(), clip_to_allocation: true, width: 0, y_align: Clutter.ActorAlign.CENTER});
             nameClip.add_child(name);
+            // Closed, the name lies in no view and is laid out at 1x: on a display Mutter scales (St at 1) it is a
+            // pixel wider or narrower once it shows there, so it is measured again then, before the next frame.
+            name.connect('resource-scale-changed', () => {
+                if (!this._nameWidths.has(page.name) || this._remeasure)
+                    return;
+                this._remeasure = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+                    this._remeasure = 0;
+                    this._nameWidths.clear();
+                    this._syncTabs();
+                    return false;
+                });
+            });
             const box = new St.BoxLayout({style_class: 'notchfolk-tab-box'});
             box.add_child(glyph);
             box.add_child(nameClip);
@@ -521,8 +547,17 @@ export const ExpandedView = GObject.registerClass({
         this.syncHeight();
     }
 
-    /** One page at Size's base height plus what it holds open. Notifications also grows into its Settings room;
-     * custom pages keep their own additions in `onPageHeight`, which the base-height assignment calls. */
+    /** The room below the header down to the middle of the display (CSS px): Home's further rows of cards go no
+     * lower (see `homeLayout`). */
+    set pageRoom(room) {
+        if (room === this._pageRoom)
+            return;
+        this._pageRoom = room;
+        this._syncWidth();
+    }
+
+    /** One page at Size's base height plus what it holds open (`extraHeight`). Notifications also grows into its
+     * Settings room; other custom pages declare `extraHeight` or add their own room in `onPageHeight`. */
     _syncPageHeight(page) {
         if (!page)
             return;
@@ -551,9 +586,52 @@ export const ExpandedView = GObject.registerClass({
         this.emit('height-changed');
     }
 
-    /** The width the island should have: the current page's, and never less than the header needs. */
+    /** The width the island should have (stage px, even): the current page's, and never less than the header needs;
+     * never past the display (see `room`). Home's cards are fitted here, whichever page shows, so it is ready. */
     get preferredWidth() {
-        return Math.max(this.page.preferredWidth ?? px(this._large ? LARGE_WIDTH : EXPANDED_WIDTH), this._headerWidth());
+        const header = this._headerWidth();
+        const least = Math.max(px(this._large ? LARGE_WIDTH : EXPANDED_WIDTH), header);
+        const room = this._fittingRoom(least);
+        this._fitHome(header, room);
+        // A page asks for more than the usual width (lyrics, Home's cards), never less.
+        const wanted = Math.max(this.page.preferredWidth ?? 0, least);
+        return Math.min(Math.ceil(wanted / 2) * 2, this._roomWidth(room));
+    }
+
+    /** `room`, beside the top bar's items only where the island still fits there at its `least` (stage px): with a
+     * side of the bar wider than that leaves (another extension's taskbar, many indicators), it opens over them, as
+     * it always did, rather than shrink until its header overlaps. */
+    _fittingRoom(least) {
+        if (this._displayRoom.side && this._roomWidth(this._displayRoom) < least)
+            return {...this._displayRoom, side: 0};
+        return this._displayRoom;
+    }
+
+    /** The display the island opens on: `monitor` its logical width, `shoulder` the open island's shoulders there
+     * (CSS px; none for a pill), `side` the logical px kept clear each side (see `islandRoom`). */
+    set room(room) {
+        if (room.monitor === this._displayRoom.monitor && room.shoulder === this._displayRoom.shoulder &&
+            room.side === this._displayRoom.side)
+            return;
+        this._displayRoom = room;
+        this._syncWidth();
+    }
+
+    /** The widest the island may be in `room` on its display, in stage px (even). */
+    _roomWidth(room) {
+        const zoom = uiScale() / displayScale();
+        return Math.floor(px(islandRoom({...room, zoom})) / 2) * 2;
+    }
+
+    /** Has the Home page (if any) lay its cards out for the tabs shown now, beside a header `header` px wide, in
+     * `room` (see `_fittingRoom`). */
+    _fitHome(header, room) {
+        const home = this.pageNamed('home');
+        if (!home || home.hidden)
+            return;
+        home.fit({pages: this._pages.filter(page => page.available), header: header / uiScale(),
+            monitor: room.monitor, large: this.large, zoom: uiScale() / displayScale(), shoulder: room.shoulder,
+            side: room.side, height: this._pageRoom});
     }
 
     // The slots enforce a three-zone header: an equal-width clock and utility area
@@ -1108,6 +1186,9 @@ export const ExpandedView = GObject.registerClass({
     _onDestroy() {
         this._endOpenWarm();
         this._cancelHoverTab();
+        this._settings.disconnectObject(this);
+        if (this._remeasure)
+            global.compositor.get_laters().remove(this._remeasure);
         St.ThemeContext.get_for_stage(global.stage).disconnect(this._themeChanged);
         this._stopClock();
         this._stopRecordingTick();
