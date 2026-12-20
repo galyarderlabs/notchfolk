@@ -63,3 +63,61 @@ test('the tab-open timer will not expand over an alert, greeting or the assistan
     assert.match(controller, /if \(!this\._island\.hovered \|\|\s*this\._expandWanted \|\|\s*this\._presentation !== 'compact'\)/,
         'the tab-open timer bails once the presentation has left compact');
 });
+
+test('the island destroy handler stops following focus-window, so no actor is read after the Shell takes it', () => {
+    // GNOME Shell shutting down takes the island with the stage while the display outlives it, its windows still
+    // going (Xwayland's as it ends): the focus handler would read the gone island. Disconnected here, a later
+    // `destroy()` must not disconnect the same id again.
+    const controller = read('controller.js');
+    const start = controller.indexOf("this._island.connect('destroy', () => {");
+    assert.notEqual(start, -1, 'missing the island destroy handler');
+    const handler = controller.slice(start, controller.indexOf('});', start));
+    assert.match(handler, /if \(this\._focusChanged\)\s*global\.display\.disconnect\(this\._focusChanged\);/,
+        'the destroy handler disconnects focus-window only while still connected');
+    assert.match(handler, /this\._focusChanged = 0;/,
+        'the destroy handler resets the id so a later destroy never disconnects it twice');
+});
+
+test('_syncScanout reads the showing monitors lazily, never a destroyed island', () => {
+    // Windows still go after the island is gone; an eager `shownOn` array would read `this._island.visible`
+    // once the Shell has taken it, where the lazy reader is never called (`_destroying` short-circuits first).
+    const scanout = method(read('controller.js'), '_syncScanout() {');
+    assert.match(scanout, /const shownOn = \(\) => \[/, 'shownOn is a lazy reader, not an eager array');
+    assert.match(scanout, /shownOn\(\)\.some\(/, 'the lazy reader is called only where the monitors are needed');
+});
+
+test('the window group visibility re-syncs fullscreen, and both destroy paths let it go', () => {
+    // The overview over a full-screen app shows the island and its alerts and takes them back as it closes:
+    // window_group's notify::visible is what says so (mirror.js keeps its own connection; the main controller
+    // had none). Both destroy paths disconnect it, guarded where the build may not have reached it.
+    const controller = read('controller.js');
+    assert.match(controller,
+        /this\._windowsShown = global\.window_group\.connect\('notify::visible', \(\) => this\._syncFullscreen\(\)\);/,
+        'the main controller follows the window group visibility into _syncFullscreen');
+    const destroy = method(controller, 'destroy() {');
+    assert.match(destroy, /if \(this\._focusChanged\)\s*global\.display\.disconnect\(this\._focusChanged\);\s*this\._focusChanged = 0;/,
+        'destroy() disconnects focus-window only while connected, and resets the id');
+    assert.match(destroy, /global\.window_group\.disconnect\(this\._windowsShown\);/,
+        'destroy() disconnects the window-group watch');
+    const partial = method(controller, '_destroyPartial() {');
+    assert.match(partial, /if \(this\._windowsShown\)\s*global\.window_group\.disconnect\(this\._windowsShown\);/,
+        '_destroyPartial() disconnects the window-group watch only if it was connected');
+    assert.match(partial, /this\._focusChanged = 0;/, '_destroyPartial() resets the focus-window id');
+});
+
+test('a press dragged off the island re-reads the hover when the button is let go over a window', () => {
+    // The press holds the pointer, so its leave never comes and a release over a window goes to the window, past
+    // the shell: without the cursor-tracker watch the island would stay hovered forever.
+    const island = read('island.js');
+    const press = method(island, 'vfunc_button_press_event() {');
+    assert.match(press, /tracker\.connect\('position-invalidated', \(\) => \{/,
+        'the press watches the cursor tracker');
+    assert.match(press, /if \(global\.get_pointer\(\)\[2\] & PRESSED\)\s*return;/,
+        'the watch waits until no button is held');
+    assert.match(press, /this\._unwatchRelease\(\);\s*this\.syncHover\(\);/,
+        'once let go, the watch ends and the hover is read again');
+    assert.match(method(island, 'vfunc_button_release_event() {'), /this\._unwatchRelease\(\);/,
+        'a release on the island ends the watch');
+    assert.match(method(island, '_onDestroy() {'), /this\._unwatchRelease\(\);/,
+        'destroying the island ends the watch');
+});

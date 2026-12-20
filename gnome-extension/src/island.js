@@ -55,6 +55,8 @@ const GLOW_SCALE = 2;
 /** A split pill's capsules part over this long once the island rests, joined by up to SPLIT_GOO px meanwhile. */
 const SPLIT_PART_MS = 320;
 const SPLIT_GOO = 10;
+/** The pointer's buttons, any of them held. */
+const PRESSED = Clutter.ModifierType.BUTTON1_MASK | Clutter.ModifierType.BUTTON2_MASK | Clutter.ModifierType.BUTTON3_MASK;
 
 // A split pill's capsules, in `outlineBody` for the shape's own shader alone: no other sets pill.w, and each
 // carries every call's copy of this once linked.
@@ -389,6 +391,35 @@ export const Island = GObject.registerClass({
         if (!event.get_event_sequence() && (!related || !this.contains(related)))
             this._setHovered(false);
         return super.vfunc_leave_event(event);
+    }
+
+    /** Pressed here and dragged off, the press holds the pointer, so its leave never comes, and a release over a
+     * window goes to the window, past the shell. */
+    vfunc_button_press_event() {
+        if (!this._releaseWatch) {
+            // GNOME 47 and later have it on the backend; 46 by the display.
+            const tracker = global.backend.get_cursor_tracker?.() ?? Meta.CursorTracker.get_for_display(global.display);
+            this._releaseTracker = tracker;
+            this._releaseWatch = tracker.connect('position-invalidated', () => {
+                if (global.get_pointer()[2] & PRESSED)
+                    return;
+                this._unwatchRelease();
+                this.syncHover();
+            });
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    /** Let go on it: nothing to read again. */
+    vfunc_button_release_event() {
+        this._unwatchRelease();
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _unwatchRelease() {
+        if (this._releaseWatch)
+            this._releaseTracker.disconnect(this._releaseWatch);
+        this._releaseWatch = 0;
     }
 
     /** Shaped as a pill (Settings → Shape) `gap` px below the top at rest, round all over and with no shoulders; null
@@ -1381,6 +1412,7 @@ export const Island = GObject.registerClass({
     /** Stops the springs and a pending glow redraw. */
     _onDestroy() {
         this._dropPush();
+        this._unwatchRelease();
         this._nativeBacking?.destroy();
         this._pulse?.stop();
         this._pulse = null;
