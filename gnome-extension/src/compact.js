@@ -13,7 +13,8 @@ import St from 'gi://St';
 
 import {paletteFor} from './bot.js';
 import {BotIcon} from './botIcon.js';
-import {onUiScale, px} from './compat.js';
+import {fitSigns} from './barRules.js';
+import {iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import * as Palette from './palette.js';
 import * as Playback from './playback.js';
@@ -28,6 +29,39 @@ const SIZES = {
     hanging: {center: 34, ring: 20, bars: 16, moon: 14, call: 15, phone: 16, music: 24},
     inBar: {center: 30, ring: 18, bars: 14, moon: 13, call: 14, phone: 14, music: 20},
 };
+/** The body used until the controller has shaped the island, in CSS px. */
+const BODY_HEIGHT = {hanging: 32, inBar: 30};
+const ART_RADIUS = 4;
+const SIGN_LEAST = 12;
+
+/** Fits NotchFolk's signs through the shared bar rule without taking over upstream's compact layout. NotchFolk has
+ * separate cover, ring, bars, phone and assistant-button sizes, rather than upstream's `art`/`bot` capsule schema.
+ * The shared rule supplies the cover, ring, bars and icon parity. NotchFolk's local-only button, phone and assistant
+ * sizes keep their proportions, and stay exactly as they were when the cover needs no shrink. */
+function fitLocalSigns(size, body, scale) {
+    const fitted = fitSigns({
+        art: size.music,
+        artRadius: ART_RADIUS,
+        moon: size.moon,
+        call: size.call,
+        bot: ASSISTANT_SIZE,
+    }, body, scale);
+    const share = fitted.art / size.music;
+    const same = share === 1;
+    const scaled = value => Math.max(SIGN_LEAST, Math.round(value * share * 2) / 2);
+    return {
+        ...size,
+        center: same ? size.center : scaled(size.center),
+        ring: fitted.ring,
+        bars: fitted.bars,
+        moon: fitted.moon,
+        call: fitted.call,
+        phone: same ? size.phone : scaled(size.phone),
+        music: fitted.art,
+        artRadius: fitted.artRadius,
+        assistant: same ? ASSISTANT_SIZE : Math.max(SIGN_LEAST, fitted.bot),
+    };
+}
 /** The pointer still for this long no longer holds the eyes (as voice.js's POINTER_REST_S). */
 const POINTER_REST_MS = 2500;
 /** How often the resting face reads the pointer: often enough to follow it, rarely enough to cost nothing. */
@@ -70,6 +104,7 @@ export const CompactView = GObject.registerClass({
         /** In a pill (Settings → Shape): its ends as round as half its height (see `_fit`). */
         this._pill = false;
         this._pillHeight = 0;
+        this._fitted = null;
         this._voiceEnabled = false;
         this._timeouts = {};
         this._assistantPointerTimeline = 0;
@@ -288,7 +323,7 @@ export const CompactView = GObject.registerClass({
     /** The island's natural width: the sides take only what they show, so the assistant stays centred
      * and no dead stretch opens inside either side. */
     get preferredWidth() {
-        const size = SIZES[this._inBar ? 'inBar' : 'hanging'];
+        const size = this._sizes;
         // Gaps match `.notchfolk-compact-clock-side` and `.notchfolk-compact-status`.
         const gap = px(this._inBar ? 10 : 12);
         // The side's own spacing lays its children out: one gap between each pair of them, so a side
@@ -556,6 +591,18 @@ export const CompactView = GObject.registerClass({
         this._sizeSigns();
     }
 
+    /** The signs' sizes where the island is and for the body the controller gave it. One fitted object per place,
+     * body and scale, kept so measuring the width does not repeatedly resize the cover. */
+    get _sizes() {
+        const sizes = SIZES[this._inBar ? 'inBar' : 'hanging'];
+        const scale = uiScale();
+        const place = this._inBar ? 'inBar' : 'hanging';
+        const body = Math.round(this._pillHeight) || Math.round(BODY_HEIGHT[place] * scale);
+        if (this._fitted?.from !== sizes || this._fitted.body !== body || this._fitted.scale !== scale)
+            this._fitted = {from: sizes, body, scale, sizes: fitLocalSigns(sizes, body, scale)};
+        return this._fitted.sizes;
+    }
+
     /** The island's height where the signs sit, in stage pixels, as the controller shapes it: known before it is laid
      * out, so its first frame has the width its next one would. */
     set bodyHeight(height) {
@@ -580,15 +627,16 @@ export const CompactView = GObject.registerClass({
         this._refresh();
     }
 
-    /** Sizes the signs in stage pixels for the place and the scale. */
+    /** Sizes the signs in stage pixels for the place, the body and the scale. */
     _sizeSigns() {
-        const size = SIZES[this._inBar ? 'inBar' : 'hanging'];
+        const size = this._sizes;
         this._ring.resize(size.ring);
-        this._musicArt.resize(size.music, 4);
+        this._musicArt.resize(size.music, size.artRadius);
         this._bars.maxHeight = size.bars;
-        this._moon.icon_size = size.moon;
-        this._callIcon.icon_size = this._micOff.icon_size = size.call;
-        this._phoneIcon.icon_size = size.phone;
+        this._moon.icon_size = iconSize(size.moon);
+        this._callIcon.icon_size = this._micOff.icon_size = iconSize(size.call);
+        this._phoneIcon.icon_size = iconSize(size.phone);
+        this._assistant.resize(size.assistant);
         this._assistantButton.set_size(px(size.center), px(size.center));
     }
 

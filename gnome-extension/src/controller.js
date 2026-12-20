@@ -313,6 +313,8 @@ export class Controller {
             () => this._connectAll(),
         ];
         this._buildPending = false;
+        /** Whether the first geometry pass has all the views it measures; bar signals before then are read by that pass. */
+        this._geometryReady = false;
         this._scheduleBuildStep();
     }
 
@@ -402,6 +404,13 @@ export class Controller {
     // Put the light, resting view on screen before constructing the pages behind it.
     _buildInitialIsland() {
         this._topBar = new TopBar(this._settings);
+        // Follow the bar from its first layout on. NotchFolk builds the compact island before the open pages, so
+        // until the first full geometry pass the pass itself reads the bar's current state instead of rendering half-built views.
+        for (const signal of ['height-changed', 'style-changed', 'moved'])
+            this._topBar.connect(signal, () => {
+                if (this._geometryReady)
+                    this._updateGeometry();
+            });
         this._island.addView(this._compact);
         this._chrome = this._chromeParams();
         Main.layoutManager.addChrome(this._island, {...this._chrome});
@@ -425,7 +434,7 @@ export class Controller {
         this._compact.set_size(size.width, size.height);
         this._compact.style = inBar ? null : `padding-top: ${top / scale}px;`;
         if (this._onBar)
-            this._topBar.reserveWidth(this._compact.preferredWidth, this._footprint(this._compact));
+            this._topBar.reserveWidth(this._footprint(this._compact));
         // The greeting is the first scene, so it is decided here — the one moment when the island shows its first
         // shape — and not after the pages have been loaded. The word is a view like any other, and the expanded
         // island's `_render` is not available yet, so the first shape is drawn from the hello's own size: what
@@ -483,6 +492,7 @@ export class Controller {
         });
         this._updateGeometry();
         this._render();
+        this._geometryReady = true;
         this._helloLog(`the pages are built, ${this._sinceLoad()} ms after the load began`);
     }
 
@@ -552,14 +562,14 @@ export class Controller {
             [global.window_manager, ['size-changed', 'minimize', 'unminimize', 'map', 'destroy']],
             [global.workspace_manager, ['active-workspace-changed']],
             [Main.layoutManager.panelBox, ['notify::mapped', 'notify::y', 'notify::translation-y']],
+            // The panel itself may have been reparented into another extension's bar; panelBox then stays behind.
+            [Main.panel, ['notify::mapped', 'notify::y', 'notify::translation-y', 'parent-set']],
         ].flatMap(([source, signals]) => signals.map(signal => [source, source.connect(signal, sync)]));
         this._syncBand();
         this._syncScanout();
-        this._panelAdded = Main.layoutManager.uiGroup.connect('child-added', (_group, actor) => {
-            // Once GNOME has placed it, which it does right after this.
-            if (actor === Main.layoutManager.panelBox)
-                this._later('panel', 0, () => this._keepAbovePanel());
-        });
+        // Once GNOME has placed it, which it does right after this; another extension's panel once the bar is in it.
+        this._panelAdded = Main.layoutManager.uiGroup.connect('child-added',
+            () => this._later('panel', 0, () => this._keepAbovePanel()));
         this._keepAbovePanel();
         this._connectSignals();
         this._keyboard = new KeyboardWatcher();
@@ -904,9 +914,6 @@ export class Controller {
                 this._hookAgent(provider)));
         }
 
-        this._topBar.connect('height-changed', () => this._updateGeometry());
-        this._topBar.connect('style-changed', () => this._updateGeometry());
-        this._topBar.connect('moved', () => this._updateGeometry());
         this._settingsChanged.push(this._settings.connect('changed::island-clock', () => this._updateGeometry()));
         this._topBar.connect('calendar-requested', (_bar, page) => this._toggleFromKeyboard(page));
         island.connect('key-press-event', (_actor, event) => {
@@ -1293,8 +1300,8 @@ export class Controller {
     _windowCoversDisplay(monitor) {
         if (!monitor)
             return false;
-        const panelBox = Main.layoutManager.panelBox;
-        if (this._isOnBar(monitor) && panelBox.mapped && barTopInUiGroup(panelBox) >= monitor.y)
+        const panel = Main.panel;
+        if (this._isOnBar(monitor) && panel.mapped && barTopInUiGroup(panel) >= monitor.y)
             return false;
         const workspace = global.workspace_manager.get_active_workspace();
         const top = global.get_window_actors().map(actor => actor.meta_window).reverse().find(window =>
@@ -1484,8 +1491,12 @@ export class Controller {
     _barHidden(monitor = this._monitor) {
         if (!this._isOnBar(monitor))
             return false;
-        const panelBox = Main.layoutManager.panelBox;
-        return !panelBox.mapped || barTopInUiGroup(panelBox) + panelBox.height <= monitor.y + 1;
+        // Read the bar where it is actually drawn: another extension may have reparented Main.panel, leaving
+        // panelBox at GNOME's old place. A slid-above or unmapped bar is hidden; a bottom bar is not `onBar` above.
+        const panel = Main.panel;
+        const allocated = panel.mapped ? panel.get_allocation_box().get_height() : NaN;
+        const height = Number.isFinite(allocated) && allocated > 0 ? allocated : panel.height;
+        return !panel.mapped || barTopInUiGroup(panel) + height <= monitor.y + 1;
     }
 
     /** Whether an app's window under the island (or `island`, a copy on `monitor`) reaches the top of its display:
@@ -1606,14 +1617,14 @@ export class Controller {
     }
 
     /** A pill's room above it on a display with the top bar (`onBar`) or without, in stage pixels; null for the
-     * notch. */
+     * notch. In the bar it counts from the bar's own top, which another extension's floating bar starts lower. */
     _pillGapOn(onBar) {
         if (!this._pill)
             return null;
         const scale = uiScale();
         if (!onBar)
             return PILL_EDGE_GAP * scale;
-        return this._settings.get_boolean('island-in-top-bar') ? PILL_IN_BAR_GAP * scale
+        return this._settings.get_boolean('island-in-top-bar') ? this._topBar.offset + PILL_IN_BAR_GAP * scale
             : this._topBar.height + PILL_BELOW_BAR_GAP * scale;
     }
 
@@ -1945,8 +1956,15 @@ export class Controller {
         if (presentation === 'expanded' && this._expanded.page === this._terminalPage)
             this._terminalPage.setViewportWidth(size.width);
         view.set_size(size.width, size.height);
-        if (this._onBar)
-            this._topBar.reserveWidth(this._compact.preferredWidth, this._footprint(this._compact));
+        if (this._onBar) {
+            const pill = this._pillGapOn(true) !== null;
+            // Reserve the open island's width only for expanded/voice presentations; transient peeks keep the compact
+            // footprint so volume/notification ticks do not lay out Main.panel on every alert.
+            const span = presentation === 'expanded' || presentation === 'voice'
+                ? Math.max(this._footprint(this._compact), size.width + (pill ? 0 : 2 * (size.shoulder ?? 0)))
+                : this._footprint(this._compact);
+            this._topBar.reserveWidth(span);
+        }
         this._island.morph(size, view);
         this._expanded.setActive(presentation === 'expanded');
         this._voice.setActive(presentation === 'voice');
@@ -1980,8 +1998,9 @@ export class Controller {
         compact.screenWidth = this._monitor?.width ?? 0;
         const gap = this._pillGapOn(onBar);
         if (gap !== null) {
-            // A pill: centred in the bar, or PILL_HEIGHT tall off it; round all over (the island caps the radius).
-            const body = inBar ? Math.max(0, top - 2 * gap) : PILL_HEIGHT * scale;
+            // A pill: centred in the bar, as far from its bottom as from its top, or PILL_HEIGHT tall off it; round
+            // all over (the island caps the radius). The bar's offset is already in both `top` and `gap`.
+            const body = inBar ? Math.max(0, top - gap - PILL_IN_BAR_GAP * scale) : PILL_HEIGHT * scale;
             compact.pill = true;
             compact.bodyHeight = body;
             compact.style = `padding-top: ${gap / scale}px;`;
@@ -2053,7 +2072,7 @@ export class Controller {
         size.width = 2 * Math.round(size.width / 2);
         view.set_size(size.width, size.height);
         if (onBar && mirror.shown)
-            this._topBar.reserveWidth(mirror.compact.preferredWidth, this._footprint(mirror.compact));
+            this._topBar.reserveWidth(this._footprint(mirror.compact));
         mirror.island.morph(size, view);
         this._tintMirror(mirror);
     }
@@ -4166,15 +4185,23 @@ export class Controller {
     }
 
     /** Lets GNOME send windows straight to the screen again, as it was before Notchfolk (see `_syncScanout`). */
-    // Hide Top Bar adds the bar again, over the island, which then never gets the pointer: put it back below.
+    // Hide Top Bar adds the bar again, over the island, which then never gets the pointer: put it back below. Dash
+    // to Panel puts it in a panel of its own, added over the island, which hid it: that one goes below.
     _keepAbovePanel() {
         const group = Main.layoutManager.uiGroup;
         const children = group.get_children();
+        // Walk from the actual panel to its top-level holder: another extension may have reparented it away from
+        // GNOME's panelBox, and that holder is what needs to go below the island.
+        let bar = Main.panel;
+        while (bar && bar.get_parent() !== group)
+            bar = bar.get_parent();
+        if (!bar)
+            return;
         // Below the lowest of the island and its copies, one of which may be in the bar.
         const lowest = [this._island, ...this._mirrors.map(mirror => mirror.island)]
             .reduce((low, island) => children.indexOf(island) < children.indexOf(low) ? island : low);
-        if (children.indexOf(Main.layoutManager.panelBox) > children.indexOf(lowest))
-            group.set_child_below_sibling(Main.layoutManager.panelBox, lowest);
+        if (children.indexOf(bar) > children.indexOf(lowest))
+            group.set_child_below_sibling(bar, lowest);
     }
 
     _releaseScanout() {
