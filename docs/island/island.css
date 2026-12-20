@@ -183,3 +183,436 @@
 .nfk-i .notchfolk-lyric-line{font-size:15px;letter-spacing:-.2px}
 /* reference has no button chrome: flat icons only */
 .nfk-i .notchfolk-button-flat{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;min-width:0!important;min-height:0!important}
+/* ── Focus ────────────────────────────────────────────── */
+
+/* The Focus page (timer.js): a coloured progress ring, a prominent countdown and compact controls. */
+.nfk-i .notchfolk-timer{ gap:16px; }
+.nfk-i .notchfolk-timer-glyph{ color: rgba(255, 255, 255, 0.92); }
+.nfk-i .notchfolk-timer-main{ gap:3px; }
+.nfk-i .notchfolk-timer-time{ font-size: 38px; font-weight: 700; letter-spacing: -1px; }
+.nfk-i .notchfolk-timer-phase{ font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); margin-bottom: 3px; }
+
+/* "Work  25  −  +", as a pill. */
+.nfk-i .notchfolk-steppers{ gap:8px; }
+.nfk-i .notchfolk-stepper{ padding: 3px 4px 3px 8px; gap:4px; border-radius: 999px; background-color: #1c1c1e; }
+.nfk-i .notchfolk-stepper-name{ font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); width: 34px; }
+.nfk-i .notchfolk-stepper-value{ font-size: 15px; font-weight: 600; letter-spacing: -0.1px; width: 22px; text-align: right; padding-right: 4px; }
+.nfk-i .notchfolk-stepper-button{ padding: 4px; border-radius: 999px; color: rgba(255, 255, 255, 0.8); }
+.nfk-i .notchfolk-stepper-button:hover{ color: #ffffff; background-color: rgba(255, 255, 255, 0.1); }
+
+/* The length is a field as well: quiet until the pointer is on it or it is being typed in. */
+.nfk-i .notchfolk-stepper-entry,
+.nfk-i .notchfolk-stepper-entry:hover,
+.nfk-i .notchfolk-stepper-entry:focus,
+.nfk-i .notchfolk-stepper-entry:focus:hover{
+  /* Room for three digits ("180"), in step with the text's size: a field scrolls what it can't fit. */
+  width: 2.4em;
+  min-height: 0;
+  padding: 0 6px 0 0;
+  border: none !important;
+  border-radius: 6px;
+  color: #ffffff !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  caret-color: #ffffff;
+  selection-background-color: rgba(255, 255, 255, 0.28);
+  selected-color: #ffffff;
+}
+.nfk-i .notchfolk-stepper-entry:hover{ background-color: rgba(255, 255, 255, 0.08) !important; }
+.nfk-i .notchfolk-stepper-entry:focus,
+.nfk-i .notchfolk-stepper-entry:focus:hover{ background-color: rgba(255, 255, 255, 0.16) !important; }
+.nfk-i .notchfolk-stepper-button{ padding: 6px; border-radius: 999px; color: rgba(255, 255, 255, 0.8); }
+.nfk-i .notchfolk-stepper-button:hover{ color: #ffffff; background-color: rgba(255, 255, 255, 0.1); }
+/* While a session runs the lengths are locked (timer.js): each reads on in grey, its − / + faint. */
+.nfk-i .notchfolk-stepper-locked .notchfolk-stepper-entry{ color: rgba(255, 255, 255, 0.6) !important; }
+
+/* Reset as tall as Start beside it. */
+.nfk-i .notchfolk-timer-controls{ gap:8px; }
+.nfk-i .notchfolk-timer-controls .notchfolk-button-round{ padding: 10px; }
+.nfk-i .notchfolk-start-pill{ padding: 8px 18px; border-radius: 999px; color: #ffffff; background-color: #2c2c2e; }
+.nfk-i .notchfolk-start-pill:hover{ background-color: #3a3a3c; }
+.nfk-i .notchfolk-start-pill.notchfolk-phase-focus{ background-color: #ff453a; }
+.nfk-i .notchfolk-start-pill.notchfolk-phase-focus:hover{ background-color: #ff6259; }
+.nfk-i .notchfolk-start-pill.notchfolk-phase-break{ color: #07140a; background-color: #30d158; }
+.nfk-i .notchfolk-start-pill.notchfolk-phase-break:hover{ background-color: #4de271; }
+.nfk-i .notchfolk-start-pill-box{ gap:7px; }
+.nfk-i .notchfolk-start-pill-label{ font-size: 14px; font-weight: 600; }
+
+/* ── Reminders ────────────────────────────────────────── */
+
+/* Reminders: a clear white title, progress summary and compact rows. */
+.nfk-i .notchfolk-reminders-layout{ gap:16px; }
+.nfk-i .notchfolk-reminders-summary{ width: 188px; gap:3px; padding-right: 8px; }
+.nfk-i .notchfolk-reminders-title{ font-size: 16px; font-weight: 700; color: #ffffff; letter-spacing: -0.3px; }
+.nfk-i .notchfolk-reminders-progress{ font-size: 42px; font-weight: 700; letter-spacing: -1.4px; }
+.nfk-i .notchfolk-reminders-progress-summary{ font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+.nfk-i .notchfolk-reminders-actions{ gap:6px; margin-top: 6px; }
+.nfk-i .notchfolk-reminders-action{
+  padding: 6px 9px;
+  border-radius: 999px;
+  background-color: #2c2c2e;
+  transition-duration: 120ms;
+}
+.nfk-i .notchfolk-reminders-action:hover{ background-color: #3a3a3c; }
+.nfk-i .notchfolk-reminders-action:focus{ background-color: #48484a; }
+.nfk-i .notchfolk-reminders-action-contents{ gap:5px; }
+.nfk-i .notchfolk-reminders-action-label{ font-size: 11px; font-weight: 600; }
+.nfk-i .notchfolk-reminders-add-action{ background-color: #ff453a; }
+.nfk-i .notchfolk-reminders-add-action:hover{ background-color: #ff6259; }
+.nfk-i .notchfolk-reminders-edit-action:checked{ background-color: #48484a; }
+.nfk-i .notchfolk-reminders-content{ gap:4px; }
+.nfk-i .notchfolk-reminder-list{ gap:5px; padding: 4px 0; }
+.nfk-i .notchfolk-reminders-scroll-content{ gap:6px; }
+.nfk-i .notchfolk-reminders-scheduled{ gap:7px; padding: 8px 0 4px; }
+.nfk-i .notchfolk-reminders-scheduled-heading{ gap:8px; padding: 0 4px; }
+.nfk-i .notchfolk-reminders-scheduled-title{ font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, 0.48); letter-spacing: 0.7px; text-transform: uppercase; }
+.nfk-i .notchfolk-reminders-scheduled-count{ font-size: 10px; color: rgba(255, 255, 255, 0.38); }
+.nfk-i .notchfolk-reminders-scheduled-list{ gap:5px; }
+.nfk-i .notchfolk-reminder-scheduled-row{
+  min-height: 34px;
+  gap:9px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.055);
+  transition-duration: 120ms;
+}
+.nfk-i .notchfolk-reminder-scheduled-row:hover{ background-color: rgba(255, 255, 255, 0.09); }
+.nfk-i .notchfolk-reminder-scheduled-marker{ width: 6px; height: 6px; border-radius: 99px; background-color: #ff6259; }
+.nfk-i .notchfolk-reminder-scheduled-details{ gap:2px; }
+.nfk-i .notchfolk-reminder-scheduled-text{ font-size: 12.5px; font-weight: 600; color: #ffffff; }
+.nfk-i .notchfolk-reminder-scheduled-time{ font-size: 10.5px; color: rgba(255, 255, 255, 0.52); }
+.nfk-i .notchfolk-reminder-scheduled-dismiss{ padding: 4px; border-radius: 99px; color: rgba(255, 255, 255, 0.42); }
+.nfk-i .notchfolk-reminder-scheduled-dismiss:hover{ color: #ff6259; background-color: rgba(255, 69, 58, 0.15); }
+
+/* Lists fade out at an edge that scrolls on, instead of being cut. */
+.nfk-i .notchfolk-reminder-scroll{  }
+.nfk-i .notchfolk-reminder{
+  min-height: 30px;
+  gap:10px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.06);
+  transition-duration: 120ms;
+}
+.nfk-i .notchfolk-reminder:hover{ background-color: rgba(255, 255, 255, 0.1); }
+.nfk-i .notchfolk-reminder-done{ background-color: rgba(48, 209, 88, 0.18); }
+.nfk-i .notchfolk-reminder-done:hover{ background-color: rgba(48, 209, 88, 0.25); }
+/* The ring by the first line; a wrapped title gets a little air above and below. */
+.nfk-i .notchfolk-reminder .notchfolk-reminder-check{ margin-top: 3px; }
+.nfk-i .notchfolk-reminder-new .notchfolk-reminder-check{ margin-top: 0; }
+.nfk-i .notchfolk-reminder-title-box{ padding: 3px 0; }
+
+/* An 18 px ring; ticked, it fills green around the checkmark. */
+.nfk-i .notchfolk-reminder-check{
+  width: 10px;
+  height: 10px;
+  padding: 2.5px;
+  border-radius: 99px;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  transition-duration: 160ms;
+}
+
+.nfk-i .notchfolk-reminder-check:hover{ border-color: rgba(255, 255, 255, 0.65); }
+.nfk-i .notchfolk-reminder-check:checked{ border-color: #30d158; background-color: #30d158; }
+.nfk-i .notchfolk-reminder-check.faint{ border-color: rgba(255, 255, 255, 0.14); }
+
+.nfk-i .notchfolk-reminder-content{ gap:6px; padding-right: 2px; }
+.nfk-i .notchfolk-reminder-title{ font-size: 13.5px; color: #ffffff; transition-duration: 200ms; }
+.nfk-i .notchfolk-reminder-title.done{ color: rgba(255, 255, 255, 0.62); }
+.nfk-i .notchfolk-reminder-strike{ height: 1.5px; background-color: rgba(255, 255, 255, 0.45); }
+.nfk-i .notchfolk-reminder-remove{ padding: 3px; border-radius: 99px; color: rgba(255, 255, 255, 0.4); }
+.nfk-i .notchfolk-reminder-remove:hover{ color: #ff453a; background-color: rgba(255, 69, 58, 0.15); }
+
+.nfk-i .notchfolk-reminders-empty{ font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.45); padding-top: 22px; }
+
+/* Plain text fields, inside the row (Blur my Shell restyles entries with !important). */
+.nfk-i .notchfolk-reminder-field,
+.nfk-i .notchfolk-reminder-field:focus{
+  font-size: 13.5px;
+  padding: 0;
+  border: none;
+  color: #ffffff !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  caret-color: #ffffff;
+  /* Not the theme's accent (orange on Ubuntu): a quiet selection, as the assistant's field has. */
+  selection-background-color: rgba(255, 255, 255, 0.28);
+  selected-color: #ffffff;
+}
+
+/* GNOME indents the placeholder (more since 49); here it lines up with the titles above. In the other
+ * fields it starts just past the cursor, which would cross its first letter. */
+.nfk-i .notchfolk-reminder-field StLabel.hint-text{ color: rgba(255, 255, 255, 0.45); margin-left: 0; padding-left: 0; }
+.nfk-i .notchfolk-entry StLabel.hint-text, .nfk-i .notchfolk-voice-entry StLabel.hint-text{ margin-left: 6px; padding-left: 0; }
+/* The Calendar's on the events' titles below it, as the Reminders' field is. */
+.nfk-i .notchfolk-cal-add StLabel.hint-text{ margin-left: 0; }
+
+/* ── Calendar ─────────────────────────────────────────── */
+
+/* The month, as a calendar widget shows it. */
+.nfk-i .notchfolk-cal-month{ width: 196px; gap:2px; }
+.nfk-i .notchfolk-cal-month-header{ spacing: 0; padding-bottom: 2px; }
+.nfk-i .notchfolk-cal-month-title{ padding: 1px 4px; border-radius: 6px; }
+.nfk-i .notchfolk-cal-month-title:hover{ background-color: rgba(255, 255, 255, 0.06); }
+.nfk-i .notchfolk-cal-month-title-box{ gap:5px; }
+/* No letter-spacing: St rounds it to whole pixels (none at 100%, 1px at 200%), and Pango then cut the
+ * name at the width St measured for it ("OCTOB…"). */
+.nfk-i .notchfolk-cal-month-name{ font-size: 12px; font-weight: 700; color: #ff453a; }
+.nfk-i .notchfolk-cal-year{ font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.5); }
+.nfk-i .notchfolk-cal-arrow{ padding: 4px; color: rgba(255, 255, 255, 0.75); }
+
+.nfk-i .notchfolk-cal-weekdays{ padding-bottom: 1px; }
+.nfk-i .notchfolk-cal-weekday{
+  width: 28px;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.55);
+}
+.nfk-i .notchfolk-cal-weekday.weekend{ color: rgba(255, 255, 255, 0.5); }
+
+.nfk-i .notchfolk-cal-cell{ width: 28px; }
+
+.nfk-i .notchfolk-cal-day{
+  width: 19px;
+  height: 19px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  transition-duration: 120ms;
+}
+
+.nfk-i .notchfolk-cal-day:hover{ background-color: rgba(255, 255, 255, 0.12); }
+.nfk-i .notchfolk-cal-day:focus{ background-color: rgba(255, 255, 255, 0.1); color: #ffffff; }
+.nfk-i .notchfolk-cal-day.weekend{ color: rgba(255, 255, 255, 0.55); }
+.nfk-i .notchfolk-cal-day.selected{ background-color: rgba(255, 255, 255, 0.22); }
+.nfk-i .notchfolk-cal-day.today{ background-color: #ff453a; font-weight: 700; }
+.nfk-i .notchfolk-cal-day.today:hover{ background-color: #ff5f55; }
+/* Six weeks in a month have 17 px rows: smaller days, still round. */
+.nfk-i .notchfolk-cal-six-weeks .notchfolk-cal-day{ width: 17px; height: 17px; border-radius: 9px; }
+/* A taller page (Settings → Size: Large): larger days, as many weeks in its rows. */
+.nfk-i .notchfolk-cal-tall .notchfolk-cal-day{ width: 24px; height: 24px; border-radius: 12px; font-size: 13px; }
+.nfk-i .notchfolk-cal-tall.notchfolk-cal-six-weeks .notchfolk-cal-day{ width: 22px; height: 22px; border-radius: 11px; font-size: 12px; }
+/* Its dot kept in the circle's bottom edge, the rows taller than the days: (row − day) / 2 above the row's bottom. */
+.nfk-i .notchfolk-cal-tall .notchfolk-cal-dot{ margin-bottom: 5px; }
+.nfk-i .notchfolk-cal-tall.notchfolk-cal-six-weeks .notchfolk-cal-dot{ margin-bottom: 3px; }
+
+/* A day with events: a dot just under its number. */
+.nfk-i .notchfolk-cal-dot{
+  width: 3px;
+  height: 3px;
+  margin-bottom: 1px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.55);
+}
+.nfk-i .notchfolk-cal-dot.on-today{ background-color: #ffffff; }
+
+/* The day's events. */
+.nfk-i .notchfolk-cal-agenda{ gap:5px; }
+.nfk-i .notchfolk-cal-day-header{ gap:8px; }
+.nfk-i .notchfolk-cal-day-name{ font-size: 14px; font-weight: 600; letter-spacing: -0.1px; }
+
+.nfk-i .notchfolk-cal-today{
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: #ffffff;
+  background-color: #2c2c2e;
+}
+
+.nfk-i .notchfolk-cal-today:hover{ background-color: #3a3a3c; }
+/* Its + over the rows' dots and icons, its text where their titles start (.notchfolk-cal-event-dot). */
+/* 30 px however its text measures, its text centred in it (as the Shelf's search field). */
+.nfk-i .notchfolk-cal-add{ height: 30px; min-height: 0; padding: 0 12px 0 11px; font-size: 13px; }
+/* Where a new event goes, inside the field: the calendar's colour, its name and a chevron. */
+/* The end of the add field: when the line takes place, then the calendar chip. */
+.nfk-i .notchfolk-cal-field-end{ gap:8px; }
+.nfk-i .notchfolk-cal-preview{ font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); font-feature-settings: "tnum"; }
+.nfk-i .notchfolk-cal-target{ gap:5px; padding: 2px 7px 2px 6px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.08); }
+.nfk-i .notchfolk-cal-target:hover, .nfk-i .notchfolk-cal-target:checked{ background-color: rgba(255, 255, 255, 0.16); }
+.nfk-i .notchfolk-cal-target-dot{ width: 7px; height: 7px; border-radius: 4px; }
+.nfk-i .notchfolk-cal-target-name{ font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.8); max-width: 96px; }
+.nfk-i .notchfolk-cal-target-arrow{ color: rgba(255, 255, 255, 0.55); }
+/* The calendars to pick from, a row each: colour, name, its account in grey, a tick. */
+.nfk-i .notchfolk-cal-target-row{ border-radius: 8px; padding: 5px 10px; }
+.nfk-i .notchfolk-cal-target-row:hover{ background-color: rgba(255, 255, 255, 0.06); }
+.nfk-i .notchfolk-cal-target-row-box{ gap:8px; }
+.nfk-i .notchfolk-cal-target-row-name{ font-size: 13px; font-weight: 600; }
+.nfk-i .notchfolk-cal-target-row-account{ font-size: 12px; color: rgba(255, 255, 255, 0.46); max-width: 190px; }
+.nfk-i .notchfolk-cal-target-tick{ color: #ffffff; }
+.nfk-i .notchfolk-cal-scroll{  }
+.nfk-i .notchfolk-cal-events{ gap:3px; padding-bottom: 2px; }
+
+/* An event: its calendar's colour as a dot (set in
+ * calendar.js), on a row like the world clocks'. */
+.nfk-i .notchfolk-cal-event{
+  gap:8px;
+  padding: 0 8px 0 10px;
+  min-height: 26px;
+  border-radius: 7px;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+/* In a 16 px slot, as the world clocks' icons, so every row's title starts at the same place. */
+.nfk-i .notchfolk-cal-event-dot, .nfk-i .notchfolk-cal-target-row .notchfolk-cal-target-dot{ width: 7px; height: 7px; border-radius: 4px; margin: 0 5px 0 4px; }
+/* Kept in Notchfolk until its calendar is in reach: a ring of that one's colour. */
+.nfk-i .notchfolk-cal-event-dot.waiting{ width: 4px; height: 4px; border: 1.5px solid transparent; background-color: transparent; }
+.nfk-i .notchfolk-cal-event-title{ font-size: 13px; font-weight: 600; }
+.nfk-i .notchfolk-cal-event-time{ font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.65); }
+/* World clocks, in place of the events: as their rows, untinted. */
+.nfk-i .notchfolk-cal-world-toggle{ padding: 4px; border-radius: 999px; transition-duration: 120ms; }
+.nfk-i .notchfolk-cal-world-toggle:hover{ background-color: rgba(255, 255, 255, 0.1); }
+.nfk-i .notchfolk-cal-world-toggle:checked{ background-color: rgba(255, 255, 255, 0.18); }
+.nfk-i .notchfolk-cal-world-row{
+  gap:8px;
+  padding: 0 10px;
+  min-height: 26px;
+  border-radius: 7px;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+.nfk-i .notchfolk-cal-world-icon{ icon-size: 16px; color: rgba(255, 255, 255, 0.9); }
+.nfk-i .notchfolk-cal-world-city{ font-size: 13px; font-weight: 600; }
+.nfk-i .notchfolk-cal-world-meta{ font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+.nfk-i .notchfolk-cal-world-time{ font-size: 13px; font-weight: 600; font-feature-settings: "tnum"; }
+.nfk-i .notchfolk-cal-world-strip{
+  padding: 3px 2px 0 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  transition-duration: 120ms;
+}
+.nfk-i .notchfolk-cal-world-strip:hover .notchfolk-cal-world-chip-city{ color: rgba(255, 255, 255, 0.8); }
+.nfk-i .notchfolk-cal-world-strip-box{ gap:14px; }
+.nfk-i .notchfolk-cal-world-chip{ gap:5px; }
+.nfk-i .notchfolk-cal-world-chip-city{ font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+.nfk-i .notchfolk-cal-world-chip-time{ font-size: 11px; font-weight: 600; font-feature-settings: "tnum"; }
+.nfk-i .notchfolk-cal-empty{ font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
+.nfk-i .notchfolk-cal-accounts{ font-size: 12px; color: rgba(10, 132, 255, 1); padding: 4px 8px; border-radius: 8px; }
+.nfk-i .notchfolk-cal-accounts:hover{ background-color: rgba(255, 255, 255, 0.08); }
+.nfk-i .notchfolk-cal-accounts:focus{ color: #ffffff; }
+
+/* ── Notifications ────────────────────────────────────── */
+
+/* As the rows' insides: the heading over their icons, Clear over their times. */
+.nfk-i .notchfolk-notifications-bar{ gap:6px; padding: 0 10px 6px 10px; }
+.nfk-i .notchfolk-notifications-heading{ font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.6); }
+.nfk-i .notchfolk-notifications-clear{ font-size: 12px; font-weight: 600; padding: 5px 12px; }
+.nfk-i .notchfolk-dnd-toggle:checked{ color: #ffffff; background-color: #5e5ce6; }
+.nfk-i .notchfolk-dnd-toggle:checked:hover{ background-color: #6e6cf0; }
+.nfk-i .notchfolk-notifications-dnd-note{ gap:6px; padding: 0 10px 8px 10px; }
+.nfk-i .notchfolk-notifications-dnd-text{ font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+.nfk-i .notchfolk-notification-list{ gap:6px; padding-bottom: 8px; }
+
+/* A card each, apart from the next: the app's icon, who in white and what in grey under it, then when;
+ * its buttons under them. */
+.nfk-i .notchfolk-notification-row{
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.05);
+  transition-duration: 120ms;
+}
+
+.nfk-i .notchfolk-notification-row:hover{ background-color: rgba(255, 255, 255, 0.09); }
+.nfk-i .notchfolk-notification{ gap:10px; padding: 8px 10px; }
+.nfk-i .notchfolk-notification-texts{ gap:2px; }
+.nfk-i .notchfolk-notification-title{ font-size: 13px; font-weight: 600; }
+.nfk-i .notchfolk-notification-body{ font-size: 13px; color: rgba(255, 255, 255, 0.55); }
+.nfk-i .notchfolk-notification-tools{ gap:6px; }
+/* A notification's buttons, under its line, from where the title starts. */
+.nfk-i .notchfolk-notification-actions{ padding-top: 6px; }
+.nfk-i .notchfolk-notification-action{ font-size: 11px; padding: 3px 10px; }
+.nfk-i .notchfolk-notification-dismiss{ padding: 4px; border-radius: 999px; color: rgba(255, 255, 255, 0.7); background-color: #3a3a3c; }
+
+/* A system notification's symbolic icon, on a tile the size of an app icon. */
+.nfk-i .notchfolk-notification-glyph{
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background-color: #2c2c2e;
+  color: #ffffff;
+}
+.nfk-i .notchfolk-notification-time{ font-size: 12px; color: rgba(255, 255, 255, 0.46); padding-left: 8px; }
+
+.nfk-i .notchfolk-dnd-moon{ color: rgba(255, 255, 255, 0.85); }
+/* layout for the rebuilt pages (St BoxLayouts become flex) */
+.nfk-i .notchfolk-timer{display:flex;align-items:center;justify-content:center;padding:0 20px}
+.nfk-i .notchfolk-timer-ring-wrap{position:relative;display:flex;align-items:center;justify-content:center;width:86px;height:86px;flex:none}
+.nfk-i .notchfolk-timer-glyph{position:absolute;display:flex;align-items:center;justify-content:center}
+.nfk-i .notchfolk-timer-glyph img{width:22px;height:22px}
+.nfk-i .notchfolk-timer-main{display:flex;flex-direction:column;align-items:center;min-width:150px}
+.nfk-i .notchfolk-steppers{display:flex;gap:8px}
+.nfk-i .notchfolk-stepper{display:flex;align-items:center;gap:4px}
+.nfk-i .notchfolk-stepper-button{background:none;border:0;color:rgba(255,255,255,.8);font-size:13px;cursor:pointer}
+.nfk-i .notchfolk-timer-controls{display:flex;align-items:center;gap:8px}
+.nfk-i .notchfolk-start-pill{border:0;cursor:pointer}
+.nfk-i .notchfolk-start-pill-box{display:flex;align-items:center;gap:7px}
+.nfk-i .notchfolk-start-pill-box img{width:12px;height:12px}
+.nfk-i .notchfolk-notifications{display:flex;flex-direction:column;padding:6px 12px 0}
+.nfk-i .notchfolk-notifications-bar{display:flex;align-items:center}
+.nfk-i .notchfolk-notifications-heading{flex:1}
+.nfk-i .notchfolk-notifications-bar .notchfolk-button-round,.nfk-i .notchfolk-notifications-bar .notchfolk-pill{border:0;cursor:pointer}
+.nfk-i .notchfolk-notifications-bar img{width:13px;height:13px}
+.nfk-i .notchfolk-notification-list{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.nfk-i .notchfolk-notification{display:flex;align-items:flex-start;gap:10px}
+.nfk-i .notchfolk-notification-texts{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.nfk-i .notchfolk-notification-title{font-size:13px;font-weight:600;color:#fff}
+.nfk-i .notchfolk-notification-body{font-size:13px;color:rgba(255,255,255,.55);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nfk-i .notchfolk-notification-glyph{display:flex;align-items:center;justify-content:center;flex:none}
+.nfk-i .notchfolk-notification-glyph img{width:12px;height:12px}
+.nfk-i .notchfolk-notification-time{font-size:12px;color:rgba(255,255,255,.46);flex:none}
+.nfk-i .notchfolk-reminders-layout{display:flex;padding:6px 20px}
+.nfk-i .notchfolk-reminders-summary{display:flex;flex-direction:column}
+.nfk-i .notchfolk-reminders-actions{display:flex;gap:6px}
+.nfk-i .notchfolk-reminders-action{border:0;cursor:pointer;color:#fff}
+.nfk-i .notchfolk-reminders-action-contents{display:flex;align-items:center;gap:5px}
+.nfk-i .notchfolk-reminders-content{flex:1;display:flex;flex-direction:column;justify-content:center}
+.nfk-i .notchfolk-reminder-list{display:flex;flex-direction:column;gap:7px}
+.nfk-i .notchfolk-reminder{display:flex;align-items:center;gap:9px;font-size:13px;color:#fff}
+.nfk-i .notchfolk-reminder-check{width:16px;height:16px;border-radius:99px;border:1.5px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:10px;flex:none}
+.nfk-i .notchfolk-reminder.done .notchfolk-reminder-check{background:#30d158;border-color:#30d158;color:#0b2c14}
+.nfk-i .notchfolk-reminder.done .notchfolk-reminder-text{color:rgba(255,255,255,.45);text-decoration:line-through}
+.nfk-i .notchfolk-calendar-layout{display:flex;gap:18px;padding:6px 16px}
+.nfk-i .notchfolk-cal-month{display:flex;flex-direction:column;gap:2px;flex:none}
+.nfk-i .notchfolk-cal-month-header{display:flex;align-items:baseline;gap:6px}
+.nfk-i .notchfolk-cal-weekdays{display:flex}
+.nfk-i .notchfolk-cal-grid{display:grid;grid-template-columns:repeat(7,28px)}
+.nfk-i .notchfolk-cal-cell{display:flex;align-items:center;justify-content:center;height:22px}
+.nfk-i .notchfolk-cal-day{display:flex;align-items:center;justify-content:center}
+.nfk-i .notchfolk-cal-agenda{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.nfk-i .notchfolk-cal-day-header{display:flex;align-items:center;gap:8px}
+.nfk-i .notchfolk-cal-add{display:flex;align-items:center;color:rgba(255,255,255,.5);background:rgba(255,255,255,.06);border-radius:8px;padding:0 10px}
+.nfk-i .notchfolk-cal-event{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff}
+.nfk-i .notchfolk-cal-event-dot{width:7px;height:7px;border-radius:99px;flex:none}
+.nfk-i .notchfolk-cal-event-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nfk-i .notchfolk-cal-event-time{color:rgba(255,255,255,.5);font-size:11.5px;flex:none}
+/* match the reference: bar left, plain reminder rows */
+.nfk-i .notchfolk-notifications-bar{justify-content:flex-start}
+.nfk-i .notchfolk-notifications-heading{text-align:left;margin-right:auto}
+.nfk-i .notchfolk-notifications{padding:2px 14px 0}
+.nfk-i .notchfolk-reminder{padding:0}
+.nfk-i .notchfolk-reminder-list{gap:9px}
+.nfk-i .notchfolk-reminders-layout{padding:4px 16px}
+.nfk-i .notchfolk-stepper{flex-direction:row!important;flex-wrap:nowrap}
+.nfk-i .notchfolk-timer{gap:18px}
+.nfk-i .notchfolk-timer-time{font-size:26px!important;letter-spacing:-.6px}
+.nfk-i .notchfolk-timer-phase{font-size:11px}
+.nfk-i .notchfolk-timer-ring-wrap{width:60px;height:60px}
+.nfk-i .notchfolk-timer-ring-wrap svg{width:60px;height:60px}
+.nfk-i .notchfolk-stepper-name{font-size:11px;width:auto}
+.nfk-i .notchfolk-stepper-value{font-size:13px;width:auto}
+.nfk-i .notchfolk-stepper{padding:2px 4px 2px 8px}
+.nfk-i .notchfolk-start-pill{padding:6px 14px}
+.nfk-i .notchfolk-start-pill-label{font-size:12.5px}
+.nfk-i .notchfolk-reminders-progress{font-size:30px!important}
+.nfk-i .notchfolk-reminders-title{font-size:14px}
+.nfk-i .notchfolk-timer-main{gap:2px;min-width:0}
+.nfk-i .notchfolk-timer{gap:14px;padding:0 16px}
+.nfk-i .notchfolk-steppers{margin-top:3px}
+.nfk-i .notchfolk-stepper-name{font-size:10.5px}
+.nfk-i .notchfolk-stepper-value{font-size:12px}
+.nfk-i .notchfolk-stepper-button{font-size:11px}
+.nfk-i .notchfolk-start-pill{padding:5px 12px}
+.nfk-i .notchfolk-start-pill-label{font-size:11.5px}
+.nfk-i .notchfolk-button-round{padding:5px;border-radius:999px;background:#2c2c2e;border:0}
+.nfk-i .notchfolk-button-round img{width:11px;height:11px}
+.nfk-i .notchfolk-start-pill.notchfolk-phase-focus{background-color:#ff453a!important;color:#fff!important}
+.nfk-i .notchfolk-start-pill.notchfolk-phase-focus:hover{background-color:#ff6259!important}

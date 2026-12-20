@@ -83,25 +83,42 @@
       </div>`;
     },
     timer(){
-      const C=2*Math.PI*37, done=0;
+      const C=2*Math.PI*34;
       return `<div class="notchfolk-page notchfolk-timer">
-        <div class="notchfolk-timer-ring">
-          <svg width="82" height="82" viewBox="0 0 82 82"><circle cx="41" cy="41" r="37" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="6"/>
-          <circle cx="41" cy="41" r="37" fill="none" stroke="#30d158" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-done)}" transform="rotate(-90 41 41)"/></svg>
-          <div class="notchfolk-timer-ring-text"><span class="notchfolk-timer-time">25:00</span><span class="notchfolk-timer-phase">Focus</span></div>
+        <span class="notchfolk-timer-ring-wrap"><svg width="86" height="86" viewBox="0 0 86 86">
+          <circle cx="43" cy="43" r="34" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/>
+          <circle cx="43" cy="43" r="34" fill="none" stroke="#ff453a" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*0.18}" transform="rotate(-90 43 43)"/>
+        </svg><span class="notchfolk-timer-glyph">${ico('notchfolk-timer.svg')}</span></span>
+        <div class="notchfolk-timer-main"><span class="notchfolk-timer-time">40:42</span><span class="notchfolk-timer-phase">Focus</span>
+          <div class="notchfolk-steppers">
+            <span class="notchfolk-stepper"><span class="notchfolk-stepper-name">Work</span><span class="notchfolk-stepper-value">60</span><button class="notchfolk-stepper-button">−</button><button class="notchfolk-stepper-button">+</button></span>
+            <span class="notchfolk-stepper"><span class="notchfolk-stepper-name">Break</span><span class="notchfolk-stepper-value">15</span><button class="notchfolk-stepper-button">−</button><button class="notchfolk-stepper-button">+</button></span>
+          </div>
         </div>
         <div class="notchfolk-timer-controls">
-          <div class="notchfolk-stepper"><span class="notchfolk-stepper-label">Work</span><span class="notchfolk-stepper-value">25</span></div>
-          <div class="notchfolk-stepper"><span class="notchfolk-stepper-label">Break</span><span class="notchfolk-stepper-value">5</span></div>
+          <button class="notchfolk-button-round">${ico('notchfolk-play-symbolic.svg')}</button>
+          <button class="notchfolk-start-pill notchfolk-phase-focus"><span class="notchfolk-start-pill-box">${ico('notchfolk-play-symbolic.svg')}<span class="notchfolk-start-pill-label">Pause</span></span></button>
         </div>
-        <div class="notchfolk-timer-actions"><button class="notchfolk-pill notchfolk-pill-accent">Start</button><button class="notchfolk-pill notchfolk-pill-small">Reset</button></div>
       </div>`;
     },
     tasks(){
-      const rows=[['Ship 1.7.11 release notes',1],['Answer the first comments',0],['Record the demo video',0]];
-      return `<div class="notchfolk-page notchfolk-tasks"><div class="notchfolk-task-scroll">
-        ${rows.map(([t,d])=>`<div class="notchfolk-task${d?' done':''}"><span class="notchfolk-task-check">${d?ico('notchfolk-check-symbolic.svg'):''}</span><span class="notchfolk-task-label">${t}</span></div>`).join('')}
-      </div></div>`;
+      const row=(t,done)=>`<div class="notchfolk-reminder${done?' done':''}"><span class="notchfolk-reminder-check">${done?'✓':''}</span><span class="notchfolk-reminder-text">${t}</span></div>`;
+      return `<div class="notchfolk-page notchfolk-reminders-layout">
+        <div class="notchfolk-reminders-summary">
+          <span class="notchfolk-reminders-title">Reminders</span>
+          <span class="notchfolk-reminders-progress">1/3</span>
+          <span class="notchfolk-reminders-progress-summary">tasks completed</span>
+          <div class="notchfolk-reminders-actions">
+            <button class="notchfolk-reminders-action notchfolk-reminders-add-action"><span class="notchfolk-reminders-action-contents"><span class="notchfolk-reminders-action-label">Add task</span></span></button>
+            <button class="notchfolk-reminders-action"><span class="notchfolk-reminders-action-contents"><span class="notchfolk-reminders-action-label">Edit</span></span></button>
+          </div>
+        </div>
+        <div class="notchfolk-reminders-content"><div class="notchfolk-reminder-list">
+          ${row('Ship 1.7.11 release notes',true)}
+          ${row('Answer the first comments',false)}
+          ${row('Record the demo video',false)}
+        </div></div>
+      </div>`;
     },
     weather(){
       return `<div class="notchfolk-page notchfolk-weather">
@@ -152,9 +169,22 @@
       </div></div>`;
     },
     notifications(){
+      const card=(title,body,when,glyph)=>`<div class="notchfolk-notification-row"><div class="notchfolk-notification">
+          <span class="notchfolk-notification-glyph">${ico(glyph)}</span>
+          <div class="notchfolk-notification-texts"><span class="notchfolk-notification-title">${title}</span><span class="notchfolk-notification-body">${body}</span></div>
+          <span class="notchfolk-notification-time">${when}</span>
+        </div></div>`;
       return `<div class="notchfolk-page notchfolk-notifications">
-        ${[['Codex','finished the migration'],['Telegram','Rina: otw 10 menit'],['Downloads','notchfolk-1.7.11.zip']].map(([t,b])=>
-        `<div class="notchfolk-notification"><span class="notchfolk-notification-app">${t}</span><span class="notchfolk-notification-text">${b}</span></div>`).join('')}
+        <div class="notchfolk-notifications-bar">
+          <span class="notchfolk-notifications-heading">Notifications</span>
+          <button class="notchfolk-button-round notchfolk-button-small notchfolk-dnd-toggle">${ico('notchfolk-bell.svg')}</button>
+          <button class="notchfolk-pill notchfolk-pill-small notchfolk-notifications-clear">Clear</button>
+        </div>
+        <div class="notchfolk-notification-list">
+          ${card('Telegram','Rina: otw 10 menit lagi ya, jangan lupa bawa payung karena di Bogor sudah hujan dari sore','2m','notchfolk-bell.svg')}
+          ${card('Codex','finished the migration and opened a pull request for review','14m','notchfolk-terminal.svg')}
+          ${card('Downloads','notchfolk-1.7.11.zip finished downloading','1h','notchfolk-shelf.svg')}
+        </div>
       </div>`;
     },
     agents(root){
@@ -171,9 +201,21 @@
       </div>`;
     },
     calendar(){
-      return `<div class="notchfolk-page notchfolk-calendar">
-        ${[['09:30','Standup'],['13:00','Design review'],['16:15','Call with Rio']].map(([t,n])=>
-        `<div class="notchfolk-cal-event"><span class="notchfolk-cal-event-time">${t}</span><span class="notchfolk-cal-event-dot"></span><span class="notchfolk-cal-event-name">${n}</span></div>`).join('')}
+      const days=[];
+      for(let i=0;i<30;i++){ const d=i+1; const cls=d===6?'notchfolk-cal-day today':'notchfolk-cal-day'; days.push(`<span class="notchfolk-cal-cell"><span class="${cls}">${d}</span></span>`); }
+      const wd=['M','T','W','T','F','S','S'].map((d,i)=>`<span class="notchfolk-cal-weekday${i>4?' weekend':''}">${d}</span>`).join('');
+      return `<div class="notchfolk-page notchfolk-calendar-layout">
+        <div class="notchfolk-cal-month">
+          <div class="notchfolk-cal-month-header"><span class="notchfolk-cal-month-name">NOVEMBER</span><span class="notchfolk-cal-year">2026</span></div>
+          <div class="notchfolk-cal-weekdays">${wd}</div>
+          <div class="notchfolk-cal-grid">${days.join('')}</div>
+        </div>
+        <div class="notchfolk-cal-agenda">
+          <div class="notchfolk-cal-day-header"><span class="notchfolk-cal-day-name">Today, 6 November</span></div>
+          <div class="notchfolk-cal-add">+ Add event · e.g. Dinner 20:00</div>
+          <div class="notchfolk-cal-event"><span class="notchfolk-cal-event-dot" style="background:#ff453a"></span><span class="notchfolk-cal-event-title">R&D OAA</span><span class="notchfolk-cal-event-time">15:00</span></div>
+          <div class="notchfolk-cal-event"><span class="notchfolk-cal-event-dot" style="background:#ff9f0a"></span><span class="notchfolk-cal-event-title">Design QBits</span><span class="notchfolk-cal-event-time">20:00</span></div>
+        </div>
       </div>`;
     },
   };
