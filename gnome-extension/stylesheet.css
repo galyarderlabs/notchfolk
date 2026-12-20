@@ -1944,10 +1944,9 @@
 /* Devices page: a compact device card with its status and actions grouped together. */
 /* A card per connected device, every one alike, a shade lighter than the island: the device's icon in white on a
  * grey tile, its name in white and "Connected" in grey under it (a green dot first; "Low battery" in red), then its
- * battery on its side, filled from the left to the level in green, and the level, right-aligned in a fixed width so
- * the batteries line up; both red when low. The battery and the level keep their width, the name gives way. 52 px
- * tall, the tile 10 px from the card's edge (its 8 px corners within the card's 12); three rows to the page take
- * 42 px, a touch denser (`notchfolk-devices-dense`). How the cards sit is devices.js's. */
+ * battery on its side with the percentage inside, drawn by BatteryPill. The name gives way; the battery keeps its
+ * room. 52 px tall, the tile 10 px from the card's edge (its 8 px corners within the card's 12); three rows to the
+ * page take 42 px, a touch denser (`notchfolk-devices-dense`). How the cards sit is devices.js's. */
 .notchfolk-device-card { spacing: 12px; padding: 0 14px 0 10px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.07); }
 .notchfolk-device-tile { width: 32px; height: 32px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.14); }
 .notchfolk-device-icon { icon-size: 16px; color: #ffffff; }
@@ -1958,20 +1957,7 @@
 .notchfolk-device-connected, .notchfolk-device-none { color: rgba(255, 255, 255, 0.55); }
 .notchfolk-device-none { font-size: 12px; }
 .notchfolk-device-power { spacing: 8px; }
-.notchfolk-device-battery { spacing: 1px; }
-.notchfolk-device-battery-body {
-  width: 22px;
-  height: 11px;
-  padding: 1px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 4px;
-}
-.notchfolk-device-battery-fill { border-radius: 2px; background-color: #30d158; }
-.notchfolk-device-battery-nub { width: 2px; height: 4px; border-radius: 0 1px 1px 0; background-color: rgba(255, 255, 255, 0.45); }
-.notchfolk-device-level { min-width: 34px; font-size: 13px; font-weight: 600; color: #ffffff; text-align: right; font-feature-settings: "tnum"; }
-.notchfolk-device-card.low .notchfolk-device-battery-fill,
 .notchfolk-device-card.low .notchfolk-device-dot { background-color: #ff453a; }
-.notchfolk-device-card.low .notchfolk-device-level,
 .notchfolk-device-card.low .notchfolk-device-connected { color: #ff453a; }
 
 /* Three rows to the page: 42 px cards, the tile 7 px from the edge. */
@@ -1981,7 +1967,6 @@
 .notchfolk-devices-dense .notchfolk-device-texts { spacing: 0; }
 .notchfolk-devices-dense .notchfolk-device-name { font-size: 13px; }
 .notchfolk-devices-dense .notchfolk-device-status, .notchfolk-devices-dense .notchfolk-device-none { font-size: 11px; }
-.notchfolk-devices-dense .notchfolk-device-level { min-width: 32px; font-size: 12px; }
 .notchfolk-devices-scroll { -st-vfade-offset: 16px; }
 
 /* The camera page: a preview edge to edge, the shutter, the record toggle and
