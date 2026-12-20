@@ -972,13 +972,14 @@
 .nfk-i .nfk-real .notchfolk-router-metric{padding: 3px 9px !important;gap: 1px !important;border-radius: 9px !important;background-color: rgba(255, 255, 255, 0.045) !important;border: 1px solid rgba(255, 255, 255, 0.065) !important;}
 .nfk-i .nfk-real .notchfolk-router-metric-label{font-size: 9px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.48) !important;}
 .nfk-i .nfk-real .notchfolk-router-metric-value{font-size: 14px !important;font-weight: 700 !important;font-feature-settings: "tnum" !important;}
-.nfk-i .nfk-real .notchfolk-router-content{gap: 12px !important;min-height: 0 !important;}
-.nfk-i .nfk-real .notchfolk-router-activity{width: 190px !important;gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-router-content{gap: 12px !important;min-height: 0 !important;align-items: stretch !important;flex: 1 1 0 !important;overflow: hidden !important}
+.nfk-i .nfk-real .notchfolk-router-activity{flex:1 1 0 !important;min-width:0 !important;gap:4px !important;overflow:hidden !important;align-self:stretch !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-router-section.notchfolk-router-recent{align-self:stretch !important;height:100% !important;overflow:hidden !important}
 .nfk-i .nfk-real .notchfolk-router-section{gap: 4px !important;min-width: 0 !important;}
 .nfk-i .nfk-real .notchfolk-router-section-heading{gap: 6px !important;min-height: 13px !important;}
 .nfk-i .nfk-real .notchfolk-router-section-title{font-size: 10px !important;font-weight: 700 !important;color: rgba(255, 255, 255, 0.66) !important;}
 .nfk-i .nfk-real .notchfolk-router-activity-meta{font-size: 9px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.43) !important;}
-.nfk-i .nfk-real .notchfolk-router-chart{min-height: 40px !important;border-radius: 8px !important;background-color: rgba(255, 255, 255, 0.035) !important;}
+.nfk-i .nfk-real .notchfolk-router-chart{flex:1 1 0 !important;height:auto !important;min-height:0 !important;border-radius: 8px !important;background-color: rgba(255, 255, 255, 0.035) !important;}
 .nfk-i .nfk-real .notchfolk-router-top-model{gap: 5px !important;min-height: 11px !important;}
 .nfk-i .nfk-real .notchfolk-router-top-tag{font-size: 8px !important;font-weight: 700 !important;color: #79e6a0 !important;letter-gap: 0.4px !important;}
 .nfk-i .nfk-real .notchfolk-router-top-name{font-size: 9px !important;color: rgba(255, 255, 255, 0.54) !important;}
@@ -1166,3 +1167,37 @@
 .nfk-i .nfk-real .notchfolk-calorie-left{flex:0 0 120px !important;min-width:120px !important}
 .nfk-i .nfk-real .notchfolk-calorie-left .st-bin > .st-box-v{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;justify-content:center !important;align-items:center !important}
 .nfk-i .nfk-real .notchfolk-calorie-ring-val{font-size:26px !important;line-height:1 !important}
+.nfk-i .nfk-real .notchfolk-clip{overflow:hidden !important;border-radius:12px !important}
+.nfk-i .nfk-real .notchfolk-clip-text{font-size:11px !important;line-height:1.35 !important;display:-webkit-box !important;-webkit-line-clamp:4 !important;-webkit-box-orient:vertical !important;overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-clip-url{font-size:11px !important;overflow:hidden !important;display:-webkit-box !important;-webkit-line-clamp:3 !important;-webkit-box-orient:vertical !important}
+.nfk-i .nfk-real .notchfolk-clip-host{font-size:12px !important;font-weight:600 !important}
+.nfk-i .nfk-real .notchfolk-clip-file-name{font-size:11px !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;max-width:100% !important}
+.nfk-i .nfk-real .notchfolk-clip-header{padding:8px 10px 0 10px !important}
+.nfk-i .nfk-real .notchfolk-clip-body{padding:6px 10px 10px 10px !important}
+.nfk-i .nfk-real .notchfolk-shelf-preview{background:rgba(255,255,255,.06) !important;border-radius:10px !important;display:flex !important;align-items:center !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-shelf-name{font-size:11px !important;text-align:center !important;line-height:1.25 !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical !important;overflow:hidden !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-shelf-meta{font-size:10px !important;opacity:.55 !important}
+.nfk-i .nfk-real .notchfolk-shelf-row{gap:20px !important;padding-top:2px !important}
+.nfk-i .nfk-real .notchfolk-clips-page .notchfolk-clip{flex:1 1 0 !important;width:auto !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-clips-page{padding:6px 28px 0 28px !important}
+.nfk-i .nfk-real .notchfolk-usage{display:flex !important;align-items:center !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-usage-content{justify-content:center !important;gap:14px !important}
+.nfk-i .nfk-real .notchfolk-usage-limits{gap:14px !important}
+.nfk-i .nfk-real .notchfolk-usage-name{font-family:inherit !important}
+.nfk-i .nfk-real{width:100% !important;height:100% !important}
+.nfk-i .nfk-real > .notchfolk-page{width:100% !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-usage-card{display:flex !important;align-items:center !important;justify-content:center !important;padding:0 28px !important}
+.nfk-i .nfk-real .notchfolk-usage-content{height:auto !important;width:100% !important}
+.nfk-i .nfk-real > .notchfolk-page > .notchfolk-usage{height:100% !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-agents{padding:18px 22px !important}
+.nfk-i .nfk-real .notchfolk-agents-title{font-size:13px !important;font-weight:600 !important;color:rgba(255,255,255,.92) !important}
+.nfk-i .nfk-real .notchfolk-agents-control{font-size:11px !important;padding:3px 10px !important;color:rgba(255,255,255,.72) !important;background-color:rgba(255,255,255,.1) !important;border-radius:999px !important}
+.nfk-i .nfk-real .notchfolk-agents-time{margin-left:auto !important;font-size:11px !important;color:rgba(255,255,255,.45) !important;font-feature-settings:"tnum" !important}
+.nfk-i .nfk-real .notchfolk-agents-list{overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-agents-bubble{font-size:13px !important;line-height:1.38 !important;padding:8px 12px !important;border-radius:14px !important;max-width:78% !important;display:block !important}
+.nfk-i .nfk-real .notchfolk-agents-bubble.user{background-color:rgba(255,255,255,.12) !important;color:#ffffff !important}
+.nfk-i .nfk-real .notchfolk-agents-bubble.assistant{background-color:rgba(255,255,255,.06) !important;color:rgba(255,255,255,.86) !important}
+.nfk-i .nfk-real .notchfolk-agents-avatar{flex:none !important;border-radius:5px !important;margin-top:2px !important}
+.nfk-i .nfk-real .notchfolk-agents-field{padding:7px 12px !important;border-radius:999px !important;background-color:rgba(255,255,255,.08) !important;gap:8px !important}
+.nfk-i .nfk-real .notchfolk-agents-placeholder{font-size:12px !important;color:rgba(255,255,255,.45) !important;flex:1 1 auto !important}
+.nfk-i .nfk-real .notchfolk-agents-mic{opacity:.7 !important}

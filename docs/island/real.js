@@ -793,7 +793,12 @@ function router() {
     after(el) {
       const c = el.querySelector('.notchfolk-router-chart');
       if (!c) return;
-      const w = c.clientWidth || 300, h = c.clientHeight || 80;
+      const par = c.parentElement;
+      const used = [...par.children].filter(n => n !== c).reduce((a, n) => a + n.getBoundingClientRect().height, 0);
+      const gap = 4 * (par.children.length - 1);
+      const w = Math.max(80, Math.round(par.clientWidth));
+      const h = Math.max(30, Math.round(par.clientHeight - used - gap));
+      c.style.width = w + 'px'; c.style.height = h + 'px';
       const dpr = 2; c.width = w * dpr; c.height = h * dpr;
       const g = c.getContext('2d'); g.scale(dpr, dpr);
       const vals = [3, 5, 4, 8, 6, 11, 9, 14, 10, 16, 12, 18, 15, 9, 7];
@@ -808,6 +813,111 @@ function router() {
       g.beginPath(); vals.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
       g.strokeStyle = '#ff9f0a'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.stroke();
     } };
+}
+
+/* ── pages/clips.js ────────────────────────────────────────────────────────── */
+const CLIP_ITEMS = [
+  { kind: 'text', source: 'Chrome', age: '2m', text: 'the deadline is friday, not thursday — confirmed with rani over call' },
+  { kind: 'link', source: 'Firefox', age: '18m', link: 'https://developer.gnome.org/documentation/tutorials/beginners.html' },
+  { kind: 'image', source: 'Screenshot', age: '1h', dims: '2880×1800' },
+  { kind: 'file', source: 'Nautilus', age: '3h', files: ['niyatna-kit-0.4.2.tar.gz'] },
+  { kind: 'text', source: 'Terminal', age: '5h', text: 'ssh -i ~/.ssh/id_gh git@github.com:galyarderlabs/notchfolk.git', code: true },
+];
+function clipCard(item, pinned) {
+  const head = `<div class="notchfolk-clip-header st-box" style="width:100%;gap:6px">
+      ${pinned ? img('notchfolk-pin-fill', 11, 'notchfolk-clip-pin') : ''}
+      <span class="notchfolk-clip-source">${esc(item.source)}</span>
+      <span class="notchfolk-clip-age" style="margin-left:auto">${item.age}</span></div>`;
+  let body = '';
+  if (item.kind === 'text')
+    body = `<div class="notchfolk-clip-body st-box-v" style="flex:1 1 auto;min-height:0"><span class="notchfolk-clip-text${item.code ? ' notchfolk-clip-code' : ''}">${esc(item.text)}</span></div>`;
+  else if (item.kind === 'link')
+    body = `<div class="notchfolk-clip-body st-box-v" style="flex:1 1 auto;min-height:0;gap:2px">
+      <span class="notchfolk-clip-host">${esc(item.link.replace(/^https?:\/\//, '').split('/')[0])}</span>
+      <span class="notchfolk-clip-url">${esc(item.link.replace(/^https?:\/\//, ''))}</span></div>`;
+  else if (item.kind === 'image')
+    body = `<div class="notchfolk-clip-thumb st-bin" style="flex:1 1 auto;min-height:0;position:relative">
+      <div style="position:absolute;inset:0;background:linear-gradient(135deg,#2b3a4a,#1a2230)"></div>
+      <div class="notchfolk-clip-badge st-box" style="position:absolute;right:4px;bottom:4px"><span class="notchfolk-clip-badge-label">${item.dims}</span></div></div>`;
+  else
+    body = `<div class="notchfolk-clip-body st-box-v" style="flex:1 1 auto;min-height:0;gap:2px">
+      ${img('notchfolk-output', 28, 'notchfolk-clip-file-icon')}
+      <span class="notchfolk-clip-file-name">${esc(item.files[0])}</span></div>`;
+  return `<div class="notchfolk-clip notchfolk-clip-${item.kind} st-box-v" style="flex:0 0 190px;width:190px;height:100%">${head}${body}</div>`;
+}
+function clips() {
+  return { html: `<div class="notchfolk-page notchfolk-clips-page st-bin" style="width:100%;height:100%">
+    <div class="notchfolk-clips st-box" style="width:100%;height:100%;gap:10px;align-items:stretch">
+      ${CLIP_ITEMS.map((c, i) => clipCard(c, i === 0)).join('')}
+    </div></div>` };
+}
+
+/* ── pages/files.js ────────────────────────────────────────────────────────── */
+function files() {
+  const tiles = [
+    ['niyatna-kit', 'folder', '4 items'], ['forge-anything', 'folder', '12 items'],
+    ['notchfolk', 'folder', '9 items'], ['roadmap.md', 'text', '8 KB'],
+    ['invoice-0142.pdf', 'pdf', '220 KB'], ['screenshot-2026-12-20.png', 'image', '1.4 MB'],
+  ];
+  return { html: `<div class="notchfolk-page notchfolk-shelf-files st-bin" style="width:100%;height:100%">
+    <div class="notchfolk-shelf-row st-box" style="width:100%;height:100%;gap:14px;align-items:flex-start">
+      ${tiles.map(([name, kind, meta]) => `<div class="notchfolk-shelf-tile st-box-v" style="flex:0 0 96px;width:96px;gap:4px;align-items:center">
+        <div class="notchfolk-shelf-preview st-bin" style="width:72px;height:72px;flex:none">
+          ${img(kind === 'folder' ? 'notchfolk-shelf' : kind === 'image' ? 'notchfolk-camera' : kind === 'pdf' ? 'notchfolk-text' : 'notchfolk-text', 30, 'notchfolk-shelf-tile-icon')}
+        </div>
+        <div class="notchfolk-shelf-tile-box st-box-v" style="gap:1px;align-items:center">
+          <span class="notchfolk-shelf-name">${esc(name)}</span>
+          <span class="notchfolk-shelf-meta">${meta}</span></div></div>`).join('')}
+    </div></div>` };
+}
+
+/* ── pages/shelf.js ────────────────────────────────────────────────────────── */
+function shelf() {
+  return { html: `<div class="notchfolk-page notchfolk-shelf st-box-v" style="width:100%;height:100%;gap:8px">
+    <div class="notchfolk-shelf-bar st-box" style="width:100%;gap:10px;align-items:center">
+      <div class="notchfolk-segmented st-box" style="gap:0">
+        <div class="notchfolk-segment st-box active" data-active="1">Clipboard</div>
+        <div class="notchfolk-segment st-box">Files</div></div>
+      <div class="notchfolk-shelf-controls st-box" style="flex:1 1 auto;gap:8px;align-items:center">
+        <div class="notchfolk-segmented notchfolk-segmented-icons st-box" style="gap:0">
+          <div class="notchfolk-segment st-box active" data-active="1">${img('notchfolk-text', 12)}</div>
+          <div class="notchfolk-segment st-box">${img('notchfolk-camera', 12)}</div>
+          <div class="notchfolk-segment st-box">${img('notchfolk-output', 12)}</div></div>
+        <div class="notchfolk-entry notchfolk-shelf-field st-box" style="flex:1 1 auto;gap:6px">
+          ${img('notchfolk-search', 12, 'notchfolk-shelf-field-icon')}<span class="notchfolk-shelf-placeholder">Search</span></div>
+      </div>
+      <div class="notchfolk-shelf-phone-box st-box" style="gap:6px;align-items:center">
+        <span class="notchfolk-shelf-phone-label">Phone</span>
+        <div class="notchfolk-pill notchfolk-pill-small notchfolk-shelf-phone st-box">Send</div></div>
+    </div>
+    <div class="notchfolk-shelf-content st-bin" style="width:100%;flex:1 1 auto;min-height:0;position:relative">
+      <div class="notchfolk-clips st-box" style="width:100%;height:100%;gap:10px;align-items:stretch">
+        ${CLIP_ITEMS.slice(0, 4).map((c, i) => clipCard(c, i === 0)).join('')}
+      </div>
+    </div></div>` };
+}
+
+
+/* ── assistant conversation (the site's assistant page; the extension has no chat page) ── */
+function agents() {
+  return { html: `<div class="notchfolk-agents st-box-v" style="width:100%;height:100%;gap:10px">
+    <div class="notchfolk-agents-head st-box" style="width:100%;gap:8px">
+      <span class="notchfolk-agents-title">Conversation</span>
+      <div class="notchfolk-pill notchfolk-pill-small notchfolk-agents-control st-box">New chat</div>
+      <div class="notchfolk-pill notchfolk-pill-small notchfolk-agents-control st-box">History</div>
+      <span class="notchfolk-agents-time">14:46</span>
+    </div>
+    <div class="notchfolk-agents-list st-box-v" style="width:100%;flex:1 1 auto;min-height:0;gap:8px">
+      <div class="notchfolk-agents-bubble user st-box" style="align-self:flex-end">Hai! Kamu balik lagi setelah empat jam.</div>
+      <div class="notchfolk-agents-reply st-box" style="width:100%;gap:8px;align-items:flex-start">
+        ${img('notchfolk-apps', 18, 'notchfolk-agents-avatar')}
+        <div class="notchfolk-agents-bubble assistant st-box">Yang tadi masang menginstall: film craft belum terpasang, build-nya kepotong di tengah. Sisanya tinggal sedikit karena cache cargo-nya masih ada. Mau lanjut sekarang, atau ada yang lain dulu?</div>
+      </div>
+    </div>
+    <div class="notchfolk-entry notchfolk-agents-field st-box" style="width:100%;gap:8px">
+      ${img('notchfolk-mic-symbolic', 12, 'notchfolk-agents-mic')}
+      <span class="notchfolk-agents-placeholder">Ask anything…</span>
+    </div></div>` };
 }
 
 export const PAGES = {
@@ -829,7 +939,11 @@ export const PAGES = {
   lyrics: { w: 480, h: 300, page: lyrics },
   phone: { w: 720, h: 260, page: phone },
   call: { w: 700, h: 240, page: call },
-  router: { w: 940, h: 360, page: router },
+  clips: { w: 966, h: 200, page: clips },
+  files: { w: 966, h: 200, page: files },
+  shelf: { w: 966, h: 200, page: shelf },
+  agents: { w: 983, h: 240, page: agents },
+  router: { w: 1107, h: 350, page: router },
 };
 
 export function mount(el, name) {
