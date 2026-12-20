@@ -144,6 +144,11 @@ export const ExpandedView = GObject.registerClass({
                 if (page === this.page)
                     this._syncWidth();
             });
+            page.connect('extra-height-changed', () => {
+                this._syncPageHeights();
+                if (page === this.page)
+                    this.syncHeight();
+            });
             page.connect('tint-changed', () => {
                 if (page === this.page)
                     this.emit('tint-changed');
@@ -430,10 +435,16 @@ export const ExpandedView = GObject.registerClass({
         if (large === this._large)
             return;
         this._large = large;
-        for (const page of this._pages)
-            page.pageHeight = large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
+        this._syncPageHeights();
         this._syncWidth();
         this.syncHeight();
+    }
+
+    /** Each page as tall as Size says, plus what it holds open (`extraHeight`). */
+    _syncPageHeights() {
+        const height = this._large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
+        for (const page of this._pages)
+            page.pageHeight = height + page.extraHeight;
     }
 
     get large() {

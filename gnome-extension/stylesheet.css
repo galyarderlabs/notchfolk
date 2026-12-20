@@ -1084,6 +1084,48 @@
 /* Its + over the rows' dots and icons, its text where their titles start (.notchfolk-cal-event-dot). */
 /* 30 px however its text measures, its text centred in it (as the Shelf's search field). */
 .notchfolk-cal-add { height: 30px; min-height: 0; padding: 0 12px 0 11px; font-size: 13px; }
+/* A title on 2 lines: a rounded box, its corners as the one-line pill's. */
+.notchfolk-cal-add.notchfolk-cal-add-tall { border-radius: 15px; }
+.notchfolk-cal-controls { spacing: 8px; }
+.notchfolk-cal-form { spacing: 4px; }
+.notchfolk-cal-action {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  background-color: rgba(255, 255, 255, 0.09);
+}
+.notchfolk-cal-action-content { spacing: 5px; }
+.notchfolk-cal-action:hover, .notchfolk-cal-action:focus, .notchfolk-cal-action:checked {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+.notchfolk-cal-primary {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background-color: #1657a1;
+  color: #ffffff;
+}
+.notchfolk-cal-primary:hover, .notchfolk-cal-primary:focus { background-color: #226fc5; }
+.notchfolk-cal-field { spacing: 4px; }
+.notchfolk-cal-field-label { font-size: 11px; color: rgba(255, 255, 255, 0.72); }
+/* A field's label over it starts where its text does (the field's 10 px inset). */
+.notchfolk-cal-field .notchfolk-cal-field-label { padding-left: 10px; }
+/* The buttons beside the fields (Time, Add, All day, Cancel, Save) as tall as them and the add field. */
+.notchfolk-cal-controls .notchfolk-cal-action { height: 30px; padding: 0 8px; }
+.notchfolk-cal-time-editor {
+  spacing: 4px;
+  padding: 2px 7px;
+  border-radius: 15px;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+/* Compact: its fields and All day 26 px tall, so the row is as tall as the add field. */
+.notchfolk-cal-time-editor .notchfolk-cal-action, .notchfolk-cal-time-editor .notchfolk-cal-time-entry { height: 26px; }
+.notchfolk-cal-form-entry, .notchfolk-cal-time-entry { height: 30px; min-height: 0; padding: 0 10px; font-size: 12px; }
+/* The edit form's Starts and Ends, as wide as each other, room for "Optional". */
+.notchfolk-cal-form-time { width: 66px; }
+.notchfolk-cal-time-entry { width: 76px; font-weight: 600; font-feature-settings: "tnum"; }
+.notchfolk-cal-time-error { font-size: 11px; color: #ff9f92; }
 /* Where a new event goes, inside the field: the calendar's colour, its name and a chevron. */
 /* The end of the add field: when the line takes place, then the calendar chip. */
 .notchfolk-cal-field-end { spacing: 8px; }
@@ -1107,8 +1149,9 @@
  * calendar.js), on a row like the world clocks'. */
 .notchfolk-cal-event {
   spacing: 8px;
-  padding: 0 8px 0 10px;
-  min-height: 26px;
+  padding: 4px 8px 4px 10px;
+  /* 26 px on one line; a title on 2 grows it, its text 6 px or more from the edges. */
+  min-height: 18px;
   border-radius: 7px;
   background-color: rgba(255, 255, 255, 0.07);
 }

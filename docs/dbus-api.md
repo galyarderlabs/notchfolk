@@ -92,6 +92,10 @@ from GNOME Shell, not from here.)
 |---|---|---|
 | `Add(s date, s text) → t id` | | Adds an event on `date` (`YYYY-MM-DD`) from a line of text, taking its time from it: `Dinner 8:00 pm`, `Standup 9:00-9:15`, `Gym at 7pm`; without a time it lasts all day. A date that does not exist, or no title left, is refused with `InvalidArgs`. |
 | `AddTo(s calendar, s date, s text) → s` | | As `Add`, to a desktop calendar: a uid `Calendars` lists, or `"notchfolk"` for Notchfolk's own; `""`, or a uid no longer there, tries each account calendar in order (without waiting on which only read: one that does turns the event down). When none takes it (read only, offline, signed out) the event is kept in Notchfolk's own instead. A calendar out of reach (EDS offline, or its server not taking a TCP connection within 3 seconds; behind a proxy, EDS's word is taken) isn't written to, as EDS would only queue the event: the event waits in Notchfolk's own (its `send`) and notchfolkd tries it again every 30 seconds with the same iCalendar uid, so it never lands twice; once there it leaves Notchfolk's own. It stays in Notchfolk's own for good when its calendar goes, or turns it down 10 times running. One its server had, with no answer within 20 seconds, counts as added, so it never shows twice; one still on its way to the server by then waits in Notchfolk's own as above. Returns where it went: the calendar's uid, or `""` for Notchfolk's own. |
+| `AddDetails(s calendar, s date, s title, s start, s end) → s` | | As `AddTo`, with the title and times given apart (the Calendar page's Time row): `start` and `end` are `HH:MM` or `""` (no start: all day; no end: none given), and the title is kept whole, numbers and times in it too. Fails (`InvalidArgs`) on a time that is not `HH:MM`, an end not after the start, or no title. Natural-language `Add` and `AddTo` are unchanged. |
+| `Update(t id, s date, s title, s start, s end)` | | Changes one of Notchfolk's own events, keeping its id; arguments as `AddDetails`. Fails (`InvalidArgs`) when it is gone or waiting to be sent. |
+| `RemoveDesktop(s source_uid, s event_uid)` | | Deletes a non-repeating event from a writable desktop calendar through Evolution Data Server (`RemoveObjects`). Read-only calendars and recurring events return an error. |
+| `EditDesktop(s source_uid, s event_uid, s title, s date, s start, s end)` | | Changes a desktop calendar's event through Evolution Data Server (`ModifyObjects`): its title, and with a `date` its day and times (`""` keeps them). The uid, attendees, meeting links, reminders and anything else it holds stay as they were. A repeating event is refused (`Failed`: edit it in the calendar app), as is a calendar that only reads. The edit stamps `DTSTAMP` and `LAST-MODIFIED`, and new times raise `SEQUENCE`. |
 | `Calendars() → s` | | The desktop's calendars a new event can go to, `[{uid, name, account, color}]` by account (its own calendar first) and name: those of Online Accounts and other accounts in Evolution Data Server, without the ones that only read (birthdays, weather, web subscriptions, and any EDS reports as not `Writable`, such as a subscribed holiday calendar) nor EDS's own on this computer. `[]` without accounts; fails (Failed) while EDS can't be asked (not running yet), so that is never taken for no accounts. |
 | `Colors() → s` | | Every desktop calendar's colour, `{uid: "#rrggbb"}`, read only ones too: GNOME Shell's events name their calendar's uid on the first line of their id. `{}` without EDS. |
 | `Parse(s text) → s` | | How `Add` reads `text`, without adding it: `{title, start, end}`, times as `HH:MM` or null. Fails (InvalidArgs) when no title is left. |
@@ -111,6 +115,14 @@ opened reads as read only until it has reached its server) for its `Writable`
 property. Writable is remembered while notchfolkd runs; read only, for an hour, and
 only from a server that takes a connection (out of reach, EDS calls a calendar
 read only for now).
+
+`EditDesktop` and `RemoveDesktop` serialize each read-modify-write change:
+`Calendar.Open`, the `Writable` property and `GetObject(uid, "")`, then
+`ModifyObjects` or `RemoveObjects` for this occurrence only, asking the provider
+to fail on conflicts and send no invitations. Recurring events are refused.
+EDS 3.56 can return the event inside a `VCALENDAR`; only its `VEVENT` is sent
+back to `ModifyObjects`, which refuses the wrapper on CalDAV calendars such as
+Google's. A calendar that does not answer says so in the form.
 
 `MeetingLink` reads the event from Evolution Data Server
 (`org.gnome.evolution.dataserver.Calendar8`, else `Calendar7`:

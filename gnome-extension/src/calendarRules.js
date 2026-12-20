@@ -52,3 +52,18 @@ export function standsInFor(reminder, events, {leadMs, now, alarmed, shown}) {
         return shown.has(key) || (!alarmed.has(key) && event.start.getTime() > now);
     });
 }
+
+/** The end a start `start` minutes past midnight gets: the next whole hour, kept to the same day (23:59 at most), as
+ * the form's times are on the picked day; null at 23:59, with no minute after it. */
+export function nextWholeHour(start) {
+    return start < 23 * 60 + 59 ? Math.min((Math.floor(start / 60) + 1) * 60, 23 * 60 + 59) : null;
+}
+
+/** The Time form's first start and end, "HH:MM": now, so a new event never starts in the past, and the next whole
+ * hour (see `nextWholeHour`; none at 23:59). */
+export function suggestedTimes(now) {
+    const field = minutes => [Math.floor(minutes / 60), minutes % 60].map(n => String(n).padStart(2, '0')).join(':');
+    const start = now.getHours() * 60 + now.getMinutes();
+    const end = nextWholeHour(start);
+    return {start: field(start), end: end === null ? '' : field(end)};
+}
