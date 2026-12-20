@@ -400,7 +400,14 @@ when there is more), how long ago on the right, and its buttons ("Reply",
 don't fit; under the pointer the card lights and × takes the time's place.
 Cards past the edge fade out as the list scrolls. Click a card to open
 it (the island closes). Opening the page marks them seen. Empty: a bell,
-"No notifications · You're all caught up".
+"No notifications · You're all caught up". With Settings → Alerts → Taller page (off by default, #94) the page
+is up to three cards taller than the others (327; 387 on Large), so it ends on as much of the next card as theirs, the
+island growing at its bottom as the page comes and back as another opens; never past the middle of its display,
+so on a small one it grows by fewer whole cards (two at 1280 × 720 with the notch in the bar), or none. Under it,
+Only as tall as needed (on by default) grows it only by the cards its notifications fill, as tall as the other pages
+with few; off, it is always at its tallest. Each page
+is laid out at its own height from the top as the pages slide: the one coming in (or going out) stays where it rests
+while only the island's shape grows or shrinks round it.
 
 **Timer** (its tab, its Settings page and its row in Settings → Pages say
 Timer): a 104 px ring on the left that fills clockwise as the phase

@@ -333,6 +333,16 @@
       <summary>Leave notifications to GNOME's own banners</summary>
       <description>The island then shows no notification alerts; its Notifications page still lists them.</description>
     </key>
+    <key name="tall-notifications" type="b">
+      <default>false</default>
+      <summary>A taller Notifications page</summary>
+      <description>When on, the island open on its Notifications page is taller than on the others by up to three cards (327 px with Size on Standard, 387 on Large), so more show at once, and back to their height on another page. Never past the middle of the display: on a small one it grows by fewer cards, or none.</description>
+    </key>
+    <key name="tall-notifications-fit" type="b">
+      <default>true</default>
+      <summary>The taller Notifications page only as tall as needed</summary>
+      <description>With the taller page on: it grows by as many cards as its notifications need, and is as tall as the other pages with few. Off, it is always at its tallest.</description>
+    </key>
     <key name="super-v" type="s">
       <choices>
         <choice value="notchfolk"/>
