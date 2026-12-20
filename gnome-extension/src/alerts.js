@@ -5,6 +5,7 @@
 // Turns events into alerts for the peek view (see peek.js for the format).
 
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 
 import * as Format from './format.js';
 import * as Playback from './playback.js';
@@ -591,6 +592,49 @@ export function saveFailed(why) {
         subtitle: why,
         tone: 'bad',
         duration: NOTIFICATION_DURATION,
+    };
+}
+
+/** A screenshot taken, `file` the shot: shown while the screen is not shared (`sharing`), what others see staying
+ * out of the island; `fresh` rebuilds it as sharing comes and goes. */
+export function captureTaken(file, sharing = false) {
+    // `fresh` is asked on every privacy change (the controller's `_syncSharing`): the same object while sharing is
+    // unchanged, so a change that did not affect it (camera, microphone) does not restart its timer; a new one as
+    // sharing comes or goes, so the thumbnail leaves and returns (as the other alerts do).
+    let shown = sharing;
+    let alert = null;
+    const fresh = sharedNow => {
+        if (alert && sharedNow === shown)
+            return alert;
+        shown = sharedNow;
+        alert = {
+            key: 'capture',
+            priority: 'instant',
+            transient: true,
+            icon: 'notchfolk-capture',
+            motion: 'rise',
+            gicon: sharedNow ? null : new Gio.FileIcon({file}),
+            title: 'Screenshot copied',
+            subtitle: 'Paste with Ctrl+V',
+            tone: 'neutral',
+            duration: 4500,
+            fresh,
+        };
+        return alert;
+    };
+    return fresh(sharing);
+}
+
+/** GNOME's screenshot tool did not open. */
+export function captureFailed() {
+    return {
+        key: 'capture',
+        icon: 'notchfolk-capture',
+        motion: 'shake',
+        title: 'Couldn’t take a screenshot',
+        subtitle: 'Close other dialogs, then try again',
+        tone: 'bad',
+        duration: STATUS_DURATION,
     };
 }
 

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {autoHide, revealBand} from '../../gnome-extension/src/visibilityRules.js';
+import {autoHide, blendsIntoBar, revealBand, restsAsTab} from '../../gnome-extension/src/visibilityRules.js';
 
 const closed = {mode: 'always', presentation: 'compact', visible: true, hovered: false, fullscreen: false,
     barHidden: false, windowAtTop: false};
@@ -56,4 +56,22 @@ test('the hidden island takes the pointer only where it can come back from', () 
     assert.equal(revealBand({mode: 'windows', fullscreen: false, barHeight: 0, edge: 2}), 2);
     assert.equal(revealBand({mode: 'always', fullscreen: true, barHeight: 32, edge: 2}), 0);
     assert.equal(revealBand({mode: 'top-bar', fullscreen: false, barHeight: 32, edge: 2}), 0);
+});
+
+test('the island grows out of a black bar only while the bar is there', () => {
+    const bar = {onBar: true, blendsIn: true, pill: false, barHidden: false};
+    assert.equal(blendsIntoBar(bar), true);
+    // Off the bar, on a bar that is not black, as a pill, or with the bar away (a full-screen app over it,
+    // say), it hangs from the screen's top edge: no black band with no bar behind it.
+    assert.equal(blendsIntoBar({...bar, onBar: false}), false);
+    assert.equal(blendsIntoBar({...bar, blendsIn: false}), false);
+    assert.equal(blendsIntoBar({...bar, pill: true}), false);
+    assert.equal(blendsIntoBar({...bar, barHidden: true}), false);
+});
+
+test('the hidden island rests as a small tab only when asked, and never over a full-screen app', () => {
+    assert.equal(restsAsTab('hidden', false), false);
+    assert.equal(restsAsTab('tab', false), true);
+    assert.equal(restsAsTab('tab', true), false);
+    assert.equal(restsAsTab('hidden', true), false);
 });

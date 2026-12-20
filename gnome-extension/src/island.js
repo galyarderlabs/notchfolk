@@ -190,6 +190,9 @@ const VIEW_SHIFT = 8;
 const PILL_EDGE = {color: [1, 1, 1], top: 0.16, bottom: 0.06};
 /** Below this shoulder size (CSS px) the corners may climb into the top bar, so the island rounds smoothly. */
 const SHOULDER_FADE = 4;
+/** Auto-hide's tab (Settings → Rest as): flat, hanging from the middle of the top edge, its bottom corners round
+ * (CSS px). */
+const TAB = {width: 64, height: 6, radius: 3};
 
 /** The shape and its views; springs drive the size, and the views stay still on screen as it moves. */
 export const Island = GObject.registerClass({
@@ -213,8 +216,11 @@ export const Island = GObject.registerClass({
 
         /** Height of the top bar the island grows out of; 0 for none. */
         this._topInset = 0;
-        /** A pill's room above it, in stage pixels; null for the notch (see `pillGap`). */
-        this._pillGap = null;
+        /** A pill's room above it at rest, in stage pixels; null for the notch (see `pillGap`). */
+        this._restGap = null;
+        /** Resting as the small tab (auto-hide's 'tab'), and the closed island's size it comes back to (see `_setTab`). */
+        this._tabbed = false;
+        this._untabbed = null;
         /** A native window inside a page: Shell keeps the shared header, outer shape and margins. */
         this._nativeViewport = null;
         this._nativeBacking = null;
@@ -248,7 +254,9 @@ export const Island = GObject.registerClass({
         this._height = new Spring(0);
         this._radius = new Spring(0, GENTLE);
         this._shoulder = new Spring(0, GENTLE);
-        this._springs = [this._width, this._height, this._radius, this._shoulder];
+        /** A pill's room above it as it is now: it rises to the top edge as the island rests as a tab (see `_setTab`). */
+        this._gap = new Spring(0, GENTLE);
+        this._springs = [this._width, this._height, this._radius, this._shoulder, this._gap];
         this._driver = new SpringDriver(this, this._springs, () => this._sync());
 
         // Keep the actual material as a single paint source. The parent, not
@@ -334,17 +342,27 @@ export const Island = GObject.registerClass({
         return super.vfunc_leave_event(event);
     }
 
-    /** Shaped as a pill (Settings → Shape) `gap` px below the top, round all over and with no shoulders; null for the
-     * notch. The island itself stays at the top, so the room above still takes the pointer. */
+    /** Shaped as a pill (Settings → Shape) `gap` px below the top at rest, round all over and with no shoulders; null
+     * for the notch. The island itself stays at the top, so the room above still takes the pointer. */
     set pillGap(gap) {
-        if (gap === this._pillGap)
+        if (gap === this._restGap)
             return;
-        this._pillGap = gap;
+        this._restGap = gap;
+        // Resting as a tab, the gap spring is the tab's own, held at 0: resetting it here would drop the tab off
+        // the top edge (and skew `_contains`). Only the stored rest gap changes; the island aims at it when it
+        // comes back (see `_setTab`).
+        if (!this._tabbed)
+            this._gap.reset(gap ?? 0);
         this._sync();
     }
 
     get pillGap() {
-        return this._pillGap;
+        return this._restGap;
+    }
+
+    /** A pill's room above it right now; null for the notch. */
+    get _pillGap() {
+        return this._restGap === null ? null : this._gap.value;
     }
 
     /** The ready native frame (stage coordinates) and its verified actor; null resumes ordinary drawing and input. */
@@ -584,12 +602,22 @@ export const Island = GObject.registerClass({
         const {x: monitorX, y: top, width: monitorWidth} = this._monitor;
         const bodyWidth = Math.max(0, this._width.target);
         const bodyLeft = monitorX + (monitorWidth - bodyWidth) / 2;
-        return x >= bodyLeft && x + width <= bodyLeft + bodyWidth && y >= top + (this._pillGap ?? 0) &&
+        return x >= bodyLeft && x + width <= bodyLeft + bodyWidth && y >= top + (this._restGap === null ? 0 : this._gap.target) &&
             y + height <= top + Math.max(0, this._height.target);
     }
 
     /** Animates to `size` ({width, height, radius, shoulder}) and shows `view`, already sized to fit. */
     morph(size, view) {
+        // Resting as a tab, the closed island's new size waits for it to come back (see `_setTab`).
+        if (this._tabbed && view === this._view) {
+            // The size it comes back to; the gap is the current rest gap, not the one it had when it became a tab.
+            this._untabbed = {...size, gap: this._restGap === null ? undefined : this._restGap};
+            return;
+        }
+        this._tabbed = false;
+        // Coming back from a tab, a pill's room above it is its own again.
+        if (this._restGap !== null)
+            this._gap.setTarget(this._restGap);
         // Content travels with the shape: out with it as it grows, in from it as it shrinks.
         const growing = size.height + size.width > this._height.target + this._width.target;
         this._pointerAtMorph = global.get_pointer();
@@ -614,13 +642,26 @@ export const Island = GObject.registerClass({
 
     /** Draws the closed island up into the top edge for auto-hide (its view hidden then, so nothing ticks unseen),
      * or back down. Its layers move, not the island: hidden, its top `band` px still take the pointer where it was
-     * (see `vfunc_pick`). */
-    setAutoHidden(hidden, band = 0) {
+     * (see `vfunc_pick`). With `tab`, it rests as a small tab at the top edge instead (see `_setTab`). */
+    setAutoHidden(hidden, band = 0, tab = false) {
         this._band = band;
-        if (hidden === this._autoHidden)
+        tab &&= hidden;
+        if (hidden === this._autoHidden && tab === this._tabbed)
             return;
+        // Settings changed while it rested: from one way of resting to the other, through the closed island.
+        if (hidden && this._autoHidden) {
+            if (this._tabbed)
+                this._setTab(false);
+            else
+                this._unlift();
+            this._autoHidden = false;
+        }
         this._autoHidden = hidden;
         this._tucked = false;
+        if (tab || this._tabbed) {
+            this._setTab(tab);
+            return;
+        }
         this.remove_transition('opacity');
         // A slide still under way would move the layers back where they were going.
         this._liftTimeline?.stop();
@@ -655,6 +696,79 @@ export const Island = GObject.registerClass({
                 this._tucked = true;
                 this.emit('auto-hide-settled');
             });
+    }
+
+    /** Whether it rests as the small tab. */
+    get tabbed() {
+        return Boolean(this._tabbed);
+    }
+
+    /** Down from the top edge at once, shown as it rests. */
+    _unlift() {
+        this._liftTimeline?.stop();
+        this._liftTimeline = null;
+        this.remove_transition('opacity');
+        this.opacity = 255;
+        this._setLift(0);
+        this._showSettledView();
+    }
+
+    /** Rests as a small flat tab hanging from the middle of the top edge (auto-hide's 'tab'), or comes back as the
+     * closed island it was: a shape of its own on the island's springs, notch-like whatever the shape (no gap, no
+     * shoulders), in the look's own material; its view fades out as it shrinks, and in as it grows back. */
+    _setTab(on) {
+        if (on === Boolean(this._tabbed))
+            return;
+        this._tabbed = on;
+        const view = this._view;
+        const animate = this.mapped && St.Settings.get().enable_animations;
+        view?.remove_all_transitions();
+        if (on) {
+            this._untabbed = {width: this._width.target, height: this._height.target, radius: this._radius.target,
+                shoulder: this._shoulder.target, gap: this._restGap === null ? undefined : this._gap.target};
+            this._aim({width: px(TAB.width), height: px(TAB.height), radius: px(TAB.radius), shoulder: 0, gap: 0});
+            if (!view)
+                return;
+            if (animate) {
+                view.ease({opacity: 0, duration: FADE_OUT, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                    onStopped: finished => finished && this._tabbed && view.hide()});
+            } else {
+                view.opacity = 0;
+                view.hide();
+            }
+            return;
+        }
+        // Coming back, a pill's room above it is the current rest gap, not the one it had when it became a tab:
+        // Settings → Shape may have changed it while it rested.
+        this._aim({...this._untabbed, gap: this._restGap === null ? undefined : this._restGap});
+        this._untabbed = null;
+        if (!view)
+            return;
+        slideBy(view, 'x', 0, 0);
+        slideBy(view, 'y', 0, 0);
+        view.show();
+        this._placeView(view);
+        if (animate)
+            view.ease({opacity: 255, delay: FADE_IN_DELAY, duration: FADE_IN, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        else
+            view.opacity = 255;
+    }
+
+    /** Has the springs go to `size` ({width, height, radius, shoulder, gap}), at once without animations. */
+    _aim(size) {
+        this._width.setTarget(size.width);
+        this._height.setTarget(size.height);
+        this._radius.setTarget(size.radius);
+        this._shoulder.setTarget(size.shoulder);
+        if (this._restGap !== null && size.gap !== undefined)
+            this._gap.setTarget(size.gap);
+        if (!this.mapped || !St.Settings.get().enable_animations) {
+            for (const spring of this._springs)
+                spring.reset(spring.target);
+            this._sync();
+        } else if (this._springs.some(spring => !spring.settled)) {
+            this._driver.start();
+        }
     }
 
     /** Back from auto-hide, the view as it should be now (#40): placed for the width the island took meanwhile (a
@@ -727,7 +841,8 @@ export const Island = GObject.registerClass({
         this._placeBackdrop();
     }
 
-    /** Faded away, the island leaves what is under it to the pointer: only its top band brings it back. */
+    /** Faded away, the island leaves what is under it to the pointer: only its top band brings it back. Resting as a
+     * tab, its own band only: the tab as wide as it is now, as deep as the band or the tab. */
     vfunc_pick(context) {
         if (!this._autoHidden) {
             // Clutter picks the children itself only for a class that keeps its own pick: here, they are picked too.
@@ -736,8 +851,9 @@ export const Island = GObject.registerClass({
                 child.pick(context);
             return;
         }
-        if (this._band > 0)
-            this.pick_box(context, new Clutter.ActorBox({x1: 0, y1: 0, x2: this.width, y2: this._band}));
+        const depth = this._tabbed ? Math.max(this._band, Math.ceil(this._height.value)) : this._band;
+        if (depth > 0)
+            this.pick_box(context, new Clutter.ActorBox({x1: 0, y1: 0, x2: this.width, y2: depth}));
     }
 
     /** Takes the shape it is heading for at once: moved to another display, where the shape it had is no longer
@@ -1115,7 +1231,9 @@ export const Island = GObject.registerClass({
         if (this._pillGap !== null) {
             const gap = Math.min(this._pillGap, height);
             const radius = this._bodyRadius(height);
-            return {left, right, top: 0, radius, shoulder: 0, crown: radius, gap};
+            // Its top corners square off as it rises into the top edge (a tab, see `_setTab`), round again below.
+            const crown = this._restGap > 0 ? radius * Math.min(1, gap / this._restGap) : radius;
+            return {left, right, top: 0, radius, shoulder: 0, crown, gap};
         }
         const top = Math.min(this._topInset, height);
         // Shoulders and corners must share the part below the top bar; an

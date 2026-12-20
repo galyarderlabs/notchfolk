@@ -29,3 +29,16 @@ export function revealBand({mode, fullscreen, revealInFullscreen = false, barHei
         return 0;
     return Math.max(barHeight, edge);
 }
+
+/** Whether the island grows out of a black top bar on a display with the bar (`onBar`): never a pill, which floats,
+ * nor while the bar is away (under a full-screen app, say) — the band above its shoulders goes and comes back with
+ * the bar, rather than staying as a black block with no bar behind it. */
+export function blendsIntoBar({onBar, blendsIn, pill, barHidden}) {
+    return onBar && blendsIn && !pill && !barHidden;
+}
+
+/** Whether the hidden island rests as a small tab at the top edge (`rest` is Settings → Rest as): never over a
+ * full-screen app, whose top edge the tab would cover. */
+export function restsAsTab(rest, overFullscreen) {
+    return rest === 'tab' && !overFullscreen;
+}

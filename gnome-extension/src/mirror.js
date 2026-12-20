@@ -83,9 +83,9 @@ export class MirrorIsland {
     }
 
     /** Fades it out or back as the island's auto-hide does (see Island.setAutoHidden); `onBar`, on the main display
-     * in its top bar. Whether that changed. */
-    setAutoHidden(hidden, band, onBar) {
-        this.island.setAutoHidden(hidden, band);
+     * in its top bar, and `tab` as the island rests (Settings → Rest as). Whether that changed. */
+    setAutoHidden(hidden, band, onBar, tab = false) {
+        this.island.setAutoHidden(hidden, band, tab);
         if (hidden === this.autoHidden)
             return false;
         this.autoHidden = hidden;

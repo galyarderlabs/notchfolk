@@ -1302,6 +1302,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ['standard', 'Standard'],
             ['large', 'Large'],
         ]));
+        look.add(switchRow(settings, 'icon-only-tabs', 'Icon-only tabs',
+            'Tabs show their icons only, for a clean, simple island'));
+        look.add(switchRow(settings, 'capture-button', 'Capture button',
+            'A screenshot button in the open island, beside the AI sparkle'));
         look.add(terminalFontRow(settings, window));
         look.add(externalTerminalRow(settings, window));
         look.add(switchRow(settings, 'privacy-indicators', 'Privacy indicators', 'Dots when the camera, microphone or screen sharing is in use'));
@@ -1339,6 +1343,16 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         hideDelay.connect('destroy', () => settings.disconnect(waitsChanged));
         waits();
         look.add(hideDelay);
+        // How Auto-hide's hidden island rests; over a full-screen app it is always out of sight (no tab over the app).
+        const rest = choiceRow(settings, 'auto-hide-rest', 'Rest as', 'Where the hidden island waits for the pointer', [
+            ['hidden', 'Out of sight'],
+            ['tab', 'A small tab'],
+        ]);
+        const rests = () => (rest.sensitive = settings.get_string('auto-hide') !== 'off');
+        const restsChanged = settings.connect('changed::auto-hide', rests);
+        rest.connect('destroy', () => settings.disconnect(restsChanged));
+        rests();
+        look.add(rest);
         look.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
             'Show the island when the pointer reaches the top edge of a full-screen app'));
         page.add(look);
