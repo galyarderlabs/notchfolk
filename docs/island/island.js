@@ -19,7 +19,7 @@
   const P={
     music(){
       return `<div class="notchfolk-page notchfolk-media"><div class="notchfolk-player">
-        <div class="nfk-artwrap"><img class="notchfolk-art" src="covers/sunset.webp" alt="Album cover" width="104" height="104"><span class="notchfolk-app-badge">${ico('notchfolk-music.svg')}</span></div>
+        <div class="nfk-artwrap"><img class="notchfolk-art" src="covers/bleachers.png" alt="Album cover" width="104" height="104"><span class="notchfolk-app-badge">${ico('notchfolk-music.svg')}</span></div>
         <div class="notchfolk-player-column">
           <div class="notchfolk-player-head">
             <div class="notchfolk-player-texts">
@@ -35,11 +35,11 @@
           <div class="notchfolk-player-progress">
             <span class="notchfolk-time">0:15</span>
             <span class="notchfolk-slider"><span class="notchfolk-slider-track"><span class="notchfolk-slider-fill" style="width:8%"></span></span><span class="notchfolk-slider-knob" style="left:8%"></span></span>
-            <span class="notchfolk-time notchfolk-time-end">−2:52</span>
+            <span class="notchfolk-time notchfolk-time-end">−3:07</span>
           </div>
           <div class="notchfolk-transport">
             ${btn('notchfolk-backward-symbolic.svg')}
-            ${btn('notchfolk-play-symbolic.svg','notchfolk-play')}
+            ${btn('notchfolk-pause-symbolic.svg','notchfolk-pause')}
             ${btn('notchfolk-forward-symbolic.svg')}
           </div>
         </div>
