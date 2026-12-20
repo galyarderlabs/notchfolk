@@ -192,7 +192,12 @@
     island.style.zoom=Math.min(1,w/(compact?232:600));
   }
   function mountSlots(){
-    document.querySelectorAll('.nfk-slot[data-page]').forEach(slot=>{
+    const stageEl=document.getElementById('nfkStageIsland');
+  if(stageEl){
+    const openStage=()=>{ if(stageEl.dataset.open==='0'){ stageEl.dataset.page='lyrics'; window.NotchfolkIsland.apply(stageEl,{page:'lyrics',open:true}); } };
+    setTimeout(openStage,60); setTimeout(openStage,600); setTimeout(openStage,1500);
+  }
+  document.querySelectorAll('.nfk-slot[data-page]').forEach(slot=>{
       if(slot.dataset.done) return; slot.dataset.done='1';
       const el=document.createElement('div');
       el.className='nfk-i'; el.dataset.open=slot.dataset.open||'1'; el.dataset.page=slot.dataset.page;
@@ -244,6 +249,21 @@
     slot.dataset.page=hit[1];
     const inner=slot.querySelector('.nfk-i');
     if(inner) window.NotchfolkIsland.setPage(inner,hit[1]);
+  },true);
+
+  // screenshots stage: its tab row drives the stage island
+  const STAGE=[['at rest',null],['lyrics','lyrics'],['assistant','agents'],['devices','devices'],['alerts','notifications']];
+  document.addEventListener('click',(e)=>{
+    const t=e.target.closest('[role="tab"],button');
+    if(!t) return;
+    const low=t.textContent.replace(/\s+/g,' ').trim().toLowerCase();
+    if(low.length>14) return;
+    const hit=STAGE.find(([k])=>low===k);
+    const stage=document.getElementById('nfkStageIsland');
+    if(!hit||!stage) return;
+    if(hit[1]===null){ stage.dataset.open='0'; }
+    else { stage.dataset.open='1'; stage.dataset.page=hit[1]; }
+    window.NotchfolkIsland.apply(stage,{page:hit[1]||stage.dataset.page,open:hit[1]!==null});
   },true);
   if(document.readyState!=='loading') mountAll(); else document.addEventListener('DOMContentLoaded',mountAll);
 })();
