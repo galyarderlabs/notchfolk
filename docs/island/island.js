@@ -340,6 +340,41 @@
         </div>
       </div>`;
     },
+    router(){
+      const rows=[['gpt-6-luna','339K → 29','1hago'],['gpt-6-luna','336K → 15','2hago'],['agnes-3.0-flash','8K → 6','2hago'],
+        ['gpt-6-luna','338K → 248','2hago'],['deepseek-v4-1-flash-1017','9K → 153','2hago'],['agnes-3.0-flash','42K → 156','2hago'],
+        ['gpt-6-luna','337K → 103','2hago'],['agnes-3.0-flash','41K → 56','2hago'],['agnes-3.0-flash','41K → 53','2hago']];
+      return `<div class="notchfolk-page nfk-router">
+        <div class="nfk-r-head">
+          <span class="nfk-r-ico">${ico('notchfolk-router.svg')}</span>
+          <span class="nfk-r-title">Router</span>
+          <span class="nfk-r-chip"><i></i>Connected</span>
+          <span class="nfk-r-seg"><b>Today</b><b class="on">24h</b><b>7d</b></span>
+        </div>
+        <div class="nfk-r-stats">
+          <div class="nfk-r-card"><span>Req/events</span><b>7,349</b></div>
+          <div class="nfk-r-card"><span>Tokens in / out</span><b>643.8M / 4.8M</b></div>
+          <div class="nfk-r-card"><span>Est. cost</span><b>$54.53</b></div>
+        </div>
+        <div class="nfk-r-grid">
+          <div class="nfk-r-left">
+            <div class="nfk-r-labelrow"><span>Activity</span><span class="nfk-r-sub">10 recent</span></div>
+            <svg class="nfk-r-chart" viewBox="0 0 430 160" preserveAspectRatio="none">
+              <defs><linearGradient id="nfkRG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(63,207,142,.45)"/><stop offset="100%" stop-color="rgba(63,207,142,0)"/>
+              </linearGradient></defs>
+              <polygon points="0,118 55,118 105,62 140,118 165,86 205,140 240,104 275,148 320,58 355,96 390,42 430,34 430,160 0,160" fill="url(#nfkRG)"/>
+              <polyline points="0,118 55,118 105,62 140,118 165,86 205,140 240,104 275,148 320,58 355,96 390,42 430,34" fill="none" stroke="#3fcf8e" stroke-width="1.6"/>
+            </svg>
+            <div class="nfk-r-top">TOP deepseek-v4-1-flash-1017 (mistral) · 498.4M</div>
+          </div>
+          <div class="nfk-r-right">
+            <div class="nfk-r-labelrow"><span>Recent requests</span><span class="nfk-r-sub">7,349 total</span></div>
+            ${rows.map(([m,t,w])=>`<div class="nfk-r-row"><span class="nfk-r-model">${m}</span><span class="nfk-r-tok">${t}</span><span class="nfk-r-ok">OK</span><span class="nfk-r-when">${w}</span></div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    },
     prayer(){
       return `<div class="notchfolk-page notchfolk-prayer">
         <div class="notchfolk-prayer-heading">${ico('notchfolk-prayer.svg')}<span>Prayer</span><span class="notchfolk-prayer-place">Bogor · Sel 17 Nov</span></div>
