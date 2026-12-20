@@ -307,6 +307,50 @@
         </div>
       </div>`;
     },
+    apps(){
+      const row=(name,time,pts)=>`<div class="notchfolk-apps-row"><span class="notchfolk-apps-name">${name}</span><span class="notchfolk-apps-spark"><svg viewBox="0 0 90 14" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/></svg></span><span class="notchfolk-apps-time">${time}</span></div>`;
+      return `<div class="notchfolk-page notchfolk-apps">
+        <div class="notchfolk-apps-head"><span class="notchfolk-apps-title">App Usage</span><span class="notchfolk-apps-total">7h 56m today</span>
+          <span class="notchfolk-apps-range"><span class="notchfolk-apps-range-item">Today</span><span class="notchfolk-apps-range-item on">7 days</span><span class="notchfolk-apps-range-item">30 days</span></span></div>
+        <div class="notchfolk-apps-list">
+          ${row('Firefox','1h 36m','0,12 15,9 30,11 45,6 60,8 75,4 90,3')}
+          ${row('ChatGPT','7m','0,12 20,11 40,12 60,10 80,11 90,9')}
+          ${row('Muse','6m','0,12 20,10 40,11 60,9 80,12 90,10')}
+          ${row('Files','3m','0,12 25,12 50,11 75,12 90,11')}
+        </div>
+      </div>`;
+    },
+    router(){
+      const rq=(name,tok,badge)=>`<div class="notchfolk-router-req"><span class="notchfolk-router-req-name">${name}</span><span class="notchfolk-router-req-tok">${tok}</span><span class="notchfolk-router-req-badge">${badge}</span></div>`;
+      return `<div class="notchfolk-page notchfolk-router">
+        <div class="notchfolk-router-head"><span class="notchfolk-router-title">Router</span><span class="notchfolk-router-state">Connected</span>
+          <span class="notchfolk-router-range"><span class="notchfolk-router-range-item">Today</span><span class="notchfolk-router-range-item on">24h</span><span class="notchfolk-router-range-item">7d</span></span></div>
+        <div class="notchfolk-router-body">
+          <div class="notchfolk-router-main">
+            <div class="notchfolk-router-cards">
+              <div class="notchfolk-router-card"><span class="notchfolk-router-card-label">Downlink</span><span class="notchfolk-router-card-value">7,349</span></div>
+              <div class="notchfolk-router-card"><span class="notchfolk-router-card-label">Tohoku-1-0.1</span><span class="notchfolk-router-card-value">643.8M <span class="notchfolk-router-card-sub">/ 4.8M</span></span></div>
+              <div class="notchfolk-router-card"><span class="notchfolk-router-card-label">Est. cost</span><span class="notchfolk-router-card-value">$54.53</span></div>
+            </div>
+            <div class="notchfolk-router-chart"><span class="notchfolk-router-chart-label">Activity</span>
+              <svg viewBox="0 0 300 70" preserveAspectRatio="none" class="notchfolk-router-chart-svg"><path d="M0 58 L24 40 L48 46 L72 22 L96 34 L120 30 L144 14 L168 44 L192 20 L216 26 L240 10 L264 30 L300 18 L300 70 L0 70 Z" fill="rgba(48,209,88,.18)" stroke="#30d158" stroke-width="1.6"/></svg>
+              <span class="notchfolk-router-axis" style="top:0">1,200</span><span class="notchfolk-router-axis" style="bottom:2px">0</span>
+            </div>
+            <div class="notchfolk-router-foot">TOP deepseek-v4-1-flash:1017 · 498.4M</div>
+          </div>
+          <div class="notchfolk-router-side">
+            <span class="notchfolk-router-side-title">Recent requests</span>
+            ${rq('gpt-4-luna','33K × 29','Ok')}
+            ${rq('gpt-4-luna','326K × 15','Ok')}
+            ${rq('agnes-3.0-flash','6K × 8','Ok')}
+            ${rq('deepseek-v4-1-flash:1017','336K × 248','Ok')}
+            ${rq('agnes-3.0-flash','42K × 156','Ok')}
+            ${rq('gpt-4-luna','337K × 103','Ok')}
+            ${rq('agnes-3.0-flash','41K × 56','Ok')}
+          </div>
+        </div>
+      </div>`;
+    },
     terminal(){
       return `<div class="notchfolk-page notchfolk-terminal-page">
         <div class="nfk-term-bar"><span class="nfk-term-tab">Terminal</span><span class="nfk-term-count">18:42 [12/57]</span></div>
@@ -344,8 +388,8 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:190};
-  const PAGE_W={lyrics:720,terminal:880,agents:720};
+  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:190,apps:150,router:250};
+  const PAGE_W={lyrics:720,terminal:880,agents:720,router:880};
   function render(root){
     const open=root.dataset.open==='1';
     const page=root.dataset.page||'music';
