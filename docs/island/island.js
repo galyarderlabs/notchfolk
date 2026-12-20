@@ -462,9 +462,10 @@
     root.style.width=(PAGE_W[page]||600)+'px';
     root.innerHTML=`<div class="nfk-shell">
       <div class="nfk-compact" role="button" tabindex="0" aria-label="Open the island">
-        <img class="nfk-cover" src="covers/sunset.webp" alt="">
-        <span class="nfk-clock-c">09:41</span>
-        <span class="nfk-bars"><i style="height:6px"></i><i style="height:14px"></i><i style="height:9px"></i><i style="height:5px"></i></span>
+        <img class="nfk-avatar" src="covers/avatar.png" alt="">
+        <span class="nfk-clock-c">18:39</span>
+        <span class="nfk-wx">${ico('notchfolk-weather.svg','nfk-wx-ico')}<span class="nfk-wx-temp">17/11</span></span>
+        <span class="nfk-bars"><i style="height:5px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:16px"></i></span>
       </div>
       <div class="notchfolk-header nfk-bar">
         <div class="notchfolk-header-clock"><span class="notchfolk-header-date">Sel 17 Nov</span><span class="notchfolk-header-time">18:33</span></div>

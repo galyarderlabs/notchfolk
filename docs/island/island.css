@@ -5,7 +5,16 @@
 .nfk-i[data-open="0"]{width:232px}
 .nfk-shell{background:#050506;border-radius:32px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.07)}
 .nfk-i[data-open="0"] .nfk-shell{border-radius:16px}
-.nfk-compact{display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 9px;gap:8px;cursor:pointer}
+.nfk-compact{display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 14px 0 6px;gap:10px;cursor:pointer;
+  border-radius:999px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(58,58,62,.72),rgba(14,14,16,.82));backdrop-filter:blur(18px);
+  box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.06);width:232px!important;max-width:232px!important;margin:0 auto!important}
+.nfk-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;display:block}
+.nfk-clock-c{font-size:18px;font-weight:600;letter-spacing:.2px;color:#f5f5f7}
+.nfk-wx{display:flex;align-items:center;gap:5px;color:#f5f5f7}
+.nfk-wx-ico{width:17px;height:17px;opacity:.92}
+.nfk-wx-temp{font-size:15px;font-weight:500}
+.nfk-bars{display:flex;align-items:flex-end;gap:2px;height:16px}
+.nfk-bars i{width:3px;border-radius:1px;background:#f5f5f7;display:block}
 .nfk-i[data-open="1"] .nfk-compact{display:none}
 .nfk-i[data-open="0"] .nfk-bar,.nfk-i[data-open="0"] .nfk-page{display:none}
 .nfk-cover{width:22px;height:22px;border-radius:6px;display:block}
@@ -974,3 +983,5 @@
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-strip{display:flex!important;height:64px!important;flex:none!important;gap:8px!important;overflow:hidden!important}
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-card{width:92px!important;height:60px!important;flex:none!important;border-radius:10px!important}
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-card img{width:100%!important;height:100%!important;object-fit:cover!important}
+
+.nfk-i[data-open="0"] .nfk-shell{width:232px!important;height:38px!important;margin:0 auto!important;border-radius:999px!important;overflow:visible!important;background:none!important;box-shadow:none!important;border:none!important}
