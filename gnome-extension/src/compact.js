@@ -28,6 +28,9 @@ const SIZES = {
     hanging: {center: 34, ring: 20, bars: 16, moon: 14, call: 15, phone: 16, music: 24},
     inBar: {center: 30, ring: 18, bars: 14, moon: 13, call: 14, phone: 14, music: 20},
 };
+/** The pill's body height in CSS pixels until the controller sets `bodyHeight`: a split capsule is as wide as the
+ * pill is tall, so this is its width too (see `_capsuleRound`). */
+const PILL_BODY = {hanging: 32, inBar: 28};
 /** The pointer still for this long no longer holds the eyes (as voice.js's POINTER_REST_S). */
 const POINTER_REST_MS = 2500;
 /** How often the resting face reads the pointer: often enough to follow it, rarely enough to cost nothing. */
@@ -70,6 +73,8 @@ export const CompactView = GObject.registerClass({
         /** In a pill (Settings → Shape): its ends as round as half its height (see `_fit`). */
         this._pill = false;
         this._pillHeight = 0;
+        /** Split pills (Settings): a second and third activity each take a round capsule beside the pill. */
+        this._split = false;
         this._voiceEnabled = false;
         this._timeouts = {};
         this._assistantPointerTimeline = 0;
@@ -106,6 +111,17 @@ export const CompactView = GObject.registerClass({
         this._notificationIcon = new St.Icon({gicon: icon('notchfolk-bell'), icon_size: 15, y_align: Clutter.ActorAlign.CENTER});
         this._notificationCount = label('', 'notchfolk-compact-notification-count');
         this._bars = new Bars({height: 16});
+        // Split pills' own signs for a second and third activity in a round capsule beside the pill (see `_refresh`
+        // and `_putIn`): the timer's ring, a song's cover (the ring's size, round), a call's green phone. A recording
+        // leads whenever it is on, so it never needs a capsule of its own.
+        this._secondRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3});
+        this._secondArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
+        this._secondPhone = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: SIZES.hanging.call,
+            style_class: 'notchfolk-call-icon'});
+        this._thirdRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3});
+        this._thirdArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
+        for (const sign of [this._secondRing, this._secondArt, this._secondPhone, this._thirdRing, this._thirdArt])
+            sign.set({x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
 
         this._recordingStatus = new St.BoxLayout({style_class: 'notchfolk-compact-status-item', y_align: Clutter.ActorAlign.CENTER});
         this._recordingStatus.add_child(this._recordingDot);
@@ -212,6 +228,16 @@ export const CompactView = GObject.registerClass({
         row.add_child(this._karaokeButton);
         row.add_child(this._right);
         row.add_child(this._rowEndPad);
+        // Split pills' capsules after the row's end: one container as wide as the capsules take, each sign held at
+        // its round capsule's middle by hand (see `_placeCapsules`). The capsules themselves are drawn by the
+        // island's shape shader (island.js `outlineBody`), not by any widget here.
+        this._splitCapsules = new St.Widget({visible: false, x_expand: false, y_align: Clutter.ActorAlign.CENTER,
+            layout_manager: new Clutter.FixedLayout()});
+        row.add_child(this._splitCapsules);
+        this._secondary = new St.Widget({visible: false, layout_manager: new Clutter.BinLayout()});
+        this._splitCapsules.add_child(this._secondary);
+        this._tertiary = new St.Widget({visible: false, layout_manager: new Clutter.BinLayout()});
+        this._splitCapsules.add_child(this._tertiary);
 
         this._daemonChanged = daemon.connect('changed', (_daemon, key) => {
             if (['nowPlaying', 'pomodoro', 'system', 'router', 'share', 'lyrics', 'vitals'].includes(key))
@@ -329,8 +355,10 @@ export const CompactView = GObject.registerClass({
         // No row padding anymore: the cover and the bars sit at the notch's ends, and only the pads
         // that balance the sides sit between them and the edge. The row's four gaps: pad, side,
         // centre, side, pad.
+        // Split pills: the capsules' container after the row's end takes its width and one more of the row's gaps.
+        const extra = this.splitWidth ? this.splitWidth + px(12) : 0;
         return Math.ceil(4 * px(12) + leftWidth + rightWidth +
-            this._rowPad.width + this._rowEndPad.width + centre);
+            this._rowPad.width + this._rowEndPad.width + centre) + extra;
     }
 
     /** The display's width in stage pixels: the most a karaoke line may take. */
@@ -554,6 +582,33 @@ export const CompactView = GObject.registerClass({
             return;
         this._pill = pill;
         this._sizeSigns();
+        // Split pills shape the pill only: the capsules come and go with the shape (see `_refresh`).
+        this._refresh();
+    }
+
+    /** Split pills (Settings): a second and third activity each take a round capsule beside the pill; the notch
+     * keeps them in the island (see `_refresh`). */
+    set split(enabled) {
+        if (enabled === this._split)
+            return;
+        this._split = enabled;
+        this._refresh();
+    }
+
+    /** A split capsule's width in stage pixels: as wide as the pill is tall, so the capsule is round. */
+    _capsuleRound() {
+        return Math.round(this._pillHeight) || Math.round(px(PILL_BODY[this._inBar ? 'inBar' : 'hanging']));
+    }
+
+    /** The width the split capsules take beside the main pill, in stage pixels (0: none shown): each a round
+     * capsule as wide as the pill is tall, 4 px apart. The island's shape shader draws them (see island.js
+     * `outlineBody`); the controller passes this width as the morph's `split`. */
+    get splitWidth() {
+        const capsules = [this._secondary, this._tertiary].filter(capsule => capsule.visible);
+        if (!capsules.length)
+            return 0;
+        const round = this._capsuleRound();
+        return capsules.length * round + (capsules.length - 1) * px(4);
     }
 
     /** The island's height where the signs sit, in stage pixels, as the controller shapes it: known before it is laid
@@ -563,6 +618,8 @@ export const CompactView = GObject.registerClass({
             return;
         this._pillHeight = height;
         this._sizeSigns();
+        // A capsule is as wide as the pill is tall: the capsules are placed again for the new height.
+        this._placeCapsules();
     }
 
     /** Fits the view inside the top bar, like a notch, or below it. */
@@ -590,6 +647,12 @@ export const CompactView = GObject.registerClass({
         this._callIcon.icon_size = this._micOff.icon_size = size.call;
         this._phoneIcon.icon_size = size.phone;
         this._assistantButton.set_size(px(size.center), px(size.center));
+        // Split pills' capsule signs: a cover in a round capsule is the ring's size, round (see `_refresh`).
+        this._secondRing.resize(size.ring);
+        this._thirdRing.resize(size.ring);
+        this._secondArt.resize(size.ring, size.ring / 2);
+        this._thirdArt.resize(size.ring, size.ring / 2);
+        this._secondPhone.icon_size = size.call;
     }
 
     /** Whether the user is away (no input for a while); the bars rest meanwhile, nobody is watching. */
@@ -633,20 +696,43 @@ export const CompactView = GObject.registerClass({
         // notifications always take the clock's side: the date keeps the right one heavy, and the
         // bell balances it (see the spread's `kept`).
         const shows = kind => this._settings.get_boolean(`compact-${kind}`);
+        // The activities, in priority order (a recording before all, then a call, the music, the timer): the first
+        // stays in the island with the clock; with Split pills (the pill shape only) the next two each take a round
+        // capsule beside it, their chip leaving the sides. A status switched off in Settings shows nowhere, capsule
+        // included.
+        const activities = this._isServiceDown ? [] : [
+            recording && 'recording',
+            onCall && shows('calls') && 'call',
+            hasTrack && 'music',
+            timerActive && shows('timer') && 'timer',
+        ].filter(Boolean);
+        const [, second, third] = activities;
+        const splitting = this._pill && this._split && !this._isServiceDown;
+        const secondary = splitting ? {call: this._secondPhone, music: this._secondArt, timer: this._secondRing}[second] ?? null : null;
+        const tertiary = secondary ? {music: this._thirdArt, timer: this._thirdRing}[third] ?? null : null;
+        const capsuled = splitting ? [second, third] : [];
         const statuses = this._isServiceDown ? [this._serviceDown] : [
-            timerActive && shows('timer') && this._timerStatus,
+            timerActive && shows('timer') && !capsuled.includes('timer') && this._timerStatus,
             recording && this._recordingStatus,
-            onCall && shows('calls') && this._callStatus,
+            onCall && shows('calls') && !capsuled.includes('call') && this._callStatus,
             shows('notifications') && this._notificationStatus,
             phone && shows('phone') && this._phoneStatus,
             router && shows('router') && this._routerStatus,
         ].filter(Boolean);
         this._spreadStatuses(statuses);
         // The cover sits in the left corner while the song plays; the placeholder stands while a
-        // player sends no art. The bars sit in the right corner, its opposite.
-        this._musicArt.visible = !this._isServiceDown && hasTrack;
-        this._musicArt.setPath(this._isServiceDown || !hasTrack ? '' : nowPlaying.art_path);
-        this._musicStatus.visible = !this._isServiceDown && hasTrack;
+        // player sends no art. The bars sit in the right corner, its opposite. With Split pills, a second or
+        // third music is the capsule's cover instead, and keeps neither corner.
+        const musicArt = secondary === this._secondArt ? this._secondArt
+            : tertiary === this._thirdArt ? this._thirdArt : this._musicArt;
+        const musicCapsuled = musicArt !== this._musicArt;
+        this._musicArt.visible = !this._isServiceDown && hasTrack && !musicCapsuled;
+        this._musicStatus.visible = !this._isServiceDown && hasTrack && !musicCapsuled;
+        musicArt.setPath(this._isServiceDown || !hasTrack ? '' : nowPlaying.art_path);
+        // The capsules hold the second and third activities' signs (or nothing, hidden).
+        this._putIn(this._secondary, secondary);
+        this._putIn(this._tertiary, tertiary);
+        this._placeCapsules();
         // The vitals' own number: none, the temperature, or the CPU - a visitor beside the wave.
         const vitalWanted = this._settings.get_string('vitals-closed-island');
         const vitals = this._daemon.state?.vitals;
@@ -706,7 +792,8 @@ export const CompactView = GObject.registerClass({
         this._syncBars();
         if (timerActive) {
             const [r, g, b] = timerColor(pomodoro.phase);
-            this._ring.color = [r, g, b];
+            // Whichever ring shows the timer: the chip's, or a capsule's (Split pills).
+            this._ring.color = this._secondRing.color = this._thirdRing.color = [r, g, b];
             // Restyled only when the phase changes.
             const style = `color: rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)});`;
             if (this._timerIcon.style !== style)
@@ -771,19 +858,59 @@ export const CompactView = GObject.registerClass({
         this._later('call', 1000 - (elapsedMs % 1000) + 10, () => this._tickCall());
     }
 
-    /** The timer ring's progress, redrawn every few seconds while it shows. */
+    /** The timer ring's progress, redrawn every few seconds while it shows: the chip's ring, or a capsule's when
+     * Split pills moved the timer out of the sides (see `_refresh`). */
     _refreshRing() {
         const {pomodoro} = this._daemon.state;
-        if (!pomodoro || pomodoro.phase === 'idle' || !this.mapped || !this._timerStatus.visible) {
+        const ring = this._timerStatus.visible ? this._ring
+            : this._secondRing.get_parent() ? this._secondRing
+            : this._thirdRing.get_parent() ? this._thirdRing : null;
+        if (!pomodoro || pomodoro.phase === 'idle' || !this.mapped || !ring) {
             this._cancel('ring');
             return;
         }
         const remaining = pomodoro.running
             ? Math.max(0, pomodoro.ends_at_ms - Format.nowMs())
             : pomodoro.remaining_ms;
-        this._ring.progress = 1 - remaining / pomodoro.duration_ms;
+        ring.progress = 1 - remaining / pomodoro.duration_ms;
         if (pomodoro.running)
             this._later('ring', RING_REFRESH_S * 1000, () => this._refreshRing());
+    }
+
+    /** A split capsule holding `sign` (or nothing, hidden), faded in as the sides' signs are; the holder is placed
+     * in `_placeCapsules`. The sign is one of the view's own capsule signs, so it never sits in a side slot. */
+    _putIn(capsule, sign) {
+        capsule.visible = Boolean(sign);
+        if (capsule.get_first_child() === sign)
+            return;
+        for (const old of capsule.get_children())
+            capsule.remove_child(old);
+        if (!sign)
+            return;
+        sign.get_parent()?.remove_child(sign);
+        capsule.add_child(sign);
+        if (!this.mapped || !St.Settings.get().enable_animations)
+            return;
+        sign.remove_transition('opacity');
+        sign.opacity = 0;
+        sign.ease({opacity: 255, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    /** Places the split capsules' holders by hand at their round capsules' middles, in the container after the
+     * row's end: each holder as wide as the pill is tall, 4 px apart, so the signs sit where the island's shape
+     * shader draws the capsules (see island.js `outlineBody`). The container takes exactly `splitWidth`. */
+    _placeCapsules() {
+        const capsules = [this._secondary, this._tertiary].filter(capsule => capsule.visible);
+        this._splitCapsules.visible = capsules.length > 0;
+        if (!capsules.length)
+            return;
+        const round = this._capsuleRound();
+        const body = this._pillHeight || px(PILL_BODY[this._inBar ? 'inBar' : 'hanging']);
+        this._splitCapsules.set_size(this.splitWidth, body);
+        capsules.forEach((capsule, index) => {
+            capsule.set_position(index * (round + px(4)), 0);
+            capsule.set_size(round, body);
+        });
     }
 
     /** Bars dance only when on screen, the user is here and the song plays. */
@@ -998,5 +1125,10 @@ export const CompactView = GObject.registerClass({
             this._settings.disconnect(id);
         this._privacy.disconnect(this._privacyChanged);
         this._call.disconnect(this._callChanged);
+        // The capsule signs are in a holder only while their activity is split out; destroy the rest.
+        for (const sign of [this._secondRing, this._secondArt, this._secondPhone, this._thirdRing, this._thirdArt]) {
+            if (!sign.get_parent())
+                sign.destroy();
+        }
     }
 });
