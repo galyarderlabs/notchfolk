@@ -30,3 +30,11 @@ The `page-*.html` dumps captured the island in its COMPACT state (232x32), not o
 isle-site sets the page but the island stays closed until it is hovered/expanded. Next run must, for each page:
 hover or click the island to open it, confirm the root is the expanded one (width ~600-820, height >120),
 then capture DOM + screenshot. Same for the stage tabs (At rest is the only legitimately compact state).
+
+## Second finding (2026-12-20 14:56)
+isle-site does NOT render the island as plain HTML: each `.isle-root` holds a `<canvas>` (e.g. 1640x720) that
+draws the island (glass/shader), with a small DOM overlay for the compact row. Its innerHTML is ~2KB even when
+the stage root is 1120x360. So the DOM dumps here are only the overlay, not the visual.
+=> The copyable spec is: (a) `gnome-extension/src/pages/*.js` + `stylesheet.css` for structure/sizes/labels,
+   (b) these screenshots as the visual target to match, (c) isle.css only where a class actually matches.
+Rebuild = implement each page from the extension code and tune until a live screenshot matches the reference PNG.
