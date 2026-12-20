@@ -184,10 +184,17 @@
       </div>`;
     },
     shelf(){
-      return `<div class="notchfolk-page notchfolk-shelf"><div class="notchfolk-shelf-files">
-        ${[['report-q4.pdf','2.4 MB'],['shots-final.zip','84 MB'],['invoice-118.pdf','180 KB']].map(([n,sz])=>
-        `<div class="notchfolk-shelf-field"><span class="notchfolk-shelf-field-icon">${ico('notchfolk-clipboard.svg')}</span><span class="notchfolk-shelf-name">${n}</span><span class="notchfolk-shelf-hint">${sz}</span></div>`).join('')}
-      </div></div>`;
+      const dims=['1024×1024','736×736','1200×1593','736×414','736×414','736×414'];
+      const when=['now','now','now','now','now','1m'];
+      const cards=dims.map((d,i)=>`<div class="notchfolk-shelf-card"><img src="shelf/shot-${i+1}.png" alt=""><span class="notchfolk-shelf-badge">${ico('notchfolk-shelf.svg')}${when[i]}</span><span class="notchfolk-shelf-dims">${d}</span></div>`).join('');
+      return `<div class="notchfolk-page notchfolk-shelf">
+        <div class="notchfolk-shelf-bar">
+          <span class="notchfolk-segmented"><span class="notchfolk-segment checked">Clipboard</span><span class="notchfolk-segment">Files</span><span class="notchfolk-segment">Phone</span></span>
+          <span class="notchfolk-shelf-filters">${ico('notchfolk-shelf.svg')}${ico('notchfolk-apps.svg')}${ico('notchfolk-terminal.svg')}</span>
+          <span class="notchfolk-shelf-tools">${ico('notchfolk-apps.svg')}${ico('notchfolk-shelf.svg')}</span>
+        </div>
+        <div class="notchfolk-shelf-strip">${cards}</div>
+      </div>`;
     },
     agents(){
       return `<div class="notchfolk-page notchfolk-chat">

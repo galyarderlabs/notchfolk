@@ -703,3 +703,27 @@
 .nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-limit{gap:5px;flex:none}
 .nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-limits{gap:10px}
 .nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-window,.nfk-i .notchfolk-page.notchfolk-usage .notchfolk-usage-percent{white-space:nowrap}
+.nfk-i .notchfolk-page.notchfolk-shelf{display:flex!important;flex-direction:column;gap:8px;padding:4px 14px 0}
+.nfk-i .notchfolk-shelf-bar{display:flex;align-items:center;gap:10px}
+.nfk-i .notchfolk-segmented{display:flex;gap:2px;padding:3px;border-radius:999px;background:#1c1c1e}
+.nfk-i .notchfolk-segment{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;color:rgba(255,255,255,.6)}
+.nfk-i .notchfolk-segment.checked{color:#fff;background:#3a3a3c}
+.nfk-i .notchfolk-shelf-filters{display:flex;gap:8px;align-items:center}
+.nfk-i .notchfolk-shelf-filters img,.nfk-i .notchfolk-shelf-tools img{width:12px;height:12px;opacity:.7}
+.nfk-i .notchfolk-shelf-tools{margin-left:auto;display:flex;gap:8px;align-items:center}
+.nfk-i .notchfolk-shelf-strip{display:flex;gap:8px;overflow:hidden}
+.nfk-i .notchfolk-shelf-card{position:relative;width:118px;height:96px;border-radius:12px;overflow:hidden;flex:none;background:#1c1c1e}
+.nfk-i .notchfolk-shelf-card img{width:100%;height:100%;object-fit:cover;display:block}
+.nfk-i .notchfolk-shelf-badge{position:absolute;top:5px;left:5px;display:flex;align-items:center;gap:3px;font-size:9px;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:2px 6px}
+.nfk-i .notchfolk-shelf-badge img{width:8px;height:8px}
+.nfk-i .notchfolk-shelf-dims{position:absolute;bottom:5px;left:5px;font-size:9px;font-weight:600;color:#fff;background:rgba(0,0,0,.55);border-radius:5px;padding:2px 5px}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-bar{justify-content:flex-start!important}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-card{width:84px;height:70px}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-strip{gap:6px}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-segment{font-size:10px;padding:2px 7px}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-badge{font-size:8px;padding:1px 5px}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-dims{font-size:8px;padding:1px 4px}
+.nfk-i .notchfolk-page.notchfolk-shelf{gap:6px}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-strip{justify-content:flex-start!important;width:100%}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-bar{justify-content:flex-start!important;width:100%}
+.nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-bar .notchfolk-segmented{margin-right:auto}

@@ -38,3 +38,8 @@ the stage root is 1120x360. So the DOM dumps here are only the overlay, not the 
 => The copyable spec is: (a) `gnome-extension/src/pages/*.js` + `stylesheet.css` for structure/sizes/labels,
    (b) these screenshots as the visual target to match, (c) isle.css only where a class actually matches.
 Rebuild = implement each page from the extension code and tune until a live screenshot matches the reference PNG.
+
+## Next up (as of 2026-12-20 15:28)
+- shelf strip: a sliver of a card bleeds in at the left edge of the strip (investigate `.nfk-compact` overlap).
+- assistant: header row still centres as a group in the demo slot capture (CSS applied in DOM probe says flex-start, so check which island the capture hits).
+- pages not yet rebuilt to the extension structure: weather, apps, terminal.
