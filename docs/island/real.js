@@ -7,13 +7,13 @@ const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', 
 /* ── widgets.js: Ring ───────────────────────────────────────────────────────── */
 export function ring({ size = 82, lineWidth = 5, progress = 0, color = '#ff453a', trackOpacity = 0.22, child = '' }) {
   const r = (size - lineWidth) / 2, c = 2 * Math.PI * r;
-  return `<div class="st-bin" style="width:${size}px;height:${size}px;flex:none">
+  return `<div class="st-bin" style="position:relative;width:${size}px;height:${size}px;flex:none">
     <svg width="${size}" height="${size}" style="position:absolute;inset:0;transform:rotate(-90deg)">
       <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,${trackOpacity})" stroke-width="${lineWidth}"/>
       <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${lineWidth}"
         stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, Math.max(0, progress)))}"/>
     </svg>
-    <div class="st-bin" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${child}</div>
+    <div class="st-bin" style="position:relative;position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${child}</div>
   </div>`;
 }
 
@@ -518,7 +518,7 @@ function weather() {
         <div class="notchfolk-weather-overview st-box-v" style="flex:0 0 300px;width:300px;align-items:flex-start">
           <span class="notchfolk-weather-location">Bogor, Jawa Barat</span>
           <div class="notchfolk-weather-hero st-box" style="gap:10px;margin-top:2px">
-            <div class="st-bin" style="width:64px;height:64px;flex:none">
+            <div class="st-bin" style="position:relative;width:64px;height:64px;flex:none">
               <div class="notchfolk-weather-disc" style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 45%, rgba(255,214,10,.85), rgba(255,159,10,.35) 60%, rgba(255,159,10,0) 72%)"></div>
               ${img('notchfolk-weather', 26, 'notchfolk-weather-icon')}
             </div>
@@ -580,6 +580,236 @@ function paintWeatherCurve(cv, temps) {
 }
 
 /* ── registry ───────────────────────────────────────────────────────────────── */
+/* ── pages/terminal.js ──────────────────────────────────────────────────────── */
+function terminal() {
+  return { html: `<div class="notchfolk-page notchfolk-terminal st-bin" style="width:100%;height:100%">
+    <div class="notchfolk-empty st-box-v" style="width:100%;height:100%;align-items:center;justify-content:center;gap:5px">
+      ${img('notchfolk-terminal', 24, 'notchfolk-empty-icon')}
+      <span class="notchfolk-empty-title">Terminal</span>
+      <span class="notchfolk-empty-hint">Your shell, here or in an external terminal</span>
+      <div class="notchfolk-pill notchfolk-pill-small st-box" style="gap:6px;margin-top:2px">${img('notchfolk-terminal-symbolic', 16)}<span>Open terminal</span></div>
+    </div></div>` };
+}
+
+/* ── pages/calories.js ──────────────────────────────────────────────────────── */
+function calories() {
+  const meals = [['Oatmeal & banana', 320], ['Nasi goreng', 540], ['Kopi susu', 140]];
+  const total = meals.reduce((a, m) => a + m[1], 0);
+  const goal = 2000;
+  return { html: `<div class="notchfolk-page notchfolk-calories st-box" style="width:100%;height:100%;gap:0">
+    <div class="notchfolk-calorie-layout st-box" style="width:100%;height:100%;gap:16px">
+      <div class="notchfolk-calorie-left st-box-v" style="flex:0 0 150px;align-items:center;justify-content:center;gap:2px">
+        <div class="st-bin" style="position:relative;width:110px;height:110px;flex:none">
+          ${ring({ size: 110, lineWidth: 7, progress: total / goal, color: '#ff9f0a',
+            child: `<div class="st-box-v" style="position:absolute;inset:0;align-items:center;justify-content:center;gap:1px">
+              ${img('notchfolk-flame', 14, 'notchfolk-calorie-flame-icon')}
+              <span class="notchfolk-calorie-ring-val">${total}</span>
+              <span class="notchfolk-calorie-ring-unit">kcal</span></div>` })}
+        </div>
+        <span class="notchfolk-calorie-goal-sub">${Math.round(total / goal * 100)}% of goal</span>
+        <span class="notchfolk-calorie-remaining">${goal - total} kcal left</span>
+      </div>
+      <div class="notchfolk-calorie-divider" style="width:1px;align-self:stretch"></div>
+      <div class="notchfolk-calorie-right st-box-v" style="flex:1 1 auto;min-width:0;gap:6px">
+        <div class="notchfolk-calorie-header st-box" style="width:100%">
+          <span class="notchfolk-calorie-title" style="flex:1 1 auto">Today’s Intake</span>
+          <span class="notchfolk-calorie-badge">${meals.length} meals</span>
+        </div>
+        <div class="notchfolk-calorie-scroll st-box-v" style="flex:1 1 auto;min-height:0;width:100%;gap:2px">
+          ${meals.map(([f, k]) => `<div class="notchfolk-calorie-row st-box" style="width:100%">
+            <span class="notchfolk-calorie-food" style="flex:1 1 auto">${esc(f)}</span>
+            <span class="notchfolk-calorie-kcal">+${k} kcal</span>
+            ${img('notchfolk-close-symbolic', 12, 'notchfolk-calorie-remove')}</div>`).join('')}
+        </div>
+        <div class="notchfolk-calorie-form st-box" style="width:100%;gap:6px">
+          <div class="notchfolk-calorie-field notchfolk-calorie-field-food st-box" style="flex:1 1 auto"><span class="notchfolk-calorie-placeholder">Food</span></div>
+          <div class="notchfolk-calorie-field notchfolk-calorie-field-kcal st-box"><span class="notchfolk-calorie-placeholder">kcal</span></div>
+          <div class="notchfolk-pill notchfolk-pill-small st-box">Add</div>
+        </div>
+      </div>
+    </div></div>` };
+}
+
+/* ── pages/camera.js ───────────────────────────────────────────────────────── */
+function camera() {
+  return { html: `<div class="notchfolk-page notchfolk-camera-page st-box-v" style="width:100%;height:100%;gap:6px;align-items:center">
+    <div class="notchfolk-camera-preview st-bin" style="width:100%;flex:1 1 auto;min-height:0">
+      <div class="st-box-v" style="position:absolute;inset:0;align-items:center;justify-content:center;gap:6px">
+        ${img('notchfolk-camera', 28, 'notchfolk-camera-placeholder-icon')}
+        <span class="notchfolk-camera-hint">Camera preview</span>
+      </div>
+    </div>
+    <div class="notchfolk-camera-controls st-box" style="width:100%;align-items:center;gap:14px">
+      <div class="notchfolk-camera-thumb st-bin" style="width:36px;height:36px;flex:none">
+        ${img('notchfolk-camera', 16, 'notchfolk-shelf-preview')}
+      </div>
+      <div style="flex:1 1 auto"></div>
+      <div class="notchfolk-button notchfolk-camera-shutter st-bin" style="width:52px;height:52px;flex:none">
+        <div class="notchfolk-camera-shutter-disc" style="width:42px;height:42px;border-radius:50%"></div>
+      </div>
+      <div class="notchfolk-camera-record st-bin" style="width:36px;height:36px;flex:none">
+        <div class="notchfolk-camera-record-disc" style="width:18px;height:18px;border-radius:50%;background:#ff453a"></div>
+      </div>
+      <div style="flex:1 1 auto"></div>
+      <div class="notchfolk-camera-time st-box" style="width:36px;justify-content:flex-end;gap:4px">
+        <div class="notchfolk-camera-dot" style="width:6px;height:6px;border-radius:50%;background:#ff453a"></div>
+        <span class="notchfolk-camera-timer">0:00</span>
+      </div>
+    </div></div>` };
+}
+
+/* ── pages/lyrics.js ───────────────────────────────────────────────────────── */
+function lyrics() {
+  const lines = ['I keep the porch light on', 'for a car that never turns', 'and the radio plays', 'the same three chords', 'like it knows the words', 'better than I do'];
+  return { html: `<div class="notchfolk-page notchfolk-lyrics st-bin" style="width:100%;height:100%">
+    <div class="notchfolk-lyrics-column st-box-v" style="width:100%;height:100%;gap:0;justify-content:center">
+      <div class="notchfolk-lyrics-scroll st-box-v" style="gap:2px">
+        ${lines.map((l, i) => `<span class="notchfolk-lyric-line${i === 3 ? '' : ' plain'}"${i === 3 ? ' data-active="1"' : ''}>${esc(l)}</span>`).join('')}
+      </div>
+      <div class="notchfolk-lyrics-end"></div>
+    </div></div>` };
+}
+
+/* ── pages/phone.js ────────────────────────────────────────────────────────── */
+function phone() {
+  const steps = ['Open Settings on your phone', 'Choose “Link a device”', 'Point the camera at this code'];
+  return { html: `<div class="notchfolk-page notchfolk-phone st-box" style="width:100%;height:100%;gap:22px">
+    <div class="notchfolk-phone-code st-bin" style="flex:0 0 148px;width:148px;height:148px;align-self:center">
+      <canvas style="width:132px;height:132px;display:block"></canvas>
+    </div>
+    <div class="st-box-v" style="flex:1 1 auto;min-width:0;gap:8px">
+      <span class="notchfolk-phone-title">Scan with your phone</span>
+      <div class="notchfolk-phone-steps st-box-v" style="gap:6px">
+        ${steps.map((t, i) => `<div class="notchfolk-phone-step st-box" style="gap:8px">
+          <div class="notchfolk-phone-step-number st-bin"><span class="notchfolk-phone-step-digit">${i + 1}</span></div>
+          <span class="notchfolk-phone-step-text" style="flex:1 1 auto">${esc(t)}</span></div>`).join('')}
+      </div>
+      <div class="notchfolk-phone-rows st-box-v" style="gap:2px;margin-top:4px">
+        <div class="notchfolk-phone-row notchfolk-phone-status st-box" style="gap:8px">
+          <div class="notchfolk-phone-dot" style="width:6px;height:6px;border-radius:50%;background:#32d74b"></div>
+          <span class="notchfolk-phone-status-text" style="flex:1 1 auto">Galih’s Pixel 8 · connected</span></div>
+      </div>
+      <div class="notchfolk-phone-note st-box" style="gap:6px;align-items:flex-start">
+        ${img('notchfolk-wifi-symbolic', 12, 'notchfolk-phone-note-icon')}
+        <span class="notchfolk-phone-note-text" style="flex:1 1 auto">Keep both devices on the same network.</span></div>
+    </div></div>`,
+    after(el) {
+      const c = el.querySelector('.notchfolk-phone-code canvas');
+      if (!c) return;
+      const n = 29, q = 132 / n, dpr = 2;
+      c.width = 132 * dpr; c.height = 132 * dpr;
+      const g = c.getContext('2d'); g.scale(dpr, dpr);
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 132, 132);
+      g.fillStyle = '#111';
+      let seed = 20261220;
+      const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+      const finder = (x, y) => {
+        g.fillRect(x * q, y * q, 7 * q, 7 * q);
+        g.fillStyle = '#fff'; g.fillRect((x + 1) * q, (y + 1) * q, 5 * q, 5 * q);
+        g.fillStyle = '#111'; g.fillRect((x + 2) * q, (y + 2) * q, 3 * q, 3 * q);
+      };
+      for (let y = 0; y < n; y++)
+        for (let x = 0; x < n; x++) {
+          const inFinder = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+          if (inFinder) continue;
+          if (rnd() > 0.52) g.fillRect(x * q, y * q, q, q);
+        }
+      finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+    } };
+}
+
+/* ── pages/call.js ─────────────────────────────────────────────────────────── */
+function call() {
+  const controls = [['notchfolk-mic-symbolic', 'Mute'], ['notchfolk-speaker-2-symbolic', 'Speaker'], ['notchfolk-video-symbolic', 'Camera'], ['notchfolk-phone-symbolic', 'End']];
+  return { html: `<div class="notchfolk-page notchfolk-call st-box" style="width:100%;height:100%;gap:20px">
+    <div class="notchfolk-call-preview-button st-bin" style="flex:0 0 200px;width:200px;height:150px;align-self:center">
+      <div class="notchfolk-call-placeholder st-box-v" style="position:absolute;inset:0;align-items:center;justify-content:center;gap:6px">
+        ${img('notchfolk-video-symbolic', 26, 'notchfolk-call-placeholder-icon')}
+        <span class="notchfolk-call-hint">Video off</span></div>
+    </div>
+    <div class="notchfolk-call-side st-box-v" style="flex:1 1 auto;min-width:0;justify-content:center;gap:10px">
+      <div class="notchfolk-call-head st-box" style="gap:8px;align-items:baseline">
+        <span class="notchfolk-call-name">Rani Kusuma</span>
+        <div class="notchfolk-call-status st-box" style="gap:6px">
+          <span class="notchfolk-call-kind">WhatsApp</span>
+          <span class="notchfolk-call-kind">·</span>
+          <span class="notchfolk-call-duration">04:12</span></div>
+      </div>
+      <div class="notchfolk-call-controls st-box" style="gap:14px;margin-top:2px">
+        ${controls.map(([ic, cap]) => `<div class="notchfolk-call-control-box st-box-v" style="align-items:center;gap:5px">
+          <div class="notchfolk-call-control st-bin" style="width:38px;height:38px">${img(ic, 18)}</div>
+          <span class="notchfolk-call-control-label">${cap}</span></div>`).join('')}
+      </div>
+    </div></div>` };
+}
+
+/* ── pages/router.js ───────────────────────────────────────────────────────── */
+function router() {
+  const metrics = [['Tokens today', '1.2M'], ['Requests', '184'], ['Spend', '$3.40']];
+  const reqs = [['claude-sonnet-4.5', '12K → 3.4K', true, '2m ago'], ['gpt-5.1', '8.1K → 1.9K', true, '9m ago'],
+    ['gemini-3-pro', '22K → 6.2K', true, '21m ago'], ['claude-haiku-4', '1.2K → 480', false, '34m ago'],
+    ['claude-sonnet-4.5', '6.4K → 2.1K', true, '48m ago']];
+  return { html: `<div class="notchfolk-page notchfolk-router st-box-v" style="width:100%;height:100%;gap:8px">
+    <div class="notchfolk-router-heading st-box" style="width:100%;gap:8px;align-items:center">
+      ${img('notchfolk-router', 16)}
+      <span class="notchfolk-router-title" style="flex:1 1 auto">Router</span>
+      <div class="notchfolk-router-status-pill st-box" style="gap:6px">
+        <div class="notchfolk-router-status-dot" style="width:6px;height:6px;border-radius:50%;background:#32d74b"></div>
+        <span class="notchfolk-router-status">Connected</span></div>
+      <div class="notchfolk-segmented st-box" style="gap:0">
+        <div class="notchfolk-segment st-box active" data-active="1">Today</div>
+        <div class="notchfolk-segment st-box">24h</div>
+        <div class="notchfolk-segment st-box">7d</div></div>
+    </div>
+    <div class="notchfolk-router-metrics st-box" style="width:100%;gap:10px">
+      ${metrics.map(([l, v]) => `<div class="notchfolk-router-metric st-box-v" style="flex:1 1 0">
+        <span class="notchfolk-router-metric-label">${l}</span>
+        <span class="notchfolk-router-metric-value">${v}</span></div>`).join('')}
+    </div>
+    <div class="notchfolk-router-content st-box" style="width:100%;flex:1 1 auto;min-height:0;gap:16px">
+      <div class="notchfolk-router-activity st-box-v" style="flex:1 1 0;min-width:0;gap:2px">
+        <div class="notchfolk-router-section-heading st-box" style="width:100%">
+          <span class="notchfolk-router-section-title">Activity</span>
+          <span class="notchfolk-router-activity-meta" style="flex:1 1 auto;text-align:right">184 requests</span></div>
+        <canvas class="notchfolk-router-chart" style="width:100%;flex:1 1 auto;min-height:0;display:block"></canvas>
+        <div class="notchfolk-router-top-model st-box" style="width:100%;gap:6px">
+          <span class="notchfolk-router-top-tag">TOP</span>
+          <span class="notchfolk-router-top-name" style="flex:1 1 auto">claude-sonnet-4.5</span></div>
+      </div>
+      <div class="notchfolk-router-section notchfolk-router-recent st-box-v" style="flex:1 1 0;min-width:0;gap:2px">
+        <div class="notchfolk-router-section-heading st-box" style="width:100%">
+          <span class="notchfolk-router-section-title">Recent requests</span></div>
+        <div class="notchfolk-router-request-list st-box-v" style="width:100%;gap:1px">
+          ${reqs.map(([m, flow, ok, at]) => `<div class="notchfolk-router-request st-box${ok ? '' : ' error'}" style="width:100%;gap:6px">
+            <span class="notchfolk-router-request-model" style="flex:1 1 auto">${esc(m)}</span>
+            <span class="notchfolk-router-request-flow">${flow}</span>
+            <div class="notchfolk-router-request-result st-box" style="gap:4px">
+              <div class="notchfolk-router-result-dot${ok ? '' : ' error'}" style="width:5px;height:5px;border-radius:50%;background:${ok ? '#32d74b' : '#ff453a'}"></div>
+              <span class="notchfolk-router-request-state">${ok ? 'OK' : 'ERR'}</span></div>
+            <span class="notchfolk-router-request-time">${at}</span></div>`).join('')}
+        </div>
+      </div>
+    </div></div>`,
+    after(el) {
+      const c = el.querySelector('.notchfolk-router-chart');
+      if (!c) return;
+      const w = c.clientWidth || 300, h = c.clientHeight || 80;
+      const dpr = 2; c.width = w * dpr; c.height = h * dpr;
+      const g = c.getContext('2d'); g.scale(dpr, dpr);
+      const vals = [3, 5, 4, 8, 6, 11, 9, 14, 10, 16, 12, 18, 15, 9, 7];
+      const max = Math.max(...vals);
+      const X = i => (i / (vals.length - 1)) * (w - 2) + 1;
+      const Y = v => h - 2 - (v / max) * (h - 6);
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, 'rgba(255,159,10,.35)'); grad.addColorStop(1, 'rgba(255,159,10,0)');
+      g.beginPath(); g.moveTo(X(0), h);
+      vals.forEach((v, i) => g.lineTo(X(i), Y(v)));
+      g.lineTo(X(vals.length - 1), h); g.closePath(); g.fillStyle = grad; g.fill();
+      g.beginPath(); vals.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
+      g.strokeStyle = '#ff9f0a'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.stroke();
+    } };
+}
+
 export const PAGES = {
   water: { w: 962, h: 192, page: water },
   timer: { w: 983, h: 184, page: timer },
@@ -593,6 +823,13 @@ export const PAGES = {
   music: { w: 1108, h: 226, page: music },
   usage: { w: 1280, h: 396, page: usage },
   weather: { w: 1065, h: 335, page: weather },
+  terminal: { w: 500, h: 246, page: terminal },
+  calories: { w: 900, h: 260, page: calories },
+  camera: { w: 500, h: 300, page: camera },
+  lyrics: { w: 480, h: 300, page: lyrics },
+  phone: { w: 720, h: 260, page: phone },
+  call: { w: 700, h: 240, page: call },
+  router: { w: 940, h: 360, page: router },
 };
 
 export function mount(el, name) {

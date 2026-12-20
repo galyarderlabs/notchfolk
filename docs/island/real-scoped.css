@@ -3,7 +3,6 @@
 .nfk-i .nfk-real{display:block !important}
 .nfk-i .nfk-real .st-box{display:flex !important;flex-direction:row !important;align-items:center !important}
 .nfk-i .nfk-real .st-box-v{display:flex !important;flex-direction:column !important}
-.nfk-i .nfk-real .st-bin{position:relative !important}
 .nfk-i .nfk-real .st-fill{flex:1 1 auto !important}
 .nfk-i .nfk-real .st-icon{display:block !important;flex:none !important}
 .nfk-i .nfk-real button.st-button{background:transparent;border:0 !important;font:inherit !important;color:inherit !important;cursor:pointer !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;padding:0 !important}
@@ -1147,3 +1146,23 @@
 .nfk-i .nfk-real .notchfolk-weather-summary{font-size:11px !important}
 .nfk-i .nfk-real .notchfolk-weather-days{width:190px !important;max-width:190px !important}
 .nfk-i .nfk-real .notchfolk-weather-day{width:190px !important;justify-content:space-between !important}
+.nfk-i .nfk-real{font-family:inherit !important}
+.nfk-i .nfk-real .notchfolk-calories,.nfk-i .nfk-real .notchfolk-call,.nfk-i .nfk-real .notchfolk-phone,.nfk-i .nfk-real .notchfolk-lyrics{padding:6px 40px 0 40px !important}
+.nfk-i .nfk-real .notchfolk-calorie-left{flex:0 0 130px !important}
+.nfk-i .nfk-real .notchfolk-call-name{font-size:19px !important;font-weight:600 !important;font-family:inherit !important}
+.nfk-i .nfk-real .notchfolk-call-preview-button{background:rgba(255,255,255,.04) !important;border-radius:12px !important}
+.nfk-i .nfk-real .notchfolk-phone-code{background:#fff !important;border-radius:10px !important;overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-phone-code{background:#fff !important;padding:8px !important;border-radius:10px !important;align-items:center !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-terminal{height:100% !important}
+.nfk-i .nfk-real .notchfolk-terminal .notchfolk-empty{height:100% !important;justify-content:center !important;padding-top:0 !important}
+.nfk-i .nfk-real .notchfolk-empty-title{font-family:inherit !important}
+.nfk-i .nfk-real .notchfolk-empty-hint{font-family:inherit !important}
+.nfk-i .nfk-real .notchfolk-phone-step-number{background:rgba(255,255,255,.12) !important;border-radius:50% !important;width:16px !important;height:16px !important;display:flex !important;align-items:center !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-phone-step-digit{font-size:9px !important}
+.nfk-i .nfk-real .notchfolk-page.notchfolk-calories{padding:4px 44px 0 44px !important}
+.nfk-i .nfk-real .notchfolk-page.notchfolk-call{padding:0 40px !important}
+.nfk-i .nfk-real .notchfolk-page.notchfolk-phone{padding:4px 40px 0 40px !important}
+.nfk-i .nfk-real .notchfolk-page.notchfolk-lyrics{padding:0 40px !important}
+.nfk-i .nfk-real .notchfolk-calorie-left{flex:0 0 120px !important;min-width:120px !important}
+.nfk-i .nfk-real .notchfolk-calorie-left .st-bin > .st-box-v{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;justify-content:center !important;align-items:center !important}
+.nfk-i .nfk-real .notchfolk-calorie-ring-val{font-size:26px !important;line-height:1 !important}
