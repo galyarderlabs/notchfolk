@@ -936,3 +936,27 @@
 .nfk-i .notchfolk-weather-hour{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;flex:1 1 0!important;min-width:0!important}
 .nfk-i .notchfolk-weather-days{display:flex!important;gap:12px!important}
 .nfk-i .notchfolk-weather-day{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important}
+/* vitals: figure + cores + info rows, from src/pages/vitals.js and docs/images/vitals.png */
+.nfk-i .notchfolk-vitals{display:flex!important;gap:22px!important;align-items:stretch!important;padding:8px 18px!important}
+.nfk-i .notchfolk-vitals-column{display:flex;flex-direction:column;gap:6px;min-width:0}
+.nfk-i .notchfolk-vitals-column:first-child{width:190px;flex:none;justify-content:center}
+.nfk-i .notchfolk-vitals-right{flex:1}
+.nfk-i .notchfolk-vitals-figure{display:flex;flex-direction:column}
+.nfk-i .notchfolk-vitals-pct{font-size:30px;font-weight:300;line-height:1.05}
+.nfk-i .notchfolk-vitals-pct-sign{font-size:15px}
+.nfk-i .notchfolk-vitals-label{font-size:8.5px;color:rgba(255,255,255,.45);text-transform:none}
+.nfk-i .notchfolk-vitals-spark{width:100%;height:34px;display:block}
+.nfk-i .notchfolk-vitals-temp-figure{align-items:flex-end;flex-direction:row;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.nfk-i .notchfolk-vitals-temp{font-size:26px;font-weight:300;color:#ffd60a;line-height:1}
+.nfk-i .notchfolk-vitals-temp-state{font-size:9px;font-weight:600;color:#ffd60a}
+.nfk-i .notchfolk-vitals-temp-figure .nfk-vitals-label{width:100%;text-align:right}
+.nfk-i .notchfolk-vitals-cores{display:flex;align-items:center;gap:8px}
+.nfk-i .notchfolk-vitals-cores-bars{display:flex;align-items:flex-end;gap:2px;flex:1}
+.nfk-i .notchfolk-vitals-cores-bars i{width:3px;background:rgba(255,255,255,.55);border-radius:1px;display:block}
+.nfk-i .notchfolk-vitals-core-freq{font-size:8.5px;color:rgba(255,255,255,.6)}
+.nfk-i .notchfolk-vitals-info-row{display:flex;align-items:center;gap:8px}
+.nfk-i .notchfolk-vitals-info-row .notchfolk-vitals-label{width:44px;flex:none}
+.nfk-i .notchfolk-vitals-bar-track{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.14);display:block;overflow:hidden}
+.nfk-i .notchfolk-vitals-bar-fill{display:block;height:4px;border-radius:2px}
+.nfk-i .notchfolk-vitals-info-values{font-size:9px;font-weight:600;width:34px;text-align:right;flex:none}
+.nfk-i .notchfolk-vitals-info-sub{font-size:8.5px;color:rgba(255,255,255,.5);width:88px;text-align:right;flex:none}

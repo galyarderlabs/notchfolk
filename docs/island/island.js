@@ -161,10 +161,21 @@
       </div>`;
     },
     vitals(){
-      const v=[['CPU','38%',38],['Memory','9.9G',62],['Disk','412G',71]];
-      return `<div class="notchfolk-page notchfolk-vitals"><div class="notchfolk-vitals-column">
-        ${v.map(([n,val,p])=>`<div class="notchfolk-vitals-figure"><span class="notchfolk-vitals-figure-name">${n}</span><span class="notchfolk-vitals-bar-track"><span class="notchfolk-vitals-bar-fill" style="width:${p}%"></span></span><span class="notchfolk-vitals-figure-value">${val}</span></div>`).join('')}
-      </div></div>`;
+      const bar=(pct,color)=>`<span class="notchfolk-vitals-bar-track"><span class="notchfolk-vitals-bar-fill" style="width:${pct}%;background:${color}"></span></span>`;
+      return `<div class="notchfolk-page notchfolk-vitals">
+        <div class="notchfolk-vitals-column">
+          <div class="notchfolk-vitals-figure"><span class="notchfolk-vitals-pct">15<span class="notchfolk-vitals-pct-sign">%</span></span><span class="notchfolk-vitals-label">CPU load</span></div>
+          <svg viewBox="0 0 200 34" preserveAspectRatio="none" class="notchfolk-vitals-spark"><path d="M0 26 L12 24 L24 27 L36 22 L48 25 L60 18 L72 23 L84 21 L96 26 L108 20 L120 24 L132 22 L144 25 L156 21 L168 24 L180 23 L200 24" fill="none" stroke="#ffd60a" stroke-width="1.4"/></svg>
+        </div>
+        <div class="notchfolk-vitals-column notchfolk-vitals-right">
+          <div class="notchfolk-vitals-figure notchfolk-vitals-temp-figure"><span class="notchfolk-vitals-temp">73<span class="notchfolk-vitals-pct-sign">°C</span></span><span class="notchfolk-vitals-temp-state">Warm</span><span class="notchfolk-vitals-label">Temperature</span></div>
+          <div class="notchfolk-vitals-cores"><span class="notchfolk-vitals-label">Cores</span><span class="notchfolk-vitals-cores-bars">${Array.from({length:16}).map((_,k)=>`<i style="height:${4+((k*7)%9)}px"></i>`).join('')}</span><span class="notchfolk-vitals-core-freq">1.80 GHz</span></div>
+          <div class="notchfolk-vitals-info-row"><span class="notchfolk-vitals-label">Load</span><span class="notchfolk-vitals-info-values">2.75 &nbsp;1.07 &nbsp;0.46</span><span class="notchfolk-vitals-info-sub">323 proc</span></div>
+          <div class="notchfolk-vitals-info-row"><span class="notchfolk-vitals-label">Memory</span>${bar(32,'#0a84ff')}<span class="notchfolk-vitals-info-values">32%</span><span class="notchfolk-vitals-info-sub">4.8 GB / 15.2 GB</span></div>
+          <div class="notchfolk-vitals-info-row"><span class="notchfolk-vitals-label">Swap</span>${bar(0,'#ff9f0a')}<span class="notchfolk-vitals-info-values">0%</span><span class="notchfolk-vitals-info-sub">0 MB / 15.2 GB</span></div>
+          <div class="notchfolk-vitals-info-row"><span class="notchfolk-vitals-label">Disk</span>${bar(70,'#ff9f0a')}<span class="notchfolk-vitals-info-values">70%</span><span class="notchfolk-vitals-info-sub">181.5 GB / 238.2 GB</span></div>
+        </div>
+      </div>`;
     },
     call(){
       return `<div class="notchfolk-page notchfolk-call">
@@ -440,7 +451,7 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:330,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:150};
+  const PAGE_H={weather:330,vitals:230,terminal:268,agents:300,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:150};
   const PAGE_W={lyrics:720,terminal:880,agents:720,router:880,weather:880};
   function render(root){
     const open=root.dataset.open==='1';
