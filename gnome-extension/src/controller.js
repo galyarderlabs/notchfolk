@@ -234,6 +234,10 @@ export class Controller {
         /** The AIs whose hook notchfolkd is changing now, and whether to ask again after (see `_hookAgent`). */
         this._hooking = new Map();
         this._presentation = 'compact';
+        /** A `_renderOnce` change holds renders until all its state changes are made. */
+        this._renderHeld = false;
+        /** Whether a render was requested while held, and so is due when the hold releases. */
+        this._renderWaits = false;
         /** Whether auto-hide has faded the closed island away (see `_syncAutoHide`). */
         this._autoHidden = false;
         /** The islands (the island, copies' own) a push against the top edge brought back over a full-screen app, until
@@ -261,6 +265,10 @@ export class Controller {
         this._tintStyle = null;
         this._voiceOpen = false;
         this._voiceBound = false;
+        /** The conversation changed and still needs an out-of-sight layout pass (see `_warmUp`). */
+        this._chatCold = false;
+        /** Whether `_warmUp` currently has the voice view shown for that pass. */
+        this._chatWarming = false;
         /** The touchpad swipe over an alert under way: {dy, at, done} (see `_onAlertScroll`). */
         this._swipe = null;
         /** Whether the alert and voice views were laid out ahead since the theme last changed (see `_warmUp`). */
@@ -1960,6 +1968,11 @@ export class Controller {
     _render({answer = false} = {}) {
         if (this._destroying)
             return;
+        // Several changes made as one (see `_renderOnce`): shown once they are all made.
+        if (this._renderHeld) {
+            this._renderWaits = true;
+            return;
+        }
         const presentation = this._voiceOpen ? 'voice'
             : this._expandWanted ? 'expanded' : this._helloWanted ? 'hello' : this._alert ? 'peek' : 'compact';
         this._presentation = presentation;
@@ -2185,7 +2198,7 @@ export class Controller {
     }
 
     /** Lays out ahead, closed and a step at a time, what the frames showing it would otherwise style and lay
-     * out: the pages changed out of sight, and with `all` the alert and voice views. */
+     * out: the pages and conversation changed out of sight, and with `all` the alert and voice views. */
     _warmUp(all) {
         const island = this._island;
         const expanded = this._expanded;
@@ -2208,6 +2221,22 @@ export class Controller {
             }
             if (this._voiceBound)
                 steps.push(() => island.warmView(this._voice, true) && island.warmView(this._voice, false));
+        }
+        // The conversation, when it changed: laid out ahead, a frame given to it, so opening the assistant on it
+        // (the ✦) builds none of it in the frames the island grows in.
+        if (this._voiceBound && this._chatCold && this._history.length) {
+            steps.push(() => {
+                this._voice.setHistory(this._history);
+                this._voice.warmChat(true);
+                this._chatWarming = island.warmView(this._voice, true);
+            });
+            steps.push(() => {
+                if (this._chatWarming)
+                    island.warmView(this._voice, false);
+                this._voice.warmChat(false);
+                this._chatWarming = false;
+                this._chatCold = false;
+            });
         }
         if (pages.length || all) {
             steps.push(() => {
@@ -2252,10 +2281,11 @@ export class Controller {
         this._island.warmView(this._expanded, false);
     }
 
-    /** Lays out the pages that changed out of sight, once the island has rested closed a while. */
+    /** Lays out the pages and conversation that changed out of sight, once the island has rested closed a while. */
     _scheduleWarm() {
+        const chat = this._voiceBound && this._chatCold && this._history.length > 0;
         if (!this._hasOpened || this._presentation !== 'compact' || !this._island.mapped || this._timeouts.has('warm') ||
-            !this._expanded.pages.some(page => page.cold && !page.hidden))
+            !(chat || this._expanded.pages.some(page => page.cold && !page.hidden)))
             return;
         const now = GLib.get_monotonic_time() / 1000;
         const sinceLast = now - (this._warmedAt ?? -Infinity);
@@ -3507,6 +3537,24 @@ export class Controller {
         }
     }
 
+    /** Runs `change`, which may ask to render several times over (the field, then the conversation above it), and
+     * renders once after it: each render measures and lays out the island. */
+    _renderOnce(change, options = {}) {
+        if (this._renderHeld) {
+            change();
+            return;
+        }
+        this._renderHeld = true;
+        this._renderWaits = false;
+        try {
+            change();
+        } finally {
+            this._renderHeld = false;
+            if (this._renderWaits)
+                this._render(options);
+        }
+    }
+
     // Opened by Super+I it listens; with `typing` (opened with the mouse) the field is ready instead, and an
     // ongoing conversation shows above it.
     _openVoice({typing = false, byHover = false} = {}) {
@@ -3876,7 +3924,12 @@ export class Controller {
 
     /** The conversation changed; one brought back by Undo opens again. */
     _onHistory() {
-        this._voice.setHistory(this._history);
+        // An answer joining the open conversation grows the island as the answer itself does (see `_render`).
+        const grew = this._history.length > this._voice.history.length;
+        this._renderOnce(() => this._voice.setHistory(this._history), {answer: grew});
+        // Laid out ahead once the island next rests closed (see `_warmUp`).
+        this._chatCold = true;
+        this._scheduleWarm();
         if (this._openWhenBack) {
             this._cancel('chat-undo');
             this._openWhenBack = false;
