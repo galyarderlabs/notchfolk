@@ -177,7 +177,7 @@
   function fit(slot){
     const island=slot.querySelector('.nfk-i'); if(!island) return;
     const compact=island.dataset.open==='0';
-    const w=slot.clientWidth||(compact?232:600);
+    const w=slot.getBoundingClientRect().width||slot.clientWidth||(compact?232:600);
     island.style.zoom=Math.min(1,w/(compact?232:600));
   }
   function mountSlots(){
@@ -185,7 +185,9 @@
       if(slot.dataset.done) return; slot.dataset.done='1';
       const el=document.createElement('div');
       el.className='nfk-i'; el.dataset.open=slot.dataset.open||'1'; el.dataset.page=slot.dataset.page;
-      slot.appendChild(el); render(el); fit(slot);
+      slot.style.overflow='hidden';
+      slot.appendChild(el); render(el);
+      requestAnimationFrame(()=>fit(slot)); setTimeout(()=>fit(slot),120);
       if(window.ResizeObserver) new ResizeObserver(()=>fit(slot)).observe(slot);
     });
   }
