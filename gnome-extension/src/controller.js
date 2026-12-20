@@ -2124,7 +2124,9 @@ export class Controller {
         if (wasTab && wasHidden && this._island.hovered && !this._expandWanted &&
             this._settings.get_string('open-on') === 'hover' && !this._alertHoldsHover) {
             this._later('tab-open', TAB_REST_MS, () => {
-                if (!this._island.hovered || this._expandWanted)
+                // Still the resting tab it was: an alert, a greeting or the assistant may have taken over meanwhile
+                // (presentation left 'compact'), and opening now would dismiss it (see `expand`).
+                if (!this._island.hovered || this._expandWanted || this._presentation !== 'compact')
                     return;
                 this._syncAutoHide();
                 this._stopRevealWait();

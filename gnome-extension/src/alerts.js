@@ -598,19 +598,30 @@ export function saveFailed(why) {
 /** A screenshot taken, `file` the shot: shown while the screen is not shared (`sharing`), what others see staying
  * out of the island; `fresh` rebuilds it as sharing comes and goes. */
 export function captureTaken(file, sharing = false) {
-    const fresh = shared => ({
-        key: 'capture',
-        priority: 'instant',
-        transient: true,
-        icon: 'notchfolk-capture',
-        motion: 'rise',
-        gicon: shared ? null : new Gio.FileIcon({file}),
-        title: 'Screenshot copied',
-        subtitle: 'Paste with Ctrl+V',
-        tone: 'neutral',
-        duration: 4500,
-        fresh,
-    });
+    // `fresh` is asked on every privacy change (the controller's `_syncSharing`): the same object while sharing is
+    // unchanged, so a change that did not affect it (camera, microphone) does not restart its timer; a new one as
+    // sharing comes or goes, so the thumbnail leaves and returns (as the other alerts do).
+    let shown = sharing;
+    let alert = null;
+    const fresh = sharedNow => {
+        if (alert && sharedNow === shown)
+            return alert;
+        shown = sharedNow;
+        alert = {
+            key: 'capture',
+            priority: 'instant',
+            transient: true,
+            icon: 'notchfolk-capture',
+            motion: 'rise',
+            gicon: sharedNow ? null : new Gio.FileIcon({file}),
+            title: 'Screenshot copied',
+            subtitle: 'Paste with Ctrl+V',
+            tone: 'neutral',
+            duration: 4500,
+            fresh,
+        };
+        return alert;
+    };
     return fresh(sharing);
 }
 

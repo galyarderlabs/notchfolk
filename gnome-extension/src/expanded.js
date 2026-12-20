@@ -342,7 +342,10 @@ export const ExpandedView = GObject.registerClass({
             // pixel wider or narrower once it shows there, so a measured name is measured again then, before the
             // next frame (its new size is not known yet as the scale changes).
             name.connect('resource-scale-changed', () => {
-                if (!this._nameWidths.has(index) || this._remeasure)
+                // Keyed by the page rather than the build-time index: a tab-order change reorders `_pages`, and the
+                // name-keyed `_nameWidths` of such a merge is honoured when present (this base keys by index).
+                const measured = this._nameWidths.has(page.name) || this._nameWidths.has(this._pages.indexOf(page));
+                if (!measured || this._remeasure)
                     return;
                 this._remeasure = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
                     this._remeasure = 0;

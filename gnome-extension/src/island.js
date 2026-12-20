@@ -348,7 +348,11 @@ export const Island = GObject.registerClass({
         if (gap === this._restGap)
             return;
         this._restGap = gap;
-        this._gap.reset(gap ?? 0);
+        // Resting as a tab, the gap spring is the tab's own, held at 0: resetting it here would drop the tab off
+        // the top edge (and skew `_contains`). Only the stored rest gap changes; the island aims at it when it
+        // comes back (see `_setTab`).
+        if (!this._tabbed)
+            this._gap.reset(gap ?? 0);
         this._sync();
     }
 
@@ -606,7 +610,8 @@ export const Island = GObject.registerClass({
     morph(size, view) {
         // Resting as a tab, the closed island's new size waits for it to come back (see `_setTab`).
         if (this._tabbed && view === this._view) {
-            this._untabbed = {...size, gap: this._restGap === null ? undefined : this._untabbed.gap};
+            // The size it comes back to; the gap is the current rest gap, not the one it had when it became a tab.
+            this._untabbed = {...size, gap: this._restGap === null ? undefined : this._restGap};
             return;
         }
         this._tabbed = false;
@@ -733,7 +738,9 @@ export const Island = GObject.registerClass({
             }
             return;
         }
-        this._aim(this._untabbed);
+        // Coming back, a pill's room above it is the current rest gap, not the one it had when it became a tab:
+        // Settings → Shape may have changed it while it rested.
+        this._aim({...this._untabbed, gap: this._restGap === null ? undefined : this._restGap});
         this._untabbed = null;
         if (!view)
             return;
