@@ -297,6 +297,21 @@ pub trait Ask {
         draft: &UnboundedSender<String>,
     ) -> anyhow::Result<Answer>;
 
+    /// One answer with attached image files. Text-only implementations keep their existing `ask` and refuse a
+    /// nonempty attachment list rather than silently losing the pictures.
+    async fn ask_with_images(
+        &mut self,
+        prompt: &str,
+        images: &[PathBuf],
+        activity: &UnboundedSender<String>,
+        draft: &UnboundedSender<String>,
+    ) -> anyhow::Result<Answer> {
+        if !images.is_empty() {
+            anyhow::bail!("images are not supported by this AI");
+        }
+        self.ask(prompt, activity, draft).await
+    }
+
     /// Whether it may ask the user to approve one of its own tool calls while answering; such an
     /// answer may wait as long as the approval does (see `APPROVAL`), not just `ASK_TIMEOUT`.
     fn asks_approvals(&self) -> bool {
@@ -313,6 +328,16 @@ impl Ask for Brain {
         draft: &UnboundedSender<String>,
     ) -> anyhow::Result<Answer> {
         Brain::ask(self, prompt, Some(activity), Some(draft)).await
+    }
+
+    async fn ask_with_images(
+        &mut self,
+        prompt: &str,
+        images: &[PathBuf],
+        activity: &UnboundedSender<String>,
+        draft: &UnboundedSender<String>,
+    ) -> anyhow::Result<Answer> {
+        Brain::ask_with_images(self, prompt, images, Some(activity), Some(draft)).await
     }
 
     /// Hermes and OMP route their native-tool approvals through the island's Allow / Deny, which
@@ -332,14 +357,27 @@ pub struct Out<'a> {
 
 /// Asks once within its time (see `Ask::asks_approvals`), and strips any `spawn` or `stop` the AI wrote itself.
 async fn ask_in_time(brain: &mut impl Ask, prompt: &str, out: &Out<'_>) -> anyhow::Result<Answer> {
+    ask_in_time_with_images(brain, prompt, &[], out).await
+}
+
+/// `ask_in_time` with pictures on this turn; the same approval-aware limit and action stripping apply.
+async fn ask_in_time_with_images(
+    brain: &mut impl Ask,
+    prompt: &str,
+    images: &[PathBuf],
+    out: &Out<'_>,
+) -> anyhow::Result<Answer> {
     let limit = if brain.asks_approvals() {
         APPROVAL
     } else {
         ASK_TIMEOUT
     };
-    let mut answer = tokio::time::timeout(limit, brain.ask(prompt, out.activity, out.draft))
-        .await
-        .map_err(|_| anyhow::Error::new(TooLong))??;
+    let mut answer = tokio::time::timeout(
+        limit,
+        brain.ask_with_images(prompt, images, out.activity, out.draft),
+    )
+    .await
+    .map_err(|_| anyhow::Error::new(TooLong))??;
     // What starts or stops a command is notchfolkd's to say (see `run_command`), never the AI's.
     for action in &mut answer.actions {
         super::answer::line_in_text(action);
@@ -353,14 +391,26 @@ async fn ask_in_time(brain: &mut impl Ask, prompt: &str, out: &Out<'_>) -> anyho
 
 /// Asks the AI and runs each step until it answers; the answer's own actions run too, bar those for after the island
 /// closes (`checked` once all worked; a failure goes back). `activity` hears each step; empty means thinking.
+#[cfg(test)]
 pub async fn think(
     brain: &mut impl Ask,
     prompt: &str,
     out: &Out<'_>,
     desk: &Desk,
 ) -> anyhow::Result<Answer> {
+    think_with_images(brain, prompt, &[], out, desk).await
+}
+
+/// `think` with attached image files on the initial user turn only; results and later steps stay text-only.
+pub async fn think_with_images(
+    brain: &mut impl Ask,
+    prompt: &str,
+    images: &[PathBuf],
+    out: &Out<'_>,
+    desk: &Desk,
+) -> anyhow::Result<Answer> {
     let activity = out.activity;
-    let mut answer = ask_in_time(brain, prompt, out).await?;
+    let mut answer = ask_in_time_with_images(brain, prompt, images, out).await?;
     let mut used = Vec::new();
     let mut checks = Vec::new();
     let mut ran = Vec::new();
@@ -773,6 +823,78 @@ mod tests {
             batches
         });
         (desk, handled)
+    }
+
+    #[tokio::test]
+    async fn a_text_only_ai_refuses_pictures_instead_of_dropping_them() {
+        let mut brain = Scripted::new([]);
+        let (activity, _steps) = tokio::sync::mpsc::unbounded_channel();
+        let (desk, _handled) = desk();
+        let err = think_with_images(
+            &mut brain,
+            "look",
+            &[PathBuf::from("/tmp/picture.png")],
+            &out!(activity),
+            &desk,
+        )
+        .await
+        .unwrap_err();
+        assert!(err.to_string().contains("not supported"));
+        assert!(brain.prompts.is_empty(), "the text-only AI was asked");
+    }
+
+    #[tokio::test]
+    async fn pictures_go_only_with_the_initial_turn() {
+        struct Imaged {
+            inner: Scripted,
+            turns: Vec<Vec<PathBuf>>,
+        }
+        impl Ask for Imaged {
+            async fn ask(
+                &mut self,
+                prompt: &str,
+                activity: &UnboundedSender<String>,
+                draft: &UnboundedSender<String>,
+            ) -> anyhow::Result<Answer> {
+                self.inner.ask(prompt, activity, draft).await
+            }
+
+            async fn ask_with_images(
+                &mut self,
+                prompt: &str,
+                images: &[PathBuf],
+                activity: &UnboundedSender<String>,
+                draft: &UnboundedSender<String>,
+            ) -> anyhow::Result<Answer> {
+                self.turns.push(images.to_vec());
+                self.inner.ask(prompt, activity, draft).await
+            }
+        }
+
+        let mut brain = Imaged {
+            inner: Scripted::new([
+                json!({"say": "Opening Files first", "done": false,
+                    "actions": [{"type": "open_app", "app": "Files"}]}),
+                json!({"say": "Done", "actions": []}),
+            ]),
+            turns: Vec::new(),
+        };
+        let picture = PathBuf::from("/tmp/picture.png");
+        let (activity, _steps) = tokio::sync::mpsc::unbounded_channel();
+        let (desk, handled) = desk();
+        think_with_images(
+            &mut brain,
+            "look and open Files",
+            &[picture.clone()],
+            &out!(activity),
+            &desk,
+        )
+        .await
+        .unwrap();
+        drop(desk);
+        assert_eq!(handled.await.unwrap(), 1);
+        assert_eq!(brain.turns, vec![vec![picture], Vec::new()]);
+        assert_eq!(brain.inner.prompts.len(), 2);
     }
 
     #[tokio::test]

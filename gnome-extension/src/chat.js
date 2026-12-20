@@ -9,6 +9,7 @@ import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
@@ -624,8 +625,9 @@ export const ChatView = GObject.registerClass({
         this._historyButton.visible = this._showingArchive ? this._items.length > 0 : this._archiveCount > 0;
     }
 
-    /** The messages: [{role: user | assistant | command, text, spoken, command, status, at (ms)}]. A gap of a
-     * while gets the time above it; its answers after yours get its face. */
+    /** The messages: [{role: user | assistant | command, text, spoken, images, thumbs, command, status, at (ms)}].
+     * `imageData` holds just-sent bytes until the daemon's `thumbs` replace them. A gap of a while gets the time
+     * above it; its answers after yours get its face. */
     setItems(items) {
         this.showArchive(false);
         // Those after the ones shown before are new: they rise into place.
@@ -661,10 +663,32 @@ export const ChatView = GObject.registerClass({
     _row(item, withFace) {
         if (item.role === 'user') {
             const bubble = new Bubble({style_class: 'notchfolk-chat-user', x_align: Clutter.ActorAlign.END}, BUBBLE_MAX);
-            const text = label(item.text ?? '', 'notchfolk-chat-user-text', {x_expand: true});
-            copyable(text, () => this._copied(), () => this.emit('settled'));
-            wrapLines(text);
-            bubble.add_child(text);
+            const column = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-chat-user-body', x_expand: true});
+            if (item.thumbs?.length || item.imageData?.length) {
+                const strip = new St.BoxLayout({style_class: 'notchfolk-chat-images'});
+                // Just sent, before notchfolkd saved it: the pasted bytes, until its copy with file paths comes.
+                for (const data of item.imageData ?? []) {
+                    const frame = new St.Widget({style_class: 'notchfolk-chat-image', layout_manager: new Clutter.BinLayout()});
+                    frame.add_child(new St.Icon({gicon: Gio.BytesIcon.new(GLib.Bytes.new(data)), icon_size: 96}));
+                    strip.add_child(frame);
+                }
+                // notchfolkd's thumbnails (192×144 at most), never the full pictures sent to the AI.
+                for (const path of item.thumbs ?? []) {
+                    const frame = new St.Widget({style_class: 'notchfolk-chat-image', layout_manager: new Clutter.BinLayout()});
+                    const file = Gio.File.new_for_path(path);
+                    frame.add_child(new St.Icon({gicon: Gio.FileIcon.new(file), icon_size: 96}));
+                    strip.add_child(frame);
+                }
+                column.add_child(strip);
+            }
+            const raw = item.text ?? '';
+            if (raw.length > 0) {
+                const text = label(raw, 'notchfolk-chat-user-text', {x_expand: true});
+                copyable(text, () => this._copied(), () => this.emit('settled'));
+                wrapLines(text);
+                column.add_child(text);
+            }
+            bubble.add_child(column);
             return bubble;
         }
         if (item.role === 'command') {

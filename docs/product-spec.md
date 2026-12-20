@@ -832,9 +832,10 @@ After 8 s on one step, "Still working · 0:12" shows under it. While the AI
 writes its answer, the answer shows as it comes (opencode and Antigravity give
 it once written).
 
-**The AIs.** Claude Code, Codex, Grok, opencode or Antigravity, whichever is
-picked in Settings → Assistant (Automatic: the first signed in, in that
-order), each with the user's own sign-in and kept to answering. opencode
+**The AIs.** Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi,
+opencode or Antigravity, whichever is picked in Settings → Assistant
+(Automatic: the first signed in, in that order), each with the user's own
+sign-in and kept to answering. opencode
 answers by default with the model the user's own opencode uses (its config's
 `model`, else the one used last). Settings names the OpenCode plan by the
 sign-ins (Free models, OpenCode Zen, OpenCode Go: Go Plus and Go Teams have
@@ -861,9 +862,23 @@ the field, grows it (up to 420 px) into the conversation: "Conversation"
 with + and a chevron to close; a time between messages more than 5 minutes
 apart; your messages as right-aligned bubbles; answers on the left after a
 small bot; commands that ran as one-line terminals with how they went. The
-field stays at the bottom, with the mic in it until there are words, then
-Send. Text can be selected and is copied as the selection settles; a click
+field stays at the bottom, with the mic in it until there are words or
+pictures, then Send. Text can be selected and is copied as the selection settles; a click
 on a command copies it. + shows "Started a new chat · Undo" for 5 s.
+
+**Pasted pictures.** Ctrl+V in the field attaches a PNG from the clipboard:
+up to four, shown as 48 px thumbnails above the field, each with × to remove.
+A request can be images alone or images with text. A sent bubble shows the
+pasted bytes immediately, then the daemon's 96×72 conversation thumbnails
+(192×144 px at most, for 2× displays). Only the initial turn carries the
+pictures, to Claude Code, Codex or opencode; the selected model and installed
+CLI must also support vision. Each is scaled to 2576 px on its longest side
+and targets at most 3.75 MB (5 MB base64-encoded). Input is limited to 16 MiB
+and 40,000,000 pixels per picture, with decoding and scaling off the runtime
+thread. Hermes, Oh My Pi, OpenAI-compatible/custom API, Grok and Antigravity
+refuse pictures before anything is saved or sent; Automatic is checked against
+the provider actually picked. A refusal explains why under the field: the
+provider cannot read pictures, a fifth picture, or one over 16 MB.
 
 Closed while it works, the request and its command carry on: the bot shows
 in the closed island and the answer comes as an alert. Resting the pointer on
@@ -887,6 +902,13 @@ hovering opens the Notifications page.
   live in `~/.local/share/notchfolk/*.json`,
   written atomically and flushed to disk (file and folder), so they survive
   reboots and power cuts. A corrupt file is set aside, never lost silently.
+- Pasted chat pictures and their thumbnails live in
+  `~/.local/share/notchfolk/chat-images` (folder mode 0700, files 0600), named
+  by the sent PNG's content hash. They stay while the current chat, its Undo
+  chat, or any of the ten archived chats refers to them, and are pruned when
+  the last reference is replaced or evicted; failed and cancelled requests
+  prune their unreferenced files too. If a chat or archive cannot be read,
+  pruning waits rather than risking a picture it may still reference.
 - Lyrics and cover art are cached in `~/.cache/notchfolk`.
 - `notchfolkd` restarts on failure (systemd); the extension reconnects on its own.
 
@@ -902,6 +924,9 @@ hovering opens the Notifications page.
   of their own that is killed whole; transcribing uses at most half the cores. A command the user ran
   is followed by reading its log 2.5 times a second, only while it runs. An agent's hook waiting for
   an answer sleeps on D-Bus. The files tray's helper quits 20 seconds after the tray closes.
+- Pasted PNG decoding, send-size scaling and thumbnail generation run on a
+  blocking thread, not the daemon's runtime thread; the field shows the pasted
+  bytes while that work and the request are under way.
 - The bot in the closed island is drawn once and moves only while the assistant works.
 - Animations run on the display's frame clock only while a spring moves.
 - The open island ticks only the visible page (scrubber 4×/s, timer 1×/s); the closed island's timer

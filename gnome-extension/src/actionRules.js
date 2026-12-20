@@ -204,3 +204,28 @@ export function agentAskCard(request) {
 export function isAgentAskCard(card) {
     return Boolean(card?.id?.startsWith('ask:'));
 }
+
+/** Pictures one request takes, at most (notchfolkd's chat.rs `MAX_IMAGES`). */
+export const MAX_IMAGES = 4;
+/** The largest picture pasted, in bytes of PNG (notchfolkd's `MAX_IMAGE_BYTES`); the daemon scales a big one down. */
+export const MAX_IMAGE_BYTES = 16 * 1024 * 1024;
+/** The AIs Notchfolk has no image input path for, by Settings' id. Automatic is resolved by the daemon instead. */
+const READS_NO_PICTURES = {
+    agy: 'Antigravity',
+    grok: 'Grok',
+    hermes: 'Hermes',
+    'openai-compatible': 'OpenAI-compatible API',
+    'oh-my-pi': 'Oh My Pi',
+};
+
+/** Why a picture can't be attached, saying what to do instead; null when it can. */
+export function pictureRefusal(provider, count, bytes = 0) {
+    const name = READS_NO_PICTURES[provider];
+    if (name)
+        return `${name} can’t read pictures. Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.`;
+    if (count >= MAX_IMAGES)
+        return `Up to ${MAX_IMAGES} pictures go with one request. Remove one to add another.`;
+    if (bytes > MAX_IMAGE_BYTES)
+        return `That picture is over ${MAX_IMAGE_BYTES / 1024 / 1024} MB. Copy a smaller one, or a part of it.`;
+    return null;
+}

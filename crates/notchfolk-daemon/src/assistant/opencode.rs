@@ -256,13 +256,23 @@ impl Opencode {
         prompt: &str,
         activity: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
-        let mut answer = self.turn(prompt, activity).await;
+        self.ask_with_images(prompt, &[], activity).await
+    }
+
+    /// One turn with images attached by `--file`, including every database-lock or missing-session retry.
+    pub async fn ask_with_images(
+        &mut self,
+        prompt: &str,
+        images: &[PathBuf],
+        activity: Option<&UnboundedSender<String>>,
+    ) -> anyhow::Result<Answer> {
+        let mut answer = self.turn(prompt, images, activity).await;
         // Another turn holding opencode's database (one left answering as the island closed): wait it out.
         for wait in [1, 3] {
             match &answer {
                 Err(err) if database_locked(err) => {
                     tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
-                    answer = self.turn(prompt, activity).await;
+                    answer = self.turn(prompt, images, activity).await;
                 }
                 _ => break,
             }
@@ -271,7 +281,7 @@ impl Opencode {
         match answer {
             Err(err) if self.conversation.is_some() && session_missing(&err) => {
                 self.conversation = None;
-                self.turn(prompt, activity).await
+                self.turn(prompt, images, activity).await
             }
             other => other,
         }
@@ -281,6 +291,7 @@ impl Opencode {
     async fn turn(
         &mut self,
         prompt: &str,
+        images: &[PathBuf],
         activity: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
         // One file per turn: two turns at once (the eval, a background answer) must never read each other's.
@@ -301,8 +312,10 @@ impl Opencode {
         if self.opencode2 {
             command.arg("--standalone");
         }
+        command.args(["--format", "json", "--agent", AGENT, "--title", TITLE]);
+        // Attached PNGs are opencode inputs, not paths the model may open with its denied file tools.
+        command.args(image_args(images));
         command
-            .args(["--format", "json", "--agent", AGENT, "--title", TITLE])
             // Its errors as they happen: a used-up plan is retried for a minute before the run says so.
             .args(["--print-logs", "--log-level"])
             // 2.x takes the lowercase names; 1.x's are uppercase only.
@@ -369,6 +382,16 @@ impl Opencode {
             }
         })
     }
+}
+
+/// Two arguments per attached picture, each path kept whole even when it starts with `-` or holds spaces.
+fn image_args(images: &[PathBuf]) -> Vec<std::ffi::OsString> {
+    let mut args = Vec::with_capacity(images.len() * 2);
+    for path in images {
+        args.push("--file".into());
+        args.push(path.as_os_str().to_os_string());
+    }
+    args
 }
 
 /// Writes Notchfolk's settings for opencode into its own config folder.
@@ -1083,6 +1106,21 @@ mod tests {
             || name == "HOME"
             || name.starts_with("OPENCODE_")));
         assert!(!passed.iter().any(|name| name == "OPENCODE_CONFIG"));
+    }
+
+    #[test]
+    fn every_image_is_a_separate_file_argument() {
+        let args = image_args(&[
+            PathBuf::from("/tmp/one image.png"),
+            PathBuf::from("-leading.png"),
+        ]);
+        let expected: Vec<std::ffi::OsString> =
+            ["--file", "/tmp/one image.png", "--file", "-leading.png"]
+                .into_iter()
+                .map(Into::into)
+                .collect();
+        assert_eq!(args, expected);
+        assert!(image_args(&[]).is_empty());
     }
 
     #[test]

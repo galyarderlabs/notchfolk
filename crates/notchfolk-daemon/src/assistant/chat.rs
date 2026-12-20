@@ -2,11 +2,33 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-//! The conversation the island shows: what the user said, the commands that ran, and the answers. Only the
-//! current one is kept (chat.json), deleted with the AI's copy at midnight or once quiet as long as Settings says.
+//! The conversation the island shows: what the user said, the commands that ran, and the answers. The current one is
+//! kept in chat.json and ended ones under chats/, with their pasted pictures kept beside them until no chat refers to them.
+
+use std::collections::HashSet;
+use std::io::Cursor;
+use std::path::{Path, PathBuf};
 
 use chrono::{Local, TimeZone};
+use image::imageops::FilterType;
+use image::{DynamicImage, GenericImageView, ImageFormat};
+use notchfolk_core::clipboard::content_hash;
 use serde::{Deserialize, Serialize};
+
+/// Pictures one request takes, at most (as the field takes, voice.js `MAX_IMAGES`).
+pub const MAX_IMAGES: usize = 4;
+/// Largest pasted picture accepted, in bytes of PNG (as the clipboard's, and voice.js `MAX_IMAGE_BYTES`).
+const MAX_IMAGE_BYTES: usize = 16 * 1024 * 1024;
+/// Largest pasted picture accepted, in pixels; dimensions are checked before decoding allocates the image.
+const MAX_IMAGE_PIXELS: u64 = 40_000_000;
+/// The longest side a picture is sent at: the most Claude looks at (its high-resolution limit); a bigger one only
+/// costs upload and is scaled down by the AI anyway.
+const SENT_EDGE: u32 = 2576;
+/// The largest PNG sent: 5 MB once base64-encoded, the strictest per-image limit Claude documents (on Amazon Bedrock;
+/// its own API takes 10 MB).
+const SENT_BYTES: usize = 5_000_000 / 4 * 3;
+/// The bubble's thumbnail: its 96×72 px frame (stylesheet.css `.notchfolk-chat-image`) at 2×.
+const THUMB: (u32, u32) = (192, 144);
 
 /// The island shows this many of the newest messages; older ones are let go.
 const SHOWN: usize = 50;
@@ -29,6 +51,12 @@ pub struct Item {
     /// Said rather than typed (the user's own words).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub spoken: bool,
+    /// The pictures pasted with a request, as sent: absolute paths to PNGs in `ChatImages`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<String>,
+    /// Their thumbnails, in the same order, which the island draws.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub thumbs: Vec<String>,
     /// A command that ran, or was asked for: the command and how it went (done, failed, denied, stopped).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub command: String,
@@ -39,12 +67,20 @@ pub struct Item {
 }
 
 impl Item {
-    /// The user's words, typed or spoken.
+    /// The user's words, typed or spoken, without pictures.
     pub fn said(text: &str, spoken: bool, at: i64) -> Self {
+        Self::said_with_images(text, spoken, &[], at)
+    }
+
+    /// The user's words, typed or spoken, with the pictures pasted with them.
+    pub fn said_with_images(text: &str, spoken: bool, images: &[Saved], at: i64) -> Self {
+        let path = |path: &PathBuf| path.to_string_lossy().into_owned();
         Self {
             role: Role::User,
             text: text.to_owned(),
             spoken,
+            images: images.iter().map(|saved| path(&saved.image)).collect(),
+            thumbs: images.iter().map(|saved| path(&saved.thumb)).collect(),
             command: String::new(),
             status: String::new(),
             at,
@@ -57,6 +93,8 @@ impl Item {
             role: Role::Assistant,
             text: text.to_owned(),
             spoken: false,
+            images: Vec::new(),
+            thumbs: Vec::new(),
             command: String::new(),
             status: String::new(),
             at,
@@ -69,6 +107,8 @@ impl Item {
             role: Role::Command,
             text: String::new(),
             spoken: false,
+            images: Vec::new(),
+            thumbs: Vec::new(),
             command: command.to_owned(),
             status: status.to_owned(),
             at,
@@ -145,6 +185,168 @@ impl Chat {
     /// The island's view: the messages as JSON.
     pub fn history(&self) -> String {
         serde_json::to_string(&self.items).unwrap_or_else(|_| "[]".into())
+    }
+}
+
+/// A pasted picture as it will be sent, and its thumbnail, before it is saved.
+pub struct Pasted {
+    hash: String,
+    png: Vec<u8>,
+    thumb: Vec<u8>,
+}
+
+/// Reads the pictures pasted with one request: at most `MAX_IMAGES`, each a PNG within the limits, scaled to what
+/// is sent. Blocks (decoding, scaling); nothing is saved yet.
+pub fn prepare_images(images: &[Vec<u8>]) -> anyhow::Result<Vec<Pasted>> {
+    anyhow::ensure!(
+        images.len() <= MAX_IMAGES,
+        "A request takes at most {MAX_IMAGES} pictures"
+    );
+    images.iter().map(|bytes| prepare_image(bytes)).collect()
+}
+
+fn prepare_image(bytes: &[u8]) -> anyhow::Result<Pasted> {
+    anyhow::ensure!(!bytes.is_empty(), "The picture is empty");
+    anyhow::ensure!(
+        bytes.len() <= MAX_IMAGE_BYTES,
+        "The picture is over {} MB",
+        MAX_IMAGE_BYTES / 1024 / 1024
+    );
+    let unreadable = |_| anyhow::anyhow!("The picture isn’t a readable PNG");
+    let (width, height) = image::ImageReader::with_format(Cursor::new(bytes), ImageFormat::Png)
+        .into_dimensions()
+        .map_err(unreadable)?;
+    let pixels = u64::from(width) * u64::from(height);
+    anyhow::ensure!(
+        pixels > 0 && pixels <= MAX_IMAGE_PIXELS,
+        "A {width}×{height} picture is too large"
+    );
+    let image = image::load_from_memory_with_format(bytes, ImageFormat::Png).map_err(unreadable)?;
+    let png = fit_for_sending(&image, bytes)?;
+    let thumb = thumbnail(&image, bytes)?;
+    Ok(Pasted {
+        hash: content_hash(&png),
+        png,
+        thumb,
+    })
+}
+
+/// The PNG to send: the pasted one when it is within `SENT_EDGE` and `SENT_BYTES`, else the picture scaled down
+/// until it is.
+fn fit_for_sending(image: &DynamicImage, pasted: &[u8]) -> anyhow::Result<Vec<u8>> {
+    let longest = image.width().max(image.height());
+    if longest <= SENT_EDGE && pasted.len() <= SENT_BYTES {
+        return Ok(pasted.to_vec());
+    }
+    let mut edge = longest.min(SENT_EDGE);
+    loop {
+        let png = if edge == longest {
+            encode(image)?
+        } else {
+            encode(&image.resize(edge, edge, FilterType::Triangle))?
+        };
+        // A picture of pure noise may never fit: by 512 px it is as small as is still worth sending.
+        if png.len() <= SENT_BYTES || edge <= 512 {
+            return Ok(png);
+        }
+        edge = edge * 3 / 4;
+    }
+}
+
+/// The bubble's thumbnail: the picture's middle filling `THUMB`, never scaled up; a smaller one as it is.
+fn thumbnail(image: &DynamicImage, pasted: &[u8]) -> anyhow::Result<Vec<u8>> {
+    let (width, height) = image.dimensions();
+    if width <= THUMB.0 && height <= THUMB.1 {
+        return Ok(pasted.to_vec());
+    }
+    encode(&image.resize_to_fill(
+        THUMB.0.min(width),
+        THUMB.1.min(height),
+        FilterType::Triangle,
+    ))
+}
+
+fn encode(image: &DynamicImage) -> anyhow::Result<Vec<u8>> {
+    let mut bytes = Cursor::new(Vec::new());
+    image.write_to(&mut bytes, ImageFormat::Png)?;
+    Ok(bytes.into_inner())
+}
+
+/// A saved picture: the PNG sent and its thumbnail.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Saved {
+    pub image: PathBuf,
+    pub thumb: PathBuf,
+}
+
+/// Where pasted pictures live until no conversation refers to them (`~/.local/share/notchfolk/chat-images`):
+/// `<hash>.png`, as sent, and `<hash>.thumb.png`, the bubble's.
+pub struct ChatImages {
+    dir: PathBuf,
+}
+
+impl ChatImages {
+    pub fn new(dir: PathBuf) -> Self {
+        Self { dir }
+    }
+
+    fn image(&self, hash: &str) -> PathBuf {
+        self.dir.join(format!("{hash}.png"))
+    }
+
+    fn thumb(&self, hash: &str) -> PathBuf {
+        self.dir.join(format!("{hash}.thumb.png"))
+    }
+
+    /// Saves the pictures of a request. Called once the conversation they join is the current one: `prune`
+    /// keeps only what a conversation refers to.
+    pub fn save(&self, pasted: &[Pasted]) -> std::io::Result<Vec<Saved>> {
+        if !pasted.is_empty() {
+            crate::store::create_private_dir(&self.dir)?;
+        }
+        pasted
+            .iter()
+            .map(|picture| {
+                let saved = Saved {
+                    image: self.image(&picture.hash),
+                    thumb: self.thumb(&picture.hash),
+                };
+                crate::store::write_private(&saved.image, &picture.png)?;
+                crate::store::write_private(&saved.thumb, &picture.thumb)?;
+                Ok(saved)
+            })
+            .collect()
+    }
+
+    /// Deletes every managed picture `chats` do not refer to, with its thumbnail. Other files in the folder are left
+    /// alone. Both members of a content-addressed pair stay while any current, Undo or archived chat references it.
+    pub fn prune(&self, chats: &[&Chat]) {
+        let Ok(entries) = std::fs::read_dir(&self.dir) else {
+            return;
+        };
+        let kept: HashSet<&str> = chats
+            .iter()
+            .flat_map(|chat| chat.items.iter())
+            .flat_map(|item| item.images.iter().map(String::as_str))
+            .collect();
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            let Some(hash) = name
+                .strip_suffix(".thumb.png")
+                .or_else(|| name.strip_suffix(".png"))
+                .filter(|hash| {
+                    hash.len() == 16 && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+                })
+            else {
+                continue;
+            };
+            let image = self.image(hash);
+            if !kept.contains(image.to_string_lossy().as_ref()) {
+                std::fs::remove_file(&path).ok();
+            }
+        }
     }
 }
 
@@ -229,6 +431,28 @@ fn mask_line(line: &str) -> String {
         .join(" ")
 }
 
+/// Every readable archived conversation under `dir/chats/`, for image retention. `None` means an archive entry could
+/// not be read; callers must then keep all pictures rather than risk deleting one an unreadable conversation needs.
+pub fn archived_chats_at(dir: &Path) -> Option<Vec<Chat>> {
+    let entries = match std::fs::read_dir(dir.join("chats")) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
+        Err(_) => return None,
+    };
+    let mut chats = Vec::new();
+    for entry in entries {
+        let path = entry.ok()?.path();
+        if !path.extension().is_some_and(|ext| ext == "json") {
+            continue;
+        }
+        let chat: Chat = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+        if !chat.is_empty() {
+            chats.push(chat);
+        }
+    }
+    Some(chats)
+}
+
 /// The archived conversations under `chats/`, newest first, as JSON. Unreadable files are
 /// skipped; the empty are not worth resuming.
 pub fn archived() -> String {
@@ -257,11 +481,9 @@ pub fn archived() -> String {
     serde_json::to_string(&list).unwrap_or_else(|_| "[]".into())
 }
 
-/// One archived conversation, read whole by its file's timestamp, to resume.
-pub fn archived_chat(timestamp: i64) -> Option<Chat> {
-    let path = crate::store::data_dir()
-        .join("chats")
-        .join(format!("{timestamp}.json"));
+/// One archived conversation below a data directory, read whole by its file's timestamp, to resume.
+pub fn archived_chat_at(dir: &Path, timestamp: i64) -> Option<Chat> {
+    let path = dir.join("chats").join(format!("{timestamp}.json"));
     let bytes = std::fs::read(&path).ok()?;
     let chat: Chat = serde_json::from_slice(&bytes).ok()?;
     (!chat.is_empty()).then_some(chat)
@@ -289,7 +511,7 @@ pub fn listing(current: Option<&Chat>) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn at(day: u32, hour: u32, minute: u32) -> i64 {
@@ -298,6 +520,36 @@ mod tests {
             .single()
             .unwrap()
             .timestamp_millis()
+    }
+
+    /// A `width`×`height` PNG: one colour, or noise that compresses badly.
+    pub(crate) fn png(width: u32, height: u32, noisy: bool) -> Vec<u8> {
+        let mut seed = 0x2545_f491_u32;
+        let picture = image::RgbImage::from_fn(width, height, |_, _| {
+            if !noisy {
+                return image::Rgb([200, 40, 40]);
+            }
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            let [r, g, b, _] = seed.to_le_bytes();
+            image::Rgb([r, g, b])
+        });
+        encode(&DynamicImage::ImageRgb8(picture)).unwrap()
+    }
+
+    fn size(png: &[u8]) -> (u32, u32) {
+        image::load_from_memory(png).unwrap().dimensions()
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "notchfolk-chat-images-{}-{name}",
+            std::process::id()
+        ));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
     }
 
     #[test]
@@ -363,6 +615,129 @@ mod tests {
             mask_secrets("ẞ \u{212A}EY Password=x"),
             "ẞ \u{212A}EY Password= [hidden]"
         );
+    }
+
+    #[test]
+    fn serializes_user_images_and_leaves_text_only_items_unchanged() {
+        let saved = Saved {
+            image: "/tmp/a.png".into(),
+            thumb: "/tmp/a.thumb.png".into(),
+        };
+        let item = Item::said_with_images("what is this?", false, &[saved], 42);
+        let json = serde_json::to_value(&item).unwrap();
+        assert_eq!(json["images"], serde_json::json!(["/tmp/a.png"]));
+        assert_eq!(json["thumbs"], serde_json::json!(["/tmp/a.thumb.png"]));
+        let plain = Item::said("hello", false, 43);
+        let plain_json = serde_json::to_value(&plain).unwrap();
+        assert!(plain_json.get("images").is_none());
+        assert!(plain_json.get("thumbs").is_none());
+        let old: Item = serde_json::from_value(serde_json::json!({
+            "role": "user", "text": "old", "at": 1
+        }))
+        .unwrap();
+        assert!(old.images.is_empty() && old.thumbs.is_empty());
+    }
+
+    #[test]
+    fn a_request_takes_at_most_four_pictures() {
+        let picture = png(4, 3, false);
+        assert_eq!(prepare_images(&vec![picture.clone(); 4]).unwrap().len(), 4);
+        let five = prepare_images(&vec![picture; 5]).err().unwrap();
+        assert!(format!("{five}").contains("at most 4"), "{five}");
+    }
+
+    #[test]
+    fn what_is_not_a_png_is_refused() {
+        assert!(prepare_images(&[b"GIF89a".to_vec()]).is_err());
+        assert!(prepare_images(&[Vec::new()]).is_err());
+    }
+
+    #[test]
+    fn an_oversize_input_is_refused_before_decoding() {
+        let err = prepare_images(&[vec![0; MAX_IMAGE_BYTES + 1]])
+            .err()
+            .unwrap();
+        assert!(format!("{err}").contains("over 16 MB"), "{err}");
+    }
+
+    #[test]
+    fn an_oversize_pixel_count_is_refused_before_decoding() {
+        // A valid small PNG whose IHDR declares 7000×7000 (49 million pixels). The IHDR CRC is for these
+        // dimensions; preparation must reject the dimensions before trying to decode the 1×1 IDAT.
+        let mut picture = png(1, 1, false);
+        picture[16..20].copy_from_slice(&7_000_u32.to_be_bytes());
+        picture[20..24].copy_from_slice(&7_000_u32.to_be_bytes());
+        picture[29..33].copy_from_slice(&[0x16, 0xf9, 0x2c, 0xd8]);
+        let err = prepare_images(&[picture]).err().unwrap();
+        assert!(format!("{err}").contains("too large"), "{err}");
+    }
+
+    #[test]
+    fn a_small_picture_goes_as_pasted() {
+        let picture = png(800, 600, false);
+        let pasted = prepare_images(std::slice::from_ref(&picture)).unwrap();
+        assert_eq!(pasted[0].png, picture);
+        assert_eq!(size(&pasted[0].thumb), THUMB);
+    }
+
+    #[test]
+    fn a_screen_bigger_than_the_ai_reads_is_scaled_down() {
+        let pasted = &prepare_images(&[png(2800, 1400, false)]).unwrap()[0];
+        assert_eq!(size(&pasted.png), (2576, 1288));
+        assert_eq!(size(&pasted.thumb), THUMB);
+    }
+
+    #[test]
+    fn a_picture_too_heavy_to_send_shrinks_until_it_fits() {
+        let picture = png(1280, 1080, true);
+        assert!(picture.len() > SENT_BYTES, "{} bytes", picture.len());
+        let pasted = &prepare_images(&[picture]).unwrap()[0];
+        assert!(pasted.png.len() <= SENT_BYTES, "{} bytes", pasted.png.len());
+        assert_eq!(size(&pasted.png), (960, 810));
+    }
+
+    #[test]
+    fn a_thin_strip_keeps_its_pixels_in_the_thumbnail() {
+        let pasted = &prepare_images(&[png(1900, 50, false)]).unwrap()[0];
+        assert_eq!(size(&pasted.thumb), (192, 50));
+    }
+
+    #[test]
+    fn saved_pictures_are_private_and_pruned_only_when_unreferenced() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = scratch("prune");
+        let images = ChatImages::new(dir.join("chat-images"));
+        let kept = images
+            .save(&prepare_images(&[png(8, 6, false)]).unwrap())
+            .unwrap();
+        let orphan = images
+            .save(&prepare_images(&[png(9, 7, false)]).unwrap())
+            .unwrap();
+        let mut chat = Chat::default();
+        chat.push(Item::said_with_images("look", false, &kept, 1));
+        let unrelated = images.dir.join("notes.txt");
+        std::fs::write(&unrelated, "leave this alone").unwrap();
+
+        images.prune(&[&chat]);
+        assert!(kept[0].image.is_file() && kept[0].thumb.is_file());
+        assert!(!orphan[0].image.exists() && !orphan[0].thumb.exists());
+        assert!(unrelated.is_file());
+        assert_eq!(
+            std::fs::metadata(&images.dir).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        for path in [&kept[0].image, &kept[0].thumb] {
+            assert_eq!(
+                std::fs::metadata(path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
+
+        images.prune(&[]);
+        assert!(!kept[0].image.exists() && !kept[0].thumb.exists());
+        assert!(unrelated.is_file());
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

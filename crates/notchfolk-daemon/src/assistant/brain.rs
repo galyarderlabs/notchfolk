@@ -144,6 +144,16 @@ impl Provider {
         self != Provider::Agy
     }
 
+    /// Whether Notchfolk has an image input path for this AI: Claude Code (stream-json), Codex
+    /// (`localImage`) and opencode (`--file`). Hermes, OMP and OpenAI-compatible/custom providers keep their
+    /// existing text-only implementations and refuse pictures rather than silently dropping them.
+    pub fn takes_images(self) -> bool {
+        matches!(
+            self,
+            Provider::Claude | Provider::Codex | Provider::Opencode
+        )
+    }
+
     /// Every provider, in "auto" order.
     pub fn all() -> [Provider; 8] {
         AUTO
@@ -355,6 +365,31 @@ impl Brain {
             Brain::Api(_, client) => client.ask(prompt, activity, draft).await,
             Brain::Omp(omp) => omp.ask(prompt, activity, draft).await,
             Brain::Opencode(opencode) => opencode.ask(prompt, activity).await,
+        }
+    }
+
+    /// One turn with attached PNG paths. Empty images take the exact existing text-only path; a provider without
+    /// an image implementation refuses them rather than accepting and ignoring the attachment.
+    pub async fn ask_with_images(
+        &mut self,
+        prompt: &str,
+        images: &[PathBuf],
+        activity: Option<&UnboundedSender<String>>,
+        draft: Option<&UnboundedSender<String>>,
+    ) -> anyhow::Result<Answer> {
+        if images.is_empty() {
+            return self.ask(prompt, activity, draft).await;
+        }
+        let provider = self.provider();
+        match self {
+            Brain::Claude(claude) => {
+                claude
+                    .ask_with_images(prompt, images, activity, draft)
+                    .await
+            }
+            Brain::Codex(codex) => codex.ask_with_images(prompt, images, activity, draft).await,
+            Brain::Opencode(opencode) => opencode.ask_with_images(prompt, images, activity).await,
+            _ => anyhow::bail!("{} can’t read pictures", provider.name()),
         }
     }
 
@@ -718,6 +753,21 @@ mod tests {
             .collect();
         assert_eq!(nvm, ["v22.11.0", "v18.2.1", "v9.0.0"]);
         std::fs::remove_dir_all(&home).ok();
+    }
+
+    #[test]
+    fn only_providers_with_a_wire_format_take_images() {
+        for provider in AUTO {
+            assert_eq!(
+                provider.takes_images(),
+                matches!(
+                    provider,
+                    Provider::Claude | Provider::Codex | Provider::Opencode
+                ),
+                "{}",
+                provider.id()
+            );
+        }
     }
 
     #[test]

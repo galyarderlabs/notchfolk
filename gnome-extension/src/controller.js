@@ -972,6 +972,7 @@ export class Controller {
             peek.connect('close-requested', () => this._alert && !this._expandWanted && this._dismissAlert(true));
         this._voice.connect('type-requested', () => this._startTyping(''));
         this._voice.connect('typed', (_view, text) => this._ask(text));
+        this._voice.connect('typed-with-images', (_view, text, images) => this._ask(text, images));
         // Typing, then speaking after all: the field goes, it listens (the conversation stays open).
         this._voice.connect('speak', () => {
             this._autoListens = 0;
@@ -3258,18 +3259,24 @@ export class Controller {
             this._setKeyboard(true);
         this._voice.followUp = null;
         this._voice.greeting = null;
+        this._voice.provider = this._settings.get_string('voice-provider');
         this._voice.startTyping(initial, this._daemon.state.assistant?.card, {focus});
         this._render();
     }
 
-    /** Asks a typed request, with what the island knows, as `_listen` does for a spoken one. */
-    async _ask(text) {
+    /** Asks a typed request (with optional pasted PNG images), with what the island knows, as `_listen` does. */
+    async _ask(text, images = []) {
         this._askedTyped = true;
         // In the conversation, what was sent shows at once, as in Messages; notchfolkd's own copy replaces it.
-        if (this._voice.chatOpen)
-            this._voice.setHistory([...this._history, {role: 'user', text, at: Date.now()}]);
+        if (this._voice.chatOpen) {
+            const sent = {role: 'user', text, at: Date.now()};
+            // The daemon has not saved the files yet: draw the pasted bytes until its thumbnails arrive.
+            if (images.length > 0)
+                sent.imageData = images;
+            this._voice.setHistory([...this._history, sent]);
+        }
         const request = ++this._listenRequest;
-        this._voice.setState({phase: 'thinking', heard: text});
+        this._voice.setState({phase: 'thinking', heard: text || (images.length > 0 ? 'Image' : '')});
         // The text is already sent: keep the answer visible without holding the desktop modal while it thinks.
         this._setKeyboard(false);
         this._render();
@@ -3281,8 +3288,12 @@ export class Controller {
             console.warn(`Notchfolk: could not gather the request's context: ${e.message}`);
             json = JSON.stringify({...aiSettings(this._settings), actions: actionTypes(this._settings)});
         }
-        if (this._voiceOpen && request === this._listenRequest)
-            this._sendRequest(request, 'Ask', text, json);
+        if (this._voiceOpen && request === this._listenRequest) {
+            if (images.length > 0)
+                this._sendRequest(request, 'AskWithImages', text, images, json);
+            else
+                this._sendRequest(request, 'Ask', text, json);
+        }
     }
 
     // Sends a request to notchfolkd; not running (or refusing it), it would never answer, so the island says so

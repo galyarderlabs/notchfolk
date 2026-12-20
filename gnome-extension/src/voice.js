@@ -16,7 +16,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {TILES, agentAskCard, describeActions, failed, isAgentAskCard, namesProject, outcomeOf, runnable, slotsFor, stoppable, terminalLine} from './actionRules.js';
+import {TILES, agentAskCard, describeActions, failed, isAgentAskCard, namesProject, outcomeOf, pictureRefusal, runnable, slotsFor, stoppable, terminalLine} from './actionRules.js';
 import {Bot} from './bot.js';
 import {ChatView, CommandCard, answerMarkup, elapsed} from './chat.js';
 import {isTerminal} from './clipboard.js';
@@ -206,6 +206,8 @@ export const VoiceView = GObject.registerClass({
         'type-requested': {},
         // A typed request, sent with Enter.
         'typed': {param_types: [GObject.TYPE_STRING]},
+        // A typed request with pasted PNG images.
+        'typed-with-images': {param_types: [GObject.TYPE_STRING, GObject.TYPE_JSOBJECT]},
         // Each frame: the animation's time (s) and level, to move the island's edge glow with.
         'frame': {param_types: [GObject.TYPE_DOUBLE, GObject.TYPE_DOUBLE, GObject.TYPE_DOUBLE]},
         // The + in the conversation, and Undo after it.
@@ -321,10 +323,17 @@ export const VoiceView = GObject.registerClass({
         // Those done, below the one now: a tick and a line each.
         this._stepsBox = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-voice-steps', visible: false});
         // A typed request, instead of a spoken one (see `startTyping`).
+        /** The AI picked in Settings, as the field opened (the controller's): which pictures it takes. */
+        this.provider = '';
+        this._images = [];
+        this._draft = 0;
+        this._attachments = new St.BoxLayout({style_class: 'notchfolk-voice-attachments',
+            x_align: Clutter.ActorAlign.START, visible: false});
         this._entry = new St.Entry({style_class: 'notchfolk-voice-entry', hint_text: 'Ask anything…', can_focus: true,
             x_expand: true, visible: false});
         const caret = this._entry.clutter_text;
         caret.connect('activate', () => this._send());
+        caret.connect('key-press-event', (_actor, event) => this._onEntryKeyPress(event));
         // Inside the field, as in Messages: a mic while it is empty (speak instead), Send once there are words.
         this._sendIcon = new St.Icon({gicon: icon('notchfolk-mic-symbolic'), icon_size: 14});
         this._sendButton = new St.Bin({style_class: 'notchfolk-voice-send', reactive: true, child: this._sendIcon});
@@ -332,13 +341,14 @@ export const VoiceView = GObject.registerClass({
         this._sendShows = null;
         this._entry.set_secondary_icon(this._sendButton);
         this._entry.connect('secondary-icon-clicked', () => {
-            if (this._entry.text.trim())
+            if (this._hasInput())
                 this._send();
             else
                 this.emit('speak');
         });
         caret.connect('text-changed', () => {
             this._micTarget = KEY_LEVEL;
+            this._showNote('');
             this._syncSend();
         });
         this._face.lookAt = () => {
@@ -350,6 +360,7 @@ export const VoiceView = GObject.registerClass({
         };
         this._texts.add_child(this._undo);
         this._texts.add_child(this._heardButton);
+        this._texts.add_child(this._attachments);
         this._texts.add_child(this._entry);
         this._texts.add_child(this._text);
         this._texts.add_child(this._stepsBox);
@@ -754,19 +765,148 @@ export const VoiceView = GObject.registerClass({
         return Clutter.EVENT_PROPAGATE;
     }
 
-    /** Sends what was typed, unless it is blank. */
+    /** Whether there is text or at least one pasted image to send. */
+    _hasInput() {
+        return Boolean(this._entry.text.trim() || this._images.length > 0);
+    }
+
+    /** Intercepts Ctrl+V when the clipboard holds an image so it attaches instead of pasting nothing. */
+    _onEntryKeyPress(event) {
+        const state = event.get_state();
+        const ctrl = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
+        const other = (state & (Clutter.ModifierType.MOD1_MASK | Clutter.ModifierType.SUPER_MASK)) !== 0;
+        const keyval = event.get_key_symbol();
+        if (!ctrl || other || (keyval !== Clutter.KEY_v && keyval !== Clutter.KEY_V))
+            return Clutter.EVENT_PROPAGATE;
+        const clipboard = St.Clipboard.get_default();
+        const mimetypes = clipboard.get_mimetypes(St.ClipboardType.CLIPBOARD) ?? [];
+        if (!mimetypes.includes('image/png'))
+            return Clutter.EVENT_PROPAGATE;
+        const textType = ['text/plain;charset=utf-8', 'text/plain'].find(type => mimetypes.includes(type));
+        this._pasteImageOrText(clipboard, textType);
+        return Clutter.EVENT_STOP;
+    }
+
+    /** Pastes an image, or the text that accompanies it; a browser's image URL still prefers the image itself. */
+    _pasteImageOrText(clipboard, textType) {
+        // A slow clipboard answer belongs to this draft only, never one opened after it.
+        const draft = this._draft;
+        const active = () => this.typing && draft === this._draft;
+        const readImage = () => {
+            if (!active())
+                return;
+            // An AI that can't read it, or a full field: said before the picture is even read.
+            const refused = pictureRefusal(this.provider, this._images.length);
+            if (refused) {
+                this._showNote(refused);
+                return;
+            }
+            clipboard.get_content(St.ClipboardType.CLIPBOARD, 'image/png', (_cb, bytes) => {
+                if (!active() || !bytes?.get_size())
+                    return;
+                const reason = pictureRefusal(this.provider, this._images.length, bytes.get_size());
+                if (reason) {
+                    this._showNote(reason);
+                    return;
+                }
+                const data = bytes.get_data();
+                if (data)
+                    this._addImage(bytes, data);
+            });
+        };
+        if (!textType) {
+            readImage();
+            return;
+        }
+        clipboard.get_text(St.ClipboardType.CLIPBOARD, (_cb, text) => {
+            if (!active())
+                return;
+            // Browser "Copy Image" puts the image URL in text/plain alongside image/png; prefer the image.
+            const address = !text || /^\s*(https?|data|file):\S*\s*$/.test(text);
+            if (address) {
+                readImage();
+            } else if (text) {
+                const caret = this._entry.clutter_text;
+                caret.delete_selection();
+                caret.insert_text(text, caret.get_cursor_position());
+            }
+        });
+    }
+
+    /** A line under the field about the last paste (why a picture can't go), until the next key or paste. */
+    _showNote(text) {
+        if (this._hint.text === text && this._hint.visible === Boolean(text))
+            return;
+        this._hint.text = text;
+        this._hint.visible = Boolean(text);
+        this.emit('size-changed');
+    }
+
+    /** Adds a pasted PNG and its thumbnail to this draft. */
+    _addImage(bytes, data) {
+        this._showNote('');
+        const entry = {bytes, data};
+        this._images.push(entry);
+        const card = new St.Widget({
+            style_class: 'notchfolk-voice-attachment',
+            layout_manager: new Clutter.BinLayout(),
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const thumb = new St.Icon({
+            gicon: Gio.BytesIcon.new(bytes),
+            icon_size: 44,
+            style_class: 'notchfolk-voice-attachment-thumb',
+        });
+        card.add_child(thumb);
+        const remove = iconButton('notchfolk-close-symbolic', 'notchfolk-voice-attachment-remove', () => {
+            const index = this._images.indexOf(entry);
+            if (index >= 0)
+                this._images.splice(index, 1);
+            card.destroy();
+            this._showNote('');
+            this._attachments.visible = this._images.length > 0;
+            this._syncSend();
+            this.emit('size-changed');
+            if (this.typing)
+                this._entry.grab_key_focus();
+        }, {size: 10, accessibleName: 'Remove image'});
+        onUiScale(remove, scale => remove.set_translation(16 * scale, -16 * scale, 0));
+        card.add_child(remove);
+        this._attachments.add_child(card);
+        this._attachments.visible = true;
+        this._syncSend();
+        this.emit('size-changed');
+    }
+
+    /** Takes every pasted picture out of the draft; their bytes go with the sent signal, not a file path. */
+    _clearImages() {
+        this._images = [];
+        this._attachments.destroy_all_children();
+        this._attachments.visible = false;
+    }
+
+    /** Sends what was typed and any pasted images, unless both are blank. */
     _send() {
         const text = this._entry.text.trim();
-        if (text) {
-            islandSound('send');
+        const images = this._images.map(item => item.data);
+        if (!text && images.length === 0)
+            return;
+        // Invalidate clipboard callbacks before the controller turns this draft into a request.
+        this._draft++;
+        this._showNote('');
+        this._clearImages();
+        islandSound('send');
+        if (images.length > 0)
+            this.emit('typed-with-images', text, images);
+        else
             this.emit('typed', text);
-        }
     }
 
     // Dim until there is something to send.
-    // The mic while the field is empty, Send once there are words; the new one pops in.
+    // The mic while the field is empty, Send once there are words or images; the new one pops in.
     _syncSend() {
-        const shows = this._entry.text.trim() ? 'send' : 'mic';
+        const shows = this._hasInput() ? 'send' : 'mic';
         if (shows === this._sendShows)
             return;
         this._sendShows = shows;
@@ -856,6 +996,9 @@ export const VoiceView = GObject.registerClass({
         this._lastPhase = 'typing';
         this._lastStep = null;
         this._steps = [];
+        this._draft++;
+        this._clearImages();
+        this._showNote('');
         this._entry.text = initial;
         this._entry.show();
         this._text.hide();
@@ -874,8 +1017,11 @@ export const VoiceView = GObject.registerClass({
         this.emit('size-changed');
     }
 
-    /** Hides the field; the answer line comes back. */
+    /** Hides the field; the answer line comes back. A pending paste belongs to no later draft. */
     stopTyping() {
+        this._draft++;
+        this._clearImages();
+        this._showNote('');
         this._entry.hide();
         this._text.show();
     }
@@ -959,7 +1105,7 @@ export const VoiceView = GObject.registerClass({
             (this._chatSlot.visible ? CHAT_BUTTON_WIDTH + chatGap : 0);
         const width = this.preferredWidth - (TEXT_INSET - ends) * scale;
         // Measured per label: the box's own answer is the size set below.
-        const parts = [this._undo, this._text, this._heardButton, this._entry, this._stepsBox,
+        const parts = [this._undo, this._text, this._heardButton, this._attachments, this._entry, this._stepsBox,
             this._card, this._hint, this._signIn, this._setUp];
         // Every step counted first: those a card hid last time may fit now (see `_fitCard`).
         this._stepsBox.get_children().forEach(step => step.show());
@@ -975,8 +1121,10 @@ export const VoiceView = GObject.registerClass({
             most = Math.max(most, Math.min(natural + ROW_PADDING * scale, CARD_TALLEST * scale));
         // Set outright: the row kept an earlier, shorter height for them.
         this._texts.set_size(width, Math.min(natural, most - ROW_PADDING * scale));
-        // Beside a line or two it sits in the middle; beside more, level with the first line.
-        const align = natural > (FACE_SIZE + 8) * scale ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
+        // Beside a line or two it sits in the middle; beside more, level with the first line — or at the bottom
+        // beside the text field when pasted images sit above it.
+        const align = this.typing && this._attachments.visible ? Clutter.ActorAlign.END
+            : natural > (FACE_SIZE + 8) * scale ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
         this._lead.y_align = this._action.y_align = this._chatSlot.y_align = align;
         const row = Math.round(Math.min(most, Math.max(MIN_HEIGHT * scale, natural + ROW_PADDING * scale)));
         this._row.height = row;

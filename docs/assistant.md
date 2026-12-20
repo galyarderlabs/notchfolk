@@ -134,6 +134,17 @@ after 10 minutes, and a command is stopped after 30.
 Without any of them, Super+I says what to install, and the rest of Notchfolk works
 as before.
 
+**Pasted pictures:** Ctrl+V in the typed field attaches a PNG from the
+clipboard, up to four pictures with thumbnails and remove buttons; a request
+can contain pictures alone or pictures with text. Each input is at most 16 MiB
+and 40,000,000 pixels. Pictures go only with the initial turn to **Claude
+Code, Codex or opencode**, and the selected model and installed CLI must
+support vision. Notchfolk scales them to 2576 px on the longest side and
+targets 3.75 MB per picture. **Hermes, Oh My Pi, OpenAI-compatible/custom API,
+Grok and Antigravity do not have an image input path**: they refuse the request
+before anything is saved or sent. Automatic checks the provider it actually
+picked. Text-only requests are unchanged for every provider.
+
 **Safety:** Notchfolk's desktop actions and command cards follow the permissions
 below. OMP's native tools stay enabled and follow the permissions you set in
 OMP; they are separate from Notchfolk's command cards. In an Notchfolk session, OMP
@@ -175,16 +186,23 @@ priority than your apps, so the desktop stays smooth while they work.
 
 ### The conversation
 
-What you said and what it answered show as a conversation: scroll up on
-the assistant, or click the line above the field. Select text to copy it,
-click a command to copy that. **+** starts a new conversation; **Undo**
-brings the last one back for 5 seconds. A conversation is kept until
-midnight at the latest, or until it has been quiet for 30 minutes or 2
-hours if you choose so in Settings; then it is deleted, with the AI's own
-copy of it. **Settings → Assistant → Clear the conversation now** deletes it
-at once. Your voice is never kept: the recording lives in memory only until
-it is text. The conversation is kept in `~/.local/share/notchfolk/chat.json`,
-readable by you alone, and the AI's copy apart from your own chats with it.
+What you said, the pictures you pasted and what the AI answered show as a
+conversation: scroll up on the assistant, or click the line above the field.
+Sent pictures appear immediately, then as the daemon's small thumbnails.
+Select text to copy it, or click a command to copy that. **+** starts a new
+conversation; **Undo** brings the last one back for 5 seconds. The active
+conversation ends at midnight at the latest, or after 30 minutes or 2 hours
+quiet if you choose so in Settings; **Settings → Assistant → Clear the
+conversation now** ends it at once. Up to ten ended conversations remain under
+`chats/` for History. Your voice is never kept: the recording lives in memory
+only until it is text.
+
+The active conversation is `~/.local/share/notchfolk/chat.json`; pasted PNGs
+and thumbnails are in `~/.local/share/notchfolk/chat-images`, all readable by
+you alone. Pictures stay while the current chat, its Undo chat or any archived
+chat refers to them, and are pruned when the last reference is replaced or
+evicted. If a chat or archive is unreadable, pruning waits rather than risking
+deleting a picture it still needs.
 
 ## AI usage
 
