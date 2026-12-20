@@ -793,6 +793,16 @@
       <summary>The order of the AI plans on the Usage page</summary>
       <description>Provider ids, first to last: claude, grok, codex, hermes, openai-compatible, oh-my-pi, opencode, agy, qwen. Empty for Notchfolk’s own order (as listed); one left out goes after the one it follows there. Antigravity’s pools (agy-claude-gpt, agy-argon) follow agy.</description>
     </key>
+    <key name="usage-layout" type="s">
+      <choices>
+        <choice value="single"/>
+        <choice value="rows"/>
+        <choice value="columns"/>
+      </choices>
+      <default>'single'</default>
+      <summary>How the AI plans show on the Usage page</summary>
+      <description>single: one plan at a time, scrolled through. rows: every plan on the page, a line each, its limits side by side. columns: every plan on the page side by side, each one’s limits below it.</description>
+    </key>
     <key name="usage-warn" type="i">
       <range min="50" max="99"/>
       <default>80</default>

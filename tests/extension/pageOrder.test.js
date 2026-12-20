@@ -10,8 +10,8 @@ import {dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-import {DEFAULT_ORDER, PROVIDER_ORDER, moveAmong, movePage, pageOrder, providerOwn, storedOrder, usageProvider,
-    usageSwitch} from '../../gnome-extension/src/pageOrder.js';
+import {DEFAULT_ORDER, PROVIDER_ORDER, grouped, moveAmong, movePage, pageOrder, providerOwn, resets, storedOrder,
+    usageLayout, usageProvider, usageSwitch} from '../../gnome-extension/src/pageOrder.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -99,6 +99,63 @@ test('Usage alert names map to one provider and its own switch', () => {
     assert.equal(usageProvider('Claude'), 'claude');
     assert.equal(usageProvider('Grok'), 'grok');
     assert.equal(usageProvider('Something else'), null);
+});
+
+test('the Usage layout is one at a time unless rows or columns are asked', () => {
+    assert.equal(usageLayout('single'), 'single');
+    assert.equal(usageLayout('rows'), 'rows');
+    assert.equal(usageLayout('columns'), 'columns');
+    // Anything else (an older setting, a typo) is one at a time, never a layout the page does not render.
+    assert.equal(usageLayout('grid'), 'single');
+    assert.equal(usageLayout(''), 'single');
+    assert.equal(usageLayout(undefined), 'single');
+    assert.equal(usageLayout(null), 'single');
+});
+
+test('with every plan on the page, Antigravity pools merge into one card', () => {
+    const window = (label, percent) => ({label, percent, resets_at_ms: 0});
+    const pool = (id, name, windows) => ({id, name, plan: 'Antigravity', windows, updated_ms: 1, note: '', empty: ''});
+    const claude = pool('claude', 'Claude', [window('5 hours', 10)]);
+    const gemini = pool('agy', 'Gemini', [window('5 hours', 5), window('Week', 25)]);
+    const claudeGpt = pool('agy-claude-gpt', 'Claude and GPT', [window('5 hours', 90), window('Week', 50)]);
+    const argon = pool('agy-argon', 'Argon', [window('Week', 75)]);
+    // Fewer than two pools with limits: nothing to merge, the list is returned as it is.
+    assert.deepEqual(grouped([claude]), [claude]);
+    assert.deepEqual(grouped([claude, gemini]), [claude, gemini]);
+    assert.deepEqual(grouped([gemini, pool('agy-argon', 'Argon', [])]), [gemini, pool('agy-argon', 'Argon', [])]);
+    // Two pools and more: one Antigravity card in the first pool's place, a limit per pool (its most used window),
+    // named short enough for a column; the other plans keep their places.
+    const merged = grouped([claude, gemini, claudeGpt, argon]);
+    assert.equal(merged.length, 2);
+    assert.equal(merged[0], claude);
+    const agy = merged[1];
+    assert.equal(agy.id, 'agy');
+    assert.equal(agy.name, 'Antigravity');
+    assert.equal(agy.plan, '');
+    assert.deepEqual(agy.windows.map(w => w.label), ['Gemini wk', 'Claude/GPT 5h', 'Argon wk']);
+    assert.deepEqual(agy.windows.map(w => w.percent), [25, 90, 75]);
+});
+
+test('a limit resets in words, long or short', () => {
+    const realNow = Date.now;
+    Date.now = () => 1_800_000_000_000;
+    try {
+        const at = minutes => 1_800_000_000_000 + minutes * 60000;
+        assert.equal(resets(at(0)), 'resets soon');
+        assert.equal(resets(at(0), true), 'soon');
+        assert.equal(resets(at(12)), 'resets in 12m');
+        assert.equal(resets(at(12), true), '12m');
+        assert.equal(resets(at(80)), 'resets in 1h 20m');
+        assert.equal(resets(at(80), true), '1h 20m');
+        assert.equal(resets(at(60)), 'resets in 1h');
+        assert.equal(resets(at(60 * 24 * 2 + 60 * 5)), 'resets in 2d 5h');
+        assert.equal(resets(at(60 * 24 * 2 + 60 * 5), true), '2d 5h');
+        assert.equal(resets(at(60 * 24 * 3)), 'resets in 3d');
+        // A reset already past reads as soon, never a negative.
+        assert.equal(resets(at(-5)), 'resets soon');
+    } finally {
+        Date.now = realNow;
+    }
 });
 
 test('moving a plan listed now keeps the places of the plans not listed now', () => {

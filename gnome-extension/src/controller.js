@@ -872,7 +872,7 @@ export class Controller {
         for (const key of ['bot-shape', 'bot-color', 'bot-glow'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncBotLook()));
         for (const key of ['usage-enabled', 'usage-claude', 'usage-codex', 'usage-grok', 'usage-agy', 'usage-opencode',
-            'usage-qwen', 'usage-warn', 'usage-critical', 'usage-order'])
+            'usage-qwen', 'usage-warn', 'usage-critical', 'usage-order', 'usage-layout'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncUsage()));
         for (const key of ['router-enabled', 'router-connection', 'router-auth', 'router-base-url', 'router-period', 'router-notch'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncRouter()));
@@ -3281,7 +3281,7 @@ export class Controller {
 
     // Usage
 
-    /** Sends the usage settings to notchfolkd, and the warning marks and plan order to the page. */
+    /** Sends the usage settings to notchfolkd, and the warning marks, plan order and layout to the page. */
     _syncUsage() {
         const config = {
             enabled: this._settings.get_boolean('usage-enabled'),
@@ -3298,7 +3298,7 @@ export class Controller {
         };
         const page = this._expanded.pageNamed('usage');
         page?.setMarks(config.warn, config.critical);
-        page?.setOrder(this._settings.get_strv('usage-order'));
+        page?.setLook(this._settings.get_strv('usage-order'), this._settings.get_string('usage-layout'));
         this._daemon.call('usage', 'SetConfig', JSON.stringify(config));
     }
 

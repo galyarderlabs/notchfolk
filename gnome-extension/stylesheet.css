@@ -1456,7 +1456,8 @@
 /* ── Usage ────────────────────────────────────────────── */
 
 /* One provider at a time (usage.js): its mark, name and plan, then a line and a bar per limit;
- * dots on the right move between providers, as in a widget stack. */
+ * dots on the right move between providers, as in a widget stack. Or every provider on the page at once:
+ * a line each, its limits side by side, or a column each, its limits below. */
 .notchfolk-usage-content { spacing: 14px; padding: 0 0 4px 0; }
 .notchfolk-usage-head { spacing: 8px; }
 .notchfolk-usage-mark { width: 10px; height: 10px; border-radius: 5px; }
@@ -1470,7 +1471,7 @@
   background-color: rgba(255, 255, 255, 0.1);
 }
 .notchfolk-usage-stamp { font-size: 11px; color: rgba(255, 255, 255, 0.55); }
-.notchfolk-usage-stamp.warning { color: rgba(255, 255, 255, 0.8); }
+.notchfolk-usage-stamp.warning, .notchfolk-usage-empty.warning { color: rgba(255, 255, 255, 0.8); }
 .notchfolk-usage-limits { spacing: 11px; }
 .notchfolk-usage-limit { spacing: 5px; }
 .notchfolk-usage-line { spacing: 10px; }
@@ -1482,6 +1483,20 @@
 .notchfolk-usage-fill { height: 5px; border-radius: 3px; }
 .notchfolk-usage-fill.critical { background-color: #ff453a; }
 .notchfolk-usage-empty { font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+
+/* Every provider on the page at once: a line each, its limits side by side; or a column each, its limits below. */
+.notchfolk-usage-name.small { font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.notchfolk-usage-plan-plain { font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+.notchfolk-usage-window.small, .notchfolk-usage-percent.small { font-size: 12px; }
+.notchfolk-usage-percent.small { min-width: 0; }
+.notchfolk-usage-rows { spacing: 18px; padding: 0 0 4px 0; }
+.notchfolk-usage-rows.roomy { spacing: 22px; }
+.notchfolk-usage-row { spacing: 16px; }
+.notchfolk-usage-who { spacing: 8px; }
+.notchfolk-usage-meters { spacing: 18px; }
+.notchfolk-usage-columns { spacing: 28px; padding: 14px 0 0 0; }
+.notchfolk-usage-column { spacing: 12px; }
+.notchfolk-usage-limits.compact { spacing: 9px; }
 
 .notchfolk-usage-dots { spacing: 6px; padding-left: 14px; }
 .notchfolk-usage-dot { width: 6px; height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.22); transition-duration: 200ms; }

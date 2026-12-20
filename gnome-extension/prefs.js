@@ -148,6 +148,18 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         enabled.sensitive = found.length > 0;
         page.add(group);
 
+        // How the plans show: one at a time, or all on the page at once (Settings → AI Usage → Layout).
+        if (found.length) {
+            const layoutGroup = new Adw.PreferencesGroup({title: 'Layout'});
+            layoutGroup.add(choiceRow(settings, 'usage-layout', 'Show', 'With more than one plan', [
+                ['single', 'One at a time'],
+                ['rows', 'All, in rows'],
+                ['columns', 'All, side by side'],
+            ]));
+            settings.bind('usage-enabled', layoutGroup, 'sensitive', Gio.SettingsBindFlags.GET);
+            page.add(layoutGroup);
+        }
+
         // With more than one plan there is an order to choose (Settings → AI Usage → Order).
         if (found.length > 1) {
             const orderGroup = usageOrderGroup(settings, window, found);

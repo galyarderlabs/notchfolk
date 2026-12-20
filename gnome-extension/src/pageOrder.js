@@ -2,9 +2,10 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// The order of the open island's tabs (Settings → Island → Pages), needing nothing of GNOME, kept apart so tests
-// run it anywhere (tests/) and Settings may import it (prefsImports.test.js). The Call tab is not among them: it
-// comes first, and only during a call.
+// The order of the open island's tabs (Settings → Island → Pages) and the Usage page's own pure helpers (its
+// plans' order, switches, layout and how a limit's reset is worded), needing nothing of GNOME, kept apart so tests
+// run it anywhere (tests/) and Settings may import it (prefsImports.test.js). The Call tab is not among the tabs:
+// it comes first, and only during a call.
 
 /** The pages that can be moved, in the order they had before it was a setting: the order with none set, as
  * controller.js `_pageMakers()` makes them (the Call page first, excluded here). */
@@ -47,6 +48,40 @@ export const USAGE_SWITCHES = {agy: 'usage-agy', opencode: 'usage-opencode', qwe
 /** The Settings switch for a Usage alert's display name, or null for a provider without its own switch. */
 export function usageSwitch(provider) {
     return USAGE_SWITCHES[usageProvider(provider)] ?? null;
+}
+
+/** How the plans show on the Usage page: 'rows' or 'columns' as Settings asks, anything else 'single'. */
+export function usageLayout(layout) {
+    return ['rows', 'columns'].includes(layout) ? layout : 'single';
+}
+
+/** With every plan on the Usage page, Antigravity's pools as one plan: a limit for each pool, the one most used of
+ * its windows, named short enough for a column ("Gemini 5h", "Claude/GPT wk"); one at a time, each pool keeps its
+ * own card with every window. */
+export function grouped(providers) {
+    const pools = providers.filter(provider => providerOwn(provider.id) === 'agy' && provider.windows.length);
+    if (pools.length < 2)
+        return providers;
+    const windows = pools.map(pool => {
+        const most = pool.windows.reduce((a, b) => (b.percent > a.percent ? b : a));
+        const window = {'5 hours': '5h', 'Week': 'wk', 'Day': 'day'}[most.label] ?? most.label;
+        return {...most, label: `${pool.name.replace(' and ', '/')} ${window}`};
+    });
+    const merged = {...pools[0], name: 'Antigravity', plan: '', windows};
+    return providers.filter(provider => !pools.includes(provider) || provider === pools[0])
+        .map(provider => (provider === pools[0] ? merged : provider));
+}
+
+/** "resets in 1h 20m", "resets in 2d 5h", "resets in 12m"; `short`, the time alone ("1h 20m", "soon"). */
+export function resets(ms, short = false) {
+    const minutes = Math.max(0, Math.round((ms - Date.now()) / 60000));
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    const left = minutes < 1 ? 'soon'
+        : days > 0 ? hours ? `${days}d ${hours}h` : `${days}d`
+            : hours > 0 ? minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`
+                : `${minutes}m`;
+    return short || minutes < 1 ? `${short ? '' : 'resets '}${left}` : `resets in ${left}`;
 }
 
 /**
