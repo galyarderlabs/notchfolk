@@ -337,14 +337,22 @@ How much of the user's AI plans is used. Claude's numbers come from
 ten minutes, at most every two when refreshed; offline, again within a
 minute; backing off after the server fails; never refreshing the sign-in);
 ChatGPT's from `chatgpt.com/backend-api/wham/usage` with Codex's sign-in (as
-often as Claude's; when that fails, from Codex's own logs). Turned off,
-nothing runs.
+often as Claude's; when that fails, from Codex's own logs). Antigravity's
+come from the official `agy --print /usage` (agy 1.1.11 and newer, which
+spends no quota), only on `Refresh` and then at most every 30 minutes (5
+after a failed read, which is first tried again by itself 20 seconds, a
+minute and three minutes on); its last numbers are kept in `usage-agy.json`.
+OpenCode Go is read from OpenCode 2's Console or Go's API-key endpoint, and
+Qwen Code's token and coding plans from the Bailian CLI's OAuth Console
+sign-in; those two are asked every 5 minutes, at most every 2 when refreshed,
+and back off for 15 minutes after a failure. The new providers are off unless
+Settings turns them on. Turned off, nothing runs.
 
 | Member | Signature | |
 |---|---|---|
-| `SetConfig(s config)` | | `{enabled, claude, codex, grok, assistant, warn, critical}`, from Settings; off until set. `assistant` false: a plan seen here starts no AI to list its models. |
-| `Refresh()` | | Reads again now (Claude at most every two minutes). |
-| `Usage` | `s` | `{providers: [{id, name, plan, windows: [{label, percent, resets_at_ms}], updated_ms, note}]}`; a provider not signed in is left out. |
+| `SetConfig(s config)` | | `{enabled, claude, codex, grok, agy, opencode, qwen, assistant, warn, critical}`, from Settings; off until set. `agy`, `opencode` and `qwen` are off unless sent. `assistant` false: a plan seen here starts no AI to list its models, and Antigravity is not asked. |
+| `Refresh()` | | The page opened: reads again now (Claude and the OpenCode/Qwen readers at most every two minutes, Antigravity every 30). |
+| `Usage` | `s` | `{providers: [{id, name, plan, windows: [{label, percent, resets_at_ms}], updated_ms, note, empty?}]}`; a provider not signed in is left out. Antigravity is a card per pool agy lists: `agy` (Gemini), `agy-claude-gpt`, `agy-argon`, each with plan `Antigravity`; OpenCode Go uses `opencode`, and Qwen Code uses `qwen`. |
 | `Alert` (signal) | `ssdx` | `(provider, window, percent, resets_at_ms)`: a limit passed the warning or the critical share, once per window. |
 
 ## io.galyarderlabs.notchfolk.Router1
