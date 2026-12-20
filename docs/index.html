@@ -198,13 +198,14 @@ a { color: inherit; }
 .mn[data-s="remind"], .mn[data-s="notif"] { --w: 310px; --h: 60px; --r: 19px; --e: 13px; }
 
 .ly { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; opacity: 0; pointer-events: none;
-  transform: scale(.86, .9); transform-origin: 50% 0; transition: opacity .16s ease, transform .2s ease; } /* isi melebar dari tengah atas & memudar masuk (seperti aplikasi) */
+  transform: translateX(0); transform-origin: 50% 0;
+  transition: opacity 260ms cubic-bezier(.215,.61,.355,1), transform 260ms cubic-bezier(.215,.61,.355,1); } /* isi melebar dari tengah atas & memudar masuk (seperti aplikasi) */
 .mn[data-s="pet"] .l-pet, .mn[data-s="idle"] .l-idle, .mn[data-s="music"] .l-music,
 .mn[data-s="lyrics"] .l-lyrics, .mn[data-s="pomo"] .l-pomo, .mn[data-s="water"] .l-water,
 .mn[data-s="shelf"] .l-shelf, .mn[data-s="todo"] .l-todo,
 .mn[data-s="prayer"] .l-prayer, .mn[data-s="remind"] .l-remind, .mn[data-s="notif"] .l-notif, .mn[data-s="ai"] .l-ai, .mn[data-s="cal"] .l-cal, .mn[data-s="clip"] .l-clip,
 .mn:is([data-s="music"], [data-s="pomo"], [data-s="water"], [data-s="shelf"], [data-s="todo"], [data-s="prayer"], [data-s="clip"], [data-s="ai"], [data-s="cal"]) :is(.l-hdr, .l-dots) {
-  opacity: 1; transform: none; transition: opacity .55s ease .1s, transform .5s cubic-bezier(.2,.85,.25,1) .05s;
+  opacity: 1; transform: translateX(0);
 }
 .a { position: absolute; }
 .vc { transform: translateY(-50%); }
@@ -1934,7 +1935,44 @@ fit(); addEventListener("resize", fit);
     if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
   };
 
+  /* A page change slides the old page out and the new one in by the same distance,
+     in the direction of travel (expanded.js: SLIDE_DISTANCE 48, SLIDE_DURATION 260). */
+  const SLIDE_DISTANCE = 48;
+  const layers = () => [...mn.querySelectorAll('.ly')];
+  let shown = layers().findIndex(el => getComputedStyle(el).opacity !== '0');
+
+  const slide = () => {
+    const all = layers();
+    const next = all.findIndex(el => getComputedStyle(el).opacity !== '0');
+    if (next < 0 || next === shown) { shown = next < 0 ? shown : next; return; }
+    const direction = shown < 0 ? 1 : (next > shown ? 1 : -1);
+    const incoming = all[next];
+    const outgoing = shown >= 0 ? all[shown] : null;
+    if (outgoing) {
+      outgoing.style.transform = `translateX(${-direction * SLIDE_DISTANCE}px)`;
+      outgoing.style.opacity = '0';
+    }
+    incoming.style.transition = 'none';
+    incoming.style.transform = `translateX(${direction * SLIDE_DISTANCE}px)`;
+    incoming.style.opacity = '0';
+    void incoming.offsetWidth;
+    incoming.style.transition = '';
+    incoming.style.transform = 'translateX(0)';
+    incoming.style.opacity = '1';
+    if (outgoing) {
+      const done = () => {
+        outgoing.style.transform = 'translateX(0)';
+        outgoing.style.opacity = '';
+        outgoing.style.transition = '';
+        outgoing.removeEventListener('transitionend', done);
+      };
+      outgoing.addEventListener('transitionend', done);
+    }
+    shown = next;
+  };
+
   new MutationObserver(retarget).observe(mn, {attributes: true, attributeFilter: ['data-s']});
+  new MutationObserver(slide).observe(mn, {attributes: true, attributeFilter: ['data-s']});
 })();
 </script>
 </body>
