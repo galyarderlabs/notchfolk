@@ -342,6 +342,92 @@ function notifications() {
   return { html };
 }
 
+
+/* ── pages/tasks.js (Reminders) ─────────────────────────────────────────────── */
+function tasks() {
+  const open = [['Ship the shelf scroll fix', 'today'], ['Reply to Zickrian on the PR', 'today'],
+    ['Record the island demo', 'tomorrow'], ['Write the changelog entry', 'Fri']];
+  const upcoming = [['Design review', 'Mon 10:00'], ['Niyatna kit e2e run', 'Tue 09:30']];
+  const row = ([title, when], done = false) => `<div class="notchfolk-reminder st-box ${done ? 'notchfolk-reminder-done' : ''}">
+      <div class="notchfolk-reminder-check st-bin">${done ? img('notchfolk-check-symbolic', 10, 'notchfolk-reminder-checkmark') : ''}</div>
+      <div class="notchfolk-reminder-content st-box-v">
+        <div class="notchfolk-reminder-title-box st-bin">
+          <span class="notchfolk-reminder-title ${done ? 'done' : ''}">${esc(title)}</span>
+        </div>
+        <span class="notchfolk-reminder-scheduled-time">${esc(when)}</span>
+      </div>
+      <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Remove">${img('notchfolk-close-symbolic', 11)}</button>
+    </div>`;
+  const schedRow = ([title, when]) => `<div class="notchfolk-reminder-scheduled-row st-box">
+      <span class="notchfolk-reminder-scheduled-marker"></span>
+      <span class="notchfolk-reminder-scheduled-text">${esc(title)}</span>
+      <span class="notchfolk-reminder-scheduled-time">${esc(when)}</span></div>`;
+  const html = `<div class="notchfolk-reminders st-bin">
+    <div class="notchfolk-reminders-layout st-box">
+      <div class="notchfolk-reminders-summary st-box-v">
+        <span class="notchfolk-reminders-title">Reminders</span>
+        <span class="notchfolk-reminders-progress">${open.length}</span>
+        <span class="notchfolk-reminders-progress-summary">open · 2 done today</span>
+        <div class="notchfolk-reminders-actions st-box">
+          <button class="notchfolk-reminders-action notchfolk-reminders-add-action st-button"><span class="notchfolk-reminders-action-contents st-box">${img('notchfolk-plus-symbolic', 12)}<span class="notchfolk-reminders-action-label">Add task</span></span></button>
+          <button class="notchfolk-reminders-action notchfolk-reminders-edit-action st-button"><span class="notchfolk-reminders-action-contents st-box">${img('notchfolk-text', 12)}<span class="notchfolk-reminders-action-label">Edit</span></span></button>
+        </div>
+      </div>
+      <div class="notchfolk-reminders-content st-box-v">
+        <div class="notchfolk-reminders-scroll-content st-box-v">
+          <div class="notchfolk-reminder-list st-box-v">${open.map(r => row(r)).join('')}</div>
+          <div class="notchfolk-reminders-scheduled st-box-v">
+            <div class="notchfolk-reminders-scheduled-heading st-box"><span class="notchfolk-reminders-scheduled-title">Upcoming</span><span class="notchfolk-reminders-scheduled-count">${upcoming.length}</span></div>
+            <div class="notchfolk-reminders-scheduled-list st-box-v">${upcoming.map(schedRow).join('')}</div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  return { html };
+}
+
+/* ── pages/calendar.js ──────────────────────────────────────────────────────── */
+function calendar() {
+  const WD = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  const first = 5, days = 30, today = 17;
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push('');
+  for (let d = 1; d <= days; d++) cells.push(d);
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  const events = [['R&D OAA', '15:00', '#ff453a'], ['Design QBits', '20:00', '#ff9f0a']];
+  const html = `<div class="notchfolk-calendar st-box">
+    <div class="notchfolk-cal-month st-box-v">
+      <div class="notchfolk-cal-month-header st-box">
+        <button class="notchfolk-cal-month-title st-button"><span class="notchfolk-cal-month-title-box st-box"><span class="notchfolk-cal-month-name">November</span><span class="notchfolk-cal-year">2026</span></span></button>
+        <button class="notchfolk-button notchfolk-button-flat notchfolk-cal-arrow st-button">${img('notchfolk-chevron-left-symbolic', 12)}</button>
+        <button class="notchfolk-button notchfolk-button-flat notchfolk-cal-arrow st-button">${img('notchfolk-chevron-right-symbolic', 12)}</button>
+      </div>
+      <div class="notchfolk-cal-weekdays st-box">${WD.map((d, i) => `<span class="notchfolk-cal-weekday${i > 4 ? ' weekend' : ''}">${d}</span>`).join('')}</div>
+      <div class="notchfolk-cal-grid st-box-v">
+        ${weeks.map(w => `<div class="notchfolk-cal-week st-box">${w.map(d => `<span class="notchfolk-cal-day${d === today ? ' today' : ''}${d === '' ? ' empty' : ''}">${d}</span>`).join('')}</div>`).join('')}
+      </div>
+    </div>
+    <div class="notchfolk-cal-agenda st-box-v">
+      <div class="notchfolk-cal-day-header st-box">
+        <span class="notchfolk-cal-day-name">Today, 6 November</span>
+        <button class="notchfolk-cal-today st-button">Today</button>
+        <button class="notchfolk-cal-today st-button">Done</button>
+      </div>
+      <div class="notchfolk-cal-add st-box">
+        <span class="notchfolk-cal-add-field">+ Add event · e.g. Dinner 20:00</span>
+        <div class="notchfolk-cal-field-end st-box">
+          <div class="notchfolk-cal-target st-box"><span class="notchfolk-cal-target-dot"></span><span class="notchfolk-cal-target-name">Personal</span>${img('notchfolk-chevron-down-symbolic', 10, 'notchfolk-cal-target-arrow')}</div>
+        </div>
+      </div>
+      <div class="notchfolk-cal-events st-box-v">
+        ${events.map(([t, time, c]) => `<div class="notchfolk-cal-event st-box"><span class="notchfolk-cal-event-dot" style="background:${c}"></span><span class="notchfolk-cal-event-title">${esc(t)}</span><span class="notchfolk-cal-event-time">${time}</span><button class="notchfolk-button notchfolk-button-flat st-button">${img('notchfolk-close-symbolic', 11)}</button></div>`).join('')}
+      </div>
+      <div class="notchfolk-cal-footer">Bogor 10:45</div>
+    </div></div>`;
+  return { html };
+}
+
 /* ── registry ───────────────────────────────────────────────────────────────── */
 export const PAGES = {
   water: { w: 962, h: 192, page: water },
@@ -351,6 +437,8 @@ export const PAGES = {
   apps: { w: 962, h: 192, page: apps },
   devices: { w: 966, h: 197, page: devices },
   notifications: { w: 983, h: 184, page: notifications },
+  tasks: { w: 983, h: 184, page: tasks },
+  calendar: { w: 983, h: 184, page: calendar },
 };
 
 export function mount(el, name) {

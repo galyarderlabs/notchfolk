@@ -1100,3 +1100,18 @@
 .nfk-i .nfk-real .notchfolk-vitals-pulse{flex-wrap:nowrap !important;width:100% !important}
 .nfk-i .nfk-real .notchfolk-vitals-spark{min-width:0 !important;width:auto !important}
 .nfk-i .nfk-real .notchfolk-vitals-column{width:100% !important}
+/* fill/stretch the GJS layout managers give these pages */
+.nfk-i .nfk-real .notchfolk-reminders-layout{align-items:stretch !important;height:100% !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-reminders-content{flex:1 1 auto !important;min-width:0 !important;justify-content:flex-start !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-reminders-scroll-content,.nfk-i .nfk-real .notchfolk-reminder-list,.nfk-i .nfk-real .notchfolk-reminder{width:100% !important}
+.nfk-i .nfk-real .notchfolk-reminders-summary{flex:0 0 auto !important}
+.nfk-i .nfk-real .notchfolk-calendar{align-items:stretch !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-cal-month{flex:0 0 auto !important}
+.nfk-i .nfk-real .notchfolk-cal-grid,.nfk-i .nfk-real .notchfolk-cal-week,.nfk-i .nfk-real .notchfolk-cal-weekdays{width:100% !important}
+.nfk-i .nfk-real .notchfolk-cal-day,.nfk-i .nfk-real .notchfolk-cal-weekday{flex:1 1 0 !important;text-align:center !important}
+.nfk-i .nfk-real .notchfolk-cal-agenda{flex:1 1 auto !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-cal-day-header{width:100% !important}
+.nfk-i .nfk-real .notchfolk-cal-events{width:100% !important}
+.nfk-i .nfk-page:has(> .nfk-real){display:block !important;padding:0 !important;align-items:stretch !important}
+.nfk-i .nfk-real > .notchfolk-page{display:block !important;width:100% !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-reminders-content{overflow:hidden !important}
