@@ -19,6 +19,7 @@ import {GlassBackdrop} from './glass.js';
 import {backdropFrame} from './glassRules.js';
 import {RIM_FUNCTIONS, RIM_UNIFORMS, rimCode, rimUniforms} from './glow.js';
 import {effectPoint, shaderEffect} from './shader.js';
+import {clipBoxes, pickBoxes} from './shapeRules.js';
 import {GENTLE, ISLAND, Spring, SpringDriver} from './spring.js';
 import {terminalFitsShape, terminalMaterialGeometry} from './terminalRules.js';
 import * as Theme from './theme.js';
@@ -306,6 +307,8 @@ export const Island = GObject.registerClass({
         this._islandX = 0;
         this._islandFraction = 0;
         this._stageX = 0;
+        /** Shape and body pick boxes clipped to the actual allocation (see `vfunc_pick`). */
+        this._pickShape = null;
         /** The size of the layers drawn by shaders (see `_roomFor`). */
         this._room = {width: 0, height: 0};
         this._width = new Spring(0);
@@ -987,19 +990,49 @@ export const Island = GObject.registerClass({
         this._placeBackdrop();
     }
 
-    /** Faded away, the island leaves what is under it to the pointer: only its top band brings it back. Resting as a
-     * tab, its own band only: the tab as wide as it is now, as deep as the band or the tab. */
+    // Key focus comes to the island as it grabs the keyboard (Main.pushModal), and goes on to a field at once. St would
+    // mark the island :focus and restyle its descendants; no local rule selects that state. Native terminal keyboard
+    // ownership bypasses this grab in controller._setKeyboard.
+    vfunc_key_focus_in() {}
+
+    vfunc_key_focus_out() {}
+
+    /** The pointer is the island's only over its shape: beside it (below a hanging notch's shoulders, past its rounded
+     * corners), what is under it gets it. Faded away, only its top band brings it back. Shape and body boxes are cut to
+     * the actual allocation: native terminal mode's inputHeight, not the spring height, so they cannot cover the native
+     * client rect. */
     vfunc_pick(context) {
-        if (!this._autoHidden) {
-            // Clutter picks the children itself only for a class that keeps its own pick: here, they are picked too.
-            super.vfunc_pick(context);
-            for (const child of this.get_children())
-                child.pick(context);
+        if (this._autoHidden) {
+            // As a tab, its own band only: the tab as wide as it is now, as deep as the band or the tab.
+            const depth = this._tabbed ? Math.max(this._band, Math.ceil(this._height.value)) : this._band;
+            if (depth > 0)
+                this.pick_box(context, new Clutter.ActorBox({x1: 0, y1: 0, x2: this.width, y2: depth}));
             return;
         }
-        const depth = this._tabbed ? Math.max(this._band, Math.ceil(this._height.value)) : this._band;
-        if (depth > 0)
-            this.pick_box(context, new Clutter.ActorBox({x1: 0, y1: 0, x2: this.width, y2: depth}));
+        // Worked out again only once the shape or allocation changed (see `_sync`).
+        if (!this._pickShape) {
+            const height = Math.max(0, this._height.value);
+            const box = this._box(height);
+            const {shape, body} = pickBoxes({...box, height, left: box.left + this._islandFraction,
+                right: box.right + this._islandFraction, pill: this._pillGap !== null});
+            const boxes = list => clipBoxes(list, this.width, this.height)
+                .map(({x1, y1, x2, y2}) => new Clutter.ActorBox({x1, y1, x2, y2}));
+            this._pickShape = {shape: boxes(shape), body: boxes(body)};
+        }
+        for (const box of this._pickShape.shape)
+            this.pick_box(context, box);
+        // Clutter picks the children itself only for a class that keeps its own pick: here, they are picked too. Keep
+        // the native reactive guard strips on this normal path. The views are cut to the clipped body boxes, their
+        // corners a few rows at a time.
+        for (const child of this.get_children()) {
+            if (child !== this._viewsLayer)
+                child.pick(context);
+        }
+        for (const box of this._pickShape.body) {
+            context.push_clip(box);
+            this._viewsLayer.pick(context);
+            context.pop_clip();
+        }
     }
 
     /** Takes the shape it is heading for at once: moved to another display, where the shape it had is no longer
@@ -1152,6 +1185,7 @@ export const Island = GObject.registerClass({
 
     /** Sizes and places everything from the springs' current values; runs every animation frame. */
     _sync() {
+        this._pickShape = null;
         const width = Math.max(0, this._width.value);
         const height = Math.max(0, this._height.value);
         // The actor spans the body plus a shoulder on each side.
