@@ -659,6 +659,20 @@ export const VoiceView = GObject.registerClass({
             this.emit('size-changed');
     }
 
+    /** The conversation as last set. */
+    get history() {
+        return this._history;
+    }
+
+    /** Shows the conversation with nothing else of opening it (or hides it again), while the view is laid out ahead,
+     * out of sight (the controller's `_warmUp`). */
+    warmChat(shown) {
+        // Measured while still shown and styled, for `fit` to find when it opens.
+        if (!shown && this._chat.visible)
+            this._chat.naturalHeight(this.preferredWidth, Infinity);
+        this._chat.visible = shown && this._history.length > 0;
+    }
+
     /** The pill's history button: the saved conversation when there is one, else the
      *  archived ones to resume — the chat view shows either. */
     openHistory() {
