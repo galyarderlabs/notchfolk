@@ -16,6 +16,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {isWayland, px, uiScale} from './compat.js';
 import {GlassBackdrop} from './glass.js';
+import {backdropFrame} from './glassRules.js';
 import {RIM_FUNCTIONS, RIM_UNIFORMS, rimCode, rimUniforms} from './glow.js';
 import {effectPoint, shaderEffect} from './shader.js';
 import {GENTLE, Spring, SpringDriver} from './spring.js';
@@ -35,6 +36,12 @@ const SHAPE_PAD = 1;
  * for them: room for the overshoot (of the way still to go) and a nudge's stretch (CSS px) past the target. */
 const ROOM_OVERSHOOT = 0.1;
 const ROOM_SLACK = 16;
+/** The island's spring goes past where it rests by up to this share of the way it had to go (~3.7%, see spring.js):
+ * the glass is blurred with that room as the island grows, not again for each pixel of the overshoot. */
+const GLASS_OVERSHOOT = 0.04;
+/** Slower than this (CSS px/s), within a pixel of where it rests, the island is settling, not passing that place on the
+ * way to its overshoot: the glass takes its resting frame then. */
+const GLASS_SETTLING_SPEED = 30;
 /** How deep the glass's glow reaches in from its edge, in CSS pixels (see glass.js). */
 const GLASS_GLOW_REACH = 4;
 /** Up to this tall the glass keeps its colour down (a closed island, an alert); from the next, it is open. */
@@ -289,7 +296,7 @@ export const Island = GObject.registerClass({
         this._tint = null;
         this._tintStyle = 'wash';
         this._tintStrength = 0;
-        this._motion = {time: 0, level: 0, work: 0};
+        this._motion = {time: 0, level: 0, work: 0, bloom: 0};
         this._breathing = false;
         this._pulse = null;
 
@@ -305,6 +312,9 @@ export const Island = GObject.registerClass({
         this._shoulder = new Spring(0, GENTLE);
         /** A pill's room above it as it is now: it rises to the top edge as the island rests as a tab (see `_setTab`). */
         this._gap = new Spring(0, GENTLE);
+        /** The frame the glass is blurred over, and how it is clipped (see `_placeBackdrop`). */
+        this._glassFrame = null;
+        this._glassClip = null;
         this._springs = [this._width, this._height, this._radius, this._shoulder, this._gap];
         this._driver = new SpringDriver(this, this._springs, () => this._sync());
 
@@ -558,11 +568,13 @@ export const Island = GObject.registerClass({
         });
     }
 
-    /** Moves the 'aura' tint: `time` in seconds, `level` (0..1) swells it, `work` (0..1) brightens its streaks. */
-    setTintMotion(time, level, work = 0) {
+    /** Moves the 'aura' tint: `time` in seconds, `level` (0..1) swells it, `work` (0..1) brightens its streaks,
+     * `bloom` (0..1) sends it up through the island (see glow.js). */
+    setTintMotion(time, level, work = 0, bloom = 0) {
         this._motion.time = time;
         this._motion.level = level;
         this._motion.work = work;
+        this._motion.bloom = bloom;
         this._queueGlow();
     }
 
@@ -1137,7 +1149,7 @@ export const Island = GObject.registerClass({
             if (view.visible)
                 this._placeView(view);
         }
-        this._backdropShape = {outerWidth, height, margin, width, room};
+        this._backdropShape = {outerWidth, height, margin, width};
         this._placeBackdrop();
         this._syncShape();
         this._partSplit();
@@ -1303,7 +1315,7 @@ export const Island = GObject.registerClass({
         const box = this._box(height);
         const [width, actorHeight] = this._glow.get_size();
         this._rim.setUniforms({
-            frame: [width, actorHeight, GLOW_SCALE / pixels, 0],
+            frame: [width, actorHeight, GLOW_SCALE / pixels, 1 / pixels],
             grid: [Math.ceil(outerWidth / GLOW_SCALE) * pixels, Math.ceil(height / GLOW_SCALE) * pixels],
             ...rimUniforms({...box, left: box.left + this._islandFraction, right: box.right + this._islandFraction},
                 height, this._tint, this._motion, this._tintStrength, uiScale()),
@@ -1316,26 +1328,45 @@ export const Island = GObject.registerClass({
     _placeBackdrop() {
         if (!this._monitor || !this._backdropShape || !Theme.blur())
             return;
-        const {height, margin, width, room} = this._backdropShape;
+        const {outerWidth, height, margin, width} = this._backdropShape;
         const {top, radius, crown, gap} = this._box(height);
-        // While the island moves, its glass stays put on the screen, room wide and centred on the display as the
-        // island is: what it blurs is then the same from frame to frame, blurred once, and only the shape cut from it
-        // changes. Following the island, it was blurred again every frame. At rest, it lies at the island's own place.
-        const shift = this._springs.every(spring => spring.settled) ? 0
-            : Math.round(this._monitor.x + (this._monitor.width - room.width) / 2) - this._islandX;
+        const {x: monitorX, width: monitorWidth} = this._monitor;
+        // In whole pixels, as the island is placed (see `_sync`). A pill's glass starts below its gap.
+        const box = (outer, tall, above) => {
+            const y = this._lift ? 0 : Math.floor(Math.min(above, tall));
+            return {x: Math.round(monitorX + (monitorWidth - outer) / 2), y, width: Math.ceil(outer),
+                height: Math.max(0, Math.ceil(tall) - y)};
+        };
+        const pill = this._restGap !== null;
+        const above = pill ? Math.max(0, this._gap.target) : 0;
+        const outerTarget = Math.max(0, this._width.target) + 2 * Math.max(0, this._shoulder.target);
+        const heightTarget = Math.max(0, this._height.target);
+        const rest = box(outerTarget, heightTarget, above);
+        // Growing, the springs go past where they rest by up to a share of the way still to go.
+        const past = (value, target) => target + Math.max(0, GLASS_OVERSHOOT * (target - value));
+        const reach = box(past(outerWidth, outerTarget), past(height, heightTarget), above);
+        const now = box(outerWidth, height, pill ? this._gap.value : 0);
+        // Where it will rest and where it is, with room for the overshoot as it grows, let go of in steps while it
+        // shrinks (see `backdropFrame`): what it blurs mostly stays the same from frame to frame.
+        const frame = backdropFrame({rest, now, reach, kept: this._glassFrame,
+            moving: !this._springs.every(spring => spring.settled),
+            slow: this._springs.every(spring => Math.abs(spring.velocity) < px(GLASS_SETTLING_SPEED))});
+        this._glassFrame = frame;
+        const shift = frame.x - this._islandX;
         const fraction = this._islandFraction - shift;
-        // A pill's glass starts where it does, below its gap. Drawn up by auto-hide, the glass stays where it rests,
-        // from the island's top, and only its shape goes up: as with moving, what it blurs is then blurred once.
-        const glassTop = this._lift ? 0 : gap;
-        this._backdrop.set_position(shift, glassTop);
-        // Moved aside, it is still cut where the island starts.
-        if (shift)
-            this._backdrop.set_clip(-shift, 0, room.width + shift, Math.max(0, room.height - glassTop));
-        else if (this._backdrop.has_clip)
-            this._backdrop.remove_clip();
+        this._backdrop.set_position(shift, frame.y);
+        // Reaching past the island's left, it is still cut where the island starts. A clip set again redraws it.
+        const clip = shift < 0 ? [-shift, 0, frame.width + shift, frame.height] : null;
+        if (String(clip) !== String(this._glassClip)) {
+            if (clip)
+                this._backdrop.set_clip(...clip);
+            else
+                this._backdrop.remove_clip();
+            this._glassClip = clip;
+        }
         this._backdrop.place({
-            stageX: this._islandX + shift, stageY: this._monitor.y + glassTop, drop: gap - glassTop + this._lift,
-            width: room.width, height: Math.max(0, room.height - glassTop), bottom: Math.max(0, height - gap),
+            stageX: frame.x, stageY: this._monitor.y + frame.y, drop: gap - frame.y + this._lift,
+            width: frame.width, height: frame.height, bottom: Math.max(0, height - gap),
             left: margin + fraction, right: margin + width + fraction,
             split: this._splitEnd, separation: px(4), goo: this._splitGoo,
             radius, crown,

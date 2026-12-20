@@ -723,9 +723,9 @@ export class Controller {
         // The lyrics' own pin button (the Music page) is this same one pin, not a second system:
         // its presses go through the header's, and its look follows them (expanded.js `setPin`).
         expanded.pageNamed('music')?.connect('pin-requested', (_page, pinned) => expanded.setPin(pinned));
-        expanded.connect('tint-motion', (_view, time, level) => {
+        expanded.connect('tint-motion', (_view, time, level, bloom) => {
             if (this._presentation === 'expanded')
-                this._island.setTintMotion(time, level);
+                this._island.setTintMotion(time, level, 0, bloom);
         });
         // A request still at work shows its progress, as from the closed island; a new one would be lost.
         expanded.connect('voice-requested', () => this._voiceWorking ? this._reopenVoice() : this._openVoice({typing: true}));
@@ -1102,7 +1102,7 @@ export class Controller {
             if (openSetUp(this._daemon.state.assistant?.model, this._voiceShortcut))
                 this.collapse();
         });
-        this._voice.connect('frame', (_view, time, level, work) => this._island.setTintMotion(time, level, work));
+        this._voice.connect('frame', (_view, time, level, work, bloom) => this._island.setTintMotion(time, level, work, bloom));
         this._voice.connect('size-changed', () => {
             if (this._presentation === 'voice')
                 this._render();

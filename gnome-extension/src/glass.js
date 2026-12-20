@@ -2,8 +2,8 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// The glass theme's backdrop: copies of what lies under the island (wallpaper, windows, top bar), each redrawn
-// only there, blurred by GNOME Shell's blur and cut to the island's shape by a shader.
+// The glass theme's backdrop: copies of what lies under the island (wallpaper, windows, top bar; in the overview,
+// the overview), each redrawn only there, blurred by GNOME Shell's blur and cut to the island's shape by a shader.
 
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
@@ -191,6 +191,34 @@ function surfaceOf(actor) {
     return actor.get_children().find(child => child.constructor.$gtype?.name?.startsWith('MetaSurface')) ?? actor;
 }
 
+/** A window's moves, resizes and fades: any can uncover a window under it (see `GlassBackdrop._prune`). Each is set
+ * before the frame it shows in, where its new allocation is only known as that frame is laid out. */
+const UNCOVERING = ['x', 'y', 'width', 'height', ...MIRRORED.filter(name => name !== 'pivot-point')]
+    .map(name => `notify::${name}`);
+
+/** Whether `a` and `b` ({x, y, width, height}) share any pixel. */
+function overlaps(a, b) {
+    return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+/** The surfaces in `actor` for which GNOME keeps `is-obscured`: whether each lies wholly under windows that are opaque
+ * there, worked out before every frame and whatever copies it. None where GNOME has no such property. */
+function surfacesIn(actor) {
+    const found = GObject.Object.find_property.call(actor.constructor, 'is-obscured') ? [actor] : [];
+    for (const child of actor.get_children())
+        found.push(...surfacesIn(child));
+    return found;
+}
+
+/** Whether `surface` (see `surfacesIn`) is wholly under windows that are opaque there. */
+function isObscured(surface) {
+    // A property of a class GNOME doesn't describe, so read through a GValue.
+    const value = new GObject.Value();
+    value.init(GObject.TYPE_BOOLEAN);
+    surface.get_property('is-obscured', value);
+    return value.get_boolean();
+}
+
 /** A copy that tells Clutter it draws only within `paintArea` (its own pixels), so a change in its source redraws
  * just that part of the screen; with `mirror` (an actor), it fades, scales and moves as that does. */
 const AreaClone = GObject.registerClass(
@@ -238,22 +266,33 @@ class GlassBackdrop extends St.Widget {
         this._frame.add_child(this._layers);
         this._blur = new Shell.BlurEffect({mode: Shell.BlurMode.ACTOR});
         this._frame.add_effect(this._blur);
+        // What changed under it is blurred again in the frame it changed in. Held back to 30 a second, the glass trailed
+        // what is round it by up to 40 ms, and the redraws catching up cost more frames than they saved (measured).
         this._mask = new ShapeMask();
         this.add_effect(this._mask);
         this._wallpaper = null;
         this._bar = null;
+        /** The overview, copied while it is up (see `_syncOverview`). */
+        this._overview = null;
         this._windows = new Map();
         this._watched = new Set();
         this._excludedWindow = null;
         this._places = null;
+        /** Override-redirect windows (an X11 menu) where they are: not copied (see `_prune`). */
+        this._overrides = [];
         this._later = 0;
+        /** Whether a copy is hidden, under other windows (see `_prune`), and the look that hides those. */
+        this._pruned = false;
+        this._pruneLater = 0;
         // Going with the island (Notchfolk off, the shell shutting down): its signals and copies go with it; only a
         // pending look is taken back, as the shell may already be gone.
         this.connect('destroy', () => {
             this._on = false;
             if (this._later)
                 global.compositor?.get_laters().remove(this._later);
-            this._later = 0;
+            if (this._pruneLater)
+                global.compositor?.get_laters().remove(this._pruneLater);
+            this._later = this._pruneLater = 0;
             this._watched.clear();
             this._windows.clear();
             this._places = null;
@@ -267,8 +306,13 @@ class GlassBackdrop extends St.Widget {
             this._blur.radius = blur.radius;
             this._blur.brightness = blur.brightness;
             this._tone = blur;
+            const padded = blur.radius !== this._pad;
             this._pad = blur.radius;
             this._start();
+            // The frame reaches out by the blur's radius: a new radius (the tint, Glass to Clear) moves where the
+            // copies must sit in it, though the island stays where it is (`place` re-places them only as it moves).
+            if (padded)
+                this._placeCopies();
         } else {
             this._stop();
         }
@@ -307,9 +351,30 @@ class GlassBackdrop extends St.Widget {
         Main.layoutManager.panelBox.connectObject('notify::allocation', later, 'notify::mapped', later,
             'notify::translation-y', later, this);
         Main.panel.connectObject('notify::allocation', later, this);
-        // The overview hides the windows; the island shows its colour alone there.
-        Main.overview.connectObject('showing', () => this._syncVisible(), 'hidden', () => this._syncVisible(), this);
+        // The overview hides the windows and shows itself in their place (#85).
+        Main.overview.connectObject('showing', () => this._syncOverview(), 'hidden', () => this._syncOverview(), this);
+        this._syncOverview();
         this._queueSync();
+    }
+
+    /** In the overview, what is behind the island is the overview itself (its search, its workspaces), the windows
+     * hidden: copied whole in their place while it is up, also as it opens and closes. */
+    _syncOverview() {
+        const up = Main.overview.visible;
+        if (up === Boolean(this._overview))
+            return;
+        if (up) {
+            const overview = Main.layoutManager.overviewGroup;
+            this._overview = new AreaClone(overview);
+            this._layers.insert_child_above(this._overview, this._wallpaper);
+            // Its copy takes the size it has (see `_placeCopies`): as it shows, it may not be laid out yet, and a
+            // copy 0 × 0 lets the wallpaper show through the glass.
+            overview.connectObject('notify::allocation', () => this._queueSync(), this._overview);
+        } else {
+            this._overview.destroy();
+            this._overview = null;
+        }
+        this._syncWindows();
     }
 
     /** Lets go of every copy and signal: glass turned off. */
@@ -319,7 +384,10 @@ class GlassBackdrop extends St.Widget {
         this._on = false;
         if (this._later)
             global.compositor.get_laters().remove(this._later);
-        this._later = 0;
+        if (this._pruneLater)
+            global.compositor.get_laters().remove(this._pruneLater);
+        this._later = this._pruneLater = 0;
+        this._pruned = false;
         for (const object of [global.window_group, global.display, Main.layoutManager.panelBox, Main.panel, Main.overview])
             object.disconnectObject(this);
         this._watched.forEach(actor => actor.disconnectObject(this));
@@ -329,11 +397,12 @@ class GlassBackdrop extends St.Widget {
         this._windows.clear();
         this._wallpaper?.destroy();
         this._bar?.destroy();
-        this._wallpaper = this._bar = null;
+        this._overview?.destroy();
+        this._wallpaper = this._bar = this._overview = null;
     }
 
     _syncVisible() {
-        this.visible = this._on && !Main.overview.visible;
+        this.visible = this._on;
     }
 
     /** Looks again at the windows once before the next frame, however many changed. */
@@ -370,10 +439,71 @@ class GlassBackdrop extends St.Widget {
                     this._watched.delete(actor);
                     this._queueSync();
                 }, this);
+            // At once, not before the next frame: the frame it moves in may already show what it uncovers.
+            for (const signal of UNCOVERING)
+                actor.connectObject(signal, () => this._unprune(), this);
         }
-        this._places = actors.filter(actor => actor !== this._excludedWindow && actor.visible && !actor.meta_window?.is_override_redirect())
-            .map(actor => ({actor, x: actor.x, y: actor.y, width: actor.width, height: actor.height}));
+        const place = actor => ({actor, x: actor.x, y: actor.y, width: actor.width, height: actor.height});
+        const shown = actors.filter(actor => actor.visible);
+        // NotchFolk: the fitted terminal's window is never copied (see `excludedWindow`).
+        this._places = shown.filter(actor => actor !== this._excludedWindow && !actor.meta_window?.is_override_redirect())
+            .map(place);
+        this._overrides = shown.filter(actor => actor.meta_window?.is_override_redirect()).map(place);
         return this._places;
+    }
+
+    /** Hides the copies of windows wholly under others, as GNOME found them at the last frame (`is-obscured`), so
+     * what changes in them blurs nothing again, and GNOME may let them rest. */
+    _prune() {
+        const rect = this._frameRect();
+        if (!this._on || !rect || this._overrides.some(place => overlaps(place, rect)))
+            return;
+        for (const clone of this._windows.values()) {
+            if (clone.visible && this._covered(clone)) {
+                clone.hide();
+                this._pruned = true;
+            }
+        }
+    }
+
+    /** Whether all of `clone`'s window is under other windows; follows each of its surfaces, to show it again the
+     * moment that changes. */
+    _covered(clone) {
+        const surfaces = surfacesIn(clone.source);
+        clone._surfaces ??= new Set();
+        for (const surface of surfaces) {
+            if (clone._surfaces.has(surface))
+                continue;
+            clone._surfaces.add(surface);
+            surface.connectObject('notify::is-obscured', () => {
+                if (isObscured(surface))
+                    this._queuePrune();
+                else
+                    this._unprune();
+            }, 'destroy', () => clone._surfaces?.delete(surface), clone);
+        }
+        return surfaces.length > 0 && surfaces.every(isObscured);
+    }
+
+    /** Hides what is under other windows once this frame is drawn: GNOME then knows what it covers. */
+    _queuePrune() {
+        if (!this._on || this._pruneLater)
+            return;
+        this._pruneLater = global.compositor.get_laters().add(Meta.LaterType.IDLE, () => {
+            this._pruneLater = 0;
+            this._prune();
+            return false;
+        });
+    }
+
+    /** Shows every copy hidden by `_prune` again, then looks again after the frame: something moved, and may
+     * have uncovered one. */
+    _unprune() {
+        if (this._pruned) {
+            this._pruned = false;
+            this._windows.forEach(clone => clone.show());
+        }
+        this._queuePrune();
     }
 
     /** Copies the windows that reach under the island, in their stacking order, and follows each window. */
@@ -382,15 +512,17 @@ class GlassBackdrop extends St.Widget {
             return;
         const places = this._windowPlaces();
         const rect = this._frameRect();
-        const under = rect ? places.filter(({x, y, width, height}) => x < rect.x + rect.width && x + width > rect.x &&
-            y < rect.y + rect.height && y + height > rect.y).map(({actor}) => actor) : [];
+        // None in the overview: it shows them itself, where it has them.
+        const under = rect && !this._overview ? places.filter(place => overlaps(place, rect)).map(({actor}) => actor) : [];
+        // Whatever changed may have uncovered one: all shown, and those still covered hidden after the frame.
+        this._unprune();
         for (const [actor, clone] of this._windows) {
             if (!under.includes(actor)) {
                 clone.destroy();
                 this._windows.delete(actor);
             }
         }
-        let below = this._wallpaper;
+        let below = this._overview ?? this._wallpaper;
         for (const actor of under) {
             let clone = this._windows.get(actor);
             const source = surfaceOf(actor);
@@ -400,6 +532,9 @@ class GlassBackdrop extends St.Widget {
             }
             if (!clone) {
                 clone = new AreaClone(source, {mirror: actor});
+                // A surface that comes or goes (a video's) may not be covered: looked at again.
+                if (source !== actor)
+                    source.connectObject('child-added', () => this._queueSync(), 'child-removed', () => this._queueSync(), clone);
                 this._windows.set(actor, clone);
                 this._layers.add_child(clone);
             }
@@ -432,6 +567,12 @@ class GlassBackdrop extends St.Widget {
             clone.paintArea = {x: rect.x - x, y: rect.y - y, width: rect.width, height: rect.height};
         };
         place(this._wallpaper, 0, 0);
+        if (this._overview) {
+            // It asks for no size of its own (GNOME gives it the screen's): the copy takes the one it has.
+            const overview = Main.layoutManager.overviewGroup;
+            this._overview.set_size(overview.width, overview.height);
+            place(this._overview, overview.x, overview.y);
+        }
         const bar = Main.layoutManager.panelBox;
         this._bar.visible = bar.mapped;
         place(this._bar, bar.x + bar.translation_x + Main.panel.x, bar.y + bar.translation_y + Main.panel.y);

@@ -21,8 +21,8 @@ export const Page = GObject.registerClass({
         'extra-height-changed': {},
         // `tint` changed.
         'tint-changed': {},
-        // A 'aura' tint moved: time (s), level (0..1); see `Island.setTintMotion`.
-        'tint-motion': {param_types: [GObject.TYPE_DOUBLE, GObject.TYPE_DOUBLE]},
+        // A 'aura' tint moved: time (s), level (0..1), bloom (0..1); see `Island.setTintMotion`.
+        'tint-motion': {param_types: [GObject.TYPE_DOUBLE, GObject.TYPE_DOUBLE, GObject.TYPE_DOUBLE]},
         // The user did something that should close the island.
         'request-close': {},
         // A page button opens Notchfolk's preferences.

@@ -92,8 +92,8 @@ export const ShelfPage = GObject.registerClass({
             if (this._light.colors)
                 this._files.glowColors = this._light.colors;
         });
-        this._light.connect('frame', (_light, time, level) => {
-            this.emit('tint-motion', time, level);
+        this._light.connect('frame', (_light, time, level, bloom) => {
+            this.emit('tint-motion', time, level, bloom);
             this._files.light = level;
         });
 
