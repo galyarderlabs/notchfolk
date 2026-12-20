@@ -2,14 +2,38 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// How tall the taller Notifications page is: `node --experimental-default-type=module --test tests/extension/*.test.js`.
+// Notification list and tall-page rules: `node --test tests/extension/*.test.js`.
 
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
-import {ABOVE_CARDS, CARD_STEP, LARGE_ABOVE_CARDS, LARGE_CARD_STEP, MORE_CARDS, resolvedPageHeight,
-    tallPageHeight} from '../../gnome-extension/src/notificationRules.js';
+import {ABOVE_CARDS, CARD_STEP, LARGE_ABOVE_CARDS, LARGE_CARD_STEP, MORE_CARDS, ROWS_AT_ONCE, SHOWN_TEXT,
+    listChanges, resolvedPageHeight, shownText, tallPageHeight} from '../../gnome-extension/src/notificationRules.js';
+
+test('the list builds fifty cards at once and lays out at most 500 UTF-16 units of text', () => {
+    assert.equal(ROWS_AT_ONCE, 50);
+    assert.equal(SHOWN_TEXT, 500);
+    assert.equal(shownText('Ann: see you at 8'), 'Ann: see you at 8');
+    assert.equal(shownText(''), '');
+    const cut = shownText('word '.repeat(20480));
+    assert.equal(cut.length, SHOWN_TEXT);
+    assert.ok(cut.startsWith('word word'));
+});
+
+test('a cut never splits a surrogate pair', () => {
+    const cut = shownText(`${'a'.repeat(SHOWN_TEXT - 1)}🙂🙂`);
+    assert.equal(cut, 'a'.repeat(SHOWN_TEXT - 1));
+    assert.doesNotThrow(() => encodeURIComponent(cut));
+});
+
+test('list changes add and remove only the cards that differ', () => {
+    assert.deepEqual(listChanges(['b', 'a'], ['c', 'b', 'a']), {remove: [], add: ['c']});
+    assert.deepEqual(listChanges(['c', 'b', 'a'], ['c', 'a']), {remove: ['b'], add: []});
+    const built = Array.from({length: ROWS_AT_ONCE}, (_, i) => `n${ROWS_AT_ONCE - 1 - i}`);
+    const wanted = [`n${ROWS_AT_ONCE}`, ...built.slice(0, ROWS_AT_ONCE - 1)];
+    assert.deepEqual(listChanges(built, wanted), {remove: ['n0'], add: [`n${ROWS_AT_ONCE}`]});
+});
 
 test('the taller Notifications page holds three cards more: 327 px on Standard, 387 on Large', () => {
     assert.equal(tallPageHeight(150, 1000, false), 150 + MORE_CARDS * CARD_STEP);
