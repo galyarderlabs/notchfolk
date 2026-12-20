@@ -47,7 +47,12 @@
       </choices>
       <default>'system'</default>
       <summary>The island's clock</summary>
-      <description>system: as GNOME's own clock is set. 24h: 20:40. 12h: 8:40 PM, with AM or PM. Every time Notchfolk shows follows it.</description>
+      <description>system: as GNOME's own clock is set. 24h: 20:40. 12h: 8:40 PM, with AM or PM (see clock-meridiem). Every time Notchfolk shows follows it.</description>
+    </key>
+    <key name="clock-meridiem" type="b">
+      <default>true</default>
+      <summary>AM or PM beside a 12-hour clock</summary>
+      <description>Off, a 12-hour clock in the island shows 8:40 alone. Times in lists (events, alerts) keep AM or PM.</description>
     </key>
     <key name="glass-tint" type="i">
       <range min="0" max="100"/>
@@ -342,6 +347,12 @@
       <default>true</default>
       <summary>The taller Notifications page only as tall as needed</summary>
       <description>With the taller page on: it grows by as many cards as its notifications need, and is as tall as the other pages with few. Off, it is always at its tallest.</description>
+    </key>
+    <key name="notification-seconds" type="i">
+      <range min="4" max="8"/>
+      <default>4</default>
+      <summary>How long an app's notification stays on the island, in seconds</summary>
+      <description>4 by default, as GNOME's own banner. A critical notification stays 20 seconds and a passing one (a screenshot taken) 2.5, whatever this says. The pointer on an alert holds it, and away from the computer it waits for you.</description>
     </key>
     <key name="super-v" type="s">
       <choices>

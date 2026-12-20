@@ -817,7 +817,10 @@ export const CompactView = GObject.registerClass({
 
     /** Sets the clock's text; `watchClock` calls it again as the minute changes. */
     _tickClock() {
-        this._clock.text = Format.timeOfDay(GLib.DateTime.new_now_local());
+        // One label, not upstream's split time and AM/PM labels: the clock's two parts joined, so Show AM/PM off
+        // drops it here too. Times in lists keep AM or PM; they go through Format.timeOfDay, not clockParts.
+        const {time, meridiem} = Format.clockParts();
+        this._clock.text = meridiem ? `${time} ${meridiem}` : time;
         const date = Format.numericDate();
         if (date !== this._restDate.text) {
             this._restDate.text = date;

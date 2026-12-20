@@ -1288,6 +1288,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ['24h', '24-hour (20:40)'],
             ['12h', '12-hour (8:40 PM)'],
         ]));
+        look.add(meridiemRow(settings));
         look.add(choiceRow(settings, 'open-size', 'Size', 'The open island, every page', [
             ['standard', 'Standard'],
             ['large', 'Large'],
@@ -1345,6 +1346,12 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             subtitle: 'Apps’ notifications in the island, with their buttons, as GNOME shows them'});
         settings.bind('gnome-banners', notifications, 'active', Gio.SettingsBindFlags.INVERT_BOOLEAN);
         alerts.add(notifications);
+        const showFor = choiceRow(settings, 'notification-seconds', 'Show for',
+            'How long an app’s notification stays in the island; the pointer on it holds it',
+            [4, 5, 6, 7, 8].map(seconds => [seconds, `${seconds} seconds`]));
+        settings.bind('gnome-banners', showFor, 'sensitive',
+            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+        alerts.add(showFor);
         alerts.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
         alerts.add(switchRow(settings, 'alerts-over-fullscreen', 'Over full-screen apps',
             'Alerts show over a video or game, then hide again; off, they wait until it leaves full screen'));
@@ -2372,12 +2379,24 @@ function weatherGroup(settings, window) {
     return group;
 }
 
+/** Show AM/PM, there only while the clock is 12-hour: Notchfolk's choice, or GNOME's with As GNOME. */
+function meridiemRow(settings) {
+    const row = switchRow(settings, 'clock-meridiem', 'Show AM/PM', 'Beside the 12-hour clock in the island');
+    const gnome = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    const sync = () => (row.visible = useTwelveHour(settings, gnome));
+    const changed = [[settings, settings.connect('changed::clock-format', sync)],
+        [gnome, gnome.connect('changed::clock-format', sync)]];
+    row.connect('destroy', () => changed.forEach(([source, id]) => source.disconnect(id)));
+    sync();
+    return row;
+}
+
 /** Whether times show with a 12-hour clock: as Notchfolk's Clock setting says, else as GNOME's clock. */
-function useTwelveHour(settings) {
+function useTwelveHour(settings, gnome = null) {
     const format = settings.get_string('clock-format');
     if (format !== 'system')
         return format === '12h';
-    return new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}).get_string('clock-format') === '12h';
+    return (gnome ?? new Gio.Settings({schema_id: 'org.gnome.desktop.interface'})).get_string('clock-format') === '12h';
 }
 
 /** A dialog to search GNOME's list of cities; `onPick` gets the one chosen. */
@@ -2717,7 +2736,6 @@ function valueItem() {
     return factory;
 }
 
-/** A drop-down for a string key with `choices`: [[value, label], …]. */
 /** The value of `name` in ~/.config/notchfolk/ai.env, the private file notchfolkd reads for API endpoints and keys. */
 function aiEnvValue(name) {
     try {
@@ -2780,7 +2798,9 @@ function saveAiEnvValue(name, value) {
     Gio.File.new_for_path(path).set_attributes_from_info(info, Gio.FileQueryInfoFlags.NONE, null);
 }
 
+/** A drop-down for a string or int key with `choices`: [[value, label], …]. */
 function choiceRow(settings, key, title, subtitle, choices) {
+    const current = () => settings.get_value(key).unpack();
     const row = new Adw.ComboRow({
         title,
         subtitle,
@@ -2788,16 +2808,20 @@ function choiceRow(settings, key, title, subtitle, choices) {
         factory: valueItem(),
         list_factory: wrappingItems(),
     });
+    // A value not in the list (from an older Notchfolk, say) shows as the first choice, and stays until one is picked.
+    let syncing = false;
     const sync = () => {
-        const index = choices.findIndex(([value]) => value === settings.get_string(key));
+        const index = choices.findIndex(([value]) => value === current());
+        syncing = true;
         row.selected = Math.max(0, index);
+        syncing = false;
     };
     sync();
     const changed = settings.connect(`changed::${key}`, sync);
     row.connect('notify::selected', () => {
         const value = choices[row.selected]?.[0];
-        if (value !== undefined && value !== settings.get_string(key))
-            settings.set_string(key, value);
+        if (!syncing && value !== undefined && value !== current())
+            settings.set_value(key, new GLib.Variant(settings.get_value(key).get_type_string(), value));
     });
     row.connect('destroy', () => settings.disconnect(changed));
     return row;
