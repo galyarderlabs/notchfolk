@@ -43,3 +43,14 @@ Rebuild = implement each page from the extension code and tune until a live scre
 - shelf strip: a sliver of a card bleeds in at the left edge of the strip (investigate `.nfk-compact` overlap).
 - assistant: header row still centres as a group in the demo slot capture (CSS applied in DOM probe says flex-start, so check which island the capture hits).
 - pages not yet rebuilt to the extension structure: weather, apps, terminal.
+
+## State at 2026-12-20 15:32 (end of run)
+Live and verified on https://galyarderlabs.github.io/notchfolk/ : demo island centred, full size.
+Rebuilt to the extension's real structure, each compared against docs/images: lyrics, notifications,
+focus, reminders, calendar, call, assistant, usage, devices, shelf/files.
+Still to do:
+1. conversation/assistant: the reference island is taller than the 150px page, so the thread is cut.
+   Needs the chat page to use the tall island (LARGE height) rather than PAGE_HEIGHT, then re-compare to docs/images/conversation.png.
+2. weather, apps, terminal pages: not yet rebuilt to the extension structure (refs: docs/images/weather? apps.png, terminal.png).
+3. shelf strip: a sliver of a card bleeds in at the left edge of the strip.
+Note: #pages in index.html is a divider (line + notch svg), height ~1px by design. Not a bug.
