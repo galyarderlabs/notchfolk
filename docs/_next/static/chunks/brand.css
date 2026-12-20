@@ -1,0 +1,69 @@
+.bg-white{background-color:#fff}
+.bg-white\/10{background-color:rgba(26 34 51,0.055)}
+.bg-white\/15{background-color:rgba(26 34 51,0.083)}
+.bg-white\/20{background-color:rgba(26 34 51,0.100)}
+.bg-white\/25{background-color:rgba(255,255,255,0.25)}
+.bg-white\/45{background-color:rgba(255,255,255,0.45)}
+.bg-white\/50{background-color:rgba(255,255,255,0.50)}
+.bg-white\/80{background-color:rgba(255,255,255,0.80)}
+.bg-white\/\[\.03\]{background-color:rgba(26 34 51,0.017)}
+.bg-white\/\[\.05\]{background-color:rgba(26 34 51,0.028)}
+.bg-white\/\[\.06\]{background-color:rgba(26 34 51,0.033)}
+.bg-white\/\[\.07\]{background-color:rgba(26 34 51,0.039)}
+.bg-white\/\[\.08\]{background-color:rgba(26 34 51,0.044)}
+.bg-white\/\[\.12\]{background-color:rgba(26 34 51,0.066)}
+.bg-white\/\[\.1\]{background-color:rgba(26 34 51,0.055)}
+.border-white\/\[\.06\]{border-color:rgba(26 34 51,0.06)}
+.border-white\/\[\.08\]{border-color:rgba(26 34 51,0.08)}
+.decoration-white\/20{text-decoration-color:rgba(26 34 51,0.20)}
+.divide-white\/\[\.07\]{border-color:rgba(26 34 51,0.07)}
+.hover\:bg-white\/\[\.05\]:hover{background-color:rgba(26 34 51,0.028)}
+.hover\:bg-white\/\[\.07\]:hover{background-color:rgba(26 34 51,0.039)}
+.hover\:bg-white\/\[\.08\]:hover{background-color:rgba(26 34 51,0.044)}
+.hover\:bg-white\/\[\.09\]:hover{background-color:rgba(26 34 51,0.050)}
+.hover\:bg-white\/\[\.12\]:hover{background-color:rgba(26 34 51,0.066)}
+.hover\:bg-white\/\[\.13\]:hover{background-color:rgba(26 34 51,0.072)}
+.hover\:bg-white\/\[\.14\]:hover{background-color:rgba(26 34 51,0.077)}
+.hover\:bg-white\/\[\.16\]:hover{background-color:rgba(26 34 51,0.088)}
+.hover\:bg-white\/\[\.1\]:hover{background-color:rgba(26 34 51,0.055)}
+.hover\:decoration-white\/60:hover{text-decoration-color:rgba(26 34 51,0.60)}
+.hover\:ring-white\/20:hover{--tw-ring-color:rgba(26 34 51,0.20)}
+.hover\:text-white:hover{color:#1a2233}
+.ring-white\/10{--tw-ring-color:rgba(26 34 51,0.10)}
+.ring-white\/15{--tw-ring-color:rgba(26 34 51,0.15)}
+.ring-white\/20{--tw-ring-color:rgba(26 34 51,0.20)}
+.ring-white\/\[\.08\]{--tw-ring-color:rgba(26 34 51,0.08)}
+.ring-white\/\[\.12\]{--tw-ring-color:rgba(26 34 51,0.12)}
+.ring-white\/\[\.1\]{--tw-ring-color:rgba(26 34 51,0.10)}
+.text-white{color:#1a2233}
+.text-white\/20{color:rgba(26 34 51,0.20)}
+.text-white\/30{color:rgba(26 34 51,0.30)}
+.text-white\/35{color:rgba(26 34 51,0.35)}
+.text-white\/40{color:rgba(26 34 51,0.40)}
+.text-white\/45{color:rgba(26 34 51,0.45)}
+.text-white\/50{color:rgba(26 34 51,0.50)}
+.text-white\/55{color:rgba(26 34 51,0.55)}
+.text-white\/60{color:rgba(26 34 51,0.60)}
+.text-white\/65{color:rgba(26 34 51,0.65)}
+.text-white\/70{color:rgba(26 34 51,0.70)}
+.text-white\/75{color:rgba(26 34 51,0.75)}
+.text-white\/80{color:rgba(26 34 51,0.80)}
+.text-white\/85{color:rgba(26 34 51,0.85)}
+.via-white\/15{--tw-gradient-via:rgba(26 34 51,0.15)}
+
+/* ===== Notchfolk brand palette (light) ===== */
+:root{
+  --color-ink:#1a2233; --color-ink-2:#4b5563; --color-ink-3:#6b7280; --color-ink-4:#8a919c;
+}
+html{background:#fbf9f4 !important;color:#1a2233}
+body{background:#fbf9f4 !important;color:#1a2233}
+.bg-\[\#0d2a26\]{background-color:#f1ebdd !important}
+.bg-\[\#0b0b0d\]{background-color:#fbf9f4 !important}
+.from-\[\#1f4a3f\]{--tw-gradient-from:#f7f2e7 !important}
+.to-\[\#0e2420\]{--tw-gradient-to:#e8e1d1 !important}
+.bg-black .text-white,.bg-black.text-white,.bg-black [class*="text-white/"]{color:#fff}
+.bg-black [class*="text-white/"]{color:#fff}
+.bg-\[\#0b0b0d\] .text-white,.bg-\[\#0b0b0d\].text-white,.bg-\[\#0b0b0d\] [class*="text-white/"]{color:#fff}
+.bg-\[\#0b0b0d\] [class*="text-white/"]{color:#fff}
+.bg-\[\#0d2a26\] .text-white,.bg-\[\#0d2a26\].text-white,.bg-\[\#0d2a26\] [class*="text-white/"]{color:#fff}
+.bg-\[\#0d2a26\] [class*="text-white/"]{color:#fff}
