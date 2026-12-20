@@ -48,7 +48,7 @@
     lyrics(){
       // Structure and sizes from gnome-extension/src/pages/lyrics.js + media.js and stylesheet.css:
       // left side 232 wide, 26 gap, cover 64, lyric lines 18px/700, the rest scaled down and dimmed.
-      const line=(text,state)=>`<span class="notchfolk-lyric-line" style="opacity:${state==='now'?1:state==='past'?0.62:0.42};">${text}</span>`;
+      const line=(text,state)=>`<span class="notchfolk-lyric-line" style="opacity:${state==='now'?1:state==='past'?0.62:0.42} !important;font-size:${state==='now'?18:state==='past'?15:13}px !important;font-weight:${state==='now'?700:500} !important;">${text}</span>`;
       return `<div class="notchfolk-page notchfolk-lyrics-layout nfk-tinted">
         <div class="notchfolk-lyrics-side">
           <div class="notchfolk-player-top">
