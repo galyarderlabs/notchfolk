@@ -13,6 +13,7 @@ import St from 'gi://St';
 import {timerColor} from './compact.js';
 import {VERTICAL, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
+import {tallPageHeight} from './notificationRules.js';
 import * as Playback from './playback.js';
 import {watchClock} from './wallClock.js';
 import {Bars, PrivacyDots, RecordingDot, Ring, easeTo, fence, icon, iconButton, label, slideBy, soundOnClick} from './widgets.js';
@@ -111,6 +112,9 @@ export const ExpandedView = GObject.registerClass({
         this._index = Math.max(0, pages.findIndex(page => page.available));
         this._active = false;
         this._width = px(EXPANDED_WIDTH);
+        /** With Settings → Alerts → Taller page, the room the Notifications page grows into (see `notificationsRoom`). */
+        this._notificationsRoom = null;
+        this._notificationsFit = true;
         /** Set once smooth scrolling is seen; its click-style copies are then dropped. */
         this._smoothScrolling = false;
         this._lastFlip = 0;
@@ -152,7 +156,14 @@ export const ExpandedView = GObject.registerClass({
                 if (page === this.page)
                     this.emit('tint-motion', time, level);
             });
-            page.connect('news-changed', () => this._syncTabs());
+            page.connect('news-changed', () => {
+                this._syncTabs();
+                // Notifications came or went: the taller page is as tall as they need.
+                if (page.name === 'notifications' && this._notificationsRoom !== null && this._notificationsFit) {
+                    this._syncPageHeights();
+                    this.syncHeight();
+                }
+            });
             page.connect('availability-changed', () => this._onAvailabilityChanged(page));
             page.connect('cold', () => this._scheduleOpenWarm());
         }
@@ -401,6 +412,9 @@ export const ExpandedView = GObject.registerClass({
         });
         for (const page of this._pages) {
             page.x_expand = page.y_expand = true;
+            // At its own height from the top, whatever the area's: while a taller page slides out (or in), the
+            // area keeps its room, and the other page's content stays where it rests as the island grows or shrinks.
+            page.y_align = Clutter.ActorAlign.START;
             page.hide();
             this._pager.add_child(page);
         }
@@ -432,12 +446,47 @@ export const ExpandedView = GObject.registerClass({
         this._large = large;
         for (const page of this._pages)
             page.pageHeight = large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
+        // The Notifications page's own height again: taller with Taller page on (see `_syncPageHeights`).
+        this._syncPageHeights();
         this._syncWidth();
         this.syncHeight();
     }
 
     get large() {
         return Boolean(this._large);
+    }
+
+    /** Settings → Alerts → Taller page (#94): the room below the header down to the middle of the display (CSS px),
+     * which the Notifications page grows into; null for it as tall as the others. */
+    set notificationsRoom(room) {
+        if (room === this._notificationsRoom)
+            return;
+        this._notificationsRoom = room;
+        this._syncPageHeights();
+        this.syncHeight();
+    }
+
+    /** Settings → Alerts → Only as tall as needed: the taller page grows by the cards it has; off, always all the way. */
+    set notificationsFit(fit) {
+        if (fit === this._notificationsFit)
+            return;
+        this._notificationsFit = fit;
+        this._syncPageHeights();
+        this.syncHeight();
+    }
+
+    /** The Notifications page as tall as Size says, taller with Taller page on, by the cards it has. Notchfolk's
+     * other pages keep the height they laid themselves out at (see `Page.onPageHeight`): only this one is set
+     * here, so a custom page's own height is never reset under it. */
+    _syncPageHeights() {
+        const page = this.pageNamed('notifications');
+        if (!page)
+            return;
+        const height = this._large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
+        page.pageHeight = this._notificationsRoom !== null
+            ? tallPageHeight(height, this._notificationsRoom, this._large,
+                this._notificationsFit ? page.cards : Infinity)
+            : height;
     }
 
     /** Sizes the pages' area to the open page, telling the island when that is another height: it grows or shrinks

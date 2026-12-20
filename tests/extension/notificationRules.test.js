@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 zickrian
+// Copyright (C) 2026 Galyarder Labs
+
+// How tall the taller Notifications page is: `node --experimental-default-type=module --test tests/extension/*.test.js`.
+
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+
+import {ABOVE_CARDS, CARD_STEP, LARGE_ABOVE_CARDS, LARGE_CARD_STEP, MORE_CARDS, tallPageHeight} from '../../gnome-extension/src/notificationRules.js';
+
+test('the taller Notifications page holds three cards more: 327 px on Standard, 387 on Large', () => {
+    assert.equal(tallPageHeight(150, 1000, false), 150 + MORE_CARDS * CARD_STEP);
+    assert.equal(tallPageHeight(150, 1000, false), 327);
+    // Notchfolk's Large keeps the type's size, so a card is as tall on Large as on Standard.
+    assert.equal(LARGE_CARD_STEP, CARD_STEP);
+    assert.equal(LARGE_ABOVE_CARDS, ABOVE_CARDS);
+    assert.equal(tallPageHeight(210, 1000, true), 210 + MORE_CARDS * LARGE_CARD_STEP);
+    assert.equal(tallPageHeight(210, 1000, true), 387);
+});
+
+test('on a small display it grows by the whole cards that fit above the middle', () => {
+    // 1280×720 with the notch in a 32 px bar: 360 − 32 − 20 below the page leaves 308, two cards.
+    assert.equal(tallPageHeight(150, 308, false), 268);
+    // A pill below the bar (a 78 px header): 262, one card.
+    assert.equal(tallPageHeight(150, 262, false), 209);
+    // 1366×768, Large in a 32 px bar: 332, two cards.
+    assert.equal(tallPageHeight(210, 332, true), 328);
+    // Exactly three cards' room is room enough.
+    assert.equal(tallPageHeight(150, 327, false), 327);
+    assert.equal(tallPageHeight(150, 326.9, false), 268);
+});
+
+test('the taller page grows only by the cards its notifications need', () => {
+    // None, or one: as tall as the others.
+    assert.equal(tallPageHeight(150, 1000, false, 0), 150);
+    assert.equal(tallPageHeight(150, 1000, false, 1), 150);
+    // The second card ends 6 px past the usual page: one card more shows it whole.
+    assert.equal(tallPageHeight(150, 1000, false, 2), 209);
+    assert.equal(tallPageHeight(150, 1000, false, 3), 268);
+    assert.equal(tallPageHeight(150, 1000, false, 4), 327);
+    assert.equal(tallPageHeight(150, 1000, false, 40), 327);
+    // Large's page already holds two.
+    assert.equal(tallPageHeight(210, 1000, true, 2), 210);
+    assert.equal(tallPageHeight(210, 1000, true, 3), 269);
+    assert.equal(tallPageHeight(210, 1000, true, 9), 387);
+    // Never past the room there is.
+    assert.equal(tallPageHeight(150, 262, false, 9), 209);
+});
+
+test('with no room for a whole card more the page is as tall as the others, never shorter', () => {
+    assert.equal(tallPageHeight(150, 208, false), 150);
+    assert.equal(tallPageHeight(210, 258, true), 210);
+    assert.equal(tallPageHeight(150, 120, false), 150);
+    assert.equal(tallPageHeight(210, -40, true), 210);
+});

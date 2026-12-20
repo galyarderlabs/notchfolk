@@ -774,6 +774,9 @@ export class Controller {
             this._settings.connect(`changed::${key}`, () => this._render()));
         // Notch or pill: where the island starts, whether it blends into a black bar, and its open header.
         this._settingsChanged.push(this._settings.connect('changed::island-shape', () => this._updateGeometry()));
+        // A pill inside the bar or below it: its open header moves, and the taller Notifications page's room with it.
+        for (const key of ['island-in-top-bar', 'tall-notifications', 'tall-notifications-fit'])
+            this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncNotificationsRoom()));
         for (const key of ['auto-hide', 'auto-hide-delay'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncAutoHide(true)));
         for (const key of ['alerts-over-fullscreen', 'reveal-in-fullscreen']) {
@@ -1078,6 +1081,7 @@ export class Controller {
             mirror.island.topInset = this._blendsInOn(this._isOnBar(mirror.monitor)) ? this._topBar.height : 0;
             mirror.shown = mirror.monitor !== this._monitor;
         }
+        this._syncNotificationsRoom();
         this._render();
         if (this._monitor !== before) {
             this._syncFullscreen();
@@ -1511,6 +1515,26 @@ export class Controller {
         this._expanded.pageNamed('calendar').worldClocks = this._settings.get_boolean('world-clocks');
         // Settings → Appearance → Size: the open island and every page larger, each laid out for it.
         this._expanded.large = this._settings.get_string('open-size') === 'large';
+        this._syncNotificationsRoom();
+    }
+
+    /** Settings → Alerts → Taller page (#94): the Notifications page grows down to the middle of the display, at
+     * most (see `tallPageHeight`); copies of the island never open, so only its own display counts. */
+    _syncNotificationsRoom() {
+        const scale = uiScale();
+        this._expanded.notificationsFit = this._settings.get_boolean('tall-notifications-fit');
+        this._expanded.notificationsRoom = this._settings.get_boolean('tall-notifications') && this._monitor
+            ? (this._monitor.height / 2 - this._expandedHeader()) / scale - BOTTOM_PADDING : null;
+    }
+
+    /** How tall the open island is above its page, in stage px: the top bar, or a header of its own (a pill's below
+     * the room above it). */
+    _expandedHeader() {
+        const scale = uiScale();
+        const gap = this._pillGapOn(this._onBar);
+        if (gap !== null)
+            return gap + (PILL_HEADER_TOP + HEADER_WITHOUT_BAR) * scale;
+        return this._onBar ? this._topBar.height : HEADER_WITHOUT_BAR * scale;
     }
 
     /** The island in Notchfolk's black or in glass, the glass with GNOME's accent (see theme.js). */
@@ -1753,7 +1777,7 @@ export class Controller {
         let size, view;
         switch (presentation) {
         case 'expanded': {
-            const header = gap === null ? (this._onBar ? top : HEADER_WITHOUT_BAR * scale) : expandedInset + HEADER_WITHOUT_BAR * scale;
+            const header = this._expandedHeader();
             size = {
                 width: this._expanded.preferredWidth,
                 height: header + (this._expanded.pageHeight + BOTTOM_PADDING) * scale,

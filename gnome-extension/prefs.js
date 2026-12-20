@@ -1348,6 +1348,12 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         alerts.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
         alerts.add(switchRow(settings, 'alerts-over-fullscreen', 'Over full-screen apps',
             'Alerts show over a video or game, then hide again; off, they wait until it leaves full screen'));
+        alerts.add(switchRow(settings, 'tall-notifications', 'Taller page',
+            'The Notifications page opens taller than the others, by up to three notifications'));
+        const fit = switchRow(settings, 'tall-notifications-fit', 'Only as tall as needed',
+            'The taller page grows with the notifications there are; off, it is always at its tallest');
+        settings.bind('tall-notifications', fit, 'sensitive', Gio.SettingsBindFlags.GET);
+        alerts.add(fit);
         alerts.add(switchRow(settings, 'alert-power', 'Charging and battery', 'Plugged in, unplugged, full and low'));
         alerts.add(switchRow(settings, 'alert-network', 'Network', 'When the connection drops'));
         alerts.add(switchRow(settings, 'alert-bluetooth', 'Bluetooth', 'Devices connecting, with their battery'));
