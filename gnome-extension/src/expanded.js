@@ -97,7 +97,7 @@ export const ExpandedView = GObject.registerClass({
         // The current page's tint colour changed; see `tint`.
         'tint-changed': {},
         // The current page's 'aura' tint moved: time (s), level (0..1).
-        'tint-motion': {param_types: [GObject.TYPE_DOUBLE, GObject.TYPE_DOUBLE]},
+        'tint-motion': {param_types: [GObject.TYPE_DOUBLE, GObject.TYPE_DOUBLE, GObject.TYPE_DOUBLE]},
         // The mic button: open the voice assistant.
         'voice-requested': {},
         // The settings button beside the assistant.
@@ -178,9 +178,9 @@ export const ExpandedView = GObject.registerClass({
                 if (page === this.page)
                     this.emit('tint-changed');
             });
-            page.connect('tint-motion', (_page, time, level) => {
+            page.connect('tint-motion', (_page, time, level, bloom) => {
                 if (page === this.page)
-                    this.emit('tint-motion', time, level);
+                    this.emit('tint-motion', time, level, bloom);
             });
             page.connect('news-changed', () => {
                 this._syncTabs();
