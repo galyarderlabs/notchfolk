@@ -430,18 +430,19 @@
     calendar(){
       const days=[];
       for(let i=0;i<30;i++){ const d=i+1; const cls=d===6?'notchfolk-cal-day today':'notchfolk-cal-day'; days.push(`<span class="notchfolk-cal-cell"><span class="${cls}">${d}</span></span>`); }
-      const wd=['M','T','W','T','F','S','S'].map((d,i)=>`<span class="notchfolk-cal-weekday${i>4?' weekend':''}">${d}</span>`).join('');
+      const wd=['M','S','S','R','K','J','S'].map((d,i)=>`<span class="notchfolk-cal-weekday${i>4?' weekend':''}">${d}</span>`).join('');
       return `<div class="notchfolk-page notchfolk-calendar-layout">
         <div class="notchfolk-cal-month">
-          <div class="notchfolk-cal-month-header"><span class="notchfolk-cal-month-name">NOVEMBER</span><span class="notchfolk-cal-year">2026</span></div>
+          <div class="notchfolk-cal-month-header"><span class="notchfolk-cal-month-name">NOVEMBER</span><span class="notchfolk-cal-year">2026</span><span class="notchfolk-cal-month-arrows"><button class="notchfolk-cal-arrow">‹</button><button class="notchfolk-cal-arrow">›</button></span><button class="notchfolk-cal-gear">${ico('notchfolk-gear-symbolic.svg')}</button></div>
           <div class="notchfolk-cal-weekdays">${wd}</div>
           <div class="notchfolk-cal-grid">${days.join('')}</div>
         </div>
         <div class="notchfolk-cal-agenda">
           <div class="notchfolk-cal-day-header"><span class="notchfolk-cal-day-name">Today, 6 November</span></div>
           <div class="notchfolk-cal-add">+ Add event · e.g. Dinner 20:00</div>
-          <div class="notchfolk-cal-event"><span class="notchfolk-cal-event-dot" style="background:#ff453a"></span><span class="notchfolk-cal-event-title">R&D OAA</span><span class="notchfolk-cal-event-time">15:00</span></div>
-          <div class="notchfolk-cal-event"><span class="notchfolk-cal-event-dot" style="background:#ff9f0a"></span><span class="notchfolk-cal-event-title">Design QBits</span><span class="notchfolk-cal-event-time">20:00</span></div>
+          <div class="notchfolk-cal-event"><span class="notchfolk-cal-event-dot" style="background:#ff453a"></span><span class="notchfolk-cal-event-title">R&D OAA</span><span class="notchfolk-cal-event-time">15:00</span><button class="notchfolk-cal-event-remove">×</button></div>
+          <div class="notchfolk-cal-event"><span class="notchfolk-cal-event-dot" style="background:#ff9f0a"></span><span class="notchfolk-cal-event-title">Design QBits</span><span class="notchfolk-cal-event-time">20:00</span><button class="notchfolk-cal-event-remove">×</button></div>
+          <div class="notchfolk-cal-footer">Bogor 10:45</div>
         </div>
       </div>`;
     },

@@ -963,3 +963,9 @@
 .nfk-i .notchfolk-notification-dismiss{border:0;background:none;color:rgba(255,255,255,.45);font-size:12px;cursor:pointer;flex:none;padding:0 2px}
 .nfk-i .notchfolk-notification-row{flex:1}
 .nfk-i .notchfolk-notification-body{display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+.nfk-i .notchfolk-cal-month-arrows{display:flex;gap:2px;margin-left:6px}
+.nfk-i .notchfolk-cal-arrow{border:0;background:none;color:rgba(255,255,255,.6);font-size:12px;cursor:pointer;padding:0 2px;line-height:1}
+.nfk-i .notchfolk-cal-gear{margin-left:auto;border:0;background:none;cursor:pointer;display:flex;opacity:.6}
+.nfk-i .notchfolk-cal-gear .nfk-ico{width:11px;height:11px}
+.nfk-i .notchfolk-cal-event-remove{border:0;background:none;color:rgba(255,255,255,.4);font-size:11px;cursor:pointer;padding:0 2px}
+.nfk-i .notchfolk-cal-footer{margin-top:auto;text-align:right;font-size:8.5px;color:rgba(255,255,255,.45)}
