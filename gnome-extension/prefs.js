@@ -1361,6 +1361,11 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         alerts.add(eventMinutes);
         alerts.add(switchRow(settings, 'track-peek', 'New song', 'Briefly show the song when the track changes'));
         alerts.add(switchRow(settings, 'lyrics-online', 'Lyrics', 'Look up the playing song’s lyrics on LRCLIB'));
+        const netease = switchRow(settings, 'lyrics-netease', 'Lyrics from NetEase too',
+            'When LRCLIB has none; sends the song’s title and artist to music.163.com');
+        settings.bind('lyrics-online', netease, 'sensitive', Gio.SettingsBindFlags.GET);
+        alerts.add(netease);
+        alerts.add(seekbarWaveRow(settings));
         alerts.add(switchRow(settings, 'island-sounds', 'Island sounds', 'Soft sounds for island actions, water logs and meals - one switch for all of them'));
         alerts.add(switchRow(settings, 'chimes', 'Sounds', 'Chime when a focus session or break ends, and for reminders'));
         page.add(alerts);
@@ -1717,6 +1722,24 @@ function agentsFound() {
 function switchRow(settings, key, title, subtitle) {
     const row = new Adw.SwitchRow({title, subtitle});
     settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+    return row;
+}
+
+/** Greys out `row`'s switch alone (`locked`), so it can't be turned, its arrows still working. */
+function lockSwitch(row, locked) {
+    row.activatable_widget.sensitive = !locked;
+    row.activatable = !locked;
+}
+
+/** The seekbar's wave, from cava: greyed out, saying so, while cava isn't installed (looked for each time
+ * Settings open). */
+function seekbarWaveRow(settings) {
+    const row = switchRow(settings, 'seekbar-wave', 'Seekbar moves with the music',
+        'The played part swells as loud as the song, from cava, only while the player is open');
+    if (GLib.find_program_in_path('cava') === null) {
+        lockSwitch(row, true);
+        row.subtitle = 'Needs cava: install it from your distribution’s packages (for example, sudo apt install cava)';
+    }
     return row;
 }
 
@@ -2125,6 +2148,8 @@ function compactGroup(settings) {
         const row = switchRow(settings, `compact-${kind}`, title, subtitle);
         group.add(row);
     }
+    group.add(switchRow(settings, 'compact-song-title', 'Song title in the island',
+        'The title and artist take the clock’s place while music plays'));
     return group;
 }
 

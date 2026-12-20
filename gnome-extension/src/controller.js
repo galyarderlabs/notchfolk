@@ -682,6 +682,9 @@ export class Controller {
                 this._syncTerminalHover();
             }
         });
+        // The lyrics' own pin button (the Music page) is this same one pin, not a second system:
+        // its presses go through the header's, and its look follows them (expanded.js `setPin`).
+        expanded.pageNamed('music')?.connect('pin-requested', (_page, pinned) => expanded.setPin(pinned));
         expanded.connect('tint-motion', (_view, time, level) => {
             if (this._presentation === 'expanded')
                 this._island.setTintMotion(time, level);
@@ -955,8 +958,8 @@ export class Controller {
                 this._onShare();
         });
         this._settingsChanged.push(this._settings.connect('changed::check-updates', () => this._syncUpdates()));
-        this._settingsChanged.push(this._settings.connect('changed::lyrics-online', () =>
-            this._syncLyrics()));
+        for (const key of ['lyrics-online', 'lyrics-netease'])
+            this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncLyrics()));
         this._settingsChanged.push(this._settings.connect('changed::prayer-city', () =>
             this._later('prayer-location', 600, () => this._syncPrayer())));
         this._settingsChanged.push(this._settings.connect('changed::prayer-country', () =>
@@ -1564,6 +1567,9 @@ export class Controller {
 
     /** Lyrics are looked up online only for the Music page, and only while it is in the island. */
     _syncLyrics() {
+        // Before the lyrics are turned on: the first lookup then knows where it may ask. A notchfolkd from
+        // before NetEase (Notchfolk updated, notchfolkd not yet restarted) refuses it, and looks on LRCLIB alone.
+        this._daemon.attemptQuietly('media', 'SetLyricsNetease', this._settings.get_boolean('lyrics-netease'));
         this._daemon.call('media', 'SetLyrics', this._settings.get_boolean('lyrics-online') &&
             !this._settings.get_strv('hidden-pages').includes('music'));
     }

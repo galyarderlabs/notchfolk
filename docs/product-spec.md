@@ -281,7 +281,9 @@ The pin: the open island's header carries a pin that keeps it open when the poin
 leaves - for reading lyrics, watching a timer, dragging files to the shelf while working
 in another window. Pressed again it unpins, and the island closes as usual; a real close
 (Esc, the pages' own) still closes, and a pin lasts one opening only: the next time the
-island opens, it is unpinned.
+island opens, it is unpinned. The lyrics carry a second button for this same one pin,
+small at the right of the title (the Music page's lyrics view): it asks for the header's
+pin and lights with it, so reading the words hands-free needs no reach for the header.
 
 The karaoke compact: while the Music page's Karaoke switch is on, a song plays and its
 lyrics are synced, the closed island's centre becomes the line being sung - the cover left,
@@ -289,6 +291,10 @@ the wave right, the clock and the date waiting. The line fades between lines, el
 when one runs long, and keeps the assistant's own click: nothing the mode shows costs the
 assistant its home. Off, paused, or a song without synced lyrics, the closed island is
 exactly what it is without it.
+
+The song title compact (Settings → Island): while a song plays, its title and artist take
+the clock's and the date's place in the closed island, cut short past 200 px; paused or
+with the karaoke line on, the clock and the date come back.
 
 
 Every page shares the header row inside the top bar. On
@@ -351,6 +357,10 @@ time, and previous · play/pause · next centred under them. An app's logo
 sent in place of a cover is shown whole, without the badge. Built for Spotify and YouTube in
 the browser; any MPRIS player works. With nothing playing: "Nothing
 playing" and "Play something in Spotify or on YouTube".
+With Settings' "Seekbar moves with the music" on (and cava installed), the
+played part of the scrubber waves as loud as the song while it plays on the
+open player or lyrics: cava listens on this computer, runs only then, and
+sends nothing anywhere; paused, closed or on another page, the line is plain.
 
 **Volume and output** (Music page, the output button at the bottom right).
 The volume with a mute button and percentage, then the outputs (speakers,
@@ -359,7 +369,8 @@ switch. The output button lights up and fills in while this is shown; it
 returns to the player when the island closes.
 
 **Lyrics** (Music page, toggled). The island widens to
-720, its contents gliding to their new place. Left, in a column: a 64 px cover, title, artist and the music bars
+720, its contents gliding to their new place. Left, in a column: a 64 px cover, title with the
+pin that keeps the island open on the words, artist and the music bars
 (dancing while it plays), the scrubber, then the lyrics toggle (lit),
 previous · play/pause · next and the output button. Right: synced lines;
 the one being sung is white and full size, the others a little smaller,
@@ -887,7 +898,10 @@ hovering opens the Notifications page.
   live in `~/.local/share/notchfolk/*.json`,
   written atomically and flushed to disk (file and folder), so they survive
   reboots and power cuts. A corrupt file is set aside, never lost silently.
-- Lyrics and cover art are cached in `~/.cache/notchfolk`.
+- Lyrics and cover art are cached in `~/.cache/notchfolk`. Lyrics come from
+  LRCLIB; with Settings' "Lyrics from NetEase too" on, a song LRCLIB has none
+  for is asked on NetEase Cloud Music as well (its title and artist are sent
+  there), and NetEase's answers are cached apart from LRCLIB's.
 - `notchfolkd` restarts on failure (systemd); the extension reconnects on its own.
 
 ## 8. Performance budget

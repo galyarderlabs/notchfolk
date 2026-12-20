@@ -13,6 +13,7 @@ import Graphene from 'gi://Graphene';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {loudestOf, waveLevel} from './cavaCore.js';
 import {onUiScale, px, uiScale} from './compat.js';
 import * as Theme from './theme.js';
 import {islandSound} from './sounds.js';
@@ -241,6 +242,25 @@ export function revealClose(button, shown) {
 /** The music bars move about this often (ms), whatever the display. A timer, not a timeline: a running
  * timeline has the shell draw every frame of the display (144 a second on some), six times the CPU. */
 const BARS_STEP_MS = 1000 / 60;
+/** Every set of bars bouncing now (the header's and the lyrics' show together), moved by one timer between them: two
+ * timers of their own ticked apart, each asking for its own redraw. */
+const bouncingBars = new Set();
+let barsTimer = 0;
+
+/** Moves every set of bars that bounces, once a tick; the timer runs only while one does. */
+function syncBarsTimer() {
+    if (bouncingBars.size && !barsTimer) {
+        barsTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.round(BARS_STEP_MS), () => {
+            const now = GLib.get_monotonic_time();
+            for (const bars of bouncingBars)
+                bars._step(now);
+            return GLib.SOURCE_CONTINUE;
+        });
+    } else if (!bouncingBars.size && barsTimer) {
+        GLib.source_remove(barsTimer);
+        barsTimer = 0;
+    }
+}
 /** The recording dot's fade steps this often (ms), on a timer for the same reason. */
 const DOT_STEP_MS = 1000 / 30;
 /** Its fade: from full to this opacity and back, each way this long (ms). */
@@ -571,8 +591,8 @@ class Bars extends St.BoxLayout {
             this._bounces.push({on: false, from: 0, to: 0, start: -1, duration: 0});
             this.add_child(bar);
         }
-        // One clock moves every bar: an ease per bounce made garbage many times a second.
-        this._timer = 0;
+        // One clock moves every bar (an ease per bounce made garbage many times a second), shared with every other
+        // set of bars on show (see `bouncingBars`).
         this._now = 0;
         this._last = 0;
         this.connect('destroy', () => this._onDestroy());
@@ -624,22 +644,19 @@ class Bars extends St.BoxLayout {
             bounce.start = -1;
             // Slowed down as ease() is.
             bounce.duration = (180 + Math.random() * 220) * settings.slow_down_factor;
-            if (!this._timer) {
+            if (!bouncingBars.has(this)) {
                 this._now = 0;
                 this._last = GLib.get_monotonic_time();
-                this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.round(BARS_STEP_MS), () => {
-                    this._step();
-                    return GLib.SOURCE_CONTINUE;
-                });
+                bouncingBars.add(this);
+                syncBarsTimer();
             }
         } else if (!this._bounces.some(other => other.on)) {
             this._stopClock();
         }
     }
 
-    /** One tick of the shared clock: each bouncing bar moves along its curve. */
-    _step() {
-        const now = GLib.get_monotonic_time();
+    /** One tick of the shared clock (at `now`, µs): each bouncing bar moves along its curve. */
+    _step(now = GLib.get_monotonic_time()) {
         this._now += (now - this._last) / 1000;
         this._last = now;
         for (let i = 0; i < this._bounces.length; i++) {
@@ -668,9 +685,8 @@ class Bars extends St.BoxLayout {
     }
 
     _stopClock() {
-        if (this._timer)
-            GLib.source_remove(this._timer);
-        this._timer = 0;
+        if (bouncingBars.delete(this))
+            syncBarsTimer();
     }
 
     /** Leaves no clock running. */
@@ -1255,6 +1271,15 @@ class LevelBar extends St.Widget {
 });
 
 /** A horizontal slider. Emits `value-changed` while it moves and `released` with the final value. */
+/** The seekbar's wave: the length of one swell, and how far from each end it sinks to nothing, in CSS pixels. */
+const WAVELENGTH = 96;
+const WAVE_ENDS = 28;
+/** How much of the way to cava's newest levels the wave goes each frame. */
+const WAVE_EASE = 0.25;
+/** How far the swells drift along with each frame of the music, in radians (60 a second: a swell's length in
+ * about three seconds). */
+const WAVE_STEP = 0.035;
+
 export const Slider = GObject.registerClass({
     Signals: {
         'value-changed': {param_types: [GObject.TYPE_DOUBLE]},
@@ -1273,6 +1298,10 @@ export const Slider = GObject.registerClass({
         this._scrollStep = scrollStep;
         this._track = new St.Widget({style_class: 'notchfolk-slider-track'});
         this._fill = new St.Widget({style_class: 'notchfolk-slider-fill'});
+        // The played part as a wave moving with the music (see `levels`), made only when first wanted.
+        this._wave = null;
+        this._levels = null;
+        this._phase = 0;
         this._knob = new St.Widget({style_class: 'notchfolk-slider-knob', opacity: 0});
         this.add_child(this._track);
         this.add_child(this._fill);
@@ -1310,9 +1339,83 @@ export const Slider = GObject.registerClass({
             this.queue_relayout();
     }
 
+    /** The music's levels (0..1 each, from cava) to draw the played part as a wave with, or null for the plain
+     * line. Each new set moves the wave on a step. */
+    set levels(levels) {
+        if (!levels && !this._levels)
+            return;
+        // Eased towards each new frame, so the swells glide rather than jump.
+        this._levels = levels && this._levels?.length === levels.length
+            ? levels.map((level, i) => this._levels[i] + (level - this._levels[i]) * WAVE_EASE)
+            : levels;
+        if (levels && !this._wave) {
+            this._wave = new St.DrawingArea({style_class: 'notchfolk-slider-wave'});
+            this._wave.connect('repaint', area => this._drawWave(area));
+            this.insert_child_above(this._wave, this._fill);
+            this.queue_relayout();
+        }
+        this._fill.visible = !levels;
+        if (!this._wave)
+            return;
+        this._wave.visible = Boolean(levels);
+        if (this._waving !== Boolean(levels)) {
+            this._waving = Boolean(levels);
+            this._syncKnob();
+        }
+        if (levels) {
+            this._phase = (this._phase + WAVE_STEP) % (2 * Math.PI);
+            this._wave.queue_repaint();
+        }
+    }
+
+    /** The played part, from the left to the knob: the plain line, its lower edge still, its upper edge rising in
+     * soft swells as loud as the music is, which drift along and sink to nothing at both ends, so it meets the start
+     * and the knob as the plain line does. Silent, it is the plain line. */
+    _drawWave(area) {
+        const cr = area.get_context();
+        const [width, height] = area.get_surface_size();
+        const played = Math.round(width * this._value);
+        const line = px(4);
+        if (played > 0 && this._levels) {
+            const color = area.get_theme_node().get_foreground_color();
+            cr.setSourceRGBA(color.red / 255, color.green / 255, color.blue / 255, color.alpha / 255);
+            const middle = height / 2;
+            // The line itself, as the plain fill draws it.
+            cr.setLineWidth(line);
+            cr.setLineCap(1); // round
+            cr.moveTo(Math.min(line / 2, played / 2), middle);
+            cr.lineTo(Math.max(played - line / 2, played / 2), middle);
+            cr.stroke();
+            // The swells on top of it, up to the slider's own top.
+            const top = middle - line / 2;
+            const most = Math.max(0, top - px(1));
+            const wavelength = px(WAVELENGTH);
+            const ends = px(WAVE_ENDS);
+            const step = Math.max(1, px(1));
+            // Between the line's round ends, which stay as they are.
+            const from = line / 2, span = Math.max(0, played - line);
+            const loudest = loudestOf(this._levels);
+            cr.moveTo(from, top + 1);
+            for (let x = 0; ; x = Math.min(span, x + step)) {
+                // Eased to nothing at the ends, not cut.
+                const near = Math.min(1, x / ends, (span - x) / ends);
+                const taper = near * near * near * (near * (near * 6 - 15) + 10);
+                const swell = 0.55 + 0.45 * Math.sin((2 * Math.PI * x) / wavelength - this._phase);
+                cr.lineTo(from + x, top - most * taper * swell * waveLevel(this._levels, span > 0 ? x / span : 0, loudest));
+                if (x >= span)
+                    break;
+            }
+            cr.lineTo(from + span, top + 1);
+            cr.closePath();
+            cr.fill();
+        }
+        cr.$dispose();
+    }
+
     /** The knob shows while hovered or dragged. */
     _syncKnob() {
-        this._knob.ease({opacity: this.hover || this._grab ? 255 : 0, duration: 120});
+        // Also while the wave moves: it ends at the knob.
+        this._knob.ease({opacity: this.hover || this._grab || this._waving ? 255 : 0, duration: 120});
     }
 
     /** Track, fill and knob laid out by hand, the knob centred on the value. */
@@ -1325,6 +1428,10 @@ export const Slider = GObject.registerClass({
         this._filled = Math.round(width * this._value);
         allocateAt(this._track, 0, y, width, trackHeight);
         allocateAt(this._fill, 0, y, this._filled, trackHeight);
+        if (this._wave) {
+            allocateAt(this._wave, 0, 0, width, height);
+            this._wave.queue_repaint();
+        }
         const knob = px(12);
         allocateAt(this._knob, Math.round(width * this._value - knob / 2), Math.round((height - knob) / 2), knob, knob);
     }

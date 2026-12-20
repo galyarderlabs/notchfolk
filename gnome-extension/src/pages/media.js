@@ -10,6 +10,7 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {CavaSource, cavaInstalled} from '../cava.js';
 import {vividColorOfFile} from '../colors.js';
 import {VERTICAL, onUiScale, px} from '../compat.js';
 import {EXPANDED_WIDTH, LARGE_WIDTH, PAGE_HEIGHT} from '../expanded.js';
@@ -52,8 +53,12 @@ class LyricsWidthLayout extends Clutter.LayoutManager {
 });
 
 /** The music page: the player, with lyrics or volume and outputs as its other modes. */
-export const MediaPage = GObject.registerClass(
-class MediaPage extends Page {
+export const MediaPage = GObject.registerClass({
+    Signals: {
+        // The lyrics' pin asked for (true) or let go (false): the island's one pin, set by the controller.
+        'pin-requested': {param_types: [GObject.TYPE_BOOLEAN]},
+    },
+}, class MediaPage extends Page {
     /** Builds all three layouts up front; only the mode's is shown. */
     _init(daemon, audio, settings, {height}) {
         super._init(daemon, {
@@ -64,8 +69,16 @@ class MediaPage extends Page {
         this.name = 'music';
         this._audio = audio;
         this._settings = settings;
+        // The seekbar's wave: cava's levels to every scrubber; null puts back the plain line.
+        this._cava = new CavaSource(levels => this._scrubbers.forEach(scrubber => (scrubber.levels = levels)));
+        this._waveSetting = settings.connect('changed::seekbar-wave', () => {
+            this._syncWaveLook();
+            this._syncWave();
+        });
         /** 'player', 'lyrics' or 'audio' (volume and outputs). */
         this._mode = 'player';
+        /** The island's pin as the lyrics show it (the header's pin, asked for from here too); see `showPin`. */
+        this._pinOn = false;
         this._tint = null;
         this._tintPath = null;
         // Each layout has its own copy of these; they update together.
@@ -86,6 +99,7 @@ class MediaPage extends Page {
         for (const child of [this._player, this._lyricsLayout, this._audioLayout, this._empty])
             this.add_child(child);
         fence(this);
+        this._syncWaveLook();
 
         this.watch(['nowPlaying', 'lyrics'], () => this._update());
         // Left out of the island, it follows the songs again once it is back.
@@ -302,6 +316,19 @@ class MediaPage extends Page {
         this._lyricsBars.x_align = Clutter.ActorAlign.START;
         this._lyricsBars.add_style_class_name('notchfolk-side-bars');
         texts.add_child(this._lyricsBars);
+        // The lyrics' pin, right of the title, small so the title keeps most of the line (it is cut short only just
+        // before it). It is the island's own pin - the header's - asked for from here (see `showPin`): one pin,
+        // not a second system beside it.
+        this._pin = iconButton('notchfolk-pin', 'notchfolk-button-flat notchfolk-mode-toggle notchfolk-lyrics-pin',
+            () => this.emit('pin-requested', !this._pinOn), {size: 13, accessibleName: 'Keep the lyrics open'});
+        this._pin.set({x_expand: false, y_align: Clutter.ActorAlign.CENTER});
+        const title = this._titles[this._titles.length - 1];
+        texts.remove_child(title);
+        title.x_expand = true;
+        const titleLine = new St.BoxLayout({style_class: 'notchfolk-lyrics-title-line'});
+        titleLine.add_child(title);
+        titleLine.add_child(this._pin);
+        texts.insert_child_at_index(titleLine, 0);
         top.add_child(texts);
         side.add_child(top);
         side.add_child(this._progress());
@@ -374,6 +401,20 @@ class MediaPage extends Page {
     uncover(past) {
         const covered = past - this.get_theme_node().get_padding(St.Side.RIGHT);
         this._lyricsPane.opacity = Math.round(255 * Math.min(1, Math.max(0, 1 - covered / px(UNCOVER_FADE))));
+    }
+
+    /** The island's pin as it shows on the lyrics' own button: lit while the island is pinned open. The
+     * controller keeps this in step with the header's pin (its presses come back as `pin-requested`). */
+    showPin(on) {
+        if (this._destroyed || Boolean(on) === this._pinOn)
+            return;
+        this._pinOn = Boolean(on);
+        setButtonIcon(this._pin, this._pinOn ? 'notchfolk-pin-fill' : 'notchfolk-pin');
+        if (this._pinOn)
+            this._pin.add_style_class_name('on');
+        else
+            this._pin.remove_style_class_name('on');
+        this._pin.accessible_name = this._pinOn ? 'Let the lyrics close' : 'Keep the lyrics open';
     }
 
     /** Opens `mode`, or goes back to the player if it is open already. */
@@ -542,16 +583,17 @@ class MediaPage extends Page {
             return;
         const position = Playback.positionMs(nowPlaying);
         const length = Playback.lengthMs(nowPlaying);
-        const elapsed = Format.duration(position);
-        // A minus sign, not a hyphen.
-        const remaining = length > 0 ? `\u2212${Format.duration(length - position)}` : '';
+        const [elapsed, remaining] = Format.songTimes(position, length);
         this._elapsed.forEach(text => (text.text = elapsed));
         this._remaining.forEach(text => (text.text = remaining));
         for (const scrubber of this._scrubbers)
             scrubber.value = length > 0 ? position / length : 0;
 
-        if (this.active && Playback.isPlaying(nowPlaying))
-            this.later('progress', PROGRESS_REFRESH_MS, () => this._tickProgress());
+        // Just after the shown second turns, if that comes before the scrubber's next step: the player's second.
+        if (this.active && Playback.isPlaying(nowPlaying)) {
+            const turn = Playback.msUntilSecondTurns(nowPlaying) ?? Infinity;
+            this.later('progress', Math.min(PROGRESS_REFRESH_MS, Math.ceil(turn) + 2), () => this._tickProgress());
+        }
     }
 
     /** The bars by the title dance while the song plays and the page is open. */
@@ -561,6 +603,30 @@ class MediaPage extends Page {
         const opacity = playing ? 255 : PAUSED_BARS_OPACITY;
         if (!restsAt(this._lyricsBars, 'opacity', opacity))
             this._lyricsBars.ease({opacity, duration: 200});
+        this._syncWave();
+    }
+
+    /** With the wave on (and cava there to move it), the seekbar is white throughout, as the wave is: also before
+     * cava's first frame and while paused, when it is the plain line, which otherwise takes the accent colour. */
+    _syncWaveLook() {
+        const white = this._settings.get_boolean('seekbar-wave') && cavaInstalled();
+        for (const scrubber of this._scrubbers) {
+            if (white)
+                scrubber.add_style_class_name('notchfolk-slider-white');
+            else
+                scrubber.remove_style_class_name('notchfolk-slider-white');
+        }
+    }
+
+    /** Cava runs for the seekbar's wave only while Settings want it, the page is open on the player or the lyrics,
+     * and a song plays: paused, closed or on another page, it is stopped and the line is plain. */
+    _syncWave() {
+        const wanted = this._settings.get_boolean('seekbar-wave') && this.active && this._mode !== 'audio' &&
+            !this._destroyed && Playback.isPlaying(this.daemon.state.nowPlaying);
+        if (wanted)
+            this._cava.start();
+        else
+            this._cava.stop();
     }
 
     /** Starts the bars, the clock and the lyrics' scrolling. */
@@ -583,6 +649,7 @@ class MediaPage extends Page {
     /** Has notchfolkd read the player every second while the position shows (see Media1.SetWatching); never
      * while closed, so a closed island costs nothing. `again` tells notchfolkd even if unchanged. */
     _syncWatching({again = false} = {}) {
+        this._syncWave();
         const watching = this.active && this._mode !== 'audio' && !this._destroyed;
         if (watching === Boolean(this._watching) && !again)
             return;
@@ -593,6 +660,8 @@ class MediaPage extends Page {
 
     /** Stops listening to the audio outputs, and notchfolkd reading the player. */
     _onDestroy() {
+        this._settings.disconnect(this._waveSetting);
+        this._cava.destroy();
         this._audioIds.forEach(id => this._audio.disconnect(id));
         if (this._watching)
             this.daemon.attemptQuietly('media', 'SetWatching', false);

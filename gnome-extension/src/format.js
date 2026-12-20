@@ -84,6 +84,13 @@ export function duration(ms) {
         : `${minutes}:${seconds}`;
 }
 
+/** A song's elapsed and remaining times as players show them: whole seconds gone ("0:59" until 1:00 is reached),
+ * and whole seconds left ("−0:00" only at the end); no time left without a length. */
+export function songTimes(positionMs, lengthMs) {
+    const elapsed = duration(Math.floor(positionMs / 1000) * 1000);
+    return [elapsed, lengthMs > 0 ? `\u2212${duration(Math.ceil((lengthMs - positionMs) / 1000) * 1000)}` : ''];
+}
+
 /** How long ago a GLib.DateTime was: "now", "5m", "2h", or "Mon". */
 export function ago(dateTime) {
     const now = GLib.DateTime.new_now_local();

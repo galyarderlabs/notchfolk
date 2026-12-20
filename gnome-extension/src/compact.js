@@ -39,6 +39,8 @@ const COMPACT_STATUSES = ['timer', 'calls', 'notifications', 'phone', 'router', 
 const PAUSED_OPACITY = 110;
 /** How much narrower than the last line a karaoke line may make the island, in CSS px. */
 const KARAOKE_SHRINK_SLACK = 48;
+/** The song's title and artist in the clock's and the date's places are cut short past this many CSS px. */
+const SONG_TITLE_MAX = 200;
 /** How often the karaoke looks again while no next line is timed (a pause, or a song's end). */
 const KARAOKE_IDLE_MS = 1000;
 /** How often the focus ring is redrawn; it moves too slowly to need more. */
@@ -221,6 +223,10 @@ export const CompactView = GObject.registerClass({
         this._compactChanged = COMPACT_STATUSES.map(kind =>
             settings.connect(`changed::compact-${kind}`, () => this._refresh()));
         this._karaokeChanged = settings.connect('changed::compact-karaoke', () => this._refresh());
+        this._songTitleChanged = settings.connect('changed::compact-song-title', () => this._refresh());
+        /** Whether the song's title and artist hold the clock's and the date's places (see `_refresh`). */
+        this._showsSong = false;
+        this._songShown = false;
         this._pagesChanged = settings.connect('changed::hidden-pages', () => this._refresh());
         this._privacyChanged = privacy.connect('changed', () => this._refresh());
         this._callChanged = call.connect('changed', () => this._refresh());
@@ -642,6 +648,11 @@ export const CompactView = GObject.registerClass({
         if (this._karaokeActive && !this._karaokeText.text)
             this._karaokeText.text = this._karaokeLines[0]?.text ?? '';
         this._tickKaraoke();
+        // The song's title and artist in the clock's and the date's places while it plays (Settings) -
+        // the clock and the date wait, as they do for the karaoke line, which keeps the centre to itself.
+        this._showsSong = !this._isServiceDown && playing && hasTrack && !this._karaokeActive
+            && this._settings.get_boolean('compact-song-title');
+        this._syncSongTexts(nowPlaying);
         // The dots' own update() decides their visibility from what is on; the switch
         // decides by handing it an empty set when off.
         this._notificationCount.text = this._unseen > 0 ? (this._unseen > 9 ? '9+' : `${this._unseen}`) : '';
@@ -815,8 +826,41 @@ export const CompactView = GObject.registerClass({
         }
     }
 
+    /** The clock and the date, or - while `_showsSong` - the song's title and artist in their places. */
+    _syncSongTexts(nowPlaying) {
+        if (this._showsSong) {
+            this._songText(this._clock, nowPlaying.title);
+            this._songText(this._restDate, nowPlaying.artist || nowPlaying.album || nowPlaying.identity);
+        } else if (this._songShown) {
+            // Back to the clock and the date, at their natural width again.
+            for (const label of [this._clock, this._restDate]) {
+                label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+                label.width = -1;
+            }
+            this._tickClock();
+        }
+        this._songShown = this._showsSong;
+    }
+
+    /** `label` shows the song's `text`, ellipsized past SONG_TITLE_MAX px; measured afresh for new words,
+     * since a label once cut short answers with the width it was cut to. */
+    _songText(label, text) {
+        if (label.text === text)
+            return;
+        label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        label.width = -1;
+        label.text = text;
+        if (label.get_preferred_width(-1)[1] > px(SONG_TITLE_MAX)) {
+            label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            label.width = px(SONG_TITLE_MAX);
+        }
+    }
+
     /** Sets the clock's text; `watchClock` calls it again as the minute changes. */
     _tickClock() {
+        // The song's title and artist hold the clock's and the date's places while they show.
+        if (this._showsSong)
+            return;
         this._clock.text = Format.timeOfDay(GLib.DateTime.new_now_local());
         const date = Format.numericDate();
         if (date !== this._restDate.text) {
@@ -910,6 +954,7 @@ export const CompactView = GObject.registerClass({
         for (const id of this._compactChanged)
             this._settings.disconnect(id);
         this._settings.disconnect(this._karaokeChanged);
+        this._settings.disconnect(this._songTitleChanged);
         this._cancelKaraokeTick();
         this._settings.disconnect(this._pagesChanged);
         for (const id of this._botLookChanged)

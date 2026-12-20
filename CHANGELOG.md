@@ -8,6 +8,17 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Added
+
+- **Lyrics from NetEase Cloud Music too, when LRCLIB has none.** Settings → Alerts → "Lyrics from NetEase too" asks music.163.com for a song LRCLIB missed, sending its title and artist; NetEase's answers are cached apart from LRCLIB's (`~/.cache/notchfolk/lyrics-netease`), and a failed lookup leaves LRCLIB's answer standing. Off until turned on, and greyed out while lyrics are off.
+- **The seekbar can wave with the music.** Settings → Alerts → "Seekbar moves with the music" draws the played part of the scrubber as swells as loud as the song, fed by cava (which must be installed; the switch says so when it is not). Cava runs only while a song plays on the open player or lyrics, listens on this computer and sends nothing anywhere; paused, closed or on another page, the line is plain.
+- **A pin on the lyrics.** The Music page's lyrics view carries a small pin right of the title that asks for the island's own pin (the header's): one pin, kept in step between the two buttons, lasting one opening as the header's does.
+- **The song's title and artist in the closed island** (Settings → Island → "Song title in the island"): while a song plays they take the clock's and the date's place, cut short past 200 px; the karaoke line, when on, keeps the centre to itself.
+
+### Fixed
+
+- **A song's elapsed and remaining times show the player's own second.** The times turn just after the shown second does (never "-0:00" while the song plays), and new lyrics fade in over 320 ms rather than appearing at once. The music bars share one timer between every set on show.
+
 ## [1.7.11] - 2026-12-17
 
 ### Fixed
