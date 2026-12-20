@@ -5,7 +5,7 @@
 //! opencode (`opencode run`) with the user's own providers: one run per turn, resumed, every tool but web
 //! search denied, in folders of its own so its chats never mix with the user's. Its words come as each step ends.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -61,6 +61,11 @@ const MIN_VERSION: [u32; 3] = [1, 4, 8];
 const VERSION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 /// Longest `opencode session delete` may take before it is stopped.
 const FORGET_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+/// Longest opencode 2's `/api/model` answer may take.
+const BOOTSTRAP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+/// opencode 2's models that have a medium variant (`provider/model`), as its API lists them: asked by the
+/// first turn that needs them. `None` until asked.
+static MEDIUM: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 /// All opencode gets of notchfolkd's environment (and `LC_*`): no OPENCODE_* settings, no provider keys.
 const KEPT_ENV: &[&str] = &[
     "PATH",
@@ -327,8 +332,18 @@ impl Opencode {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         // As one argument each: a value starting with "-" can't pass for an option.
-        if !self.model.is_empty() {
-            command.arg(format!("--model={}", self.model));
+        if self.opencode2 {
+            // A variant the model lacks is refused in 2.x: medium only where it has one.
+            let model = with_effort(&self.program, &self.model).await;
+            if !model.is_empty() {
+                command.arg(format!("--model={model}"));
+            }
+        } else {
+            if !self.model.is_empty() {
+                command.arg(format!("--model={}", self.model));
+            }
+            // 1.x passes over a variant the model lacks.
+            command.arg(format!("--variant={}", super::brain::EFFORT));
         }
         if let Some(id) = &self.conversation {
             command.arg(format!("--session={id}"));
@@ -443,6 +458,74 @@ async fn models_listing(program: &Path, standalone: bool) -> anyhow::Result<Stri
         bail!("opencode models failed ({status})");
     }
     Ok(listed)
+}
+
+/// opencode 2's models as its own API gives them (`/api/model`); `None` when it could not say.
+async fn model_api(program: &Path) -> Option<Value> {
+    let mut command = Command::from(command(program));
+    command
+        .args(["api", "GET", "/api/model", "--standalone"])
+        .current_dir(notchfolk_home())
+        .stdin(Stdio::null())
+        .stderr(Stdio::null());
+    let output = tokio::time::timeout(BOOTSTRAP_TIMEOUT, command.output())
+        .await
+        .ok()?
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    serde_json::from_slice(&output.stdout).ok()
+}
+
+/// The models in an `/api/model` answer that have a variant named [`super::brain::EFFORT`].
+fn medium_of(answer: &Value) -> HashSet<String> {
+    answer["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|model| {
+            model["variants"].as_array().is_some_and(|variants| {
+                variants.iter().any(|variant| {
+                    variant["id"] == super::brain::EFFORT || *variant == super::brain::EFFORT
+                })
+            })
+        })
+        .filter_map(|model| {
+            Some(format!(
+                "{}/{}",
+                model["providerID"].as_str()?,
+                model["id"].as_str()?
+            ))
+        })
+        .collect()
+}
+
+/// `model` with opencode 2's `#medium` where it has that variant; as it is otherwise (its own default).
+async fn with_effort(program: &Path, model: &str) -> String {
+    if model.is_empty() {
+        return String::new();
+    }
+    let known = MEDIUM
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    let medium = match known {
+        Some(medium) => medium,
+        None => {
+            let medium = model_api(program)
+                .await
+                .map(|api| medium_of(&api))
+                .unwrap_or_default();
+            *MEDIUM.lock().unwrap_or_else(PoisonError::into_inner) = Some(medium.clone());
+            medium
+        }
+    };
+    if medium.contains(model) {
+        format!("{model}#{}", super::brain::EFFORT)
+    } else {
+        model.to_owned()
+    }
 }
 
 /// A model as `opencode models` lists it.
@@ -1121,6 +1204,24 @@ mod tests {
                 .collect();
         assert_eq!(args, expected);
         assert!(image_args(&[]).is_empty());
+    }
+
+    #[test]
+    fn thinks_at_medium_only_where_opencode_2_has_that_variant() {
+        let answer = json!({"data": [
+            {"providerID": "deepseek", "id": "deepseek-v4-pro", "variants": [{"id": "low"}, {"id": "medium"}]},
+            {"providerID": "opencode", "id": "glm-5.3-flash-free", "variants": [{"id": "low"}, {"id": "high"}]},
+            {"providerID": "opencode", "id": "big-pickle", "variants": []},
+            {"providerID": "openai", "id": "gpt-6.1-sol", "variants": ["low", "medium", "high"]}
+        ]});
+        let medium = medium_of(&answer);
+        assert!(
+            medium.contains("deepseek/deepseek-v4-pro") && medium.contains("openai/gpt-6.1-sol")
+        );
+        assert!(
+            !medium.contains("opencode/glm-5.3-flash-free")
+                && !medium.contains("opencode/big-pickle")
+        );
     }
 
     #[test]

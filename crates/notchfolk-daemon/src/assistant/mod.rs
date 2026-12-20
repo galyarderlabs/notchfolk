@@ -693,6 +693,8 @@ impl Session {
             .get(provider.id())
             .filter(|c| !c.models.is_empty());
         let wanted = match provider {
+            // agy's efforts are models of their own: one picked at another, at medium.
+            Provider::Agy if !picked.is_empty() => models::agy_medium(picked),
             _ if !picked.is_empty() => picked.clone(),
             // The account's default (never Fable), else Sonnet: Claude Code's own could be Fable.
             // Codex's, the user's own Codex's model.
@@ -703,7 +705,9 @@ impl Session {
             Provider::Codex => codex::user_model().unwrap_or_default(),
             Provider::Grok => grok::user_model().unwrap_or_default(),
             Provider::Opencode => opencode::user_model().unwrap_or_default(),
-            Provider::Agy | Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => String::new(),
+            // Its catalog's first model at medium; agy's own default could think at another effort.
+            Provider::Agy => catalog.map(|c| c.default.clone()).unwrap_or_default(),
+            Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => String::new(),
         };
         let usable = |model: &str| {
             let signature = catalog.map(models::Catalog::signature).unwrap_or_default();

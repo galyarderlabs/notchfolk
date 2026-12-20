@@ -784,7 +784,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             modelId.title = current.id === 'oh-my-pi' ? 'Optional provider/model id' : 'OpenAI-compatible model id';
             if (customModel && modelId.text !== settings.get_string(modelKey))
                 modelId.text = settings.get_string(modelKey);
-            const value = settings.get_string(modelKey);
+            let value = settings.get_string(modelKey);
             // Only what the plan allows; until notchfolkd has asked, just the AI's own default.
             const def = entry?.default_name ? `Default (${entry.default_name})` : `${current.name}’s default`;
             const fromCatalog = [['', def], ...(entry?.models ?? []).map(({id, name}) => [id, name])];
@@ -816,6 +816,11 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                         modelChoices.push([value, value]);
                 }
             }
+            // agy's efforts are models of their own, and Notchfolk offers each at medium only: a pick from before
+            // at another effort shows as its medium, which notchfolkd already answers with. Only a pick writes it.
+            const medium = current.id === 'agy' ? value.replace(/-(none|minimal|low|high|xhigh|max)$/, '-medium') : value;
+            if (medium !== value && modelChoices.some(([id]) => id === medium))
+                value = medium;
             // A pick the plan no longer allows stays (it comes back once allowed), marked as not used now.
             if (!modelChoices.some(([id]) => id === value)) {
                 const known = entry?.models?.length > 0;

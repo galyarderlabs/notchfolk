@@ -18,7 +18,7 @@ use tokio::sync::mpsc;
 use zbus::object_server::InterfaceRef;
 
 use super::AssistantService;
-use super::brain::Provider;
+use super::brain::{EFFORT, Provider};
 use crate::clock::now_ms;
 use crate::store::Store;
 
@@ -662,9 +662,29 @@ fn codex_catalog(account: &Value, pages: &[Value]) -> Catalog {
     catalog
 }
 
-/// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read, and it marks no default.
+/// The efforts agy puts at the end of a model's id ("gemini-4-argon-high"), each a model of its own.
+const AGY_EFFORTS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+/// An agy model's id without its effort, and the effort: ("gemini-4-argon", "high").
+fn agy_effort(id: &str) -> (&str, &str) {
+    AGY_EFFORTS
+        .iter()
+        .find_map(|effort| Some((id.strip_suffix(effort)?.strip_suffix('-')?, *effort)))
+        .unwrap_or((id, ""))
+}
+
+/// The medium of an agy model picked at another effort (a pick from before Notchfolk offered medium only).
+pub fn agy_medium(id: &str) -> String {
+    match agy_effort(id) {
+        (base, effort) if !effort.is_empty() => format!("{base}-{EFFORT}"),
+        _ => id.to_owned(),
+    }
+}
+
+/// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read. Each model once, at medium
+/// (where agy has it, else as listed), named without the effort; the first, agy's own first, is the default.
 fn agy_catalog(listed: &str) -> Catalog {
-    let models = listed
+    let listed: Vec<Model> = listed
         .lines()
         .filter_map(|line| {
             let (id, name) = line.split_once('\t')?;
@@ -675,7 +695,36 @@ fn agy_catalog(listed: &str) -> Catalog {
             })
         })
         .collect();
+    let mut models: Vec<Model> = Vec::new();
+    for model in &listed {
+        let (base, effort) = agy_effort(&model.id);
+        let medium = format!("{base}-{EFFORT}");
+        let has_medium = listed.iter().any(|m| m.id == medium);
+        if !effort.is_empty() && has_medium && effort != EFFORT {
+            continue;
+        }
+        // "Gemini 4 Argon (Medium)": the effort is the same for all, so it goes.
+        let name = if effort == EFFORT {
+            model
+                .name
+                .trim_end_matches(" (Medium)")
+                .trim_end_matches(" (medium)")
+                .to_owned()
+        } else {
+            model.name.clone()
+        };
+        models.push(Model {
+            id: model.id.clone(),
+            name,
+        });
+    }
+    let (default, default_name) = models
+        .first()
+        .map(|m| (m.id.clone(), m.name.clone()))
+        .unwrap_or_default();
     Catalog {
+        default,
+        default_name,
         models,
         ..Catalog::default()
     }
@@ -1011,6 +1060,7 @@ mod tests {
                       Fetching available models...\n\
                       gpt-oss-120b-medium\t\n";
         let catalog = agy_catalog(listed);
+        // A model with no medium stays at each effort it has; the first listed is the default.
         assert_eq!(
             ids_and_names(&catalog),
             [
@@ -1020,7 +1070,38 @@ mod tests {
                 ("gpt-oss-120b-medium", "gpt-oss-120b-medium")
             ]
         );
-        assert_eq!((catalog.plan.as_str(), catalog.default.as_str()), ("", ""));
+        assert_eq!(
+            (catalog.plan.as_str(), catalog.default.as_str()),
+            ("", "gemini-3.8-flash-high")
+        );
+    }
+
+    #[test]
+    fn offers_each_agy_model_once_at_medium() {
+        let listed = "gemini-4-argon-medium\tGemini 4 Argon (Medium)\n\
+                      gemini-4-argon-high\tGemini 4 Argon (High)\n\
+                      gemini-4-argon-low\tGemini 4 Argon (Low)\n\
+                      claude-opus-5-5-low\tClaude Opus 5.5 (Low)\n\
+                      claude-opus-5-5-medium\tClaude Opus 5.5 (Medium)\n\
+                      claude-opus-5-5-high\tClaude Opus 5.5 (High)\n\
+                      gpt-oss-120b-medium\tGPT-OSS 120B (Medium)\n";
+        let catalog = agy_catalog(listed);
+        assert_eq!(
+            ids_and_names(&catalog),
+            [
+                ("gemini-4-argon-medium", "Gemini 4 Argon"),
+                ("claude-opus-5-5-medium", "Claude Opus 5.5"),
+                ("gpt-oss-120b-medium", "GPT-OSS 120B")
+            ]
+        );
+        assert_eq!(
+            (catalog.default.as_str(), catalog.default_name.as_str()),
+            ("gemini-4-argon-medium", "Gemini 4 Argon")
+        );
+        // A pick from before, at another effort: its medium.
+        assert_eq!(agy_medium("gemini-4-argon-high"), "gemini-4-argon-medium");
+        assert_eq!(agy_medium("claude-opus-5-5-low"), "claude-opus-5-5-medium");
+        assert_eq!(agy_medium("claude-sonnet-4-6"), "claude-sonnet-4-6");
     }
 
     #[test]
