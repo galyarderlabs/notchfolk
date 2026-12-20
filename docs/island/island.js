@@ -114,6 +114,29 @@
         <div class="line ok"><b>done</b><span>vlc 3.0.21 installed</span></div>
       </div>`;
     },
+
+    shelf(){
+      const files=[['report-q4.pdf','2.4 MB'],['shots-final.zip','84 MB'],['invoice-118.pdf','180 KB']];
+      return `<div class="nf-tasks">
+        <div class="hd"><span>Shelf</span><span>3 files</span></div>
+        ${files.map(([n,sz])=>`<div class="it"><span class="bx" style="border-radius:4px"></span><span style="flex:1">${n}</span><span style="color:rgba(255,255,255,.4);font-size:11.5px">${sz}</span></div>`).join('')}
+      </div>`;
+    },
+    notifications(){
+      const rows=[['Codex','finished the migration',1],['Telegram','Rina: otw 10 menit',0],['Downloads','notchfolk-1.7.11.zip',0]];
+      return `<div class="nf-tasks">
+        <div class="hd"><span>Notifications</span><span>3 new</span></div>
+        ${rows.map(([t,b])=>`<div class="it" style="align-items:flex-start"><span class="bx" style="border-radius:50%;border-color:rgba(255,255,255,.2);background:${b?'#7ee2a8':'transparent'}"></span><span style="flex:1"><b style="font-weight:600">${t}</b><br><span style="color:rgba(255,255,255,.5);font-size:11.5px">${b}</span></span></div>`).join('')}
+      </div>`;
+    },
+
+    devices(){
+      const d=[['WH-1000XM5','78%'],['MX Keys','92%'],['MX Master 3S','64%']];
+      return `<div class="nf-tasks">
+        <div class="hd"><span>Devices</span><span>3 connected</span></div>
+        ${d.map(([n,b])=>`<div class="it"><span class="bx" style="border-radius:50%;border-color:rgba(255,255,255,.2)"></span><span style="flex:1">${n}</span><span style="color:rgba(255,255,255,.45);font-size:11.5px">${b}</span></div>`).join('')}
+      </div>`;
+    },
     calendar(){
       return `<div class="nf-cal">
         <div class="hd"><span>Today</span><span>3 events</span></div>
@@ -152,11 +175,36 @@
     }
   }
 
+  function fit(slot){
+    const island = slot.querySelector('.nf-i');
+    if(!island) return;
+    const compact = island.dataset.open === '0';
+    const w = slot.clientWidth || (compact?232:600);
+    island.style.zoom = Math.min(1, w/(compact?232:600));
+  }
+  function mountSlots(){
+    document.querySelectorAll('.nf-slot[data-page]').forEach(slot=>{
+      if(slot.dataset.done) return;
+      slot.dataset.done='1';
+      const el=document.createElement('div');
+      el.className='nf-i'; el.dataset.open=slot.dataset.open||'1'; el.dataset.page=slot.dataset.page;
+      slot.appendChild(el);
+      render(el);
+      fit(slot);
+      if(window.ResizeObserver) new ResizeObserver(()=>fit(slot)).observe(slot);
+    });
+  }
   function mountAll(){
     document.querySelectorAll('.nf-i').forEach(render);
+    mountSlots();
   }
   window.NotchfolkIsland = {
     mountAll,
+    apply(root,{page,open}){
+      if(page) root.dataset.page=page;
+      if(open!==undefined) root.dataset.open=open?'1':'0';
+      render(root);
+    },
     setPage(root,page){root.dataset.page=page;root.dataset.open='1';render(root);},
     open(root,v){root.dataset.open=v?'1':'0';render(root);},
   };
