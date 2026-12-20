@@ -44,15 +44,20 @@ connects to the network only for these:
 | What | Where to | What is sent |
 |---|---|---|
 | Synced lyrics | [LRCLIB](https://lrclib.net) (`lrclib.net/api`) | The playing song's title, artist, album and length, once per song (then cached) |
+| Synced lyrics, NetEase fallback | [NetEase Cloud Music](https://music.163.com) (`music.163.com/api`) | The playing song's title and artist, only when Settings → Alerts → "Lyrics from NetEase too" is on and LRCLIB has none for the song; cached apart from LRCLIB's (`~/.cache/notchfolk/lyrics-netease`), and a failed lookup leaves LRCLIB's answer standing. Off by default, and greyed out while lyrics are off |
 | Cover art | The address the music player gives for the song's cover | A plain download of that picture, once per song (then cached) |
 | Claude plan usage | `api.anthropic.com/api/oauth/usage` | Claude Code's own sign-in token, read from Claude Code's credentials; Notchfolk never signs in or refreshes it. Off when AI usage, or Claude in it, is turned off |
 | ChatGPT plan usage | `chatgpt.com/backend-api/wham/usage` | Codex's own sign-in token and account id, read from Codex's `auth.json`; Notchfolk never signs in or refreshes it. Off when AI usage, or ChatGPT in it, is turned off |
-| Grok plan usage | Grok's own billing (`cli-chat-proxy.grok.com/v1`, or the address set in Grok's own config; https only) | Grok's own sign-in token and user id, read from Grok's sign-in; Notchfolk never signs in or refreshes it. Off when AI usage, or Grok in it, is turned off |
-| Voice assistant | The AI provider you picked (Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi, opencode or Antigravity), through its own CLI or API under your plan or key | The text of your request (speech is turned into text on this computer), the context it needs (time, open apps and windows, reminders and events, which Linux and package managers this is), the output of the checks and commands it runs for you (with keys, tokens and passwords blanked), the conversation so far and, only if you allow it, the selected text or your notifications; for a pasted-image request, the scaled PNG images go only to Claude Code, Codex or opencode with a vision-capable model. Hermes, OMP, OpenAI-compatible/custom API, Grok and Antigravity refuse them before anything is saved or sent |
+| Grok plan usage | Grok's own billing (`cli-chat-proxy.grok.com/v1`, or the address set in Grok's own config; https only) | Grok's own sign-in token and user id, read from Grok's sign-in; Notchfolk never signs in or refreshes it. Only x.ai/grok.com sign-ins are read — a third-party session in Grok's `auth.json` is left out. Off when AI usage, or Grok in it, is turned off |
+| Antigravity plan usage | Through the local `agy` CLI (`agy --print /usage`), which reaches Google's servers under your own Antigravity sign-in | A read-only usage request when the Usage page opens, at most every 30 minutes; the keyring item's existence is asked, its secret never read. Off when AI usage, or Antigravity in it, is turned off |
+| OpenCode Go quota | `opencode.ai/inference/go/v1/usage` with your OpenCode Go key, or opencode 2's own Console API through the local `opencode` CLI | A read-only quota request, with the key read from your own opencode sign-in (`auth.json` on 1.x, `opencode auth export` on 2.x); Notchfolk never signs in or refreshes it. Off when AI usage, or OpenCode in it, is turned off |
+| Qwen Code quota | Through the local Bailian CLI (`bl usage …`), which reaches Alibaba Cloud's plan endpoints (`*.maas.aliyuncs.com`, `*.dashscope.aliyuncs.com`) under your own Console sign-in | A read-only quota request for your Token or Coding Plan, found from Qwen Code's own configuration. Off when AI usage, or Qwen Code in it, is turned off |
+| Voice assistant | The AI provider you picked (Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi, opencode or Antigravity), through its own CLI or API under your plan or key | The text of your request (speech is turned into text on this computer), the context it needs (time, open apps and windows, reminders and events, which Linux and package managers this is), the output of the checks and commands it runs for you (with keys, tokens and passwords blanked), the conversation so far and, only if you allow it, the selected text or your notifications; for a pasted-image request, the scaled PNG images go only to Claude Code, Codex or opencode (the gate is the provider, not the model). Hermes, OMP, OpenAI-compatible/custom API, Grok and Antigravity refuse them before anything is saved or sent |
 | Web search by the assistant | Whatever the AI's own web search and page reading reach; opencode searches with [Exa](https://exa.ai) (`mcp.exa.ai`), as opencode does for its own models, and reads no pages itself | Search words and page addresses the AI chooses for your request |
 | Package checks by the assistant | Your package managers' own servers (npm's registry, Snap and Flatpak stores, dnf's mirrors) | Package names it looks up, when a check like `npm view codex` or `snap find vlc` asks them |
 | Song check | `open.spotify.com/oembed` | A Spotify link the AI suggested, to check it exists before playing it |
 | OpenCode Go's models | `opencode.ai/zen/go/v1/models` (OpenCode's public model list) | A plain request, no key, only with an OpenCode Go sign-in, when Settings or the assistant looks at opencode's models (at most every 6 hours) |
+| OpenCode's model list | Through the local `opencode` CLI in Notchfolk's sandbox (`opencode models` on 1.x, 2.x's own API `opencode api GET /api/model`), which may reach provider servers under the sign-ins shared into the sandbox; the 1.x catalog (models.dev's) is fetched again when a day old | Model names and prices only, never request content |
 | New versions | `api.github.com` (Notchfolk's latest release) | A plain request, at most once a day; off when New versions is turned off in Settings |
 | Speech model | `huggingface.co` (the official whisper.cpp and Silero files) | A plain download, only when you run `notchfolk-setup-voice` (or press Set up); each file's SHA-256 is checked |
 | Shelf files you share with your phone | Your phone, over the local network, only while sharing (see below) | The names, sizes and contents of the Shelf's files, to a phone you allowed; nothing goes through the internet |
@@ -76,7 +81,13 @@ Codex's own logs on this computer, with no network at all.
   **Clear the conversation now**; up to ten ended conversations remain under
   `chats/` for History. opencode keeps Notchfolk's copy in
   `~/.local/share/notchfolk/opencode`, apart from your own opencode's, and its
-  models list in `~/.cache/notchfolk/opencode`.
+  models list in `~/.cache/notchfolk/opencode`. With opencode 2.x, the sign-ins
+  shared into that copy live in its own database
+  (`~/.local/share/notchfolk/opencode/data/opencode/opencode.db`), and
+  `shared.json` in Notchfolk's opencode folder
+  (`~/.local/share/notchfolk/opencode/shared.json`) records only the ids of the
+  sign-ins copied from yours — which provider integrations are signed in, no
+  keys or tokens — in a folder mode 0700 and a file mode 0600.
 - Pasted chat pictures, as sent (scaled to 2576 px on the longest side and
   targeting 3.75 MB), and their thumbnails (192×144 px at most), live in
   `~/.local/share/notchfolk/chat-images` (folder mode 0700, files 0600), named
@@ -250,17 +261,44 @@ tcp`), until a phone gets through. Notchfolk never changes the firewall itself.
   subagents or skills). Only the file reader is offered, as OpenCode's free
   models answer nothing without it, and it may open only a path that never
   exists (`/nonexistent/notchfolk-reads-nothing`). It gets none of your opencode config (`opencode.json`,
-  so no MCP servers, plugins or custom providers of yours), no project files,
-  and none of your environment but the locale, time zone and proxy settings.
-  Your sign-ins come from `~/.local/share/opencode/auth.json`, for each
-  request: only API keys and OAuth sign-ins; an organisation's "well-known"
-  sign-in is left out, as it would bring its server's own config, MCP servers
-  and permissions with it. When opencode renews an OAuth sign-in during a
-  request (ChatGPT's, whose old refresh token then stops working), Notchfolk writes
-  just that entry back into your `auth.json` (all at once, readable by you
-  only), so your own opencode stays signed in; nothing else in it is ever
-  changed, and Notchfolk's own copy is deleted as the request ends, also when it
-  was stopped.
+  so no MCP servers, plugins or custom providers of yours) and no project files.
+  Your sign-ins are shared into that sandbox by the opencode CLI itself, on
+  this machine, between your own store and Notchfolk's copy; the CLI may still
+  use the network under those sign-ins when it runs (a model listing, a turn).
+  opencode 1.x keeps them in `~/.local/share/opencode/auth.json`, read for each
+  request and passed as `OPENCODE_AUTH_CONTENT`: only API keys and OAuth
+  sign-ins; an organisation's "well-known" sign-in is left out, as it would
+  bring its server's own config, MCP servers and permissions with it. opencode
+  2.x keeps them in its database (`opencode.db`): Notchfolk runs
+  `opencode auth export` in your own data folder, with your natural
+  environment so it reads your own database, and imports into the sandbox only
+  rows that are API keys or OAuth sign-ins with well-formed ids — "external",
+  "well-known" and malformed rows are left out, as they would bring their
+  server's config, MCP servers and permissions with them. The sandbox side runs
+  with a scrubbed environment: it is cleared, and only PATH, TMPDIR, the
+  locale, time zone, proxy and certificate settings come along, with
+  Notchfolk's own folders, nothing else. A failed
+  export is fail-closed: it reads as an error, never as "no sign-ins", so the
+  sandbox's copies are not removed over it; one credential sync runs at a time,
+  and every auth command runs `--standalone` in a process group of its own,
+  killed whole after a bounded wait (5 s for an auth command, 30 s for a
+  listing). When opencode renews an OAuth sign-in during a request (ChatGPT's,
+  whose old refresh token then stops working), the renewed entry is handed back
+  to your own store only when it expires later than the one you have, never one
+  you signed out of meanwhile, and never over a newer sign-in: on 1.x just that
+  entry is written back into your `auth.json` (all at once, readable by you
+  only), on 2.x it is imported into your database once the old row is removed,
+  and if that import fails the previous sign-in is put back, so one is never
+  lost. A sign-in you removed is removed from the sandbox too. Nothing else in
+  your own store is ever changed, and Notchfolk's 1.x copy is deleted as the
+  request ends, also when it was stopped. `shared.json` in Notchfolk's opencode
+  folder records only the ids of the sign-ins copied from yours (accepted
+  privacy metadata: which provider integrations are signed in, no keys or
+  tokens), mode 0600 in a folder mode 0700. One limitation remains from
+  upstream's 1.x format, not fixed here: where opencode 2.x holds several OAuth
+  sign-ins for the same provider, the 1.x-shaped view keeps one entry per
+  provider, while the database-to-database sync itself matches sign-ins by
+  their own ids.
 - Files: Notchfolk searches by name for it, within your home folder and removable
   drives, and reads only small plain-text files you ask about. It skips
   hidden folders, never searches those that hold keys or passwords (`.ssh`,
@@ -311,8 +349,10 @@ Areas where a report is especially welcome:
   not picked, or gain root without GNOME's password dialog.
 - The AI agents' hooks: a way for another program to answer an agent's
   permission, or to read what the agents ask.
-- The AI usage page: a sign-in token (Claude Code's, Codex's or Grok's) sent
-  anywhere but its own service, or written anywhere.
+- The AI usage page: a sign-in token (Claude Code's, Codex's, Grok's or
+  OpenCode's) sent anywhere but its own service, or written anywhere.
+- The opencode sign-in sharing: a way for the sync to copy a sign-in into the
+  sandbox, hand one back to your own store, or remove one, that it should not.
 - The LLM Router: usage data sent anywhere but the user's own gateway, or a
   secret (a gateway password or key) written anywhere but the keyring.
 - The calendar: an event sent to a calendar you didn't pick, or one you
