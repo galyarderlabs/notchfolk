@@ -985,3 +985,19 @@
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-card img{width:100%!important;height:100%!important;object-fit:cover!important}
 
 .nfk-i[data-open="0"] .nfk-shell{width:232px!important;height:38px!important;margin:0 auto!important;border-radius:999px!important;overflow:visible!important;background:none!important;box-shadow:none!important;border:none!important}
+
+.nfk-i .notchfolk-camera-page{padding:0!important;display:block!important;height:330px!important}
+.nfk-i .notchfolk-camera-preview{position:relative!important;width:100%!important;height:330px!important;border-radius:14px!important;
+  background:radial-gradient(120% 130% at 50% 0%,#20303a 0%,#0a0d10 72%)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)!important;overflow:hidden!important}
+.nfk-i .notchfolk-camera-why{position:absolute!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;
+  padding:7px 14px!important;border-radius:99px!important;background:rgba(0,0,0,.55)!important;border:1px solid rgba(255,255,255,.12)!important;
+  font-size:12px!important;color:rgba(255,255,255,.86)!important;white-space:nowrap!important}
+.nfk-i .notchfolk-camera-bar{position:absolute!important;left:12px!important;right:12px!important;bottom:12px!important;height:56px!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:0 12px!important;
+  border-radius:16px!important;background:rgba(20,20,22,.6)!important;backdrop-filter:blur(16px)!important;border:1px solid rgba(255,255,255,.1)!important}
+.nfk-i .notchfolk-camera-thumb{width:34px!important;height:34px!important;border-radius:9px!important;object-fit:cover!important;display:block!important;background:rgba(255,255,255,.1)!important}
+.nfk-i .notchfolk-camera-shutter{width:44px!important;height:44px!important;border-radius:99px!important;border:2px solid rgba(255,255,255,.9)!important;background:transparent!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
+.nfk-i .notchfolk-camera-shutter-disc{width:34px!important;height:34px!important;border-radius:99px!important;background:#fff!important;display:block!important}
+.nfk-i .notchfolk-camera-record{width:38px!important;height:38px!important;border-radius:99px!important;border:2px solid rgba(255,255,255,.55)!important;background:transparent!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
+.nfk-i .notchfolk-camera-record-disc{width:22px!important;height:22px!important;border-radius:99px!important;background:#ff453a!important;display:block!important}
+.nfk-i .notchfolk-camera-status{font-size:11px!important;color:rgba(255,255,255,.6)!important;white-space:nowrap!important}

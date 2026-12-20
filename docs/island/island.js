@@ -401,14 +401,18 @@
       </div>`;
     },
     camera(){
+      // pages/camera.js: a live preview fills the page edge to edge, with a camera bar floating over its foot -
+      // last capture at the left, shutter and record in the middle, what is happening at the right - and, when a
+      // preview cannot show, a pill over it that says why instead of a blank page.
       return `<div class="notchfolk-page notchfolk-camera-page">
         <div class="notchfolk-camera-preview">
-          <div class="notchfolk-camera-pill"><span class="notchfolk-camera-dot"></span><span class="notchfolk-camera-time">00:00</span></div>
-        </div>
-        <div class="notchfolk-camera-controls">
-          <span class="notchfolk-camera-thumb"></span>
-          <button class="notchfolk-button notchfolk-camera-shutter"><span class="notchfolk-camera-shutter-disc"></span></button>
-          <span class="notchfolk-camera-thumb notchfolk-camera-thumb-empty"></span>
+          <span class="notchfolk-camera-why">Camera is off — turn it on in Settings</span>
+          <div class="notchfolk-camera-bar">
+            <img class="notchfolk-camera-thumb" src="shelf/shot-3.png" alt="Last capture">
+            <button class="notchfolk-camera-shutter"><span class="notchfolk-camera-shutter-disc"></span></button>
+            <button class="notchfolk-camera-record"><span class="notchfolk-camera-record-disc"></span></button>
+            <span class="notchfolk-camera-status">No preview</span>
+          </div>
         </div>
       </div>`;
     },
@@ -450,7 +454,7 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:330,vitals:230,terminal:268,agents:300,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:150};
+  const PAGE_H={weather:330,vitals:230,terminal:268,agents:300,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:330};
   const PAGE_W={lyrics:720,terminal:880,agents:720,router:880,weather:880,shelf:880};
   function render(root){
     const open=root.dataset.open==='1';
