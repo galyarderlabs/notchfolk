@@ -842,6 +842,8 @@ export class Controller {
             }));
         // Notch or pill: where the island starts, whether it blends into a black bar, and its open header.
         this._settingsChanged.push(this._settings.connect('changed::island-shape', () => this._updateGeometry()));
+        // Split pills: a second and third activity in round capsules of their own beside the pill.
+        this._settingsChanged.push(this._settings.connect('changed::split-pills', () => this._updateGeometry()));
         // A pill inside the bar or below it: its open header moves, and the taller Notifications page's room with it.
         for (const key of ['island-in-top-bar', 'tall-notifications', 'tall-notifications-fit'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncNotificationsRoom()));
@@ -1167,8 +1169,10 @@ export class Controller {
         this._topBar.clockShown = !this._onBar && !this._mirrors.some(mirror => this._isOnBar(mirror.monitor));
         // Settings → Clock in the island off: the closed island, and its copies, keep their size with no clock (#62).
         const clockAway = !this._settings.get_boolean('island-clock');
-        for (const compact of [this._compact, ...this._mirrors.map(mirror => mirror.compact)])
+        for (const compact of [this._compact, ...this._mirrors.map(mirror => mirror.compact)]) {
             compact.clockAway = clockAway;
+            compact.split = this._settings.get_boolean('split-pills');
+        }
         for (const mirror of this._mirrors) {
             mirror.island.topInset = this._bandOn(this._isOnBar(mirror.monitor));
             mirror.shown = mirror.monitor !== this._monitor;
@@ -2046,11 +2050,14 @@ export class Controller {
         const gap = this._pillGapOn(onBar);
         if (gap !== null) {
             // A pill: centred in the bar, or PILL_HEIGHT tall off it; round all over (the island caps the radius).
+            // Split pills: the second and third activities' capsules take their width beside the body (see
+            // compact.js `splitWidth`, and island.js `outlineBody` for the shape it draws).
             const body = inBar ? Math.max(0, top - 2 * gap) : PILL_HEIGHT * scale;
             compact.pill = true;
             compact.bodyHeight = body;
             compact.style = `padding-top: ${cssLength(gap / scale)};`;
-            return {width: compact.preferredWidth, height: gap + body, radius: body / 2, shoulder: 0};
+            return {width: compact.preferredWidth, height: gap + body, radius: body / 2, shoulder: 0,
+                split: compact.splitWidth};
         }
         compact.pill = false;
         // Closed inside the bar, it leaves the bar's last few pixels free (Settings); open, it fills the bar.

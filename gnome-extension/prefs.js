@@ -1298,11 +1298,16 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const gap = switchRow(settings, 'notch-gap', 'Space below the island',
             'A little room between the closed island and the windows below');
         look.add(gap);
+        // Split pills only shape the pill; the notch keeps every activity in the island.
+        const split = switchRow(settings, 'split-pills', 'Split pills',
+            'Show a second activity in its own pill');
+        look.add(split);
         const byShape = () => {
             const notch = settings.get_string('island-shape') === 'notch';
             const inBar = settings.get_boolean('island-in-top-bar');
             depth.visible = notch && !inBar;
             gap.visible = notch && inBar;
+            split.visible = !notch;
         };
         const shapeChanged = ['island-shape', 'island-in-top-bar'].map(key => settings.connect(`changed::${key}`, byShape));
         window.connect('close-request', () => {

@@ -127,6 +127,11 @@
       <summary>Compact top bar</summary>
       <description>Smaller text and spacing in the top bar; with the island below the bar, a slimmer bar too.</description>
     </key>
+    <key name="split-pills" type="b">
+      <default>false</default>
+      <summary>Show a second activity in its own pill</summary>
+      <description>With the Pill shape, a second and third activity at once (music beside the timer or a call) each take a round capsule of their own beside the island, rather than its right end. The Notch shape keeps them in the island.</description>
+    </key>
     <key name="island-shape" type="s">
       <choices>
         <choice value="notch"/>

@@ -52,12 +52,40 @@ const BREATH_MS = 1400;
 const BREATHS = 4;
 /** The 'aura' glow is soft: it is drawn as at 1/this of the size, scaled up. */
 const GLOW_SCALE = 2;
+/** A split pill's capsules part over this long once the island rests, joined by up to SPLIT_GOO px meanwhile. */
+const SPLIT_PART_MS = 320;
+const SPLIT_GOO = 10;
 
-// The outline `_box` gives, in GLSL, as (how far inside, the edge's normal) for the nearest edge: of the body below
-// the top bar (its sides and rounded bottom), and of the band above it with the shoulders that flare from it. A pill
-// (`pill`: its top corners' radius, how far below the top it starts) is the body alone, round all over; 0, 0 for the
-// notch, whose body runs up to the top and is cut there.
-const OUTLINE = `
+// A split pill's capsules, in `outlineBody` for the shape's own shader alone: no other sets pill.w, and each
+// carries every call's copy of this once linked.
+const SPLIT = `
+    if (pill.w > 0.0) {
+        // Split (pill.w set; corner.z is the capsules' width): the body, then up to
+        // three round capsules as wide as the pill is tall, corner.w apart; pill.z (px) joins them as they part.
+        float r = (body.w - pill.y) * 0.5;
+        float cy = pill.y + r;
+        float step = 2.0 * r + corner.w;
+        float n = clamp(floor((corner.z + corner.w) / step + 0.5), 1.0, 3.0);
+        float end = body.y - n * 2.0 * r - (n - 1.0) * corner.w;
+        vec2 near = vec2(q.x - clamp(q.x, body.x + r, end - corner.w - r), q.y - cy);
+        float inside = r - length(near);
+        for (int i = 0; i < 3; i++) {
+            if (float(i) >= n)
+                break;
+            vec2 offset = vec2(q.x - (end + r + float(i) * step), q.y - cy);
+            float other = r - length(offset);
+            float h = pill.z > 0.0 ? max(pill.z - abs(inside - other), 0.0) / pill.z : 0.0;
+            if (other > inside)
+                near = offset;
+            inside = max(inside, other) + h * h * pill.z * 0.25;
+        }
+        return vec3(inside, near / max(length(near), 0.0001));
+    }
+`;
+
+// The outline `_box` gives, in GLSL, as (how far inside, the edge's normal) for the nearest edge: of the body below the
+// top bar (its sides and rounded bottom), and of the band above it with the shoulders that flare from it.
+const outline = split => `
 vec3 edgeMin(vec3 a, vec3 b) {
     return a.x < b.x ? a : b;
 }
@@ -65,6 +93,7 @@ vec3 edgeMax(vec3 a, vec3 b) {
     return a.x > b.x ? a : b;
 }
 vec3 outlineBody(vec2 q) {
+${split}
     // The notch (no gap): bottom corners only, its body running up past the top. A pill: its bottom corners below
     // its middle, its top ones above it, and a top edge.
     float gap = pill.y;
@@ -107,6 +136,9 @@ float coverage(vec3 edge, float pixel) {
     return (u + h - 0.5 * b) / a;
 }
 `;
+
+/** The outline for the shaders that never split. */
+const OUTLINE = outline('');
 
 // Mask the composed material (not one of its shaders) and the page views over a real GTK client.
 const NATIVE_UNIFORMS = {nativeHole: 4, nativeRadius: 1, nativePixel: 1};
@@ -156,8 +188,8 @@ cogl_color_out = color * cogl_color_in.a;
 `;
 
 /** The island's shape, drawn by the GPU as it changes (see `_syncShape`). */
-const ShapeFill = shaderEffect('ShapeFill', {frame: 4, body: 4, corner: 4, pill: 2, fill: 4, tint: 4,
-    style: 1, edge: 4, edgeAlpha: 2}, SHAPE_CODE, OUTLINE);
+const ShapeFill = shaderEffect('ShapeFill', {frame: 4, body: 4, corner: 4, pill: 4, fill: 4, tint: 4,
+    style: 1, edge: 4, edgeAlpha: 2}, SHAPE_CODE, outline(SPLIT));
 
 // What the views draw, cut to the outline as the shape is (see SHAPE_CODE).
 const VIEWS_CODE = `
@@ -165,8 +197,9 @@ vec2 p = ${effectPoint('frame.xy')};
 cogl_color_out *= coverage(edgeMin(edgeMax(outlineBody(p), outlineBeside(p)), vec3(p.y, 0.0, 1.0)), frame.z) * nativeCoverage(p);
 `;
 
-/** Keeps the views inside the island's rounded outline while it changes shape (see `_syncViews`). */
-const ViewsMask = shaderEffect('ViewsMask', {frame: 4, body: 4, corner: 4, pill: 2, ...NATIVE_UNIFORMS},
+/** Keeps the views inside the island's rounded outline while it changes shape (see `_syncViews`). The mask never
+ * carries the split capsules' outline (see `SPLIT`): while the island moves they are not parted yet. */
+const ViewsMask = shaderEffect('ViewsMask', {frame: 4, body: 4, corner: 4, pill: 4, ...NATIVE_UNIFORMS},
     VIEWS_CODE, OUTLINE + NATIVE_FUNCTIONS);
 
 /** The 'aura' light, drawn by the GPU each frame (see glow.js). */
@@ -242,6 +275,11 @@ export const Island = GObject.registerClass({
         /** How far auto-hide has drawn the island's layers up, in whole pixels (≤ 0), and the timeline doing it. */
         this._lift = 0;
         this._liftTimeline = null;
+        /** The width of the split capsules beside the body (0: none), from the last `morph` (see `_splitEnd`). */
+        this._split = 0;
+        /** How far (0..1) a split pill's capsules have parted (see `_partSplit`), and the timeline doing it. */
+        this._splitParted = 0;
+        this._splitTimeline = null;
         /** Drawn all the way into the edge: it shows no more (see `drawn`). */
         this._tucked = false;
         this._monitor = null;
@@ -631,6 +669,10 @@ export const Island = GObject.registerClass({
         if (this._restGap !== null)
             this._gap.setTarget(this._restGap);
         // Content travels with the shape: out with it as it grows, in from it as it shrinks.
+        // Split pills: the width of the second and third activities' capsules beside the body (0: none).
+        const split = size.split ?? 0;
+        const changed = split !== this._split;
+        this._split = split;
         const growing = size.height + size.width > this._height.target + this._width.target;
         this._pointerAtMorph = global.get_pointer();
         this._width.setTarget(size.width);
@@ -650,6 +692,10 @@ export const Island = GObject.registerClass({
             this._driver.start();
         }
         this._showView(view, growing);
+        // The capsules part or join only once the island rests: at its size already, no frame would run (see
+        // `_partSplit`), so the shape is redrawn here.
+        if (changed && !firstShow && this._springs.every(spring => spring.settled))
+            this._sync();
     }
 
     /** Draws the closed island up into the top edge for auto-hide (its view hidden then, so nothing ticks unseen),
@@ -1094,6 +1140,7 @@ export const Island = GObject.registerClass({
         this._backdropShape = {outerWidth, height, margin, width, room};
         this._placeBackdrop();
         this._syncShape();
+        this._partSplit();
         this._syncViews(room);
         this._queueGlow();
         this._syncNativeViewport();
@@ -1129,8 +1176,44 @@ export const Island = GObject.registerClass({
             frame: [room.width, room.height, this._viewsLayer.get_resource_scale() || 1, 0],
             body: [left + this._islandFraction, right + this._islandFraction, top, height],
             corner: [radius, shoulder, 0, 0],
-            pill: [crown, gap],
+            pill: [crown, gap, 0, 0],
         });
+    }
+
+    get _splitEnd() {
+        return !this._tabbed && this._split && this._springs.every(spring => spring.settled) ? this._split : 0;
+    }
+
+    /** How far (px) the split pill's capsules are still joined, as they part once the island rests (see `_partSplit`). */
+    get _splitGoo() {
+        return px(SPLIT_GOO) * (1 - this._splitParted);
+    }
+
+    /** The split's capsules part, a drop pinching in two, once the island rests split; joined again as it moves. */
+    _partSplit() {
+        if (!this._splitEnd) {
+            this._splitTimeline?.stop();
+            this._splitParted = 0;
+            return;
+        }
+        if (this._splitParted >= 1 || this._splitTimeline?.is_playing())
+            return;
+        if (!St.Settings.get().enable_animations) {
+            this._splitParted = 1;
+            this._syncShape();
+            this._placeBackdrop();
+            return;
+        }
+        if (!this._splitTimeline) {
+            this._splitTimeline = new Clutter.Timeline({actor: this, duration: SPLIT_PART_MS,
+                progress_mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+            this._splitTimeline.connect('new-frame', timeline => {
+                this._splitParted = timeline.get_progress();
+                this._syncShape();
+                this._placeBackdrop();
+            });
+        }
+        this._splitTimeline.start();
     }
 
     /** The shape as it is now, in the theme's colour with its tint and edge, given to its shader. */
@@ -1145,8 +1228,8 @@ export const Island = GObject.registerClass({
         this._fill.setUniforms({
             frame: [width, actorHeight, this._shape.get_resource_scale() || 1, 0],
             body: [left + shift, right + shift, top, height],
-            corner: [radius, shoulder, 0, 0],
-            pill: [crown, gap],
+            corner: [radius, shoulder, this._splitEnd, px(4)],
+            pill: [crown, gap, this._splitGoo, this._splitEnd ? 1 : 0],
             fill: Theme.fill(),
             tint: tinted ? [...this._tint, this._tintStrength] : [0, 0, 0, 0],
             style: {wash: 1, glow: 2}[this._tintStyle] ?? 0,
@@ -1224,7 +1307,7 @@ export const Island = GObject.registerClass({
             grid: [Math.ceil(outerWidth / GLOW_SCALE) * pixels, Math.ceil(height / GLOW_SCALE) * pixels],
             ...rimUniforms({...box, left: box.left + this._islandFraction, right: box.right + this._islandFraction},
                 height, this._tint, this._motion, this._tintStrength, uiScale()),
-            pill: [box.crown, box.gap],
+            pill: [box.crown, box.gap, 0, 0],
         });
     }
 
@@ -1254,6 +1337,7 @@ export const Island = GObject.registerClass({
             stageX: this._islandX + shift, stageY: this._monitor.y + glassTop, drop: gap - glassTop + this._lift,
             width: room.width, height: Math.max(0, room.height - glassTop), bottom: Math.max(0, height - gap),
             left: margin + fraction, right: margin + width + fraction,
+            split: this._splitEnd, separation: px(4), goo: this._splitGoo,
             radius, crown,
             shoulder: top > 0 || gap > 0 ? 0 : Math.min(margin, Math.max(0, height / 2)),
             reach: GLASS_GLOW_REACH * uiScale(),
@@ -1300,6 +1384,7 @@ export const Island = GObject.registerClass({
         this._nativeBacking?.destroy();
         this._pulse?.stop();
         this._pulse = null;
+        this._splitTimeline?.stop();
         this._liftTimeline?.stop();
         this._liftTimeline = null;
         this._driver?.destroy();

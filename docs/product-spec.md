@@ -322,6 +322,16 @@ The song title compact (Settings → Island): while a song plays, its title and 
 the clock's and the date's place in the closed island, cut short past 200 px; paused or
 with the karaoke line on, the clock and the date come back.
 
+Split pills (Settings → Island → Split pills, off by default; the Pill shape only) keeps
+the first activity and the clock together in one pill and gives a second and a third
+activity (a call, the music, the timer, in that order after a recording) a round capsule
+each beside it, as wide as the pill is tall and 4 px apart, their sign in the middle (a
+cover there is the ring's size, round); the activity's chip leaves the sides, and a status
+switched off in Settings shows nowhere, capsule included. The capsules part once the island
+rests, joined at first as a drop pinching in two (320 ms); while it moves, and for the open
+island, the small tab and alerts, it keeps a single outline. The Notch shape keeps every
+activity in the island, and music alone stays one pill.
+
 
 Every page shares the header row inside the top bar. On
 the left, a tab per page: icons, the open page's in a lit pill with its
