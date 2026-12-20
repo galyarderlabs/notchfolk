@@ -13,7 +13,7 @@ import St from 'gi://St';
 import {timerColor} from './compact.js';
 import {VERTICAL, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
-import {tallPageHeight} from './notificationRules.js';
+import {resolvedPageHeight} from './notificationRules.js';
 import * as Playback from './playback.js';
 import {watchClock} from './wallClock.js';
 import {Bars, PrivacyDots, RecordingDot, Ring, easeTo, fence, icon, iconButton, label, slideBy, soundOnClick} from './widgets.js';
@@ -157,6 +157,11 @@ export const ExpandedView = GObject.registerClass({
                 if (page === this.page)
                     this._syncWidth();
             });
+            page.connect('extra-height-changed', () => {
+                this._syncPageHeight(page);
+                if (page === this.page)
+                    this.syncHeight();
+            });
             page.connect('tint-changed', () => {
                 if (page === this.page)
                     this.emit('tint-changed');
@@ -169,7 +174,7 @@ export const ExpandedView = GObject.registerClass({
                 this._syncTabs();
                 // Notifications came or went: the taller page is as tall as they need.
                 if (page.name === 'notifications' && this._notificationsRoom !== null && this._notificationsFit) {
-                    this._syncPageHeights();
+                    this._syncPageHeight(page);
                     this.syncHeight();
                 }
             });
@@ -488,9 +493,6 @@ export const ExpandedView = GObject.registerClass({
         if (large === this._large)
             return;
         this._large = large;
-        for (const page of this._pages)
-            page.pageHeight = large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
-        // The Notifications page's own height again: taller with Taller page on (see `_syncPageHeights`).
         this._syncPageHeights();
         this._syncWidth();
         this.syncHeight();
@@ -506,7 +508,7 @@ export const ExpandedView = GObject.registerClass({
         if (room === this._notificationsRoom)
             return;
         this._notificationsRoom = room;
-        this._syncPageHeights();
+        this._syncPageHeight(this.pageNamed('notifications'));
         this.syncHeight();
     }
 
@@ -515,22 +517,24 @@ export const ExpandedView = GObject.registerClass({
         if (fit === this._notificationsFit)
             return;
         this._notificationsFit = fit;
-        this._syncPageHeights();
+        this._syncPageHeight(this.pageNamed('notifications'));
         this.syncHeight();
     }
 
-    /** The Notifications page as tall as Size says, taller with Taller page on, by the cards it has. Notchfolk's
-     * other pages keep the height they laid themselves out at (see `Page.onPageHeight`): only this one is set
-     * here, so a custom page's own height is never reset under it. */
-    _syncPageHeights() {
-        const page = this.pageNamed('notifications');
+    /** One page at Size's base height plus what it holds open. Notifications also grows into its Settings room;
+     * custom pages keep their own additions in `onPageHeight`, which the base-height assignment calls. */
+    _syncPageHeight(page) {
         if (!page)
             return;
         const height = this._large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
-        page.pageHeight = this._notificationsRoom !== null
-            ? tallPageHeight(height, this._notificationsRoom, this._large,
-                this._notificationsFit ? page.cards : Infinity)
-            : height;
+        const cards = page.name === 'notifications' && this._notificationsFit ? page.cards : Infinity;
+        page.pageHeight = resolvedPageHeight(page, height, this._notificationsRoom, this._large, cards);
+    }
+
+    /** Every page after Size changes; a page's own extra-height signal updates only that page. */
+    _syncPageHeights() {
+        for (const page of this._pages)
+            this._syncPageHeight(page);
     }
 
     /** Sizes the pages' area to the open page, telling the island when that is another height: it grows or shrinks

@@ -7,7 +7,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {ABOVE_CARDS, CARD_STEP, LARGE_ABOVE_CARDS, LARGE_CARD_STEP, MORE_CARDS, tallPageHeight} from '../../gnome-extension/src/notificationRules.js';
+import {ABOVE_CARDS, CARD_STEP, LARGE_ABOVE_CARDS, LARGE_CARD_STEP, MORE_CARDS, resolvedPageHeight,
+    tallPageHeight} from '../../gnome-extension/src/notificationRules.js';
 
 test('the taller Notifications page holds three cards more: 327 px on Standard, 387 on Large', () => {
     assert.equal(tallPageHeight(150, 1000, false), 150 + MORE_CARDS * CARD_STEP);
@@ -46,6 +47,22 @@ test('the taller page grows only by the cards its notifications need', () => {
     assert.equal(tallPageHeight(210, 1000, true, 9), 387);
     // Never past the room there is.
     assert.equal(tallPageHeight(150, 262, false, 9), 209);
+});
+
+test('a page keeps its own extra height on top of Size base', () => {
+    assert.equal(resolvedPageHeight({name: 'calendar', extraHeight: 24}, 150), 174);
+    assert.equal(resolvedPageHeight({name: 'calendar', extraHeight: 24}, 210, null, true), 234);
+    assert.equal(resolvedPageHeight({name: 'router'}, 150), 150);
+});
+
+test('Notifications tall and fit rules compose with extra height', () => {
+    const page = {name: 'notifications', extraHeight: 12, cards: 9};
+    assert.equal(resolvedPageHeight(page, 150), 162);
+    assert.equal(resolvedPageHeight(page, 150, 1000), 327 + 12);
+    assert.equal(resolvedPageHeight(page, 150, 1000, false, 2), 209 + 12);
+    assert.equal(resolvedPageHeight(page, 210, 1000, true), 387 + 12);
+    assert.equal(resolvedPageHeight({name: 'calendar', extraHeight: 12, cards: 9}, 150, 1000), 162,
+        'another page never uses the Notifications room');
 });
 
 test('with no room for a whole card more the page is as tall as the others, never shorter', () => {

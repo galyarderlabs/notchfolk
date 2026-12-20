@@ -2,8 +2,8 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// How tall the Notifications page is with Settings → Alerts → Taller page on, kept apart so tests run it
-// anywhere (tests/).
+// How tall the open island's pages are, especially Notifications with Settings → Alerts → Taller page on, kept
+// apart so tests run it anywhere (tests/).
 
 /** Settings → Alerts → Taller page (#94): the Notifications page grows by up to this many cards. */
 export const MORE_CARDS = 3;
@@ -24,4 +24,13 @@ export function tallPageHeight(normal, room, large, cards = Infinity) {
     const above = large ? LARGE_ABOVE_CARDS : ABOVE_CARDS;
     const needed = Math.ceil((above + cards * step - normal) / step);
     return normal + step * Math.max(0, Math.min(MORE_CARDS, needed, Math.floor((room - normal) / step)));
+}
+
+/** One page's height: Size's base plus what it holds open, with Notifications' taller/fit rules where they apply.
+ * Assigning the base still calls a custom page's `onPageHeight`, so its own additions are preserved. */
+export function resolvedPageHeight(page, normal, room = null, large = false, cards = Infinity) {
+    const base = page.name === 'notifications' && room !== null
+        ? tallPageHeight(normal, room, large, cards)
+        : normal;
+    return base + (page.extraHeight ?? 0);
 }
