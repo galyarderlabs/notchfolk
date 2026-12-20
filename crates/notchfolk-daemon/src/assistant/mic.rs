@@ -5,6 +5,7 @@
 //! The microphone, through PipeWire's `pw-record`: 16 kHz mono 16-bit chunks.
 
 use std::process::Stdio;
+use std::sync::OnceLock;
 
 use notchfolk_core::voice::CHUNK_MS;
 use tokio::io::AsyncReadExt;
@@ -15,6 +16,31 @@ use tokio::task::JoinHandle;
 pub const RATE: u32 = 16_000;
 const CHUNK_SAMPLES: usize = (RATE * CHUNK_MS / 1000) as usize;
 
+/// Whether this `pw-record` takes `--raw`, asked once.
+static RAW: OnceLock<bool> = OnceLock::new();
+
+/// Whether `pw-record --help` lists `--raw`.
+fn lists_raw(help: &[u8]) -> bool {
+    String::from_utf8_lossy(help).contains("--raw")
+}
+
+/// `--raw` when this `pw-record` has it; not remembered while `pw-record` cannot be started.
+async fn takes_raw() -> bool {
+    if let Some(&raw) = RAW.get() {
+        return raw;
+    }
+    match Command::new("pw-record")
+        .arg("--help")
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .await
+    {
+        Ok(help) => *RAW.get_or_init(|| lists_raw(&help.stdout)),
+        Err(_) => false,
+    }
+}
+
 /// A running `pw-record`, read chunk by chunk.
 pub struct Mic {
     _child: Child,
@@ -24,19 +50,15 @@ pub struct Mic {
 
 impl Mic {
     /// Starts recording; the recorder is killed when this is dropped.
-    pub fn start() -> std::io::Result<Self> {
-        let mut child = Command::new("pw-record")
+    pub async fn start() -> std::io::Result<Self> {
+        let mut command = Command::new("pw-record");
+        // `--raw`: without it pw-record writes a WAV header to stdout, which the i16 reader takes for samples.
+        if takes_raw().await {
+            command.arg("--raw");
+        }
+        let mut child = command
+            .args(["--rate", "16000", "--channels", "1", "--format", "s16"])
             // Tagged as Notchfolk's own, so the island does not take it for a call.
-            // `--raw`: without it pw-record writes a WAV header to stdout, which the i16 reader takes for samples.
-            .args([
-                "--rate",
-                "16000",
-                "--channels",
-                "1",
-                "--format",
-                "s16",
-                "--raw",
-            ])
             .args([
                 "-P",
                 "{ application.id = \"io.galyarderlabs.notchfolk\" }",
@@ -81,5 +103,21 @@ impl Drop for Mic {
     /// Stops the reader; `kill_on_drop` takes care of the recorder.
     fn drop(&mut self) {
         self.reader.abort();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn asks_for_bare_samples_only_where_pw_record_has_raw() {
+        // PipeWire 1.6's help lists it; 1.0's (Ubuntu 24.04) does not, and refuses the option.
+        assert!(lists_raw(
+            b"  -a, --raw                             RAW mode\n  -M, --force-midi"
+        ));
+        assert!(!lists_raw(
+            b"  -p, --playback                        Playback mode\n  -r, --record                          Recording mode\n"
+        ));
     }
 }
