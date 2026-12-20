@@ -801,6 +801,183 @@ footer { border-top: 1px solid var(--line); margin-top: 90px; padding: 54px 0 40
   .cmd { white-space: pre-wrap; overflow-wrap: anywhere; padding: 46px 16px 16px; }
   .download .icon { width: 104px; height: 104px; margin-bottom: 22px; }
 }
+
+/* ===== Isle-standard design system =================================================
+   Layout, type scale, spacing and component shapes follow the Isle site
+   (zickrian.me/isle-site) as the reference: 1200px container, Inter at 600 with
+   tight tracking, 15px muted body, 28px cards. Colours, the notch and the
+   Notchfolk-only content stay Notchfolk's own. */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url(fonts/inter-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url(fonts/inter-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  --void: #fbf9f4;
+  --panel: #ffffff;
+  --ink: #14181f;
+  --mist: rgba(20, 24, 31, .56);
+  --faint: rgba(20, 24, 31, .40);
+  --line: rgba(20, 24, 31, .10);
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+body { font-family: var(--font); font-size: 16px; line-height: 1.6; letter-spacing: 0; }
+.wrap { width: min(1200px, 100% - 32px); }
+@media (min-width: 640px) { .wrap { width: min(1200px, 100% - 48px); } }
+
+/* ---- Nav: one floating pill, 44px, centred -------------------------------------- */
+.bar {
+  top: 10px; inset: 10px auto auto 50%; transform: translateX(-50%);
+  width: min(780px, calc(100% - 20px)); height: 44px; padding: 0 8px 0 18px;
+  border-radius: 999px; background: rgba(255,255,255,.74);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--line); box-shadow: 0 12px 34px -22px rgba(20,24,31,.55);
+  gap: 8px;
+}
+.bar.scrolled { background: rgba(255,255,255,.88); box-shadow: 0 14px 40px -24px rgba(20,24,31,.6); }
+.brand { font-size: 17px; font-weight: 600; letter-spacing: -.045em; gap: 8px; color: var(--ink); }
+.brand img { width: 20px; height: 20px; border-radius: 5px; }
+.bar-r { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bar nav { gap: 1px; font-size: 13.5px; }
+.bar nav a { padding: 5px 9px; border-radius: 999px; color: var(--mist); transition: background .2s, color .2s; }
+.bar nav a:hover { background: rgba(20,24,31,.06); color: var(--ink); }
+.bar .nav-support { border: 1px solid var(--line); color: var(--ink); }
+.bar .nav-support:hover { background: rgba(20,24,31,.06); }
+.lang { height: 30px; padding: 3px; border-radius: 999px; background: rgba(20,24,31,.06); font-size: 11.5px; }
+.lang button { padding: 0 9px; font-weight: 600; color: var(--mist); }
+.lang button[aria-pressed="true"] { color: var(--ink); }
+.lang-thumb { background: #fff; box-shadow: 0 1px 3px rgba(20,24,31,.18); }
+@media (max-width: 860px) {
+  .bar { width: calc(100% - 20px); padding: 0 6px 0 12px; }
+  .bar nav { display: none; }
+}
+
+/* ---- Hero ---------------------------------------------------------------------- */
+.hero { padding: 128px 0 40px; text-align: center; }
+@media (min-width: 640px) { .hero { padding-top: 156px; } }
+.soon {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0 0 32px; padding: 6px 14px 6px 6px;
+  border-radius: 999px; background: rgba(20,24,31,.055); border: 1px solid rgba(20,24,31,.06);
+  color: rgba(20,24,31,.72); font-size: 13px; text-decoration: none; transition: background .2s;
+}
+.soon:hover { background: rgba(20,24,31,.09); }
+.soon b {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 25px;
+  padding: 0 8px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 12.2px; font-weight: 600;
+  box-shadow: 0 1px 2px rgba(20,24,31,.18), inset 0 0 0 1px rgba(20,24,31,.06);
+}
+.hero h1 {
+  margin: 0 auto; max-width: 15ch; font-size: clamp(44px, 13vw, 96px); font-weight: 600;
+  line-height: .98; letter-spacing: -.055em;
+}
+.hero .lede { margin: 28px auto 0; max-width: 600px; font-size: 17px; line-height: 1.6; color: var(--mist); }
+@media (min-width: 640px) { .hero .lede { font-size: 19px; } }
+.cta { margin-top: 36px; gap: 16px; }
+.cta-row { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0; }
+.cta-row .btn { width: auto; max-width: none; }
+.cta-row .btn:first-child { border-radius: 999px 4px 4px 999px; }
+.cta-row .btn:last-child { border-radius: 4px 999px 999px 4px; }
+.btn {
+  padding: 12px 20px; border-radius: 999px; background: var(--ink); color: #fff;
+  font-size: 14.5px; font-weight: 600; gap: 8px; transition: opacity .2s, transform .2s;
+}
+.btn::before { display: none; }
+.btn:hover { transform: none; opacity: .88; }
+.btn svg { width: 16px; height: 16px; }
+.btn-coffee { background: rgba(20,24,31,.06); color: var(--ink); backdrop-filter: blur(6px); }
+.btn-coffee:hover { background: rgba(20,24,31,.1); opacity: 1; }
+.cta small, .hero .cta small { font-size: 14px; color: var(--faint); }
+
+/* ---- Sections ------------------------------------------------------------------ */
+section.wrap { padding-block: 88px; }
+@media (min-width: 640px) { section.wrap { padding-block: 112px; } }
+#preview { padding-block: 0 56px; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; font-size: 12px;
+  font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint);
+}
+.eyebrow i { width: 18px; height: 1px; border-radius: 1px; background: rgba(20,24,31,.28); }
+.sec-h, .sec-title {
+  margin: 0 0 22px; font-size: 40px; font-weight: 600; line-height: 1.04; letter-spacing: -.045em;
+}
+@media (min-width: 640px) { .sec-h, .sec-title { font-size: 60px; } }
+.sec-h .soft { color: var(--faint); }
+.sec-p, .sec-lede { margin: 0; max-width: 620px; font-size: 17px; line-height: 1.6; color: var(--mist); }
+@media (min-width: 640px) { .sec-p, .sec-lede { font-size: 18px; } }
+
+/* ---- Cards --------------------------------------------------------------------- */
+.pcard, .why-col, .steps, .support-card, .news-note, .note, .wl form {
+  border-radius: 28px; border: 1px solid var(--line); background: var(--panel);
+}
+.pcard { padding: 22px; gap: 8px; }
+.pcard b, .pcard strong, .pcard h3 { font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
+.pcard p { font-size: 13px; line-height: 1.45; color: rgba(20,24,31,.52); }
+.pcard a { font-size: 12.5px; color: var(--faint); }
+.pc-ico { width: 34px; height: 34px; border-radius: 11px; }
+.feature h3, .features h3 { font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
+.feature p, .features p { font-size: 15px; line-height: 1.6; color: var(--mist); }
+.why-col { padding: 26px; }
+.why-col h4 { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.why-col b { font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
+.why-col p, .why-col span { font-size: 14px; line-height: 1.5; color: var(--mist); }
+.mark { width: 18px; height: 18px; font-size: 11px; }
+.steps { padding: 26px; }
+.steps h3 { font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
+.steps > p { font-size: 14.5px; line-height: 1.6; color: var(--mist); }
+.steps .hash { font-size: 13px; }
+.cmd { border-radius: 14px; background: #14181f; font-size: 13px; }
+.download .why { font-size: 14.5px; }
+.download .why li { font-size: 14.5px; color: var(--mist); }
+.download .why b { color: var(--ink); font-weight: 600; }
+.download .icon { width: 96px; height: 96px; margin-bottom: 26px; }
+
+/* ---- Lightweight stats --------------------------------------------------------- */
+.stat b, .stats b { font-weight: 600; letter-spacing: -.04em; }
+.stat span, .stats span { font-size: 14px; color: var(--faint); }
+
+/* ---- What's new ---------------------------------------------------------------- */
+.news h3, .news-note h3 { font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
+.news p, .news-note p, .news li { font-size: 15px; line-height: 1.6; color: var(--mist); }
+
+/* ---- FAQ ----------------------------------------------------------------------- */
+.faq { max-width: 860px; }
+.faq details { border-top: 1px solid var(--line); padding: 20px 0; }
+.faq summary, .faq h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.faq p, .faq details p { font-size: 15px; line-height: 1.6; color: var(--mist); padding-bottom: 4px; }
+
+/* ---- Footer -------------------------------------------------------------------- */
+footer { padding-block: 72px 40px; border-top: 1px solid var(--line); }
+.foot-brand p { font-size: 14px; line-height: 1.6; color: var(--faint); }
+.foot-col h4 { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.foot-col a { font-size: 14px; color: var(--mist); }
+.foot-col a:hover { color: var(--ink); }
+.foot-base { font-size: 14px; color: var(--faint); }
+
+/* ---- palette cleanup: no leftover accent colours in the page chrome ------------- */
+.pcard a { color: var(--faint); }
+.pcard a:hover { color: var(--ink); }
+.stat b { color: var(--ink); }
+.stat span { color: var(--faint); }
+.why-light li { font-size: 14.5px; line-height: 1.6; color: var(--mist); }
+.why-light li b { color: var(--ink); font-weight: 600; }
+.why-light li::marker { color: rgba(20,24,31,.3); }
+.faq { max-width: none; }
+.foot-base { border-top: 1px solid var(--line); margin-top: 40px; padding-top: 22px; }
+.tm { border-radius: 18px; border: 1px solid var(--line); background: var(--panel); }
+.tm-title { font-size: 13px; font-weight: 600; }
+.cap { font-size: 14px; color: var(--faint); }
+.try button { border-radius: 999px; font-size: 13px; }
+.custom h3, .set-wrap h3 { font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
+.custom p, .set-wrap p { font-size: 14.5px; line-height: 1.6; color: var(--mist); }
+.support h2, .support-card h3 { letter-spacing: -.03em; }
+@media (max-width: 640px) {
+  .cta-row { flex-direction: column; gap: 8px; width: 100%; }
+  .cta-row .btn, .cta-row .btn:first-child, .cta-row .btn:last-child {
+    border-radius: 999px; width: 100%; max-width: none; justify-content: center;
+  }
+}
 </style>
 </head>
 <body>
@@ -1232,20 +1409,10 @@ footer { border-top: 1px solid var(--line); margin-top: 90px; padding: 54px 0 40
     </div>
   </section>
 
-    <section class="wrap">
-    <p class="eyebrow"><i></i>Built right</p>
-    <h2 class="sec-title">Light enough to forget it is there.</h2>
-    <p class="sec-lede">Closed and idle, the notch shows the time and what is playing, and nothing else. It draws only while something moves.</p>
-    <div class="quiet">
-      <div><h3>Light on your PC</h3><p>Notchfolk draws only while something moves. When it&apos;s idle it uses no CPU at all, even with music in the background.</p></div>
-      <div><h3>Your data stays here</h3><p>Tasks, water logs and shelf items are stored on your computer. There are no accounts and no tracking.</p></div>
-      <div><h3>Made for GNOME</h3><p>Built natively for GNOME 46&ndash;51, sharp on every display scale, and it steps aside for full-screen apps.</p></div>
-    </div>
-  </section>
 
     <section id="light" class="wrap">
     <p class="eyebrow"><i></i>Look</p>
-    <h2 class="sec-title">So light, you&apos;ll forget it&apos;s there.</h2>
+    <h2 class="sec-title">Light enough to forget it is there.</h2>
     <p class="sec-lede">Notchfolk is built natively for GNOME, not on a hidden web browser. It sits quietly until something happens, then gets out of the way again.</p>
     <div class="light">
       <div class="tm" role="img" aria-label="GNOME System Monitor showing notchfolkd using about 9 MB of memory and almost no CPU">
@@ -1281,6 +1448,7 @@ footer { border-top: 1px solid var(--line); margin-top: 90px; padding: 54px 0 40
   </section>
 
     <section id="customize" class="wrap">
+    <p class="eyebrow"><i></i>Customize</p>
     <h2 class="sec-title">Make it yours.</h2>
     <p class="sec-lede">Open Settings &rarr; Appearance. A few switches decide how Notchfolk behaves on your screen.</p>
     <div class="custom">
@@ -1414,6 +1582,7 @@ footer { border-top: 1px solid var(--line); margin-top: 90px; padding: 54px 0 40
   </section>
 
     <section id="privacy" class="wrap">
+    <p class="eyebrow"><i></i>Privacy</p>
     <h2 class="sec-title">Privacy</h2>
     <p>Notchfolk doesn&apos;t collect personal data and has no analytics. Your tasks, reminders, files, clipboard history, and settings are saved only on your computer, in ~/.local/share/notchfolk and ~/.config/notchfolk.</p>
     <p>Prayer times are calculated on your computer from the city you choose. Voice is transcribed by local Whisper on your device, or by the speech router you configure yourself &mdash; nothing is sent anywhere you have not set up.</p>
