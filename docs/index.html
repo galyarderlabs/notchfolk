@@ -79,7 +79,7 @@ a { color: inherit; }
 @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 
 /* ===== Hero ======================================================================= */
-.hero { text-align: center; padding: 150px 0 30px; }
+.hero { text-align: center; padding: 112px 0 18px; }
 .hero h1 { margin: 0 auto; max-width: 13ch; font-size: clamp(44px, 8vw, 92px); line-height: .98; font-weight: 800; letter-spacing: -.035em; }
 .hero .lede { margin: 26px auto 0; max-width: 34em; color: var(--mist); font-size: 19px; }
 .cta { margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -135,7 +135,7 @@ a { color: inherit; }
 }
 
 /* ===== Laptop pratinjau ============================================================== */
-.preview { padding-top: 90px; }
+.preview { padding-top: 44px; }
 .laptop {
   position: relative; margin-inline: auto; overflow: hidden;
   height: calc(var(--u) * 260px + 30px);
@@ -551,6 +551,12 @@ section[id] { scroll-margin-top: 84px; }
 .sec-title { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.05; letter-spacing: -.03em; font-weight: 800; margin: 0 0 14px; max-width: 16ch; }
 .sec-lede { color: var(--mist); max-width: 36em; margin: 0 0 54px; }
 .features { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 64px; }
+.feature.lead { grid-column: 1 / -1; align-items: center; gap: 18px; padding: 26px 0; border-top: 1px solid var(--line); }
+.feature.lead:last-of-type { border-bottom: 1px solid var(--line); }
+.feature.lead h3 { font-size: 27px; letter-spacing: -.02em; }
+.feature.lead p { font-size: 17px; max-width: 60ch; }
+.feature.lead .app { width: 62px; height: 62px; }
+
 .feature { display: grid; grid-template-columns: 52px 1fr; gap: 20px; padding: 26px 0; border-top: 1px solid var(--line); align-items: start; }
 .feature h3 { margin: 2px 0 4px; font-size: 20px; letter-spacing: -.01em; }
 .feature p { margin: 0; color: var(--mist); font-size: 16px; }
@@ -754,7 +760,7 @@ footer a:hover { color: var(--ink); }
           Star on GitHub
         </a>
       </div>
-      <small>Version <span class="js-ver">1.5.0</span> · GPL-3.0 · GNOME 46–51</small>
+      <small>Version <span class="js-ver">1.7.11</span> · GPL-3.0 · GNOME 46–51</small>
       <span class="dl-count js-dlcount"></span>
     </div>
   </div>
@@ -973,11 +979,11 @@ footer a:hover { color: var(--ink); }
     <h2 class="sec-title">Everything you glance at, in one place.</h2>
     <p class="sec-lede">Hover the notch to open it. Move away and it closes. Nothing to arrange, nothing to pin.</p>
     <div class="features">
-      <div class="feature">
+      <div class="feature lead">
         <span class="app" style="--c:#ff385f"><svg viewBox="0 0 24 24"><circle cx="6.9" cy="17.3" r="2.8"/><circle cx="16.7" cy="15.3" r="2.8"/><path d="M8.6 6.9c0-.6.4-1.1 1-1.2l8.6-1.9c.8-.2 1.5.4 1.5 1.2v10.4h-2.2V8.2l-6.7 1.5v7.6H8.6z"/></svg></span>
         <div><h3>Music</h3><p>See what&apos;s playing, skip, pause and seek &mdash; from Spotify, your browser, or any MPRIS player &mdash; without switching windows.</p></div>
       </div>
-      <div class="feature">
+      <div class="feature lead">
         <span class="app" style="--c:#ff385f"><svg viewBox="0 0 24 24"><path d="M5.6 4.6h12.8A2.7 2.7 0 0 1 21.1 7.3v7.2a2.7 2.7 0 0 1-2.7 2.7h-6.1l-4.5 3.2c-.5.3-1.1 0-1.1-.6v-2.6H5.6a2.7 2.7 0 0 1-2.7-2.7V7.3a2.7 2.7 0 0 1 2.7-2.7z"/><path class="cut" d="M7.6 9.5h8.8M7.6 12.5h5.2"/></svg></span>
         <div><h3>Synced lyrics</h3><p>The island widens and takes the cover&apos;s colour, each line lighting up as it&apos;s sung. Click a line to jump there. Lyrics from LRCLIB.</p></div>
       </div>
@@ -1020,6 +1026,14 @@ footer a:hover { color: var(--ink); }
       <div class="feature">
         <span class="app" style="--c:#ffb233"><svg viewBox="0 0 24 24"><rect x="5" y="4.4" width="14" height="16.4" rx="2.8"/><rect class="cut" x="9.4" y="3" width="5.2" height="3" rx="1.2" style="fill:#fff"/><path class="cut" d="M8.6 11.2h6.8M8.6 14.8h4.4"/></svg></span>
         <div><h3>Clipboard history</h3><p>What you copy waits beside your Shelf. Click to copy it again, or drag it straight into a chat.</p></div>
+      </div>
+      <div class="feature">
+        <span class="app" style="--c:#ff9f0a"><svg viewBox="0 0 24 24"><rect x="3" y="6.6" width="18" height="13" rx="2.8"/><circle cx="12" cy="13.1" r="3.5"/><path class="cut" d="M8.9 6.6l1.3-2.1h3.6l1.3 2.1"/></svg></span>
+        <div><h3>Camera</h3><p>A photo, or a live preview of what the lens sees, opened from the island. The preview asks the camera for the format it already compresses, so frames cost a fifth of one core.</p></div>
+      </div>
+      <div class="feature">
+        <span class="app" style="--c:#5e5ce6"><svg viewBox="0 0 24 24"><path class="ln" d="M3 13.4h3.4l2.1-5.6 3.4 10 2.4-7 1.6 2.6H21"/></svg></span>
+        <div><h3>Vitals</h3><p>The machine&apos;s own pulse: CPU, memory and load, on a page you can glance at instead of a terminal.</p></div>
       </div>
     </div>
   </section>
@@ -1103,25 +1117,26 @@ footer a:hover { color: var(--ink); }
   </section>
 
     <section id="new" class="wrap">
-    <h2 class="sec-title">New in Notchfolk 1.5.0.</h2>
-    <p class="sec-lede">The world whole, the karaoke in your notch, and the island that stays when you pin it.</p>
+    <h2 class="sec-title">New in Notchfolk 1.7.</h2>
+    <p class="sec-lede">A camera in the island, the machine&apos;s vitals, sounds of its own, and a greeting that is the first thing you see.</p>
     <div class="news">
       <div>
         <h3>What&apos;s new</h3>
         <ul>
-          <li><b>The world MCP, whole</b><span>150 tools across eight values: your data, the machine (System), the web (Browser), memory (Hindsight + Obsidian), skills, documents, and mail and drive (Composio). A domain whose backend is absent is not offered; a restricted tool is not even visible to a key without its scope. Settings carries the world: the scope picker and the backends.</span></li>
-          <li><b>The karaoke compact</b><span>While a song with synced lyrics plays and the Music page's Karaoke is on, the closed island's centre becomes the line being sung &mdash; the cover left, the wave right, the clock waiting. The assistant keeps its click.</span></li>
-          <li><b>The pin</b><span>The open island's header carries a pin that keeps it open when the pointer leaves &mdash; for reading lyrics, watching a timer, or dragging files to the shelf while working in another window. Esc still closes; a pin lasts one opening.</span></li>
+          <li><b>The camera</b><span>A photo, or a live preview of what the lens sees, opened from the island. The preview asks the camera for the format it already compresses and runs at 30 fps on about a fifth of one core, and a still discards the dark frames auto exposure starts with, so a photo is as bright as the preview beside it.</span></li>
+          <li><b>Vitals</b><span>The machine&apos;s own pulse, on a page in the island: CPU, memory and load, sampled without holding the daemon for a quarter of a second.</span></li>
+          <li><b>Hello</b><span>The island greets you once per session, and the word is the island&apos;s first shape: it is drawn before the notch, fitted to its own size, and comes back after a lock and unlock.</span></li>
+          <li><b>Island sounds</b><span>Small sounds for what the notch does, off in Settings until you want them.</span></li>
         </ul>
       </div>
       <div>
         <h3>Changed</h3>
         <ul>
-          <li><b>The fixes beneath</b><span>The Weather page's hero renders and its forecast has its times; the assistant's endpoint reaches the daemon (two faults under "No AI is set up"); plain-only lyrics are looked up again after a week; and the installer restarts the daemon so what was installed is what answers.</span></li>
+          <li><b>The fixes beneath</b><span>The camera page stopped cooking the laptop and the preview stopped juddering; the greeting decides at the one moment the island shows its first shape, so a slow load cannot spend it; the vitals sampler no longer holds the runtime; and every build step that holds the Shell for 250 ms or more is named in hello.log.</span></li>
         </ul>
         <div class="news-note">
           <h3>Good to know</h3>
-          <p>Version 1.5.0 is the latest release. Run the install command again to update; your settings stay as you set them.</p>
+          <p>Version 1.7.11 is the latest release. Run the install command again to update; your settings stay as you set them.</p>
         </div>
       </div>
     </div>
@@ -1230,7 +1245,7 @@ addEventListener("scroll", barSync, { passive: true });
 // ---- Download ------------------------------------------------------------------------
 // Setiap rilis baru: ubah VERSION, dan SHA256 sesuai installer yang di-upload ke GitHub.
 const DOWNLOAD_URL = "https://github.com/galyarderlabs/notchfolk/releases";
-const VERSION = "1.5.0";
+const VERSION = "1.7.11";
 document.querySelectorAll(".js-dl").forEach(a => { if (a.closest("#download")) a.href = DOWNLOAD_URL; });
 document.querySelectorAll(".js-ver").forEach(e => e.textContent = VERSION);
 
