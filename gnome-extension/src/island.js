@@ -19,7 +19,7 @@ import {GlassBackdrop} from './glass.js';
 import {backdropFrame} from './glassRules.js';
 import {RIM_FUNCTIONS, RIM_UNIFORMS, rimCode, rimUniforms} from './glow.js';
 import {effectPoint, shaderEffect} from './shader.js';
-import {GENTLE, Spring, SpringDriver} from './spring.js';
+import {GENTLE, ISLAND, Spring, SpringDriver} from './spring.js';
 import {terminalFitsShape, terminalMaterialGeometry} from './terminalRules.js';
 import * as Theme from './theme.js';
 import {fence, setEnabled, slideBy} from './widgets.js';
@@ -369,6 +369,11 @@ export const Island = GObject.registerClass({
         this.connect('destroy', () => this._onDestroy());
     }
 
+    /** The view it shows, or is fading in. */
+    get view() {
+        return this._view;
+    }
+
     /** Whether a pointer rests on it. */
     get hovered() {
         return this._hovered;
@@ -700,7 +705,7 @@ export const Island = GObject.registerClass({
     }
 
     /** Animates to `size` ({width, height, radius, shoulder}) and shows `view`, already sized to fit. */
-    morph(size, view) {
+    morph(size, view, {gentle = false} = {}) {
         // Resting as a tab, the closed island's new size waits for it to come back (see `_setTab`).
         if (this._tabbed && view === this._view) {
             // The size it comes back to; the gap is the current rest gap, not the one it had when it became a tab.
@@ -719,7 +724,7 @@ export const Island = GObject.registerClass({
         const growing = size.height + size.width > this._height.target + this._width.target;
         this._pointerAtMorph = global.get_pointer();
         this._width.setTarget(size.width);
-        this._height.setTarget(size.height);
+        this._height.setTarget(size.height, gentle ? GENTLE : ISLAND);
         this._radius.setTarget(size.radius);
         this._shoulder.setTarget(size.shoulder);
 
@@ -895,10 +900,10 @@ export const Island = GObject.registerClass({
     }
 
     /** Has the springs go to `size` ({width, height, radius, shoulder, gap}), at once without animations. */
-    _aim(size) {
+    _aim(size, {gentle = false} = {}) {
         this._width.setTarget(size.width);
         this._syncPush();
-        this._height.setTarget(size.height);
+        this._height.setTarget(size.height, gentle ? GENTLE : ISLAND);
         this._radius.setTarget(size.radius);
         this._shoulder.setTarget(size.shoulder);
         if (this._restGap !== null && size.gap !== undefined)
