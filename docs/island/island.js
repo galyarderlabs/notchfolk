@@ -351,6 +351,30 @@
         </div>
       </div>`;
     },
+    phone(){
+      return `<div class="notchfolk-page notchfolk-phone">
+        <div class="notchfolk-phone-head"><span class="notchfolk-phone-seg"><span class="notchfolk-phone-seg-item">Clipboard</span><span class="notchfolk-phone-seg-item">Files</span><span class="notchfolk-phone-seg-item on">Phone</span></span><button class="notchfolk-phone-stop">Stop</button></div>
+        <div class="notchfolk-phone-body">
+          <div class="notchfolk-phone-texts">
+            <span class="notchfolk-phone-title">Scan with your phone</span>
+            <span class="notchfolk-phone-sub">Android phone · Chrome · 192.168.100.9 · away<button class="notchfolk-phone-dismiss">×</button></span>
+          </div>
+          <img class="notchfolk-phone-qr" src="phone-qr.png" alt="Scan with your phone">
+        </div>
+      </div>`;
+    },
+    camera(){
+      return `<div class="notchfolk-page notchfolk-camera-page">
+        <div class="notchfolk-camera-preview">
+          <div class="notchfolk-camera-pill"><span class="notchfolk-camera-dot"></span><span class="notchfolk-camera-time">00:00</span></div>
+        </div>
+        <div class="notchfolk-camera-controls">
+          <span class="notchfolk-camera-thumb"></span>
+          <button class="notchfolk-button notchfolk-camera-shutter"><span class="notchfolk-camera-shutter-disc"></span></button>
+          <span class="notchfolk-camera-thumb notchfolk-camera-thumb-empty"></span>
+        </div>
+      </div>`;
+    },
     terminal(){
       return `<div class="notchfolk-page notchfolk-terminal-page">
         <div class="nfk-term-bar"><span class="nfk-term-tab">Terminal</span><span class="nfk-term-count">18:42 [12/57]</span></div>
@@ -388,7 +412,7 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:190,apps:150,router:250};
+  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:190,apps:150,router:250,phone:150,camera:150};
   const PAGE_W={lyrics:720,terminal:880,agents:720,router:880};
   function render(root){
     const open=root.dataset.open==='1';
