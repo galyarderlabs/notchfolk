@@ -126,3 +126,8 @@
 .nfk-cal .ev{display:flex;gap:10px;align-items:baseline;font-size:12.5px}
 .nfk-cal .ev time{width:52px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums;flex:none}
 .nfk-cal .ev i{width:3px;height:13px;border-radius:99px;background:#7ee2a8;flex:none}
+@media (max-width:640px){
+  .nfk-tabs{display:none}
+  .nfk-clock{font-size:13px}
+  .nfk-page{padding:0 16px 16px}
+}
