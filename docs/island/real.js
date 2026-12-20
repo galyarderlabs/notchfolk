@@ -502,6 +502,83 @@ function usage() {
   return { html };
 }
 
+
+/* ── pages/weather.js ───────────────────────────────────────────────────────── */
+function weather() {
+  const hours = [['13', 28, 'weather-few-clouds-symbolic'], ['14', 29, 'weather-few-clouds-symbolic'], ['15', 29, 'weather-showers-scattered-symbolic'],
+    ['16', 28, 'weather-showers-scattered-symbolic'], ['17', 27, 'weather-few-clouds-symbolic'], ['18', 26, 'weather-clear-night-symbolic'],
+    ['19', 25, 'weather-clear-night-symbolic'], ['20', 25, 'weather-clear-night-symbolic']];
+  const days = [['Today', 30, 24], ['Mon', 31, 24], ['Tue', 29, 23], ['Wed', 28, 23], ['Thu', 27, 22]];
+  const stat = (title, value, icon) => `<div class="notchfolk-weather-stat st-box-v">
+      <div class="notchfolk-weather-stat-heading st-box">${img(icon, 12, 'notchfolk-weather-stat-icon')}<span class="notchfolk-weather-stat-title">${title}</span></div>
+      <span class="notchfolk-weather-stat-value">${value}</span></div>`;
+  const html = `<div class="notchfolk-weather st-bin">
+    <div class="notchfolk-weather-column st-box-v">
+      <div class="notchfolk-weather-row st-box" style="width:100%;align-items:flex-start;gap:24px">
+        <div class="notchfolk-weather-overview st-box-v" style="flex:0 0 300px;width:300px;align-items:flex-start">
+          <span class="notchfolk-weather-location">Bogor, Jawa Barat</span>
+          <div class="notchfolk-weather-hero st-box" style="gap:10px;margin-top:2px">
+            <div class="st-bin" style="width:64px;height:64px;flex:none">
+              <div class="notchfolk-weather-disc" style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 45%, rgba(255,214,10,.85), rgba(255,159,10,.35) 60%, rgba(255,159,10,0) 72%)"></div>
+              ${img('notchfolk-weather', 26, 'notchfolk-weather-icon')}
+            </div>
+            <div class="notchfolk-weather-hero-text st-box-v">
+              <span class="notchfolk-weather-temperature">27°</span>
+              <span class="notchfolk-weather-summary">Partly cloudy</span>
+            </div>
+          </div>
+          <div class="notchfolk-weather-stats st-box" style="gap:18px;margin-top:6px">
+            ${stat('Wind', '8 km/h', 'notchfolk-wind')}
+            ${stat('Daylight', '12h 26m', 'notchfolk-sun')}
+            ${stat('Humidity', '74%', 'notchfolk-drop')}
+          </div>
+        </div>
+        <div class="notchfolk-weather-forecast st-box-v" style="flex:1 1 auto;min-width:0">
+          <span class="notchfolk-weather-section-title notchfolk-weather-hours-title">Hourly forecast</span>
+          <canvas class="notchfolk-weather-curve" style="height:92px;width:100%;display:block"></canvas>
+          <div class="notchfolk-weather-curve-labels st-box">
+            ${hours.map(([h, t, ic]) => `<div class="st-box-v" style="flex:1 1 0;align-items:center">
+              <span class="notchfolk-weather-hour-time">${h}</span>${img(ic, 14, 'notchfolk-weather-hour-icon')}
+              <span class="notchfolk-weather-hour-temp">${t}°</span></div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="notchfolk-weather-details" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:10px;width:100%">
+        <div class="notchfolk-weather-days-block st-box-v" style="align-items:flex-start">
+          <span class="notchfolk-weather-section-title">5-day forecast</span>
+          <div class="notchfolk-weather-days st-box-v">
+            ${days.map(([n, hi, lo]) => `<div class="notchfolk-weather-day st-box"><span class="notchfolk-weather-day-name" style="flex:1 1 auto">${n}</span><span class="notchfolk-weather-day-low">${lo}°</span><span class="notchfolk-weather-day-high">${hi}°</span></div>`).join('')}
+          </div>
+        </div>
+        <div class="notchfolk-weather-quakes-block st-box-v" style="align-items:flex-start">
+          <div class="notchfolk-weather-quake-heading st-box">${img('notchfolk-alert', 12, 'notchfolk-weather-quake-icon')}<span class="notchfolk-weather-quakes-title">Recent earthquakes</span></div>
+          <div class="notchfolk-weather-quakes-content st-box-v">
+            <div class="notchfolk-weather-quake-text"><span class="notchfolk-weather-quake-where">Cianjur</span> <span class="notchfolk-weather-quake-meta">M 3.2 · 42 km · 2h ago</span></div>
+            <div class="notchfolk-weather-quake-text"><span class="notchfolk-weather-quake-where">Sukabumi</span> <span class="notchfolk-weather-quake-meta">M 2.7 · 61 km · 7h ago</span></div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  return { html, after(root) { paintWeatherCurve(root.querySelector('.notchfolk-weather-curve'), hours.map(h => h[1])); } };
+}
+
+function paintWeatherCurve(cv, temps) {
+  const dpr = 2, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const cr = cv.getContext('2d'); cr.scale(dpr, dpr);
+  const min = Math.min(...temps) - 1, max = Math.max(...temps) + 1;
+  const step = W / (temps.length - 1);
+  const y = t => 8 + (1 - (t - min) / (max - min)) * (H - 18);
+  cr.beginPath();
+  temps.forEach((t, i) => i ? cr.lineTo(i * step, y(t)) : cr.moveTo(0, y(t)));
+  cr.strokeStyle = 'rgba(255,214,10,.9)'; cr.lineWidth = 2; cr.lineJoin = 'round'; cr.stroke();
+  cr.lineTo(W, H); cr.lineTo(0, H); cr.closePath();
+  const g = cr.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(255,214,10,.22)'); g.addColorStop(1, 'rgba(255,214,10,0)');
+  cr.fillStyle = g; cr.fill();
+  temps.forEach((t, i) => { cr.beginPath(); cr.arc(i * step, y(t), 2.5, 0, Math.PI * 2); cr.fillStyle = '#ffd60a'; cr.fill(); });
+}
+
 /* ── registry ───────────────────────────────────────────────────────────────── */
 export const PAGES = {
   water: { w: 962, h: 192, page: water },
@@ -515,6 +592,7 @@ export const PAGES = {
   calendar: { w: 983, h: 184, page: calendar },
   music: { w: 1108, h: 226, page: music },
   usage: { w: 1280, h: 396, page: usage },
+  weather: { w: 1065, h: 335, page: weather },
 };
 
 export function mount(el, name) {
