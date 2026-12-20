@@ -828,3 +828,7 @@ button[aria-pressed="true"]{outline:1px solid rgba(255,255,255,.45);outline-offs
 /* The hero had two desktops stacked: the isle-style demo (desktop.js .nfk-desk) and this second
    tilted stage, which added ~530px of duplicate mock under it. Isle's hero shows one. */
 #demo .origin-top{display:none!important}
+
+/* clipped strips read as scrollable, not sliced: soft fade at the cut edge */
+.nfk-i .notchfolk-header .nfk-tabs{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 14px),transparent 100%)}
+.nfk-i[data-page="tasks"] .nfk-page{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%)}

@@ -57,6 +57,9 @@
       if(avail<=0||!base) return;
       const s=Math.min(1, avail/base);
       const val='scale('+s.toFixed(4)+')';
+      /* island.js also sets a zoom on the island every time it re-renders; a zoom plus this
+         transform stack and shrink the island twice, so the desk owns the size alone */
+      island.style.setProperty('zoom','1','important');
       if(island.dataset.nfkScale!==val){
         island.dataset.nfkScale=val;
         island.style.setProperty('transform-origin','top center','important');
