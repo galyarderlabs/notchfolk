@@ -46,21 +46,39 @@
       </div></div>`;
     },
     lyrics(){
-      return `<div class="notchfolk-page notchfolk-lyrics-layout">
+      // Structure and sizes from gnome-extension/src/pages/lyrics.js + media.js and stylesheet.css:
+      // left side 232 wide, 26 gap, cover 64, lyric lines 18px/700, the rest scaled down and dimmed.
+      const line=(text,state)=>`<span class="notchfolk-lyric-line" style="opacity:${state==='now'?1:state==='past'?0.62:0.42};">${text}</span>`;
+      return `<div class="notchfolk-page notchfolk-lyrics-layout nfk-tinted">
         <div class="notchfolk-lyrics-side">
           <div class="notchfolk-player-top">
-            <img class="notchfolk-art" src="covers/dark-age.webp" alt="Album cover" width="64" height="64">
+            <span class="nfk-artwrap"><img class="notchfolk-art" src="covers/dark-age.webp" alt="Album cover" width="64" height="64"><span class="notchfolk-app-badge">${ico('notchfolk-music.svg')}</span></span>
             <div class="notchfolk-player-texts">
               <span class="notchfolk-side-title">Little Dark Age</span>
               <span class="notchfolk-side-artist">MGMT</span>
             </div>
           </div>
-          <div class="notchfolk-lyrics-controls">${btn('notchfolk-backward-symbolic.svg')}${btn('notchfolk-play-symbolic.svg','notchfolk-play')}${btn('notchfolk-forward-symbolic.svg')}</div>
+          <div class="notchfolk-player-progress">
+            <span class="notchfolk-time">1:03</span>
+            <span class="notchfolk-slider"><span class="notchfolk-slider-track"><span class="notchfolk-slider-fill" style="width:23%"></span></span><span class="notchfolk-slider-knob" style="left:23%"></span></span>
+            <span class="notchfolk-time notchfolk-time-end">−3:57</span>
+          </div>
+          <div class="notchfolk-lyrics-controls">
+            <button class="notchfolk-button-flat notchfolk-mode-toggle">${ico('notchfolk-lyrics.svg')}</button>
+            <div class="notchfolk-transport">
+              ${btn('notchfolk-backward-symbolic.svg')}
+              ${btn('notchfolk-play-symbolic.svg','notchfolk-play')}
+              ${btn('notchfolk-forward-symbolic.svg')}
+            </div>
+            <button class="notchfolk-button-flat">${ico('notchfolk-headphones.svg')}</button>
+          </div>
         </div>
         <div class="notchfolk-lyrics-pane">
-          <span class="notchfolk-lyric">I know you're not the one</span>
-          <span class="notchfolk-lyric notchfolk-lyric-current">Little dark age</span>
-          <span class="notchfolk-lyric">Forgiving who you are</span>
+          ${line('The feelings start to rot, one wink at a time','past')}
+          ${line('Oh-oh, forgiving who you are, for what you stand to gain','now')}
+          ${line('Just know that if you hide, it doesn’t go away','next')}
+          ${line('When you get out of bed, don’t end up stranded','next')}
+          ${line('Little dark age','next')}
         </div>
       </div>`;
     },
@@ -160,6 +178,10 @@
     },
   };
 
+  // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
+  // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
+  const PAGE_H={weather:275,vitals:190};
+  const PAGE_W={lyrics:720};
   function render(root){
     const open=root.dataset.open==='1';
     const page=root.dataset.page||'music';
@@ -167,6 +189,7 @@
       const on=id===page;
       return `<button class="notchfolk-tab nfk-tab${on?' checked':''}" data-tab="${id}" aria-current="${on}" aria-label="${l}">${ico(f,'nfk-tab-ico')}${on?`<span class="notchfolk-tab-label">${l}</span>`:''}</button>`;
     }).join('');
+    root.style.width=(PAGE_W[page]||600)+'px';
     root.innerHTML=`<div class="nfk-shell">
       <div class="nfk-compact" role="button" tabindex="0" aria-label="Open the island">
         <img class="nfk-cover" src="covers/sunset.webp" alt="">
@@ -177,7 +200,7 @@
         <div class="notchfolk-header-clock"><span class="notchfolk-header-date">Sel 17 Nov</span><span class="notchfolk-header-time">18:33</span></div>
         <div class="notchfolk-tabs nfk-tabs">${tabs}</div>
       </div>
-      <div class="nfk-page">${(P[page]||P.music)(root)}</div>
+      <div class="nfk-page" style="height:${PAGE_H[page]||150}px;width:${PAGE_W[page]||600}px">${(P[page]||P.music)(root)}</div>
     </div>`;
     root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();root.dataset.page=b.dataset.tab;render(root);}));
     root.querySelector('.nfk-compact').addEventListener('click',()=>{root.dataset.open='1';render(root);});
@@ -190,12 +213,18 @@
     }
     const bar=root.querySelector('.nfk-bar');
     if(bar) bar.addEventListener('dblclick',()=>{root.dataset.open='0';render(root);});
+    const host=root.parentElement;
+    if(host&&host.classList.contains('nfk-slot')) fit(host);
   }
   function fit(slot){
     const island=slot.querySelector('.nfk-i'); if(!island) return;
     const compact=island.dataset.open==='0';
-    const w=slot.getBoundingClientRect().width||slot.clientWidth||(compact?232:600);
-    island.style.zoom=Math.min(1,w/(compact?232:600));
+    const base=compact?232:(island.dataset.page==='lyrics'?720:600);
+    const host=slot.parentElement||slot;
+    const avail=host.getBoundingClientRect().width||base;
+    const z=Math.min(1,avail/base);
+    island.style.zoom=z;
+    slot.style.width=(base*z)+'px';
   }
   function mountSlots(){
     const stageEl=document.getElementById('nfkStageIsland');
@@ -212,7 +241,7 @@
       slot.style.overflow='hidden';
       slot.appendChild(el); render(el);
       requestAnimationFrame(()=>fit(slot)); setTimeout(()=>fit(slot),120);
-      if(window.ResizeObserver) new ResizeObserver(()=>fit(slot)).observe(slot);
+      if(window.ResizeObserver) new ResizeObserver(()=>fit(slot)).observe(slot.parentElement||slot);
     });
   }
   function mountAll(){ document.querySelectorAll('.nfk-i').forEach(render); mountSlots(); }

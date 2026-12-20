@@ -52,15 +52,6 @@
 .nfk-i .notchfolk-transport{display:flex;justify-content:center;align-items:center;gap:20px;margin-top:8px}
 .nfk-i .notchfolk-play .nfk-ico{width:22px;height:22px;opacity:1}
 
-/* lyrics */
-.nfk-i .notchfolk-lyrics-layout{display:flex;gap:20px;align-items:center}
-.nfk-i .notchfolk-lyrics-side{display:flex;flex-direction:column;gap:10px;width:200px;flex:none}
-.nfk-i .notchfolk-player-top{display:flex;gap:12px;align-items:center}
-.nfk-i .notchfolk-player-top .notchfolk-art{border-radius:12px}
-.nfk-i .notchfolk-side-title{font-size:13.5px;font-weight:650}
-.nfk-i .notchfolk-side-artist{font-size:11.5px;color:rgba(255,255,255,.5)}
-.nfk-i .notchfolk-lyrics-controls{display:flex;gap:16px;align-items:center}
-.nfk-i .notchfolk-lyrics-pane{display:flex;flex-direction:column;gap:8px;flex:1;text-align:center}
 .nfk-i .notchfolk-lyric{font-size:12.5px;color:rgba(255,255,255,.3)}
 .nfk-i .notchfolk-lyric-current{font-size:19px;font-weight:700;color:#fff}
 
@@ -152,3 +143,43 @@
 .nfk-i .notchfolk-terminal-line b{flex:0 0 46px;text-align:right;font-weight:600;color:#30d158;font-size:11px;letter-spacing:.02em}
 .nfk-i .notchfolk-terminal-line.ok b{color:#ffb748}
 .nfk-i .notchfolk-terminal-line.ok{color:#ffd08a}
+
+/* lyrics page: tinted glass over the cover's colour, side 232, lines 18/700 (stylesheet.css 560-594) */
+.nfk-i .notchfolk-lyrics-layout{display:flex;align-items:center;gap:26px;padding:0 20px;background:radial-gradient(120% 160% at 12% 0%, rgba(196,170,40,.55), rgba(120,100,30,.22) 55%, rgba(0,0,0,0) 75%)}
+.nfk-i .notchfolk-lyrics-side{width:232px;flex:none;display:flex;flex-direction:column;gap:8px}
+.nfk-i .notchfolk-lyrics-side .notchfolk-player-top{display:flex;align-items:center;gap:12px}
+.nfk-i .notchfolk-side-title{font-size:15px;font-weight:600;color:#fff}
+.nfk-i .notchfolk-side-artist{font-size:12px;color:rgba(255,255,255,.6)}
+.nfk-i .notchfolk-lyrics-controls{display:flex;align-items:center;gap:10px}
+.nfk-i .notchfolk-lyrics-pane{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.nfk-i .notchfolk-lyric-line{font-size:18px;font-weight:700;letter-spacing:-.3px;padding:3px 0;color:#fff;transform-origin:left center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nfk-i .notchfolk-lyrics-controls .notchfolk-button-flat img{width:18px;height:18px}
+.nfk-i .notchfolk-lyrics-controls .notchfolk-transport img{width:18px;height:18px}
+.nfk-i .notchfolk-lyrics-controls{opacity:.92}
+
+/* lyrics page: rebuilt to gnome-extension/src/pages/lyrics.js + stylesheet.css 560-594 */
+.nfk-i .notchfolk-lyrics-layout{display:flex;align-items:stretch;gap:26px;padding:6px 20px 8px;text-align:left}
+.nfk-i .notchfolk-lyrics-side{width:232px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.nfk-i .notchfolk-lyrics-side .notchfolk-player-top{display:flex;align-items:center;gap:12px}
+.nfk-i .notchfolk-lyrics-side .notchfolk-side-title{font-size:14px;font-weight:600;color:#fff;line-height:1.2}
+.nfk-i .notchfolk-lyrics-side .notchfolk-side-artist{font-size:11.5px;color:rgba(255,255,255,.55);line-height:1.2}
+.nfk-i .notchfolk-lyrics-side .notchfolk-player-progress{display:flex;align-items:center;gap:8px}
+.nfk-i .notchfolk-lyrics-side .notchfolk-time{font-size:10.5px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
+.nfk-i .notchfolk-lyrics-side .notchfolk-slider{flex:1;position:relative;height:3px;border-radius:2px;background:rgba(255,255,255,.2);display:block}
+.nfk-i .notchfolk-lyrics-side .notchfolk-slider-track{position:absolute;inset:0;border-radius:2px;overflow:hidden;display:block}
+.nfk-i .notchfolk-lyrics-side .notchfolk-slider-fill{display:block;height:100%;background:rgba(255,255,255,.85)}
+.nfk-i .notchfolk-lyrics-side .notchfolk-slider-knob{position:absolute;top:-2.5px;width:8px;height:8px;border-radius:50%;background:#fff;transform:translateX(-50%);display:block}
+.nfk-i .notchfolk-lyrics-controls{display:flex;align-items:center;gap:8px}
+.nfk-i .notchfolk-lyrics-controls .notchfolk-button-flat{background:none;border:0;padding:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;opacity:.75}
+.nfk-i .notchfolk-lyrics-controls .notchfolk-transport{display:flex;align-items:center;gap:12px}
+.nfk-i .notchfolk-lyrics-controls img{width:18px;height:18px;display:block}
+.nfk-i .notchfolk-lyrics-pane{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:7px;text-align:left;overflow:hidden;padding-top:4px}
+.nfk-i .notchfolk-lyric-line{font-size:18px;font-weight:700;letter-spacing:-.35px;line-height:1.25;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:clip;display:block;transform-origin:left center}
+/* symbolic icons ship dark (#2e3436); the island draws them white like the reference */
+.nfk-i img.nfk-ico{filter:brightness(0) invert(1);opacity:.92}
+.nfk-i .notchfolk-lyrics-controls img.nfk-ico{opacity:.9}
+.nfk-i .notchfolk-lyrics-side{width:190px}
+.nfk-i .notchfolk-lyrics-layout{gap:18px}
+.nfk-i .notchfolk-lyric-line{font-size:15px;letter-spacing:-.2px}
+/* reference has no button chrome: flat icons only */
+.nfk-i .notchfolk-button-flat{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;min-width:0!important;min-height:0!important}
