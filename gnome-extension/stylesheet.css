@@ -1812,7 +1812,8 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-pill-white:hover { background-color: rgba(255, 255, 255, 0.86); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-pill-white:active { background-color: rgba(255, 255, 255, 0.72); }
 
-/* GNOME's accent: an answer (Allow, Run, Join), a toggle that is on, the scrubber, the caret; an OK stays white. */
+/* GNOME's accent: an answer (Allow, Run, Join), a toggle that is on, the caret; an OK and the sliders (the seekbar,
+ * the volume) stay white, as on Black. */
 #notchfolkIsland.notchfolk-translucent .notchfolk-pill-accent,
 #notchfolkIsland.notchfolk-translucent .notchfolk-card-run,
 #notchfolkIsland.notchfolk-translucent .notchfolk-pill-decision,
@@ -1838,7 +1839,6 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-pill-decision:active,
 #notchfolkIsland.notchfolk-translucent .notchfolk-mode-toggle.on:active { background-color: #2a76d3; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-card-run .notchfolk-card-key { color: rgba(255, 255, 255, 0.7); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-slider-fill { background-color: #3584e4; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-entry,
 #notchfolkIsland.notchfolk-translucent .notchfolk-stepper-entry { caret-color: #3584e4; selection-background-color: #3584e4; }
 
@@ -1850,8 +1850,7 @@
 #notchfolkIsland.notchfolk-accent-system .notchfolk-call-control:checked,
 #notchfolkIsland.notchfolk-accent-system .notchfolk-mode-toggle.on,
 #notchfolkIsland.notchfolk-accent-system .notchfolk-cal-world-toggle:checked,
-#notchfolkIsland.notchfolk-accent-system .notchfolk-dnd-toggle:checked,
-#notchfolkIsland.notchfolk-accent-system .notchfolk-slider-fill { color: -st-accent-fg-color; background-color: -st-accent-color; }
+#notchfolkIsland.notchfolk-accent-system .notchfolk-dnd-toggle:checked { color: -st-accent-fg-color; background-color: -st-accent-color; }
 #notchfolkIsland.notchfolk-accent-system .notchfolk-pill-accent:hover,
 #notchfolkIsland.notchfolk-accent-system .notchfolk-card-run:hover,
 #notchfolkIsland.notchfolk-accent-system .notchfolk-pill-decision:hover,
