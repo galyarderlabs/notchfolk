@@ -298,7 +298,8 @@
     const avail=host.getBoundingClientRect().width||base;
     const z=Math.min(1,avail/base);
     island.style.zoom=z;
-    slot.style.width=(base*z)+'px';
+    const fixed=(slot.dataset.fitWidth||'').trim();
+    if(fixed!=='100%') slot.style.width=(base*z)+'px';
   }
   function mountSlots(){
     const stageEl=document.getElementById('nfkStageIsland');
@@ -308,6 +309,7 @@
   }
   document.querySelectorAll('.nfk-slot[data-page]').forEach(slot=>{
       if(slot.dataset.done) return; slot.dataset.done='1';
+      if(!slot.dataset.fitWidth) slot.dataset.fitWidth=slot.style.width||'';
       const el=document.createElement('div');
       el.className='nfk-i'; el.dataset.open=slot.dataset.open||'1'; el.dataset.page=slot.dataset.page;
       if(slot.dataset.step) el.dataset.step=slot.dataset.step;
