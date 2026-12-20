@@ -2290,7 +2290,9 @@
 .notchfolk-weather-empty { font-size: 13px; color: rgba(255, 255, 255, 0.78); }
 
 /* The Vitals page: the machine's own pulse. Flat, on the island's own surface: the two
-   figures that matter at a glance, then a row per storage, then the network. */
+   figures that matter at a glance, then a row per storage, then the network. A row's figure
+   stays bright; its detail (an amount, an arrow) is dimmer beside it. The storage meters
+   glide to each sample and the network graph slides left as it arrives (vitals.js). */
 .notchfolk-vitals-column { spacing: 4px; padding: 0 6px; }
 
 /* The pulse: the load big left, the sparkline across, the temperature big right. */
@@ -2325,6 +2327,14 @@
   font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.5);
   font-feature-settings: "tnum";
 }
+/* The network's two rates: the figures in the row's own value style, a steady width so the
+   graph beside them does not jitter as the digits change, the arrows a quieter detail. */
+.notchfolk-vitals-net-values { spacing: 5px; }
+.notchfolk-vitals-arrow { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.5); }
+.notchfolk-vitals-rate {
+  min-width: 64px; font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.78);
+  font-feature-settings: "tnum"; text-align: right;
+}
 .notchfolk-vitals-cores { spacing: 2px; height: 18px; }
 .notchfolk-vitals-core-track {
   width: 3px; height: 18px; border-radius: 1.5px;
@@ -2341,6 +2351,12 @@
 }
 .notchfolk-vitals-storage-value {
   font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.78);
+  font-feature-settings: "tnum";
+}
+/* The figure (the percent) keeps the value style; the amounts beside it are a quieter detail. */
+.notchfolk-vitals-values { spacing: 6px; }
+.notchfolk-vitals-detail {
+  font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.5);
   font-feature-settings: "tnum";
 }
 .notchfolk-vitals-bar-track { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); }
