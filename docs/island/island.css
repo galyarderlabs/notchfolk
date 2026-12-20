@@ -727,3 +727,16 @@
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-strip{justify-content:flex-start!important;width:100%}
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-bar{justify-content:flex-start!important;width:100%}
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-bar .notchfolk-segmented{margin-right:auto}
+/* assistant + notifications: the site centres page children; these pages fill the width */
+.nfk-i .notchfolk-page.notchfolk-chat,
+.nfk-i .notchfolk-page.notchfolk-notifications{align-items:stretch!important;justify-content:flex-start!important}
+.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat,
+.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications{width:100%!important;align-self:stretch!important}
+.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-header,
+.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notifications-bar{width:100%!important;justify-content:flex-start!important;align-items:center!important}
+.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-header .notchfolk-chat-title{flex:1 1 auto!important;text-align:left!important;margin-right:auto!important}
+/* reply text: no clamp, the list scrolls instead of cutting the answer */
+.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-list .notchfolk-chat-reply{-webkit-line-clamp:unset!important;display:block!important;overflow:visible!important}
+.nfk-i .notchfolk-page.notchfolk-chat .notchfolk-chat-list{overflow:hidden!important;min-height:0!important}
+/* conversation: clip at the island edge; the reference uses a taller island than the 150px page */
+.nfk-i .notchfolk-page.notchfolk-chat{overflow:hidden!important}
