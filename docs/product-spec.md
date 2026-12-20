@@ -66,8 +66,8 @@ it) and see-through like glass, with no colour of its own. Settings → Appearan
 black while an app's window on the main display reaches it (its top within 5 px
 of the bar: maximized, tiled or moved up there), not in the overview; the bar
 eases between the two as GNOME's does, and the island stays where it is. The island has
-two looks, chosen in Settings → Appearance → Island ("Black, or clear glass
-that shows what is behind it, blurred"); Black is the default:
+three looks, chosen in Settings → Appearance → Island ("Black, glass, or clear
+glass that shows what is behind it, blurred"); Black is the default:
 
 - **Black**: a black notch hanging from the top edge of the screen with
   concave shoulders.
@@ -79,8 +79,16 @@ that shows what is behind it, blurred"); Black is the default:
   alerts, so small pills stay clean; more once open); under a thin cool smoke
   of rgba(15, 17, 23) at 45%, with a sheen, a soft glow inside the edge and a
   1 px white rim lit from 7% at the top to 24% at the bottom.
+- **Clear Glass**: a lighter, near-transparent glass keeping Glass's blur and
+  light-catching edge, under a faint veil of rgba(5, 6, 9) at 7% instead of
+  Glass's milky fill. More of what is behind shows through: its lightness held
+  in a wider, brighter band (`lo` 0.10, `span` 0.90, so a white page comes
+  through at full brightness) and only bright highlights pulled down (`knee`
+  0.55, `deep` 0.25), with crisp edge refraction (`lens` 24, `band` 26,
+  `spread` 0.80, `rim` 0.55) and little sheen or glow. It shares Glass's
+  translucent controls and accent styling, without the tint slider.
 
-A Glass slider beside it (Settings → Appearance) runs from that clear glass to
+For **Glass**, a Glass slider beside it (Settings → Appearance) runs from that glass to
 dark smoked glass, as GNOME Shell's own blurred menus: what is behind dimmed to
 about two fifths with its colour kept, under a thin dark smoke, no sheen or
 glow, a faint rim. Buttons, rows and fields follow it; on the dark end they

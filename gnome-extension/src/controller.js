@@ -1532,7 +1532,9 @@ export class Controller {
     _styleIsland(island) {
         const see = Theme.translucent();
         // The controls follow the tint in three steps (CSS can't blend): clear, middle, and dark like GNOME's menus.
-        const tint = see ? this._settings.get_int('glass-tint') : 0;
+        // Clear Glass has no tint of its own (the slider is Glass's), so its controls stay at the clear step.
+        const tint = see && this._settings.get_string('island-theme') === 'glass'
+            ? this._settings.get_int('glass-tint') : 0;
         for (const [name, on] of [['notchfolk-translucent', see], ['notchfolk-accent-system', see && HAS_ACCENT],
             ['notchfolk-glass-mid', see && tint >= 34 && tint < 67], ['notchfolk-glass-dark', see && tint >= 67]]) {
             if (on)
