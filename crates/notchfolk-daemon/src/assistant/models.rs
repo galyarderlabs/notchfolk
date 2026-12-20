@@ -428,7 +428,7 @@ async fn read(provider: Provider) -> Found {
         return Found::Gone;
     }
     // opencode answers with OpenCode's free models signed in or not.
-    let usable = provider.signed_in() || provider == Provider::Opencode;
+    let usable = provider == Provider::Opencode || provider.signed_in();
     let Some(program) = provider.program().filter(|_| usable) else {
         return Found::Gone;
     };
@@ -466,16 +466,19 @@ async fn read(provider: Provider) -> Found {
             let listed = tokio::time::timeout(OPENCODE_TIMEOUT, super::opencode::models(&program))
                 .await
                 .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")));
-            let plan = super::opencode::plan();
+            let plan = tokio::task::spawn_blocking(super::opencode::plan)
+                .await
+                .unwrap_or("Free models");
             // Go's own list, for a Go plan only: a model Go dropped is not offered though opencode lists it.
             let go = match (&listed, plan) {
                 (Ok(_), "OpenCode Go") => super::opencode::go_models().await,
                 _ => None,
             };
             // Signed in to OpenAI with ChatGPT, opencode can use only what Codex lists for that account.
-            // (Upstream asks on a blocking thread: its sign-in read can start opencode 2's auth export; the
-            // local one reads the user's auth.json, as `plan` above does.)
-            let chatgpt = super::opencode::chatgpt_sign_in();
+            // The 2.x-aware read can start `opencode auth export`, so it belongs on a blocking thread.
+            let chatgpt = tokio::task::spawn_blocking(super::opencode::chatgpt_sign_in)
+                .await
+                .unwrap_or(false);
             let codex: Option<Vec<String>> = chatgpt
                 .then(|| current().remove(Provider::Codex.id()))
                 .flatten()

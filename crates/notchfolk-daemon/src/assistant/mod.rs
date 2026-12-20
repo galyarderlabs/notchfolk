@@ -2094,11 +2094,16 @@ async fn start_brain(
     iface: &InterfaceRef<AssistantService>,
     session: &mut Session,
 ) -> Result<(), Failure> {
-    let wanted = or(&session.context.provider, "auto");
-    let provider = Provider::pick(wanted).ok_or_else(|| {
+    let wanted = or(&session.context.provider, "auto").to_owned();
+    // Reading sign-ins can start a program (opencode 2's `auth export`): not on the daemon's own threads.
+    let picked = tokio::task::spawn_blocking(move || Provider::pick(&wanted))
+        .await
+        .ok()
+        .flatten();
+    let provider = picked.ok_or_else(|| {
         Failure::from((
             "No AI is set up",
-                    "Install Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode or Antigravity (agy), or configure an API provider, then pick it in Settings.",
+            "Install Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode or Antigravity (agy), or configure an API provider, then pick it in Settings.",
         ))
     })?;
     if session.provider != Some(provider) {
@@ -2578,9 +2583,13 @@ async fn publish(iface: &InterfaceRef<AssistantService>, update: impl FnOnce(&mu
     }
 }
 
-/// Asks what `report` cannot ask without waiting: agy's Secret-Service sign-in.
+/// Asks what `report` cannot ask without waiting: agy's Secret-Service sign-in and opencode's version,
+/// so opencode 2's sign-ins can be read.
 pub async fn prepare_report() {
     keyring::refresh().await;
+    if let Some(program) = Provider::Opencode.program() {
+        opencode::learn_version(&program).await;
+    }
 }
 
 /// What `notchfolkd --doctor` says about the assistant: speech recognition, and each AI and its sign-in.
@@ -2599,6 +2608,10 @@ pub fn report() -> String {
         } else {
             match provider.program() {
                 None => format!("  {name}: not installed"),
+                // OpenCode 2 keeps its sign-ins in its database; report them before the free-model fallback.
+                Some(path) if provider == Provider::Opencode && provider.signed_in() => {
+                    format!("  {name}: {} (signed in)", path.display())
+                }
                 // OpenCode's free models need no sign-in.
                 Some(path) if provider == Provider::Opencode => format!(
                     "  {name}: {} (free models; `{}` for your own providers)",
