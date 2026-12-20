@@ -807,7 +807,7 @@
 .nfk-i .notchfolk-prayer-heading .nfk-ico{width:13px;height:13px;opacity:.9}
 .nfk-i .notchfolk-prayer-place{margin-left:auto;font-size:9.5px;color:rgba(255,255,255,.45)}
 .nfk-i .notchfolk-prayer-hero{display:flex;gap:16px;flex:1;min-height:0;align-items:stretch}
-.nfk-i .notchfolk-prayer-next{padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;gap:2px;width:150px;flex:none}
+.nfk-i .notchfolk-prayer-next{padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;gap:3px;width:210px;flex:none}
 .nfk-i .notchfolk-prayer-hero-top{display:flex;align-items:center;justify-content:space-between}
 .nfk-i .notchfolk-prayer-upnext{font-size:8.5px;letter-spacing:.06em;color:rgba(255,255,255,.5)}
 .nfk-i .notchfolk-prayer-next-icon .nfk-ico{width:11px;height:11px;opacity:.8}
@@ -819,7 +819,7 @@
 .nfk-i .notchfolk-prayer-progress-fill{display:block;height:3px;border-radius:2px;background:#ffd60a}
 .nfk-i .notchfolk-prayer-arc{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
 .nfk-i .notchfolk-prayer-arc-svg{position:absolute;inset:0;width:100%;height:100%}
-.nfk-i .notchfolk-prayer-timeline{display:flex;justify-content:space-between;padding:0 4px}
+.nfk-i .notchfolk-prayer-timeline{display:flex;justify-content:space-between;padding:0 4px;margin-bottom:14px}
 .nfk-i .notchfolk-prayer-row{display:flex;flex-direction:column;align-items:center;gap:1px}
 .nfk-i .notchfolk-prayer-name{font-size:9px;color:rgba(255,255,255,.6)}
 .nfk-i .notchfolk-prayer-time{font-size:9px;color:rgba(255,255,255,.45)}

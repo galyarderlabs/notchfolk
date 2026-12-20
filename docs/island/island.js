@@ -286,14 +286,14 @@
               <div class="notchfolk-prayer-hero-top"><span class="notchfolk-prayer-upnext">UP NEXT</span><span class="notchfolk-prayer-next-icon">${ico('notchfolk-moon.svg')}</span></div>
               <span class="notchfolk-prayer-next-name">Isya</span>
               <div class="notchfolk-prayer-next-details"><span class="notchfolk-prayer-next-time">19:04</span><span class="notchfolk-prayer-next-in">in 42m</span></div>
-              <span class="notchfolk-prayer-progress-track"><span class="notchfolk-prayer-progress-fill" style="width:22%"></span></span>
+              <span class="notchfolk-prayer-progress-track"><span class="notchfolk-prayer-progress-fill" style="width:42%"></span></span>
             </div>
           </div>
           <div class="notchfolk-prayer-arc">
             <svg viewBox="0 0 420 120" class="notchfolk-prayer-arc-svg">
               <path d="M10 112 Q210 -18 410 112" fill="none" stroke="rgba(10,132,255,.45)" stroke-width="2"/>
               <path d="M10 112 Q210 -18 410 112" fill="none" stroke="#0a84ff" stroke-width="2" stroke-dasharray="330 400"/>
-              <circle cx="410" cy="112" r="5" fill="#ffd60a"/>
+              <circle cx="110" cy="63" r="3" fill="#0a84ff"/><circle cx="210" cy="47" r="3" fill="#0a84ff"/><circle cx="310" cy="63" r="3" fill="#0a84ff"/><circle cx="410" cy="112" r="5" fill="#ffd60a"/>
             </svg>
             <div class="notchfolk-prayer-timeline">
               <div class="notchfolk-prayer-row"><span class="notchfolk-prayer-name">Subuh</span><span class="notchfolk-prayer-time">04:02</span></div>
@@ -412,7 +412,7 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:190,apps:150,router:250,phone:150,camera:150};
+  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:150};
   const PAGE_W={lyrics:720,terminal:880,agents:720,router:880};
   function render(root){
     const open=root.dataset.open==='1';
