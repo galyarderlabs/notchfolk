@@ -230,5 +230,20 @@
     const cap=document.querySelector('.page-in');
     if(cap&&desc) cap.innerHTML='<span class="font-semibold text-white">'+label+'.</span> '+desc;
   },true);
+
+  // demo section: the chip row drives the demo island
+  const CHIPS=[['ask the assistant','agents'],['claude code asks','agents'],['sing along','lyrics'],['meeting in 5','calendar'],['plug in','devices'],['more','tasks']];
+  document.addEventListener('click',(e)=>{
+    const btn=e.target.closest('button');
+    if(!btn) return;
+    const label=btn.textContent.replace(/\s+/g,' ').trim().toLowerCase();
+    const hit=CHIPS.find(([k])=>label===k||label.startsWith(k));
+    if(!hit) return;
+    const slot=document.getElementById('nfk-demo-slot')||document.querySelector('.nfk-slot[data-page]');
+    if(!slot) return;
+    slot.dataset.page=hit[1];
+    const inner=slot.querySelector('.nfk-i');
+    if(inner) window.NotchfolkIsland.setPage(inner,hit[1]);
+  },true);
   if(document.readyState!=='loading') mountAll(); else document.addEventListener('DOMContentLoaded',mountAll);
 })();
