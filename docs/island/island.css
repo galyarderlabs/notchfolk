@@ -1,133 +1,141 @@
-/* Notchfolk island, rebuilt for the web from gnome-extension/src/{compact,expanded}.js and pages/*.js */
-.nfk-i{
-  --nfk-w:600px; --nfk-page-h:150px; --nfk-r:32px;
-  position:relative; width:var(--nfk-w); margin:0 auto; color:#fff;
-  font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  -webkit-font-smoothing:antialiased;
-}
+@import url(real-island.css);
+.nfk-i{--nfk-w:600px;--nfk-ph:150px;position:relative;width:var(--nfk-w);margin:0 auto;color:#fff;
+  font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 .nfk-i *{box-sizing:border-box}
 .nfk-i[data-open="0"]{width:232px}
-.nfk-shell{
-  background:#050506; border-radius:var(--nfk-r); overflow:hidden;
-  box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.07);
-  transition:border-radius .22s ease;
-}
-.nfk-i[data-glass="1"] .nfk-shell{background:rgba(10,10,12,.62); backdrop-filter:blur(22px) saturate(140%)}
-
-/* header row: clock left, tabs centred, activity right */
-.nfk-bar{position:relative;display:flex;align-items:center;height:32px;padding:0 14px;gap:10px}
-.nfk-clock{font-size:12.5px;font-weight:600;letter-spacing:.01em;font-variant-numeric:tabular-nums;opacity:.92}
-.nfk-tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px}
-.nfk-tab{width:16px;height:16px;border:0;padding:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.nfk-tab img{width:16px;height:16px;display:block;filter:brightness(0) invert(1);opacity:.5;transition:opacity .15s}
-.nfk-tab:hover img{opacity:.8}
-.nfk-tab[aria-current="true"] img{opacity:1}
-
-.nfk-act{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;color:rgba(255,255,255,.6)}
-
-/* compact row */
+.nfk-shell{background:#050506;border-radius:32px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.07)}
+.nfk-i[data-open="0"] .nfk-shell{border-radius:16px}
 .nfk-compact{display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 9px;gap:8px;cursor:pointer}
-.nfk-compact .nfk-cover{width:22px;height:22px;border-radius:6px;display:block}
-.nfk-compact-clock{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.nfk-bars{display:inline-flex;align-items:center;gap:2px;height:14px}
-.nfk-bars i{width:3px;border-radius:2px;background:#fff;display:block;transform-origin:center}
-.nfk-bars[data-paused="1"] i{opacity:.42}
-
-/* page */
-.nfk-page{height:var(--nfk-page-h);padding:0 20px 20px;display:none}
-.nfk-i[data-open="1"] .nfk-page{display:block}
 .nfk-i[data-open="1"] .nfk-compact{display:none}
 .nfk-i[data-open="0"] .nfk-bar,.nfk-i[data-open="0"] .nfk-page{display:none}
+.nfk-cover{width:22px;height:22px;border-radius:6px;display:block}
+.nfk-clock-c{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.nfk-bars{display:inline-flex;align-items:center;gap:2px;height:14px}
+.nfk-bars i{width:3px;border-radius:2px;background:#fff;display:block}
+.nfk-bar{position:relative;display:flex;align-items:center;height:32px}
+.nfk-clock{font-variant-numeric:tabular-nums}
+.nfk-tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px}
+.nfk-tab{border:0;padding:0;background:none;cursor:pointer;display:flex}
+.nfk-ico{width:16px;height:16px;display:block;filter:brightness(0) invert(1);opacity:.5}
+.nfk-tab[aria-current="true"] .nfk-ico{opacity:1}
+.nfk-page{height:var(--nfk-ph)}
 
-/* music */
-.nfk-music{display:flex;gap:14px;height:100%;align-items:center}
-.nfk-music .nfk-art{width:104px;height:104px;border-radius:14px;flex:none;object-fit:cover;box-shadow:0 10px 24px rgba(0,0,0,.5)}
-.nfk-music .nfk-meta{min-width:0;flex:1}
-.nfk-music .nfk-title{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nfk-music .nfk-artist{font-size:12px;color:rgba(255,255,255,.55);margin-top:2px}
-.nfk-prog{display:flex;align-items:center;gap:9px;margin-top:12px}
-.nfk-prog .nfk-track{position:relative;flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.16)}
-.nfk-prog .nfk-track i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:#fff}
-.nfk-prog .nfk-t{font-size:10.5px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
-.nfk-ctrls{display:flex;align-items:center;gap:16px;margin-top:12px;color:rgba(255,255,255,.8)}
-.nfk-ctrls button{border:0;background:none;padding:0;color:inherit;cursor:pointer;display:flex}
-.nfk-ctrls svg{width:15px;height:15px;fill:currentColor}
-.nfk-chip{margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.85)}
+/* real classes need the browser's flex where GNOME used St.BoxLayout */
+.nfk-i .notchfolk-page{height:100%;display:flex;gap:20px;align-items:center}
+.nfk-i .notchfolk-player{display:flex;gap:20px;align-items:center;flex:1}
+.nfk-i .notchfolk-art{border-radius:16px;display:block;object-fit:cover}
+.nfk-i .nfk-artwrap{position:relative;flex:none}
+.nfk-i .notchfolk-app-badge{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:6px;background:#1c1c1e;display:flex;align-items:center;justify-content:center}
+.nfk-i .notchfolk-app-badge .nfk-ico{width:13px;height:13px;opacity:.9}
+.nfk-i .notchfolk-player-column{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.nfk-i .notchfolk-player-head{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.nfk-i .notchfolk-player-texts{display:flex;flex-direction:column;min-width:0;flex:1}
+.nfk-i .notchfolk-track-title{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nfk-i .notchfolk-track-subtitle{font-size:12px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nfk-i .notchfolk-player-modes{display:flex;gap:2px;align-items:flex-start;flex:none}
+.nfk-i .notchfolk-button-flat{border:0;background:none;padding:5px;cursor:pointer;color:rgba(255,255,255,.75);display:flex}
+.nfk-i .notchfolk-button-flat .nfk-ico{width:16px;height:16px;opacity:1;filter:brightness(0) invert(1);opacity:.75}
+.nfk-i .notchfolk-karaoke-toggle{font-size:10.5px;font-weight:600;padding:3px 8px;border:0;border-radius:99px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.9);cursor:pointer}
+.nfk-i .notchfolk-karaoke-toggle.on{background:#fff;color:#000}
+.nfk-i .notchfolk-player-progress{display:flex;align-items:center;gap:9px;margin-top:8px}
+.nfk-i .notchfolk-time{font-size:10.5px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
+.nfk-i .notchfolk-slider{position:relative;flex:1;height:4px;display:block}
+.nfk-i .notchfolk-slider-track{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.16);display:block}
+.nfk-i .notchfolk-slider-fill{position:absolute;inset:0 auto 0 0;border-radius:99px;background:#fff;display:block}
+.nfk-i .notchfolk-slider-knob{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
+.nfk-i .notchfolk-transport{display:flex;justify-content:center;align-items:center;gap:20px;margin-top:8px}
+.nfk-i .notchfolk-play .nfk-ico{width:22px;height:22px;opacity:1}
 
 /* lyrics */
-.nfk-lyrics{height:100%;display:flex;flex-direction:column;justify-content:center;gap:9px;text-align:center}
-.nfk-lyrics .l{font-size:13px;color:rgba(255,255,255,.32);transition:color .2s,font-size .2s}
-.nfk-lyrics .l.now{font-size:19px;font-weight:700;color:#fff}
-.nfk-lyrics .who{font-size:11px;color:rgba(255,255,255,.45);margin-top:4px}
+.nfk-i .notchfolk-lyrics-layout{display:flex;gap:20px;align-items:center}
+.nfk-i .notchfolk-lyrics-side{display:flex;flex-direction:column;gap:10px;width:200px;flex:none}
+.nfk-i .notchfolk-player-top{display:flex;gap:12px;align-items:center}
+.nfk-i .notchfolk-player-top .notchfolk-art{border-radius:12px}
+.nfk-i .notchfolk-side-title{font-size:13.5px;font-weight:650}
+.nfk-i .notchfolk-side-artist{font-size:11.5px;color:rgba(255,255,255,.5)}
+.nfk-i .notchfolk-lyrics-controls{display:flex;gap:16px;align-items:center}
+.nfk-i .notchfolk-lyrics-pane{display:flex;flex-direction:column;gap:8px;flex:1;text-align:center}
+.nfk-i .notchfolk-lyric{font-size:12.5px;color:rgba(255,255,255,.3)}
+.nfk-i .notchfolk-lyric-current{font-size:19px;font-weight:700;color:#fff}
 
 /* timer */
-.nfk-timer{display:flex;align-items:center;gap:20px;height:100%}
-.nfk-ring{position:relative;width:82px;height:82px;flex:none}
-.nfk-ring svg{transform:rotate(-90deg)}
-.nfk-ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.nfk-ring .val b{font-size:19px;font-variant-numeric:tabular-nums;font-weight:650}
-.nfk-ring .val span{font-size:10px;color:rgba(255,255,255,.5)}
-.nfk-timer .side{display:flex;flex-direction:column;gap:10px}
-.nfk-timer .row{display:flex;gap:8px}
-.nfk-timer .pill{font-size:11.5px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.85)}
-.nfk-timer .pill.on{background:#fff;color:#000;font-weight:600}
-.nfk-btn{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;padding:7px 16px;border-radius:99px;background:#fff;color:#000}
+.nfk-i .notchfolk-timer{justify-content:flex-start;gap:18px}
+.nfk-i .notchfolk-timer-ring{position:relative;width:82px;height:82px;flex:none}
+.nfk-i .notchfolk-timer-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.nfk-i .notchfolk-timer-time{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+.nfk-i .notchfolk-timer-phase{font-size:10px;color:rgba(255,255,255,.5)}
+.nfk-i .notchfolk-timer-controls{display:flex;gap:8px}
+.nfk-i .notchfolk-stepper{display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.08);border-radius:10px;padding:6px 10px}
+.nfk-i .notchfolk-stepper-label{font-size:10px;color:rgba(255,255,255,.5)}
+.nfk-i .notchfolk-stepper-value{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.nfk-i .notchfolk-timer-actions{display:flex;gap:8px;margin-left:auto}
+.nfk-i .notchfolk-pill-accent{border:0;background:#0a84ff;color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:99px;cursor:pointer}
+.nfk-i .notchfolk-pill-small{border:0;background:#2c2c2e;color:#fff;font-size:12px;font-weight:600;padding:5px 14px;border-radius:99px;cursor:pointer}
 
-/* call */
-.nfk-call{display:flex;align-items:center;gap:16px;height:100%}
-.nfk-call .who{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
-.nfk-call .av{width:46px;height:46px;border-radius:50%;background:linear-gradient(140deg,#2a9df4,#7ee2a8);flex:none}
-.nfk-call .nm{font-size:14.5px;font-weight:650}
-.nfk-call .st{font-size:11.5px;color:rgba(255,255,255,.55);margin-top:2px;font-variant-numeric:tabular-nums}
-.nfk-call .acts{display:flex;gap:8px}
-
-/* tasks */
-.nfk-tasks{height:100%;display:flex;flex-direction:column;gap:8px}
-.nfk-tasks .hd{display:flex;justify-content:space-between;font-size:11.5px;color:rgba(255,255,255,.5)}
-.nfk-tasks .it{display:flex;align-items:center;gap:9px;font-size:12.5px;color:rgba(255,255,255,.85)}
-.nfk-tasks .bx{width:15px;height:15px;border-radius:5px;border:1.5px solid rgba(255,255,255,.35);flex:none}
-.nfk-tasks .it.done{color:rgba(255,255,255,.4)}
-.nfk-tasks .it.done .bx{background:#7ee2a8;border-color:#7ee2a8}
+/* lists: tasks, devices, shelf, notifications, calendar */
+.nfk-i .notchfolk-tasks,.nfk-i .notchfolk-devices,.nfk-i .notchfolk-shelf,.nfk-i .notchfolk-notifications,.nfk-i .notchfolk-calendar{display:block;flex:1;width:100%}
+.nfk-i .notchfolk-task-scroll{display:flex;flex-direction:column;gap:8px}
+.nfk-i .notchfolk-task{display:flex;align-items:center;gap:9px;font-size:12.5px}
+.nfk-i .notchfolk-task.done{color:rgba(255,255,255,.4)}
+.nfk-i .notchfolk-task-check{width:15px;height:15px;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;flex:none}
+.nfk-i .notchfolk-task.done .notchfolk-task-check{background:#30d158;border-color:#30d158}
+.nfk-i .notchfolk-task.done .notchfolk-task-check .nfk-ico{width:10px;height:10px;opacity:1}
+.nfk-i .notchfolk-device-card{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:5px 0}
+.nfk-i .notchfolk-device-battery{display:flex;align-items:center;gap:2px;margin-left:auto}
+.nfk-i .notchfolk-device-battery-body{width:26px;height:11px;border:1px solid rgba(255,255,255,.35);border-radius:3px;padding:1px;display:block}
+.nfk-i .notchfolk-device-battery-fill{display:block;height:100%;border-radius:1px;background:#30d158}
+.nfk-i .notchfolk-device-battery-nub{width:2px;height:5px;background:rgba(255,255,255,.35);border-radius:0 1px 1px 0}
+.nfk-i .notchfolk-device-level{width:36px;text-align:right;color:rgba(255,255,255,.5);font-size:11.5px}
+.nfk-i .notchfolk-shelf-files{display:flex;flex-direction:column;gap:8px}
+.nfk-i .notchfolk-shelf-field{display:flex;align-items:center;gap:9px;font-size:12.5px}
+.nfk-i .notchfolk-shelf-hint{margin-left:auto;color:rgba(255,255,255,.4);font-size:11.5px}
+.nfk-i .notchfolk-notification{display:flex;gap:10px;font-size:12.5px;padding:5px 0}
+.nfk-i .notchfolk-notification-app{font-weight:650;width:82px;flex:none}
+.nfk-i .notchfolk-notification-text{color:rgba(255,255,255,.65)}
+.nfk-i .notchfolk-cal-event{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:4px 0}
+.nfk-i .notchfolk-cal-event-time{width:46px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
+.nfk-i .notchfolk-cal-event-dot{width:3px;height:13px;border-radius:99px;background:#30d158}
+.nfk-i .notchfolk-terminal{display:flex;flex-direction:column;gap:7px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.nfk-i .notchfolk-terminal-line{color:rgba(255,255,255,.75)}
+.nfk-i .notchfolk-terminal-line b{color:#30d158;font-weight:600;margin-right:8px}
+.nfk-i .notchfolk-terminal-line.ok{color:#30d158}
 
 /* weather */
-.nfk-weather{display:flex;align-items:center;gap:18px;height:100%}
-.nfk-weather .big{font-size:40px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.nfk-weather .loc{font-size:12px;color:rgba(255,255,255,.55);margin-top:2px}
-.nfk-weather .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;flex:1}
-.nfk-weather .cell{text-align:center;font-size:11px;color:rgba(255,255,255,.55)}
-.nfk-weather .cell b{display:block;font-size:13px;color:#fff;margin-top:5px;font-weight:600}
+.nfk-i .notchfolk-weather{gap:24px}
+.nfk-i .notchfolk-weather-column{display:flex;flex-direction:column;gap:2px}
+.nfk-i .notchfolk-weather-temperature{font-size:58px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.nfk-i .notchfolk-weather-hero-text{font-size:11.5px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-weather-forecast{display:flex;gap:20px;flex:1;justify-content:flex-end}
+.nfk-i .notchfolk-weather-day{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-weather-day-high{font-size:13px;font-weight:600;color:#fff}
+.nfk-i .notchfolk-weather-day-low{color:rgba(255,255,255,.45)}
 
 /* vitals */
-.nfk-vitals{height:100%;display:flex;flex-direction:column;justify-content:center;gap:11px}
-.nfk-vitals .v{display:flex;align-items:center;gap:12px;font-size:12px}
-.nfk-vitals .v span{width:52px;color:rgba(255,255,255,.55)}
-.nfk-vitals .v .track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
-.nfk-vitals .v .track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7ee2a8,#2a9df4)}
-.nfk-vitals .v b{width:44px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.nfk-i .notchfolk-vitals-column{display:flex;flex-direction:column;gap:11px;flex:1}
+.nfk-i .notchfolk-vitals-figure{display:flex;align-items:center;gap:12px;font-size:12px}
+.nfk-i .notchfolk-vitals-figure-name{width:52px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-vitals-bar-track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.13);display:block;overflow:hidden}
+.nfk-i .notchfolk-vitals-bar-fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#30d158,#0a84ff)}
+.nfk-i .notchfolk-vitals-figure-value{min-width:56px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* call */
+.nfk-i .notchfolk-call{gap:20px}
+.nfk-i .notchfolk-call-head{display:flex;align-items:center;gap:12px;flex:1}
+.nfk-i .notchfolk-call-name{display:block;font-size:14.5px;font-weight:650}
+.nfk-i .notchfolk-call-duration{display:block;font-size:11.5px;color:#30d158;font-variant-numeric:tabular-nums}
+.nfk-i .notchfolk-call-controls{display:flex;gap:8px}
+.nfk-i .notchfolk-call-control{border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:99px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer}
 
 /* usage */
-.nfk-usage{height:100%;display:flex;align-items:center;gap:22px}
-.nfk-usage .g{position:relative;width:96px;height:96px;flex:none}
-.nfk-usage .g .val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:650}
-.nfk-usage .list{display:flex;flex-direction:column;gap:7px;flex:1;font-size:12px;color:rgba(255,255,255,.7)}
-.nfk-usage .list div{display:flex;justify-content:space-between}
-.nfk-usage .list b{color:#fff;font-weight:600}
+.nfk-i .notchfolk-usage-content{display:flex;flex-direction:column;gap:8px;flex:1}
+.nfk-i .notchfolk-usage-head{display:flex;justify-content:space-between;font-size:13px}
+.nfk-i .notchfolk-usage-name{font-weight:650}
+.nfk-i .notchfolk-usage-percent{color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums}
+.nfk-i .notchfolk-usage-line{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
+.nfk-i .notchfolk-usage-fill{display:block;height:100%;border-radius:99px;background:#0a84ff}
+.nfk-i .notchfolk-usage-limits{display:flex;gap:14px;font-size:11.5px;color:rgba(255,255,255,.55)}
 
-/* agents */
-.nfk-agents{height:100%;display:flex;flex-direction:column;gap:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
-.nfk-agents .line{display:flex;gap:8px;color:rgba(255,255,255,.75)}
-.nfk-agents .line b{color:#7ee2a8;font-weight:600}
-.nfk-agents .ask{color:#fff}
-.nfk-agents .ok{color:#7ee2a8}
-
-/* calendar */
-.nfk-cal{height:100%;display:flex;flex-direction:column;gap:7px}
-.nfk-cal .hd{font-size:11.5px;color:rgba(255,255,255,.5);display:flex;justify-content:space-between}
-.nfk-cal .ev{display:flex;gap:10px;align-items:baseline;font-size:12.5px}
-.nfk-cal .ev time{width:52px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums;flex:none}
-.nfk-cal .ev i{width:3px;height:13px;border-radius:99px;background:#7ee2a8;flex:none}
 @media (max-width:640px){
   .nfk-tabs{display:none}
-  .nfk-clock{font-size:13px}
-  .nfk-page{padding:0 16px 16px}
+  .nfk-i .notchfolk-weather-forecast{gap:12px}
 }
