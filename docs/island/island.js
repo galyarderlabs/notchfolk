@@ -161,19 +161,19 @@
       </div>`;
     },
     vitals(){
-      const bar=(pct,color)=>`<span class="notchfolk-vitals-bar-track"><span class="notchfolk-vitals-bar-fill" style="width:${pct}%;background:${color}"></span></span>`;
-      return `<div class="notchfolk-page notchfolk-vitals">
-        <div class="notchfolk-vitals-column">
-          <div class="notchfolk-vitals-figure"><span class="notchfolk-vitals-pct">15<span class="notchfolk-vitals-pct-sign">%</span></span><span class="notchfolk-vitals-label">CPU load</span></div>
-          <svg viewBox="0 0 200 34" preserveAspectRatio="none" class="notchfolk-vitals-spark"><path d="M0 26 L12 24 L24 27 L36 22 L48 25 L60 18 L72 23 L84 21 L96 26 L108 20 L120 24 L132 22 L144 25 L156 21 L168 24 L180 23 L200 24" fill="none" stroke="#ffd60a" stroke-width="1.4"/></svg>
+      const row=(lab,barPct,val)=>`<div class="nfk-vit-row"><span class="nfk-vit-lab">${lab}</span><span class="nfk-vit-mid">${barPct===null?'':`<i class="nfk-vit-bar" style="width:${barPct}%"></i>`}</span><span class="nfk-vit-val">${val}</span></div>`;
+      return `<div class="notchfolk-page notchfolk-vitals nfk-vit">
+        <div class="nfk-vit-top">
+          <div class="nfk-vit-left"><span class="nfk-vit-pct">15<span class="nfk-vit-unit">%</span></span><span class="nfk-vit-cap">CPU load</span></div>
+          <div class="nfk-vit-right"><span class="nfk-vit-temp">73<span class="nfk-vit-unit">°C</span></span><span class="nfk-vit-warm">Warm</span><span class="nfk-vit-cap">Temperature</span></div>
         </div>
-        <div class="notchfolk-vitals-column notchfolk-vitals-right">
-          <div class="notchfolk-vitals-figure notchfolk-vitals-temp-figure"><span class="notchfolk-vitals-temp">73<span class="notchfolk-vitals-pct-sign">°C</span></span><span class="notchfolk-vitals-temp-state">Warm</span><span class="notchfolk-vitals-label">Temperature</span></div>
-          <div class="notchfolk-vitals-cores"><span class="notchfolk-vitals-label">Cores</span><span class="notchfolk-vitals-cores-bars">${Array.from({length:16}).map((_,k)=>`<i style="height:${4+((k*7)%9)}px"></i>`).join('')}</span><span class="notchfolk-vitals-core-freq">1.80 GHz</span></div>
-          <div class="notchfolk-vitals-info-row"><span class="notchfolk-vitals-label">Load</span><span class="notchfolk-vitals-info-values">2.75 &nbsp;1.07 &nbsp;0.46</span><span class="notchfolk-vitals-info-sub">323 proc</span></div>
-          <div class="notchfolk-vitals-info-row"><span class="notchfolk-vitals-label">Memory</span>${bar(32,'#0a84ff')}<span class="notchfolk-vitals-info-values">32%</span><span class="notchfolk-vitals-info-sub">4.8 GB / 15.2 GB</span></div>
-          <div class="notchfolk-vitals-info-row"><span class="notchfolk-vitals-label">Swap</span>${bar(0,'#ff9f0a')}<span class="notchfolk-vitals-info-values">0%</span><span class="notchfolk-vitals-info-sub">0 MB / 15.2 GB</span></div>
-          <div class="notchfolk-vitals-info-row"><span class="notchfolk-vitals-label">Disk</span>${bar(70,'#ff9f0a')}<span class="notchfolk-vitals-info-values">70%</span><span class="notchfolk-vitals-info-sub">181.5 GB / 238.2 GB</span></div>
+        <svg class="nfk-vit-spark" viewBox="0 0 1000 34" preserveAspectRatio="none"><path d="M0 26 L40 24 L80 27 L120 22 L160 25 L200 18 L240 23 L280 21 L320 26 L360 20 L400 24 L440 22 L480 25 L520 21 L560 24 L600 20 L640 22 L680 25 L720 21 L760 24 L800 22 L840 25 L880 21 L920 23 L960 22 L1000 24" fill="none" stroke="#ffd60a" stroke-width="1.6"/></svg>
+        <div class="nfk-vit-rows">
+          <div class="nfk-vit-row"><span class="nfk-vit-lab">Cores</span><span class="nfk-vit-bars">${Array.from({length:16}).map((_,k)=>`<i style="height:${4+((k*7)%9)}px"></i>`).join('')}</span><span class="nfk-vit-val">1.80 GHz</span></div>
+          ${row('Load',null,'2.75 · 1.07 · 0.46 · 323 proc')}
+          ${row('Memory',32,'32% · 4.8 GB / 15.2 GB')}
+          ${row('Swap',0,'0% · 0 MB / 15.2 GB')}
+          ${row('Disk',76,'76% · 181.8 GB / 238.2 GB')}
         </div>
       </div>`;
     },
