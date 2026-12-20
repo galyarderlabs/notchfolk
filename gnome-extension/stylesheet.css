@@ -398,6 +398,9 @@
 .notchfolk-chat-list { spacing: 10px; padding-top: 6px; padding-bottom: 4px; }
 .notchfolk-chat-scroll { -st-vfade-offset: 28px; }
 .notchfolk-chat-user { padding: 6px 12px; spacing: 5px; border-radius: 15px; background-color: rgba(255, 255, 255, 0.12); }
+.notchfolk-chat-user-body { spacing: 6px; }
+.notchfolk-chat-images { spacing: 6px; }
+.notchfolk-chat-image { width: 96px; height: 72px; border-radius: 9px; overflow: hidden; background-color: rgba(255, 255, 255, 0.08); }
 .notchfolk-chat-user-text { font-size: 13px; }
 .notchfolk-chat-reply { font-size: 13px; color: rgba(255, 255, 255, 0.9); }
 .notchfolk-chat-reply-row { spacing: 8px; }
@@ -416,6 +419,23 @@
 .notchfolk-voice-send { padding: 7px; border-radius: 999px; color: #000000; background-color: #ffffff; transition-duration: 150ms; }
 .notchfolk-voice-send-mic { color: #ffffff; background-color: rgba(255, 255, 255, 0.14); }
 .notchfolk-voice-send-mic:hover { background-color: rgba(255, 255, 255, 0.24); }
+
+/* Pasted pictures above the typed request, each with its own Remove button. */
+.notchfolk-voice-attachments { spacing: 8px; margin-bottom: 6px; }
+.notchfolk-voice-attachment { width: 48px; height: 48px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.12); padding: 2px; }
+.notchfolk-voice-attachment-thumb { border-radius: 8px; }
+.notchfolk-voice-attachment-remove {
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.78);
+  color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.notchfolk-voice-attachment-remove:hover { background-color: rgba(0, 0, 0, 0.94); color: #ffffff; }
 
 /* The typed request: a quiet field, no accent ring (GNOME's and Blur my Shell's, with !important). */
 #notchfolkIsland .notchfolk-voice-entry,

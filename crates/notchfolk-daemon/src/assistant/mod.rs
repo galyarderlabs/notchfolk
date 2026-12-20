@@ -34,6 +34,7 @@ mod tasks;
 mod whisper;
 
 use std::collections::{HashSet, VecDeque};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use chrono::NaiveDate;
@@ -51,7 +52,7 @@ pub use self::agenda::Sources;
 pub use self::agy::{UsageError as AgyUsageError, signed_in as agy_signed_in, usage as agy_usage};
 use self::brain::{Brain, Failure};
 pub use self::brain::{Provider, install_dirs};
-use self::chat::{Chat, Item, Keep};
+use self::chat::{Chat, ChatImages, Item, Keep, Pasted, Saved};
 pub use self::claude::config_dir as claude_config_dir;
 pub use self::codex::user_home as codex_home;
 pub use self::grok::{
@@ -335,6 +336,8 @@ pub enum Command {
     Warm(Box<Context>),
     Listen(Box<Context>),
     Ask(String, Box<Context>),
+    /// A typed request with the pictures pasted with it, read and scaled but not saved yet (see `turn`).
+    AskWithImages(String, Vec<Pasted>, Box<Context>),
     Stop,
     End,
     /// What the actions handed out as `step` did, as JSON `[{type, ok, detail}]`.
@@ -343,7 +346,7 @@ pub enum Command {
     /// New chat (the +): the conversation goes, though Undo brings it back for a moment.
     NewChat,
     UndoNewChat,
-    /// Deletes the conversation now, here and the AI's copy (Settings).
+    /// Ends the active conversation now and keeps it under chats/ for History (Settings).
     ClearChat,
     /// Brings an archived conversation back: its file's timestamp under chats/.
     ResumeChat(i64),
@@ -354,7 +357,8 @@ pub enum Command {
 /// The Assistant1 D-Bus object: its state and history for the island, and a line to the loop.
 pub struct AssistantService {
     state: State,
-    /// The conversation as the island shows it: JSON `[{role, text, spoken, command, status, at}]`.
+    /// The conversation as the island shows it: JSON `[{role, text, spoken, images, thumbs, command, status, at}]`;
+    /// the image fields are omitted on text-only messages.
     history: String,
     /// History's list: the conversation going on, then the archived ones (see `chat::listing`).
     archived: String,
@@ -484,6 +488,30 @@ impl AssistantService {
         ))
     }
 
+    /// Answers a typed request with up to four pasted PNG pictures (`chat::MAX_IMAGES`). They are read and scaled
+    /// off the runtime thread, but saved only once the actual provider is known to take them (`turn`).
+    async fn ask_with_images(
+        &self,
+        text: &str,
+        images: Vec<Vec<u8>>,
+        context_json: &str,
+        #[zbus(connection)] connection: &Connection,
+        #[zbus(header)] header: Header<'_>,
+    ) -> fdo::Result<()> {
+        crate::caller::shell_only(connection, &header).await?;
+        self.free_for(true)?;
+        let context = context(context_json)?;
+        let pasted = tokio::task::spawn_blocking(move || chat::prepare_images(&images))
+            .await
+            .map_err(|err| fdo::Error::Failed(err.to_string()))?
+            .map_err(|err| fdo::Error::InvalidArgs(format!("{err:#}")))?;
+        self.send(Command::AskWithImages(
+            text.to_owned(),
+            pasted,
+            Box::new(context),
+        ))
+    }
+
     /// Stops recording and answers what was said so far.
     async fn stop(
         &self,
@@ -537,7 +565,7 @@ impl AssistantService {
         self.send(Command::UndoNewChat)
     }
 
-    /// Deletes the conversation now, here and in the AI's own history. Settings may ask too.
+    /// Ends the active conversation now and keeps it under chats/ for History. Settings may ask too.
     async fn clear_chat(&self) -> fdo::Result<()> {
         self.send(Command::ClearChat)
     }
@@ -578,7 +606,8 @@ impl AssistantService {
         serde_json::to_string(&self.state).unwrap_or_default()
     }
 
-    /// The conversation: JSON `[{role: user | assistant | command, text, spoken, command, status, at}]`.
+    /// The conversation: JSON `[{role: user | assistant | command, text, spoken, images, thumbs, command, status, at}]`.
+    /// `images` and `thumbs` hold matching paths on a user request with pasted pictures, and are omitted otherwise.
     #[zbus(property)]
     fn history(&self) -> String {
         self.history.clone()
@@ -1186,42 +1215,58 @@ fn forget(provider: Provider, id: String) {
     }
 }
 
-/// The conversation as saved, and one just put away by New chat, kept for Undo until then.
+/// The conversation as saved, one just put away by New chat kept for Undo, and the pictures any live or archived
+/// conversation refers to.
 struct Talk {
     chat: Chat,
     store: Store<Chat>,
     undo: Option<(Chat, tokio::time::Instant)>,
+    dir: PathBuf,
+    images: ChatImages,
+    /// False while the current chat could not be read whole: pruning then could delete pictures it still needs.
+    prune_safe: bool,
 }
 
 impl Talk {
     /// The saved conversation, unless it ended while notchfolkd was not running (a day ago, say): that one is
-    /// deleted now, the AI's copy too.
+    /// archived now, the AI's copy deleted too.
     fn load(keep: Keep) -> Self {
-        let mut store = Store::new("chat");
+        Self::load_from(&data_dir(), keep)
+    }
+
+    /// As `load`, below a particular data directory (tests use a temporary one).
+    fn load_from(dir: &Path, keep: Keep) -> Self {
+        let mut store = Store::at(dir.join("chat.json"));
         let mut chat: Chat = store.load();
+        let prune_safe = !store.lost_track();
         if chat.expired(chat::now_ms(), keep) {
-            Self::archive_chat(&chat);
+            Self::archive_chat_at(dir, &chat);
             Self::delete(&chat);
             store.remove();
             chat = Chat::default();
         }
-        Self {
+        let talk = Self {
             chat,
             store,
             undo: None,
-        }
+            dir: dir.to_path_buf(),
+            images: ChatImages::new(dir.join("chat-images")),
+            prune_safe,
+        };
+        talk.prune_images();
+        talk
     }
 
-    /// Writes `chat` to the archive folder, keeping the newest ARCHIVED_CHATS of them.
-    fn archive_chat(chat: &Chat) {
+    /// Writes `chat` to the archive folder below `data`, keeping the newest ARCHIVED_CHATS of them.
+    fn archive_chat_at(data: &Path, chat: &Chat) {
         if chat.is_empty() {
             return;
         }
-        let dir = crate::store::data_dir().join("chats");
+        let dir = data.join("chats");
         if std::fs::create_dir_all(&dir).is_err() {
             return;
         }
-        let mut kept: Vec<std::path::PathBuf> = std::fs::read_dir(&dir)
+        let mut kept: Vec<PathBuf> = std::fs::read_dir(&dir)
             .map(|entries| {
                 entries
                     .filter_map(Result::ok)
@@ -1243,9 +1288,33 @@ impl Talk {
         }
     }
 
+    /// Archives a conversation and prunes only after the archive and its eviction have landed.
+    fn archive_chat(&self, chat: &Chat) {
+        Self::archive_chat_at(&self.dir, chat);
+        self.prune_images();
+    }
+
+    /// Deletes pictures no current, Undo or readable archived conversation refers to. If any archive is unreadable,
+    /// nothing is deleted: its references cannot be known, so keeping an orphan is safer than losing a picture.
+    fn prune_images(&self) {
+        if !self.prune_safe {
+            return;
+        }
+        let Some(archived) = chat::archived_chats_at(&self.dir) else {
+            return;
+        };
+        let mut chats = Vec::with_capacity(archived.len() + 2);
+        chats.push(&self.chat);
+        if let Some((undo, _)) = &self.undo {
+            chats.push(undo);
+        }
+        chats.extend(archived.iter());
+        self.images.prune(&chats);
+    }
+
     /// A conversation replaced in Undo's slot before its time ran out: archived, not lost.
     fn archive_replaced(&mut self, chat: Chat) {
-        Self::archive_chat(&chat);
+        self.archive_chat(&chat);
     }
 
     /// Deletes the AI's own copy of `chat`.
@@ -1261,7 +1330,9 @@ impl Talk {
     /// the oldest beyond ARCHIVE giving way. The AI's own copy goes, as an ended chat's does.
     fn archive(&mut self, session: &mut Session) {
         if let Some(chat) = self.take_for_archive(session) {
-            Self::archive_chat(&chat);
+            self.archive_chat(&chat);
+        } else {
+            self.prune_images();
         }
     }
 
@@ -1287,6 +1358,7 @@ impl Talk {
         } else {
             self.store.save(&self.chat);
         }
+        self.prune_images();
     }
 
     /// Ends it if it is over (see `Chat::expired`); true if it was.
@@ -1297,6 +1369,33 @@ impl Talk {
         }
         over
     }
+
+    /// One archived conversation below this Talk's data directory, to resume.
+    fn archived_chat(&self, timestamp: i64) -> Option<Chat> {
+        chat::archived_chat_at(&self.dir, timestamp)
+    }
+}
+
+/// Saves the pictures pasted with a request into the conversation it joins, once the AI that will read them is
+/// known: one that reads none says so before anything is saved or sent.
+fn keep_pictures(talk: &Talk, session: &Session, pasted: &[Pasted]) -> Result<Vec<Saved>, Failure> {
+    if pasted.is_empty() {
+        return Ok(Vec::new());
+    }
+    if let Some(provider) = session.provider.filter(|provider| !provider.takes_images()) {
+        let error = format!("{} can’t read pictures", provider.name());
+        return Err(Failure::from((
+            error.as_str(),
+            "Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.",
+        )));
+    }
+    talk.images.save(pasted).map_err(|err| {
+        warn!("could not save a pasted picture: {err}");
+        Failure::from((
+            "Couldn’t keep the picture",
+            "Check there is room on the disk, then paste it again.",
+        ))
+    })
 }
 
 /// The local date, by which the chat starts afresh each day.
@@ -1457,12 +1556,34 @@ pub async fn run(iface: InterfaceRef<AssistantService>, data: Sources, mut comma
                     &data,
                     &mut session,
                     &mut talk,
-                    Some(text),
+                    Some((text, Vec::new())),
                     &mut commands,
                     &mut later,
                 )
                 .await;
                 // A command it ran and stopped following (Cancel, or out of time) is followed on.
+                look_after_tasks(&iface, &mut following).await;
+                interrupted
+            }
+            Command::AskWithImages(text, images, context) => {
+                keep = Keep::parse(&context.keep_chat);
+                if talk.end_if_over(&mut session, keep) {
+                    show_history(&iface, &talk.chat).await;
+                    show_archived(&iface, &talk.chat).await;
+                }
+                session.resume(today());
+                session.adopt(*context);
+                session.open = true;
+                let interrupted = turn(
+                    &iface,
+                    &data,
+                    &mut session,
+                    &mut talk,
+                    Some((text, images)),
+                    &mut commands,
+                    &mut later,
+                )
+                .await;
                 look_after_tasks(&iface, &mut following).await;
                 interrupted
             }
@@ -1564,7 +1685,7 @@ pub async fn run(iface: InterfaceRef<AssistantService>, data: Sources, mut comma
                     talk.archive_replaced(old);
                 }
                 talk.archive(&mut session);
-                if let Some(back) = crate::assistant::chat::archived_chat(timestamp) {
+                if let Some(back) = talk.archived_chat(timestamp) {
                     session.drop_conversation();
                     session.provider = Provider::from_id(&back.provider).or(session.provider);
                     session.conversation =
@@ -1611,14 +1732,14 @@ async fn turn(
     data: &Sources,
     session: &mut Session,
     talk: &mut Talk,
-    typed: Option<String>,
+    typed: Option<(String, Vec<Pasted>)>,
     commands: &mut Commands,
     later: &mut VecDeque<Command>,
 ) -> Option<Command> {
     let spoken = typed.is_none();
     stop_speaking().await;
-    let text = match typed {
-        Some(text) => text,
+    let (text, pasted) = match typed {
+        Some((text, pasted)) => (text, pasted),
         None => {
             let model = or(&session.context.whisper_model, "small").to_owned();
             // The cloud router's key, when its engine is picked and the key is saved; without it,
@@ -1692,7 +1813,7 @@ async fn turn(
             };
             publish(iface, |state| state.phase = Phase::Transcribing).await;
             let transcribed = transcribed(session, audio, commands, later, key).await;
-            match transcribed {
+            let text = match transcribed {
                 Ok(Ok(Ok(text))) => text,
                 Ok(Ok(Err(err))) => {
                     warn!("speech recognition failed: {err:#}");
@@ -1712,11 +1833,12 @@ async fn turn(
                 }
                 Ok(Err(_)) => return fail(iface, set_up(SPEECH_FAILED, &model)).await,
                 Err(command) => return Some(command),
-            }
+            };
+            (text, Vec::new())
         }
     };
     let text = text.trim().to_owned();
-    if text.is_empty() {
+    if text.is_empty() && pasted.is_empty() {
         return fail(iface, NOTHING_HEARD).await;
     }
 
@@ -1730,6 +1852,14 @@ async fn turn(
         };
         return fail(iface, failure).await;
     }
+    let images = match keep_pictures(talk, session, &pasted) {
+        Ok(images) => images,
+        Err(failure) => {
+            talk.prune_images();
+            return fail(iface, failure).await;
+        }
+    };
+    let sent: Vec<PathBuf> = images.iter().map(|saved| saved.image.clone()).collect();
     publish(iface, |state| {
         state.phase = Phase::Thinking;
         state.provider = provider.into();
@@ -1749,7 +1879,12 @@ async fn turn(
         .await
         .unwrap_or_default();
     let data = format!("{facts}\n{}", data.summary().await);
-    let mut prompt = session.prompt(&text, &data);
+    let ai_text = if text.is_empty() {
+        "Look at the attached image."
+    } else {
+        &text
+    };
+    let mut prompt = session.prompt(ai_text, &data);
     let provider = session.brain.as_ref().expect("started above").provider();
     // A conversation this request begins (none to resume): a refused model starts it afresh.
     let began_here = session.conversation.is_none();
@@ -1765,7 +1900,10 @@ async fn turn(
     let mut retried = false;
     let result = loop {
         let brain = session.brain.as_mut().expect("started above");
-        let asked = tokio::time::timeout(RUN_TIMEOUT, agent::think(brain, &prompt, &out, &desk));
+        let asked = tokio::time::timeout(
+            RUN_TIMEOUT,
+            agent::think_with_images(brain, &prompt, &sent, &out, &desk),
+        );
         let result = drive(
             asked,
             commands,
@@ -1797,11 +1935,12 @@ async fn turn(
         // an older one (restored too) goes on.
         if began_here {
             session.drop_conversation();
-            prompt = session.prompt(&text, &data);
+            prompt = session.prompt(ai_text, &data);
         } else {
             session.brain = None;
         }
         if let Err(failure) = start_brain(iface, session).await {
+            talk.prune_images();
             return fail(iface, failure).await;
         }
         // Starting told of a pick that went; the default refused is told here.
@@ -1818,7 +1957,12 @@ async fn turn(
             session.answered(data, today());
             // Into the conversation: what was said, then the answer.
             let now = chat::now_ms();
-            talk.chat.push(Item::said(&text, spoken, now));
+            let said = if images.is_empty() {
+                Item::said(&text, spoken, now)
+            } else {
+                Item::said_with_images(&text, spoken, &images, now)
+            };
+            talk.chat.push(said);
             for (command, status) in &answer.ran {
                 talk.chat.push(Item::command(command, status, now));
             }
@@ -1851,10 +1995,12 @@ async fn turn(
             None
         }
         Ok(Ok(Err(err))) if err.is::<agent::TooLong>() => {
+            talk.prune_images();
             session.brain = None;
             fail(iface, too_long()).await
         }
         Ok(Ok(Err(err))) => {
+            talk.prune_images();
             warn!("{} failed: {err:#}", provider.name());
             session.brain = None;
             let failure = brain::explain(provider, &format!("{err:#}"));
@@ -1868,11 +2014,13 @@ async fn turn(
             fail(iface, model_refused(session, provider, failure)).await
         }
         Ok(Err(_)) => {
+            talk.prune_images();
             session.brain = None;
             fail(iface, too_long()).await
         }
         // Stopped mid-turn, the AI would answer into the next one: a fresh one is started next time.
         Err(command) => {
+            talk.prune_images();
             session.brain = None;
             Some(command)
         }
@@ -2063,7 +2211,7 @@ async fn record(
                 }
                 Some(Command::End | Command::Cancel) | None => return Err(Command::End),
                 // Typed instead: the recording gives way to it.
-                Some(ask @ Command::Ask(..)) => return Err(ask),
+                Some(ask @ (Command::Ask(..) | Command::AskWithImages(..))) => return Err(ask),
                 Some(command) => hold(command, later),
             },
         }
@@ -2166,7 +2314,7 @@ async fn until_cancelled<T>(
                 Some(Command::End) => *open = false,
                 Some(Command::Cancel) | None => return Err(Command::End),
                 // Typed while what was said is turned into text: the typed request goes first.
-                Some(ask @ Command::Ask(..)) => return Err(ask),
+                Some(ask @ (Command::Ask(..) | Command::AskWithImages(..))) => return Err(ask),
                 Some(command) => hold(command, later),
             },
         }
@@ -2478,6 +2626,21 @@ fn or<'a>(value: &'a str, fallback: &'a str) -> &'a str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A folder of its own for a test's conversation and pictures.
+    fn folder(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("notchfolk-assistant-{}-{name}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn files(dir: &Path) -> usize {
+        std::fs::read_dir(dir)
+            .map(|entries| entries.count())
+            .unwrap_or(0)
+    }
 
     #[test]
     fn says_when_a_request_is_english() {
@@ -2829,6 +2992,169 @@ mod tests {
         assert_eq!(quiet, (chat.last + 60_001).min(midnight));
         assert!(!chat.expired(quiet - 1, Keep::Idle(60_000)) || quiet == midnight);
         assert!(chat.expired(quiet, Keep::Idle(60_000)));
+    }
+
+    #[test]
+    fn pictures_follow_current_undo_and_archived_chats_and_no_others() {
+        let dir = folder("image-retention");
+        let mut talk = Talk::load_from(&dir, Keep::Day);
+        let saved = |talk: &Talk, width| {
+            talk.images
+                .save(&chat::prepare_images(&[chat::tests::png(width, 6, false)]).unwrap())
+                .unwrap()
+                .remove(0)
+        };
+        let archived_picture = saved(&talk, 8);
+        let undo_picture = saved(&talk, 9);
+        let current_picture = saved(&talk, 10);
+        let orphan = saved(&talk, 11);
+        let with_picture = |text: &str, picture: &Saved, at| {
+            let mut chat = Chat::default();
+            chat.push(Item::said_with_images(
+                text,
+                false,
+                std::slice::from_ref(picture),
+                at,
+            ));
+            chat
+        };
+        Talk::archive_chat_at(&dir, &with_picture("archived", &archived_picture, 1_000));
+        talk.chat = with_picture("current", &current_picture, 3_000);
+        talk.undo = Some((
+            with_picture("undo", &undo_picture, 2_000),
+            tokio::time::Instant::now(),
+        ));
+
+        talk.prune_images();
+        for picture in [&archived_picture, &undo_picture, &current_picture] {
+            assert!(picture.image.is_file() && picture.thumb.is_file());
+        }
+        assert!(!orphan.image.exists() && !orphan.thumb.exists());
+        assert_eq!(files(&dir.join("chat-images")), 6);
+
+        // Moving either live conversation into the archive does not strand its pictures.
+        let undo = talk.undo.take().unwrap().0;
+        talk.archive_replaced(undo);
+        talk.archive(&mut Session::default());
+        for picture in [&archived_picture, &undo_picture, &current_picture] {
+            assert!(picture.image.is_file() && picture.thumb.is_file());
+        }
+        // Once that archive is gone, its unreferenced pictures go on the next prune.
+        std::fs::remove_file(dir.join("chats/2000.json")).unwrap();
+        talk.prune_images();
+        assert!(!undo_picture.image.exists() && !undo_picture.thumb.exists());
+        assert!(archived_picture.image.is_file() && current_picture.image.is_file());
+
+        // An unreadable archive hides its references, so pruning waits rather than guessing.
+        std::fs::write(dir.join("chats/broken.json"), "not json").unwrap();
+        let waiting = saved(&talk, 12);
+        talk.prune_images();
+        assert!(waiting.image.is_file() && waiting.thumb.is_file());
+        std::fs::remove_file(dir.join("chats/broken.json")).unwrap();
+        talk.prune_images();
+        assert!(!waiting.image.exists() && !waiting.thumb.exists());
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn archive_eviction_prunes_only_the_evicted_chats_pictures() {
+        let dir = folder("image-archive-eviction");
+        let talk = Talk::load_from(&dir, Keep::Day);
+        let mut pictures = Vec::new();
+        for index in 0..=ARCHIVED_CHATS {
+            let saved = talk
+                .images
+                .save(
+                    &chat::prepare_images(&[chat::tests::png(8 + index as u32, 6, false)]).unwrap(),
+                )
+                .unwrap();
+            let mut chat = Chat::default();
+            let at = 1_000 + index as i64;
+            chat.push(Item::said_with_images("archived", false, &saved, at));
+            pictures.extend(saved);
+            talk.archive_chat(&chat);
+        }
+        assert!(!pictures[0].image.exists() && !pictures[0].thumb.exists());
+        for picture in &pictures[1..] {
+            assert!(picture.image.is_file() && picture.thumb.is_file());
+        }
+        assert_eq!(files(&dir.join("chat-images")), ARCHIVED_CHATS * 2);
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_picture_for_an_ai_that_cannot_read_it_is_refused_unsaved() {
+        for provider in [
+            Provider::Agy,
+            Provider::Grok,
+            Provider::Hermes,
+            Provider::OpenAi,
+            Provider::OhMyPi,
+        ] {
+            let dir = folder(&format!("refuse-{}", provider.id()));
+            let talk = Talk::load_from(&dir, Keep::Day);
+            let session = Session {
+                provider: Some(provider),
+                ..Session::default()
+            };
+            let pasted = chat::prepare_images(&[chat::tests::png(4, 3, false)]).unwrap();
+            let refused = keep_pictures(&talk, &session, &pasted).err().unwrap();
+            assert_eq!(
+                refused.error,
+                format!("{} can’t read pictures", provider.name())
+            );
+            assert_eq!(
+                refused.hint,
+                "Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant."
+            );
+            assert_eq!(files(&dir.join("chat-images")), 0);
+            // Words alone still go to every AI.
+            assert!(keep_pictures(&talk, &session, &[]).unwrap().is_empty());
+            std::fs::remove_dir_all(dir).ok();
+        }
+    }
+
+    #[test]
+    fn providers_with_an_image_path_pass_the_save_gate() {
+        for provider in [Provider::Claude, Provider::Codex, Provider::Opencode] {
+            let dir = folder(&format!("allow-{}", provider.id()));
+            let talk = Talk::load_from(&dir, Keep::Day);
+            let session = Session {
+                provider: Some(provider),
+                ..Session::default()
+            };
+            let pasted = chat::prepare_images(&[chat::tests::png(4, 3, false)]).unwrap();
+            let saved = keep_pictures(&talk, &session, &pasted).unwrap();
+            assert_eq!(saved.len(), 1);
+            assert!(saved[0].image.is_file() && saved[0].thumb.is_file());
+            assert_eq!(files(&dir.join("chat-images")), 2);
+            std::fs::remove_dir_all(dir).ok();
+        }
+    }
+
+    #[tokio::test]
+    async fn a_typed_image_request_interrupts_transcription() {
+        let (sender, mut commands) = mpsc::unbounded_channel();
+        let mut later = VecDeque::new();
+        let mut open = true;
+        let images = chat::prepare_images(&[chat::tests::png(4, 3, false)]).unwrap();
+        sender
+            .send(Command::AskWithImages(
+                "look".into(),
+                images,
+                Box::default(),
+            ))
+            .unwrap();
+        let waited = until_cancelled(
+            std::future::pending::<()>(),
+            &mut commands,
+            &mut later,
+            &mut open,
+        );
+        assert!(matches!(
+            waited.await,
+            Err(Command::AskWithImages(text, images, _)) if text == "look" && images.len() == 1
+        ));
     }
 
     #[tokio::test]

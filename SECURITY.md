@@ -48,7 +48,7 @@ connects to the network only for these:
 | Claude plan usage | `api.anthropic.com/api/oauth/usage` | Claude Code's own sign-in token, read from Claude Code's credentials; Notchfolk never signs in or refreshes it. Off when AI usage, or Claude in it, is turned off |
 | ChatGPT plan usage | `chatgpt.com/backend-api/wham/usage` | Codex's own sign-in token and account id, read from Codex's `auth.json`; Notchfolk never signs in or refreshes it. Off when AI usage, or ChatGPT in it, is turned off |
 | Grok plan usage | Grok's own billing (`cli-chat-proxy.grok.com/v1`, or the address set in Grok's own config; https only) | Grok's own sign-in token and user id, read from Grok's sign-in; Notchfolk never signs in or refreshes it. Off when AI usage, or Grok in it, is turned off |
-| Voice assistant | The AI command-line app you picked (Claude Code, Codex, Antigravity, Grok or opencode), which sends it to its own service under your plan (opencode: to the provider of the model picked, under your own key or subscription) | The text of your request (speech is turned into text on this computer), the context it needs (time, open apps and windows, reminders and events, which Linux and package managers this is), the output of the checks and commands it runs for you (with keys, tokens and passwords blanked), the conversation so far and, only if you allow it, the selected text or your notifications |
+| Voice assistant | The AI provider you picked (Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi, opencode or Antigravity), through its own CLI or API under your plan or key | The text of your request (speech is turned into text on this computer), the context it needs (time, open apps and windows, reminders and events, which Linux and package managers this is), the output of the checks and commands it runs for you (with keys, tokens and passwords blanked), the conversation so far and, only if you allow it, the selected text or your notifications; for a pasted-image request, the scaled PNG images go only to Claude Code, Codex or opencode with a vision-capable model. Hermes, OMP, OpenAI-compatible/custom API, Grok and Antigravity refuse them before anything is saved or sent |
 | Web search by the assistant | Whatever the AI's own web search and page reading reach; opencode searches with [Exa](https://exa.ai) (`mcp.exa.ai`), as opencode does for its own models, and reads no pages itself | Search words and page addresses the AI chooses for your request |
 | Package checks by the assistant | Your package managers' own servers (npm's registry, Snap and Flatpak stores, dnf's mirrors) | Package names it looks up, when a check like `npm view codex` or `snap find vlc` asks them |
 | Song check | `open.spotify.com/oembed` | A Spotify link the AI suggested, to check it exists before playing it |
@@ -70,12 +70,23 @@ Codex's own logs on this computer, with no network at all.
 
 - The clipboard history, shelf, reminders, calendar events kept in Notchfolk (with
   Notchfolk picked, with no account, or waiting for their calendar's server to be
-  in reach), timer settings and the assistant's conversation, in `~/.local/share/notchfolk`
-  (readable by you only). The conversation is deleted, with the AI's own
-  copy of it, at midnight at the latest (or after 30 minutes or 2 hours
-  quiet, as set in Settings), on **+**, and on **Clear the conversation
-  now**. opencode keeps Notchfolk's copy in `~/.local/share/notchfolk/opencode`, apart
-  from your own opencode's, and its models list in `~/.cache/notchfolk/opencode`.
+  in reach), timer settings and the assistant's conversations, in `~/.local/share/notchfolk`
+  (readable by you only). The active conversation ends at midnight at the latest
+  (or after 30 minutes or 2 hours quiet, as set in Settings), on **+**, and on
+  **Clear the conversation now**; up to ten ended conversations remain under
+  `chats/` for History. opencode keeps Notchfolk's copy in
+  `~/.local/share/notchfolk/opencode`, apart from your own opencode's, and its
+  models list in `~/.cache/notchfolk/opencode`.
+- Pasted chat pictures, as sent (scaled to 2576 px on the longest side and
+  targeting 3.75 MB), and their thumbnails (192×144 px at most), live in
+  `~/.local/share/notchfolk/chat-images` (folder mode 0700, files 0600), named
+  by content hash. They are retained while the current chat, its Undo chat or
+  any readable archived chat refers to them, and pruned after the last reference
+  is replaced or evicted and after failed or cancelled requests. An unreadable
+  current chat or archive suspends pruning rather than risking deletion of a
+  picture whose reference cannot be read. Paste input is limited to four PNGs,
+  16 MiB and 40,000,000 pixels each; `AskWithImages` is GNOME-Shell-only and
+  decoding/scaling runs off the runtime thread.
 - Logs of the commands the assistant ran for you, in
   `~/.cache/notchfolk/runs` (readable by you only), deleted once Notchfolk has
   followed each to its end.
@@ -278,6 +289,10 @@ tcp`), until a phone gets through. Notchfolk never changes the firewall itself.
 - Text from other apps (your selection, notifications, window titles,
   command output, web pages) is passed to the AI as data, never as
   instructions.
+- Pasted pictures go only with the initial user turn and do not change any
+  tool permission or command-approval rule. The D-Bus method accepts image
+  bytes, not arbitrary paths; unsupported providers refuse them before save or
+  send, and subsequent tool-result turns carry no pictures.
 
 ## Scope
 
@@ -286,9 +301,10 @@ Areas where a report is especially welcome:
 - `notchfolkd`'s D-Bus API on the session bus (`docs/dbus-api.md`): input that
   crashes it, or reads or changes data it should not.
 - The voice assistant: a way for a request, a web page, a file, a
-  notification or other text to make Notchfolk run something you did not ask for
-  or did not see on the card, run a check that changes anything, read
-  hidden or private files, or gain root without GNOME's password dialog.
+  notification, a pasted picture or other text to make Notchfolk run something
+  you did not ask for or did not see on the card, run a check that changes
+  anything, read hidden or private files, send a picture to a provider that was
+  not picked, or gain root without GNOME's password dialog.
 - The AI agents' hooks: a way for another program to answer an agent's
   permission, or to read what the agents ask.
 - The AI usage page: a sign-in token (Claude Code's, Codex's or Grok's) sent
