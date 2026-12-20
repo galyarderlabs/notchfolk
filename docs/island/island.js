@@ -297,7 +297,7 @@
       return `<div class="notchfolk-page notchfolk-water">
         <div class="notchfolk-water-layout">
           <div class="notchfolk-water-left">
-            <div class="notchfolk-water-heading">${ico('notchfolk-water.svg')}<span>Water Reminder</span></div>
+            <div class="notchfolk-water-heading"><svg viewBox="0 0 24 24" width="14" height="14" fill="#0a84ff"><path d="M12 2c4 5.5 6 8.6 6 11a6 6 0 1 1-12 0c0-2.4 2-5.5 6-11z"/></svg><span>Water Reminder</span></div>
             <div class="notchfolk-water-amount"><span class="notchfolk-water-value">0.8</span><span class="notchfolk-water-goal">/ 2.0 L</span></div>
             <span class="notchfolk-water-summary">Today · 38% · 1.3 L left</span>
             <span class="notchfolk-water-progress-track"><span class="notchfolk-water-progress-fill" style="width:38%"></span></span>
@@ -309,7 +309,7 @@
           <div class="notchfolk-water-chart">
             <span class="notchfolk-water-axis" style="top:2px">800</span><span class="notchfolk-water-axis" style="top:44%">400</span><span class="notchfolk-water-axis" style="bottom:14px">0 ml</span>
             <span class="notchfolk-water-bar" style="left:52%;height:52%"></span>
-            <div class="notchfolk-water-hours"><span>06</span><span>09</span><span>12</span><span>15</span></div>
+            <div class="notchfolk-water-hours"><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>00</span></div>
           </div>
         </div>
       </div>`;
