@@ -2258,8 +2258,9 @@
 }
 .notchfolk-vitals-spark { height: 28px; }
 
-/* The info rows: the cores, the load, the processes. */
+/* The info rows: the cores, the load, the GPU, the processes, and the network graph. */
 .notchfolk-vitals-info-row { spacing: 8px; padding: 0 4px; }
+.notchfolk-vitals-netgraph { height: 24px; }
 .notchfolk-vitals-info-name {
   width: 68px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
   text-transform: uppercase; color: rgba(255, 255, 255, 0.42);
