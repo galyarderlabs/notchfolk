@@ -23,3 +23,13 @@ export function thumbSize(width, height, density) {
     // St rounds lengths to whole CSS px: the longer side, so the image keeps its shape best.
     return width >= height ? `${Math.round(width / scale)}px` : `auto ${Math.round(height / scale)}px`;
 }
+
+/** What the clipboard tab shows: `off` while history is off; `hidden` while the screen is shared or recorded and
+ * Settings → Clipboard hides the history then (the default), so whoever watches sees no copies. */
+export function clipsVisibility({history, sharing, hideWhileSharing}) {
+    return {off: !history, hidden: sharing && hideWhileSharing};
+}
+
+/** Settings' key that keeps the clipboard history out of sight while the screen is shared or recorded (see
+ * `clipsVisibility`). */
+export const HIDE_WHILE_SHARING = 'clipboard-hide-while-sharing';

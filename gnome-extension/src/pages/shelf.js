@@ -10,6 +10,7 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {HIDE_WHILE_SHARING, clipsVisibility} from '../clipRules.js';
 import {VERTICAL, onUiScale} from '../compat.js';
 import {isShelfCopy} from '../downloads.js';
 import {DropLight} from '../dropLight.js';
@@ -145,7 +146,8 @@ export const ShelfPage = GObject.registerClass({
                 this._syncRefusal();
         });
         this.watch(['share'], () => this._syncShare());
-        this._settingsChanged = settings.connect('changed::clipboard-history', () => this._refresh('clips'));
+        this._settingsChanged = ['clipboard-history', HIDE_WHILE_SHARING]
+            .map(key => settings.connect(`changed::${key}`, () => this._refresh('clips')));
         this._capacityChanged = settings.connect('changed::shelf-capacity', () => {
             this._syncRefusal();
             this._updateFilesHint();
@@ -153,7 +155,7 @@ export const ShelfPage = GObject.registerClass({
         });
         this.connect('destroy', () => {
             this._destroyed = true;
-            settings.disconnect(this._settingsChanged);
+            this._settingsChanged.forEach(id => settings.disconnect(id));
             settings.disconnect(this._capacityChanged);
             this._thumbnails.destroy();
             this._light.destroy();
@@ -632,7 +634,7 @@ export const ShelfPage = GObject.registerClass({
         this._updateFilesHint();
     }
 
-    /** While the screen is shared or recorded, the clipboard history stays out of sight. */
+    /** While the screen is shared or recorded, the clipboard history stays out of sight unless Settings lets it show. */
     set sharing(sharing) {
         if (sharing === Boolean(this._sharing))
             return;
@@ -641,10 +643,13 @@ export const ShelfPage = GObject.registerClass({
         this.markCold();
     }
 
-    /** Redraws the cards: none while history is off or the screen is shared. */
+    /** Redraws the cards: none while history is off, or while sharing and hiding it is on. */
     _updateClips() {
-        const off = !this._settings.get_boolean('clipboard-history');
-        this._clips.update({off, hidden: Boolean(this._sharing)});
+        this._clips.update(clipsVisibility({
+            history: this._settings.get_boolean('clipboard-history'),
+            sharing: Boolean(this._sharing),
+            hideWhileSharing: this._settings.get_boolean(HIDE_WHILE_SHARING),
+        }));
         const unpinned = (this.daemon.state.clipboard ?? []).some(item => !item.pinned);
         setEnabled(this._clear, unpinned);
     }

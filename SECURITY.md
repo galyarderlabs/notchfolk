@@ -111,13 +111,17 @@ Codex's own logs on this computer, with no network at all.
 ## Clipboard history
 
 The history keeps text, links, images and files you copy, on this computer
-only, and can be turned off in Settings. Copies marked as secrets by password
-managers (`x-kde-passwordManagerHint`), and every copy from the apps on the
-ignore list (KeePassXC, Bitwarden, 1Password, Secrets, Seahorse, Proton Pass
-by default; editable in Settings), are never kept. When the password manager
-quits, GNOME puts its last copy back without the mark; to leave that out too,
-Notchfolk keeps a salted hash of the secret in memory until the next copy, never
-the secret itself. Clearing the history deletes its files.
+only, and can be turned off in Settings. While the screen is shared or
+recorded, the cards stay out of the island ("Hidden while you share your
+screen"); Settings → Clipboard → Hide clipboard history while sharing (on by
+default) can let them show instead, visible to whoever is watching. Copies
+marked as secrets by password managers (`x-kde-passwordManagerHint`), and
+every copy from the apps on the ignore list (KeePassXC, Bitwarden, 1Password,
+Secrets, Seahorse, Proton Pass by default; editable in Settings), are never
+kept. When the password manager quits, GNOME puts its last copy back without
+the mark; to leave that out too, Notchfolk keeps a salted hash of the secret
+in memory until the next copy, never the secret itself. Clearing the history
+deletes its files.
 
 ## Sharing the Shelf with a phone
 
