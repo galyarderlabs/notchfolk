@@ -211,6 +211,7 @@ a { color: inherit; }
 .mn::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--e) - .5px), #000 var(--e)); }
 .mn[data-s="call"], .mn[data-s="pomo"], .mn[data-s="water"], .mn[data-s="shelf"], .mn[data-s="todo"], .mn[data-s="prayer"], .mn[data-s="notif"], .mn[data-s="cal"] { --w: 600px; --h: 186px; --r: 32px; --e: 22px; }
 .mn[data-s="music"], .mn[data-s="lyrics"] { --w: 720px; --h: 186px; --r: 32px; --e: 22px; }
+.mn[data-s="idle"] { --w: 196px; --h: 30px; --r: 14px; --e: 10px; }
 .mn[data-s="remind"], .mn[data-s="alert"] { --w: 310px; --h: 60px; --r: 19px; --e: 13px; }
 
 .ly { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; opacity: 0; pointer-events: none;
@@ -247,7 +248,8 @@ a { color: inherit; }
   -webkit-mask: radial-gradient(circle, transparent 4.6px, #000 5px); mask: radial-gradient(circle, transparent 4.6px, #000 5px);
 }
 .bars { display: flex; gap: 2px; align-items: center; height: 14px; }
-.bars i { width: 2.2px; border-radius: 2px; background: #fff; height: 30%; animation: eq .9s ease-in-out infinite alternate; }
+.bars i { width: 2.6px; border-radius: 2px; background: #fff; height: 55%; animation: eq .9s ease-in-out infinite alternate; }
+.bars i:nth-child(1) { height: 40%; } .bars i:nth-child(3) { height: 100%; } .bars i:nth-child(4) { height: 70%; }
 .bars i:nth-child(2) { animation-delay: -.3s; } .bars i:nth-child(3) { animation-delay: -.6s; }
 .bars i:nth-child(4) { animation-delay: -.15s; } .bars i:nth-child(5) { animation-delay: -.45s; }
 @keyframes eq { to { height: 100%; } }
@@ -793,13 +795,6 @@ footer a:hover { color: var(--ink); }
 
   <!-- ================= Pratinjau di laptop ================= -->
   <section id="preview" class="preview">
-    <div class="intro" id="intro" aria-hidden="true">
-      <div class="intro-shade"></div>
-      <div class="intro-glow"></div>
-      <svg><defs><linearGradient id="introRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dd8ae"/><stop offset="1" stop-color="#ffc890"/></linearGradient></defs>
-        <path class="intro-body" fill="#000" stroke="url(#introRim)" stroke-width="2.4"/>
-        <g class="eyes-g"><ellipse class="intro-eye" fill="#fff"/><ellipse class="intro-eye" fill="#fff"/></g></svg>
-    </div>
     <div class="laptop" id="laptop">
       <div class="lid"><i class="lid-shade" aria-hidden="true"></i><div class="bezel"><span class="cam"></span>
         <div class="screen">
@@ -817,14 +812,13 @@ footer a:hover { color: var(--ink); }
           <div class="mn-holder" id="mnHolder">
             <div class="mn" id="mn" data-s="idle" role="img" aria-label="Notchfolk notch preview">
 
-              <!-- Istirahat: maskot -->
-              <div class="ly l-pet"><div class="ambient"></div><div class="eyes" style="gap:15px"><i class="eye" style="width:8.4px;height:12.4px"></i><i class="eye" style="width:8.4px;height:12.4px"></i></div></div>
-
               <!-- Tertutup -->
               <div class="ly l-idle">
-                <span class="a ring c" style="left:20px;top:15px"></span>
-                <span class="a b c js-time" style="left:75px;top:15px;font-size:16px">18:55</span>
-                <span class="a bars c" style="left:131px;top:15px"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="a c" style="left:17px;top:15px;width:19px;height:19px;border-radius:50%;overflow:hidden;background:#0b1220"><img src="images/icon.png" alt="" style="width:100%;height:100%;object-fit:cover"></span>
+                <span class="a b c js-time" style="left:60px;top:15px;font-size:15px;font-variant-numeric:tabular-nums">18:55</span>
+                <span class="a c" style="left:104px;top:15px"><svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="#fff"><path d="M6.5 19a4.5 4.5 0 0 1-.3-9A6 6 0 0 1 17.7 9a3.6 3.6 0 0 1 .3 7.2z"/></svg></span>
+                <span class="a vc dim js-daymonth" style="left:118px;top:15px;font-size:11px;font-variant-numeric:tabular-nums">17/11</span>
+                <span class="a bars c" style="left:172px;top:15px"><i></i><i></i><i></i><i></i></span>
               </div>
 
               <!-- Header: jam, tab halaman, status -->
@@ -1059,7 +1053,6 @@ footer a:hover { color: var(--ink); }
 
     <div class="wrap">
       <div class="try" role="group" aria-label="Preview the notch">
-        <button type="button" data-s="pet" aria-pressed="false">Resting</button>
         <button type="button" data-s="idle" aria-pressed="true">Closed</button>
         <button type="button" data-s="call" aria-pressed="false">Call</button>
         <button type="button" data-s="music" aria-pressed="false">Music</button>
@@ -1452,98 +1445,13 @@ if (copyBtn) copyBtn.addEventListener("click", async () => {
   io.observe(el);
 })();
 
-// ---- Intro pratinjau: maskot melayang di depan, mundur ke dalam layar sambil menjadi notch -------
-// Berjalan sekali (sekitar 3 detik) setelah pengunjung menggulir ke pratinjau; setelah itu tidak ada kerja.
-const lap = document.getElementById("laptop"), pv = document.getElementById("preview"), intro = document.getElementById("intro");
-let introDone = true, introRaf = 0;
-const finishIntro = () => { introDone = true; cancelAnimationFrame(introRaf); pv.classList.remove("pre"); };
-const PAD = 90; // ruang di atas laptop (selebar jarak atas bagian pratinjau) untuk maskot dan cahayanya
-const placeIntro = () => { intro.style.top = (lap.offsetTop - PAD) + "px"; intro.style.height = (lap.offsetHeight + PAD) + "px"; };
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
-  introDone = false;
-  pv.classList.add("pre"); placeIntro();
-  window.addEventListener("resize", () => { if (!introDone) placeIntro(); });
-  let inBand = false;
-  const tryStart = () => {
-    if (!inBand || window.scrollY < 24 || introDone || pv.dataset.introRun) return;
-    pv.dataset.introRun = "1";
-    io.disconnect(); window.removeEventListener("scroll", tryStart);
-    runIntro();
-  };
-  const io = new IntersectionObserver(es => { inBand = es[0].isIntersecting; tryStart(); }, { rootMargin: "-30% 0px -30% 0px" });
-  io.observe(lap);
-  window.addEventListener("scroll", tryStart, { passive: true });
-}
-function runIntro() {
-  placeIntro();
-  const svg = intro.querySelector("svg"), body = intro.querySelector(".intro-body"), eyes = intro.querySelectorAll(".intro-eye");
-  const shade = intro.querySelector(".intro-shade").style, glow = intro.querySelector(".intro-glow").style;
-  const u = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--u")) || 1;
-  const O = intro.getBoundingClientRect(), Nr = document.getElementById("mnHolder").getBoundingClientRect();
-  const Wp = O.width, Hp = O.height;
-  svg.setAttribute("width", Wp); svg.setAttribute("height", Hp); svg.setAttribute("viewBox", `0 0 ${Wp} ${Hp}`);
-  // Notch asli (tertutup) dalam koordinat lapisan intro
-  const nx = Nr.left - O.left, ny = Nr.top - O.top, nw = Nr.width, nh = Nr.height;
-  const cx = nx + nw / 2, cy = ny + 120 * u, r = 14 * u, e = 10 * u;
-  const N = 140, sc = 250 * u / 544;
-  const sample = (d, map) => {
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", d); svg.appendChild(p);
-    const L = p.getTotalLength(), out = [];
-    for (let i = 0; i < N; i++) { const q = p.getPointAtLength(L * i / N); out.push(map(q.x, q.y)); }
-    p.remove(); return out;
-  };
-  const A = sample("M540 708C590 708 618 704 640 690C668 664 690 632 720 632C760 632 778 680 790 730C812 820 820 880 812 930C800 1000 720 1030 540 1030C360 1030 280 1000 268 930C260 880 268 820 290 730C302 680 320 632 360 632C390 632 412 664 440 690C462 704 490 708 540 708Z", (x, y) => [cx + (x - 540) * sc, cy + (y - 870) * sc]);
-  const x0 = nx, x1 = nx + nw, y0 = ny, y1 = ny + nh;
-  const B = sample(`M${cx} ${y0 - 4}L${x1 + e} ${y0 - 4}L${x1 + e} ${y0}Q${x1} ${y0} ${x1} ${y0 + e}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}L${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${y0 + e}Q${x0} ${y0} ${x0 - e} ${y0}L${x0 - e} ${y0 - 4}Z`, (x, y) => [x, y]);
-  const eyeA = [[cx - 70 * sc, cy + 2 * sc], [cx + 70 * sc, cy + 2 * sc]], eyeB = [[cx - 11.7 * u, y0 + 15 * u], [cx + 11.7 * u, y0 + 15 * u]];
-  const c01 = x => x < 0 ? 0 : x > 1 ? 1 : x, seg = (t, a, b) => c01((t - a) / (b - a));
-  const eo = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x, eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  const eob = x => { const s = 1.6; x -= 1; return 1 + (s + 1) * x * x * x + s * x * x; };
-  const lerp = (a, b, k) => a + (b - a) * k;
-  const G = 520 * u; glow.width = glow.height = G + "px";
-  const t0 = performance.now();
-  const frame = now => {
-    if (introDone) return;
-    const t = (now - t0) / 1000;
-    const app = eo(seg(t, 0, 0.9));                  // muncul dari gelap, melayang di depan laptop
-    const back = eio(seg(t, 0, 3.0));                // terus mundur ke arah layar, tanpa jeda
-    const depth = lerp(1.3, 1, back);
-    const m = eio(seg(t, 1.25, 3.0));                // sambil mengecil, naik, dan membentuk notch
-    let d = "";
-    for (let i = 0; i < N; i++) {
-      const ax = cx + (A[i][0] - cx) * depth, ay = cy + (A[i][1] - cy) * depth;
-      d += (i ? "L" : "M") + lerp(ax, B[i][0], m).toFixed(2) + " " + lerp(ay, B[i][1], m).toFixed(2);
-    }
-    body.setAttribute("d", d + "Z");
-    body.style.opacity = app;
-    body.style.strokeOpacity = (1 - seg(t, 1.7, 2.7)) * .9;
-    const on = t < 0.55 ? 0 : eob(seg(t, 0.55, 0.9)), blink = 1 - Math.sin(Math.PI * seg(t, 1.0, 1.18)) * .92;
-    eyes.forEach((el, k) => {
-      el.setAttribute("cx", lerp(cx + (eyeA[k][0] - cx) * depth, eyeB[k][0], m).toFixed(2));
-      el.setAttribute("cy", lerp(cy + (eyeA[k][1] - cy) * depth, eyeB[k][1], m).toFixed(2));
-      el.setAttribute("rx", lerp(27 * sc * depth, 4.2 * u, m).toFixed(2));
-      el.setAttribute("ry", Math.max(.01, lerp(40 * sc * depth, 6.2 * u, m) * on * blink).toFixed(2));
-    });
-    // Pusat maskot saat ini: cahaya mengikuti, dan lingkaran transisi keluar dari baliknya
-    const my = lerp(cy, y0 + nh / 2, m);
-    glow.opacity = app * (1 - seg(t, 1.4, 2.5));
-    glow.transform = `translate(${cx - G / 2}px, ${my - G / 2}px) scale(${(lerp(.85, 1, app) + .04 * Math.sin(t * 2)) * depth})`;
-    const maxR = Math.hypot(Math.max(cx, Wp - cx), Math.max(my, Hp - my)) + 4;
-    const R = maxR * ei(seg(t, 1.45, 2.95));
-    shade.clipPath = R > 0.5 ? `path(evenodd, "M0 0H${Wp}V${Hp}H0Z M${(cx - R).toFixed(1)} ${my.toFixed(1)}a${R.toFixed(1)} ${R.toFixed(1)} 0 1 0 ${(2 * R).toFixed(1)} 0a${R.toFixed(1)} ${R.toFixed(1)} 0 1 0 ${(-2 * R).toFixed(1)} 0Z")` : "";
-    if (t >= 3.05) { finishIntro(); return; }
-    introRaf = requestAnimationFrame(frame);
-  };
-  introRaf = requestAnimationFrame(frame);
-}
+const pv = document.getElementById("preview"), finishIntro = () => {}; let introDone = true;
 
 // ---- Pratinjau notch ---------------------------------------------------------------------
 const mn = document.getElementById("mn");
 const cap = document.getElementById("cap");
 const btns = document.querySelectorAll(".try button");
 const captions = {
-  pet: "When nothing is happening, the clock rests and the eyes come out.",
   idle: "Closed: the time and a live sound wave while music plays.",
   call: "A call opens the notch: who is on the line and how long you have been talking.",
   music: "Hover to open. Controls for whatever is playing.",
@@ -1688,6 +1596,7 @@ function clock() {
   const t = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   document.querySelectorAll(".js-time").forEach(e => e.textContent = t);
   document.querySelectorAll(".js-date").forEach(e => e.textContent = `${D[d.getDay()]} ${d.getDate()} ${M[d.getMonth()]}`);
+  document.querySelectorAll(".js-daymonth").forEach(e => e.textContent = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`);
 }
 clock(); setInterval(clock, 20000);
 
