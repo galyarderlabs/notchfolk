@@ -37,3 +37,17 @@
     sibs.forEach(s=>s.removeAttribute('aria-pressed'));
   },true);
 })();
+
+/* Inside the island too: play/pause flips the transport icon and the karaoke pill toggles. */
+(function(){
+  document.addEventListener('click',function(e){
+    const b=e.target.closest('.notchfolk-button-flat,.notchfolk-pill'); if(!b) return;
+    const img=b.querySelector('img.nfk-ico');
+    if(img){
+      const src=img.getAttribute('src')||'';
+      if(/pause-symbolic/.test(src)){ img.setAttribute('src',src.replace('pause-symbolic','play-symbolic')); return; }
+      if(/play-symbolic/.test(src)){ img.setAttribute('src',src.replace('play-symbolic','pause-symbolic')); return; }
+    }
+    if(b.classList.contains('notchfolk-karaoke-toggle')){ b.classList.toggle('on'); }
+  },true);
+})();
