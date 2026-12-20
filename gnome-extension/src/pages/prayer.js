@@ -205,6 +205,20 @@ class PrayerPage extends Page {
         this._scheduleCountdown();
     }
 
+    /** The next prayer as Home's card shows it, without changing the page's schedule or countdown. */
+    homeSummary() {
+        const schedule = this.daemon.state.prayer;
+        const info = schedule?.status === 'ready' ? this._prayerStatus(schedule.prayers) : null;
+        return {
+            status: schedule?.status ?? 'loading',
+            city: schedule?.city ?? '',
+            timezone: schedule?.timezone ?? '',
+            nextName: info ? prayerName(info.nextName) : '',
+            time: info ? schedule.prayers[info.nextIndex]?.time ?? '' : '',
+            countdown: info ? this._countdownText(info) : '',
+        };
+    }
+
     _paintArc(area) {
         const cr = area.get_context();
         const [width, height] = area.get_surface_size();

@@ -483,7 +483,8 @@ class TasksPage extends Page {
                 if (!row.mapped)
                     return;
                 const box = titleBox.width;
-                const [textWidth] = title.clutter_text.get_layout().get_pixel_size();
+                const textWidth = title.clutter_text.get_layout().get_pixel_size()[0] /
+                    (title.clutter_text.get_resource_scale() || 1);
                 strike.scale_x = box > 0 ? Math.min(1, textWidth / box) : 1;
             });
         }
@@ -553,7 +554,8 @@ class TasksPage extends Page {
         // The text's own width, as laid out (cut short with … when long); measured before restyling.
         // The strike's box, not the title's: the title is off it while being renamed.
         const box = strike.get_parent()?.width ?? 0;
-        const [textWidth] = title.clutter_text.get_layout().get_pixel_size();
+        const textWidth = title.clutter_text.get_layout().get_pixel_size()[0] /
+            (title.clutter_text.get_resource_scale() || 1);
         this._leaving.add(task.id);
         this._syncProgress();
         row.add_style_class_name('notchfolk-reminder-done');

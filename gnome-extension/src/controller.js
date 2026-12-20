@@ -21,7 +21,7 @@ import {AppUsage} from './appUsage.js';
 import {paletteFor} from './bot.js';
 import {ClipboardHistory} from './clipboard.js';
 import {CompactView} from './compact.js';
-import {HAS_ACCENT, grabsKeyboard, inhibitScanout, isWayland, onUiScale, px, uiScale} from './compat.js';
+import {HAS_ACCENT, displayScale, grabsKeyboard, inhibitScanout, isWayland, onUiScale, px, uiScale} from './compat.js';
 import {Daemon} from './daemon.js';
 import {ShellProxy} from './shellProxy.js';
 import {BOTTOM_PADDING, ExpandedView, PAGE_HEIGHT} from './expanded.js';
@@ -141,6 +141,8 @@ const HELLO_FIRST_WAIT_MS = 15000;
 const LOAD_SLOW_MS = 250;
 export const EXPANDED_RADIUS = 32;
 const EXPANDED_SHOULDER = 22;
+/** Logical px the open island (shoulders included) keeps from the top bar's own items each side. */
+const PANEL_CLEAR = 8;
 const VOICE_RADIUS = 26;
 // The pill (Settings → Shape) floats with room above it: centred in the top bar (36 px round a pill, see shell.js), 3 px
 // above and below; just below a bar it hangs under; from a display's top edge without one. Closed, it is 30 px tall in
@@ -186,6 +188,8 @@ const VOICE_WORKING = ['transcribing', 'thinking', 'acting'];
 // Pages that open by default when they have something to show, best first, unless one was picked
 // by hand lately. Notifications count only when some arrived unseen (others were shown as alerts).
 const DEFAULT_PAGE_ORDER = ['call', 'notifications', 'music', 'focus'];
+/** With Home on, only these come before it as the island opens. */
+const URGENT_PAGES = ['call', 'notifications'];
 /** The AI agents Notchfolk can hear from (see `Agents1` in the daemon). */
 const AGENT_PROVIDERS = ['claude', 'codex'];
 
@@ -609,6 +613,7 @@ export class Controller {
         });
         return [
             () => page('./pages/call.js', 'CallPage', [this._daemon, this._call, this._privacy, this._settings, size]),
+            () => page('./pages/home.js', 'HomePage', [this._daemon, this._notifications, this._settings, size]),
             () => page('./pages/media.js', 'MediaPage', [this._daemon, this._audio, this._settings, size]),
             () => page('./pages/notifications.js', 'NotificationsPage', [this._daemon, this._notifications, size]),
             () => page('./pages/timer.js', 'TimerPage', [this._daemon, size]),
@@ -771,7 +776,10 @@ export class Controller {
         this._compact.connect('assistant-hovered', () => this._openAssistantFromCompact(true));
 
         this._settingsChanged = ['notch-depth', 'island-in-top-bar'].map(key =>
-            this._settings.connect(`changed::${key}`, () => this._render()));
+            this._settings.connect(`changed::${key}`, () => {
+                this._syncExpandedRoom();
+                this._render();
+            }));
         // Notch or pill: where the island starts, whether it blends into a black bar, and its open header.
         this._settingsChanged.push(this._settings.connect('changed::island-shape', () => this._updateGeometry()));
         for (const key of ['auto-hide', 'auto-hide-delay'])
@@ -879,6 +887,9 @@ export class Controller {
             return Clutter.EVENT_STOP;
         });
         this._monitorsChanged = Main.layoutManager.connect('monitors-changed', () => this._updateGeometry());
+        // The top bar's own items coming, going or changing width: the open island keeps clear of them.
+        this._panelBoxesChanged = [Main.panel._leftBox, Main.panel._rightBox].flatMap(box =>
+            ['notify::width', 'notify::visible'].map(signal => [box, box.connect(signal, () => this._syncExpandedRoom())]));
         // Another scale (display settings, a display of another one): every size is laid out again.
         onUiScale(island, () => this._updateGeometry(), {now: false});
 
@@ -1069,6 +1080,7 @@ export class Controller {
         // bar; on any other it hangs from the top of the screen like a notch.
         this._island.topInset = this._blendsIn ? this._topBar.height : 0;
         this._island.monitor = this._monitor;
+        this._syncExpandedRoom();
         // Without a top bar (another display) the open island's header is its own; in the bar, the bar's height
         // (the space below the closed island is the closed one's alone). A pill's is always its own.
         this._expanded.topInset = this._onBar && !this._pill ? this._topBar.height : px(HEADER_WITHOUT_BAR);
@@ -1433,6 +1445,35 @@ export class Controller {
             this._updateGeometry();
     }
 
+    /** The open island keeps within its display, beyond its shoulders (none for a pill), clear of the top bar's own
+     * items, and Home's further rows stop above the display's middle. */
+    _syncExpandedRoom() {
+        if (!this._monitor || !this._expanded)
+            return;
+        // What the items want, not what the panel leaves them: once open the island takes the bar's centre and
+        // squeezes them, which read back as room would widen it again (and again) as it opens.
+        const width = box => box.visible ? box.get_preferred_width(-1)[1] : 0;
+        const widest = this._onBar && Main.panel.visible
+            ? Math.max(width(Main.panel._leftBox), width(Main.panel._rightBox)) / displayScale() : 0;
+        this._expanded.room = {
+            monitor: this._monitor.width / displayScale(),
+            shoulder: this._pillGapOn(this._onBar) === null ? EXPANDED_SHOULDER : 0,
+            side: widest ? widest + PANEL_CLEAR : 0,
+        };
+        const scale = uiScale();
+        this._expanded.pageRoom = (this._monitor.height / 2 - this._expandedHeader()) / scale - BOTTOM_PADDING;
+    }
+
+    /** How tall the open island is above its page, in stage px: the top bar, or a header of its own (a pill's below
+     * the room above it). */
+    _expandedHeader() {
+        const scale = uiScale();
+        const gap = this._pillGapOn(this._onBar);
+        if (gap !== null)
+            return gap + (PILL_HEADER_TOP + HEADER_WITHOUT_BAR) * scale;
+        return this._onBar ? this._topBar.height : HEADER_WITHOUT_BAR * scale;
+    }
+
     /** Whether the island is on the main display, in its top bar; not with the bar moved off the top. */
     get _onBar() {
         return this._isOnBar(this._monitor);
@@ -1753,7 +1794,7 @@ export class Controller {
         let size, view;
         switch (presentation) {
         case 'expanded': {
-            const header = gap === null ? (this._onBar ? top : HEADER_WITHOUT_BAR * scale) : expandedInset + HEADER_WITHOUT_BAR * scale;
+            const header = this._expandedHeader();
             size = {
                 width: this._expanded.preferredWidth,
                 height: header + (this._expanded.pageHeight + BOTTOM_PADDING) * scale,
@@ -2597,6 +2638,8 @@ export class Controller {
         // Closed once it is open, a command still waiting for Run or Deny waits its turn as an alert.
         if (this._voiceOpen)
             this._closeVoice();
+        // A squeezed panel box grows without a new width: measured again as the island opens.
+        this._syncExpandedRoom();
         this._render();
     }
 
@@ -2623,11 +2666,15 @@ export class Controller {
         this._nextAlert();
     }
 
-    /** The page to open on: the one picked lately by hand, else one with something live, else music. */
+    /** The page to open on: the one picked lately by hand, else a call or unseen notifications, else Home (which
+     * shows Music and the Timer too); without Home, one with something live, else the first available page. */
     _defaultPage() {
         if (Date.now() - this._pagePickedAt < PAGE_MEMORY_MS)
             return null; // stay on the current page
-        const page = DEFAULT_PAGE_ORDER.map(name => this._expanded.pageNamed(name)).find(p => p?.available && p.relevant);
+        const home = this._expanded.pageNamed('home');
+        const live = home?.available ? URGENT_PAGES : DEFAULT_PAGE_ORDER;
+        const page = live.map(name => this._expanded.pageNamed(name)).find(p => p?.available && p.relevant) ??
+            (home?.available ? home : null);
         return page?.name ?? this._expanded.pages.find(p => p.available)?.name ?? null;
     }
 
@@ -3049,6 +3096,8 @@ export class Controller {
     _syncSharing() {
         this._shelf.sharing = this._sharing;
         this._expanded.pageNamed('notifications').sharing = this._sharing;
+        if (this._expanded.pageNamed('home'))
+            this._expanded.pageNamed('home').sharing = this._sharing;
         // A message on screen as sharing starts loses its text at once; one gone meanwhile goes.
         const redone = this._alert?.fresh?.(this._sharing);
         if (this._alert?.fresh && !redone)
@@ -3116,7 +3165,8 @@ export class Controller {
         // screen (see RouterPage.onActivate).
         const watching = this._settings.get_boolean('router-enabled') &&
             (this._settings.get_boolean('router-notch') ||
-             this._expanded.pageNamed('router')?.active);
+             this._expanded.pageNamed('router')?.active ||
+             this._expanded.pageNamed('home')?.showsCard('router'));
         this._daemon.attemptQuietly('router', 'SetWatching', watching);
     }
 
@@ -3916,6 +3966,8 @@ export class Controller {
 
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         Main.layoutManager.disconnect(this._monitorsChanged);
+        this._panelBoxesChanged?.forEach(([box, id]) => box.disconnect(id));
+        this._panelBoxesChanged = null;
         if (this._sessionModeChanged) {
             Main.sessionMode.disconnect(this._sessionModeChanged);
             this._sessionModeChanged = null;
@@ -3998,6 +4050,8 @@ export class Controller {
         this._settingsChanged?.forEach(id => this._settings.disconnect(id));
         if (this._monitorsChanged)
             Main.layoutManager.disconnect(this._monitorsChanged);
+        this._panelBoxesChanged?.forEach(([box, id]) => box.disconnect(id));
+        this._panelBoxesChanged = null;
         if (this._sessionModeChanged) {
             Main.sessionMode.disconnect(this._sessionModeChanged);
             this._sessionModeChanged = null;

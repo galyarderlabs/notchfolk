@@ -37,16 +37,16 @@ const css = ([r, g, b], alpha = 1) => `rgba(${Math.round(r * 255)}, ${Math.round
 const LOGOS = {claude: 'notchfolk-claude', codex: 'notchfolk-openai', grok: 'notchfolk-grok'};
 
 /** The provider's logo, or a dot of its colour for one without. */
-function mark(id) {
+export function mark(id, size = 18) {
     if (LOGOS[id])
-        return new St.Icon({gicon: icon(LOGOS[id]), icon_size: 18, style_class: 'notchfolk-usage-logo', y_align: Clutter.ActorAlign.CENTER});
+        return new St.Icon({gicon: icon(LOGOS[id]), icon_size: size, style_class: 'notchfolk-usage-logo', y_align: Clutter.ActorAlign.CENTER});
     const dot = new St.Widget({style_class: 'notchfolk-usage-mark', y_align: Clutter.ActorAlign.CENTER});
     dot.style = `background-color: ${css(ACCENTS[id] ?? FALLBACK)};`;
     return dot;
 }
 
 // A limit's bar: the fill is `share` (0..1) of the width, times `sweep` as it grows in.
-const Bar = GObject.registerClass({
+export const Bar = GObject.registerClass({
     Properties: {
         'sweep': GObject.ParamSpec.double('sweep', null, null, GObject.ParamFlags.READWRITE, 0, 1, 1),
     },
@@ -122,6 +122,22 @@ class UsagePage extends Page {
     /** As notchfolkd last read them. */
     _providers() {
         return this.daemon.state.usage?.providers ?? [];
+    }
+
+    /** For Home's card, each plan in this page's order with its most used limit: `{id, name, share, percent, level,
+     * accent}`, coloured as this page colours it. */
+    summary() {
+        return this._providers().filter(provider => provider.windows.length).map(provider => {
+            const most = provider.windows.reduce((a, b) => (b.percent > a.percent ? b : a));
+            const shown = Math.round(Math.max(0, Math.min(100, most.percent)));
+            return {id: provider.id, name: provider.name, share: shown / 100, percent: shown,
+                level: this._level(shown), accent: ACCENTS[provider.id] ?? FALLBACK};
+        });
+    }
+
+    /** A limit's colour by the share shown: 'normal', 'warn' past Settings' warning, 'critical' near its end. */
+    _level(shown) {
+        return shown >= this._marks.critical ? 'critical' : shown >= this._marks.warn ? 'warn' : 'normal';
     }
 
     /** Only with a provider found (Claude Code or Codex signed in) and usage turned on. */
@@ -319,7 +335,7 @@ class UsagePage extends Page {
         const used = Math.max(0, Math.min(100, percent));
         // Its colour from the number shown: "80%" is never left white for a 79.6.
         const shown = Math.round(used);
-        const level = shown >= this._marks.critical ? 'critical' : shown >= this._marks.warn ? 'warn' : 'normal';
+        const level = this._level(shown);
         const limit = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-usage-limit'});
         const line = new St.BoxLayout({style_class: 'notchfolk-usage-line'});
         const title = label(name, 'notchfolk-usage-window', {x_expand: true});

@@ -14,7 +14,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {REMINDER_LATE_MS, occurrenceKey, parseReminderId, spanOf, standsInFor} from '../calendarRules.js';
+import {REMINDER_LATE_MS, addDays, busyDays as monthBusyDays, dayKey, homeCalendarRange, occurrenceKey, parseReminderId,
+    spanOf, startOfDay, standsInFor} from '../calendarRules.js';
 import {VERTICAL, onUiScale, px} from '../compat.js';
 import * as Format from '../format.js';
 import {icon, iconButton, label, soundOnClick} from '../widgets.js';
@@ -70,22 +71,6 @@ function sameEvent(a, b) {
 /** A calendar's or account's name for the chip: an address without its domain ("someone@gmail.com" → "someone"). */
 function shortName(name) {
     return /^[^@\s]+@[^@\s]+$/.test(name) ? name.split('@')[0] : name;
-}
-
-/** "2026-10-21" for a local Date. */
-function dayKey(date) {
-    const pad = n => String(n).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** Local midnight starting `date`'s day. */
-function startOfDay(date) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-/** Midnight `days` later; by date, so a daylight saving change cannot shift it. */
-function addDays(date, days) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
 /** A Date as a GLib.DateTime, to format it the locale's way. */
@@ -146,6 +131,7 @@ export const CalendarPage = GObject.registerClass({
         /** The [begin, end) of the desktop's events GNOME's month grid wants, and Notchfolk's (see `_askRange`). */
         this._gnomeRange = null;
         this._notchfolkRange = null;
+        this._homeShown = false;
         /** The day the list shows, to start another day's at the top. */
         this._listedDay = null;
 
@@ -638,23 +624,32 @@ export const CalendarPage = GObject.registerClass({
         return events.sort((a, b) => (b.allDay - a.allDay) || (a.start - b.start));
     }
 
-    /** The days of the month shown that have events, as day numbers. */
-    _busyDays() {
-        const begin = this._month;
-        const end = new Date(begin.getFullYear(), begin.getMonth() + 1, 1);
-        const busy = new Set();
-        for (const event of this._systemEvents(begin, end)) {
-            // Each day the event touches, within the month.
-            for (let day = startOfDay(event.date < begin ? begin : event.date);
-                day < end && day < event.end; day = addDays(day, 1))
-                busy.add(day.getDate());
+    /** The days of `month` that have events, as day numbers. Public for Home's read-only card; the page's own month,
+     * event editing and calendar backends are unchanged. */
+    busyDays(month) {
+        return monthBusyDays(month, (begin, end) => this._systemEvents(begin, end), this.daemon.state.events);
+    }
+
+    /** Today and tomorrow for alerts, plus the current month for Home; never the far month the page browsed. */
+    _homeRange() {
+        return homeCalendarRange(new Date());
+    }
+
+    /** Whether Home shows the month card: add its current month to the alert range while the page itself is closed. */
+    set homeShown(shown) {
+        if (shown === Boolean(this._homeShown))
+            return;
+        this._homeShown = shown;
+        if (shown) {
+            this._bindSource();
+            // An active full page keeps its own browsed range too; an inactive one needs only alerts and Home.
+            this._notchfolkRange = spanOf([this.active ? this._notchfolkRange : null, this._homeRange()]);
+            this._askRange();
+        } else if (!this.active) {
+            const today = startOfDay(new Date());
+            this._notchfolkRange = [today, addDays(today, 2)];
+            this._askRange();
         }
-        const prefix = dayKey(begin).slice(0, 8);
-        for (const event of this.daemon.state.events ?? []) {
-            if (event.date.startsWith(prefix))
-                busy.add(Number(event.date.slice(8)));
-        }
-        return busy;
     }
 
     // Showing
@@ -700,7 +695,7 @@ export const CalendarPage = GObject.registerClass({
         this._today = startOfDay(new Date());
         // Redrawn only when what it shows changed: opening the page, or the desktop's calendars
         // answering again with the same events, must not rebuild it while it slides in.
-        const busy = this._busyDays();
+        const busy = this.busyDays(this._month);
         const month = JSON.stringify([this._today.getTime(), this._month.getTime(), [...busy]]);
         if (month !== this._shownMonth) {
             this._shownMonth = month;
@@ -1207,9 +1202,14 @@ export const CalendarPage = GObject.registerClass({
         this._stopAdding();
         this._setPicking(false);
         this.cancel('world');
-        // Closed, only today and tomorrow are needed (the alerts): a far month looked at is let go.
-        const today = startOfDay(new Date());
-        this._notchfolkRange = [today, addDays(today, 2)];
+        // Closed, only today and tomorrow are needed (the alerts), plus Home's current month when its card is on:
+        // a far month looked at is let go either way.
+        if (this._homeShown) {
+            this._notchfolkRange = this._homeRange();
+        } else {
+            const today = startOfDay(new Date());
+            this._notchfolkRange = [today, addDays(today, 2)];
+        }
         this._askRange();
     }
 });

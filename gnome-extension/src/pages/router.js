@@ -69,6 +69,7 @@ class RouterPage extends Page {
         // expanded view only sets pageHeight on the Large toggle).
         this.onPageHeight(height);
         this._settings = settings;
+        this._homeShown = false;
         this._activityPhase = 0;
         this._activitySamples = [];
 
@@ -181,17 +182,33 @@ class RouterPage extends Page {
         return this._settings.get_boolean('router-enabled');
     }
 
-    /** Has notchfolkd poll while the page is on screen. */
+    /** Whether Home shows this page's card; its watch joins the full page's and the notch chip's. */
+    set homeShown(shown) {
+        shown = Boolean(shown);
+        if (shown === this._homeShown)
+            return;
+        this._homeShown = shown;
+        this._syncWatching();
+    }
+
+    /** One watch decision for the chip, the full page and Home, so closing one never stops another's polling. */
+    _syncWatching() {
+        const watching = this._settings.get_boolean('router-enabled') &&
+            (this._settings.get_boolean('router-notch') || this.active || this._homeShown);
+        this.daemon.attemptQuietly('router', 'SetWatching', watching);
+    }
+
+    /** Has notchfolkd poll while the page or its Home card is on screen. */
     onActivate() {
-        this.daemon.attemptQuietly('router', 'SetWatching', true);
+        this._syncWatching();
         this.daemon.attemptQuietly('router', 'Refresh');
         this._animateActivity();
     }
 
     onDeactivate() {
-        // The chip keeps its own watch; the page's ends with it.
+        // The chip and Home keep their own watch; the full page's ends with it.
         this.cancel('router-activity');
-        this.daemon.attemptQuietly('router', 'SetWatching', this._settings.get_boolean('router-notch'));
+        this._syncWatching();
     }
 
     /** Lays the numbers out again from the daemon's last reading, at most once a second. */

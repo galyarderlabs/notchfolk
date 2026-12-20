@@ -75,15 +75,26 @@ export function isWayland() {
 let stageTheme = null;
 const themeContext = () => (stageTheme ??= St.ThemeContext.get_for_stage(global.stage));
 
-/** Stage pixels per CSS pixel: 2 on a 200% display GNOME 46 to 49 lay out in physical pixels, else 1.
- * St scales what CSS sizes, never what code sets: that takes `px`. */
-export function uiScale() {
+/** Stage pixels per logical pixel of the display, as windows and GTK count them: 2 on a 200% display GNOME 46 to 49
+ * lay out in physical pixels, else 1. NotchFolk has no separate text zoom, so this is also its UI scale. */
+export function displayScale() {
     return themeContext().scale_factor;
+}
+
+/** Stage pixels per CSS pixel. St scales what CSS sizes, never what code sets: that takes `px`. */
+export function uiScale() {
+    return displayScale();
 }
 
 /** `n` CSS pixels in stage pixels, for a size, place or distance set from code (never an icon's `icon_size`). */
 export function px(n) {
     return n * uiScale();
+}
+
+/** An icon `n` CSS pixels big as `icon_size`, which St itself multiplies by the display's scale. Kept as a named
+ * helper so Home's cards use the same scale rule as the rest of the island. */
+export function iconSize(n) {
+    return Math.round(n);
 }
 
 /** Calls `apply(scale)` now (unless `now` is false) and whenever `uiScale` changes, while `actor` lives:
