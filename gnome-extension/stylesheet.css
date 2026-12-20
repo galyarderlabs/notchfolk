@@ -381,7 +381,7 @@
 
 /* The conversation, above the pill. */
 .notchfolk-chat { padding: 10px 16px 0 16px; spacing: 8px; }
-.notchfolk-chat-header { spacing: 6px; }
+.notchfolk-chat-header { spacing: 8px; }
 .notchfolk-chat-title { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.46); }
 .notchfolk-chat-copied, .notchfolk-card-copied { color: #30d158; }
 .notchfolk-chat-control-content { spacing: 6px; }
@@ -1315,14 +1315,19 @@
 
 .notchfolk-clip {
   width: 136px;
-  /* 107 with its border, as the row has always given it: its own height now, so a taller page (Settings → Size)
-   * leaves the cards as they are (their pictures are made for it, #24). */
+  /* 107 with its border, as the row has always given it: its own height, so a taller page never stretches it
+   * (its picture is made for it, #24). */
   height: 103px;
   border-radius: 12px;
   border: 2px solid transparent;
   background-color: #1c1c1e;
   color: #ffffff;
 }
+
+/* Large (Settings → Size): as tall as its taller page leaves the row (166 with its border), as Standard's is, and as
+ * wide as three whole and the start of a fourth under the fade fill its wider island, as on Standard. The thumbnail
+ * sizing follows LARGE_PICTURE in clipRules.js. */
+.notchfolk-shelf-large .notchfolk-clip { width: 166px; height: 162px; }
 
 .notchfolk-clip:hover { background-color: #242426; }
 /* The keyboard's choice, for Enter to paste. */

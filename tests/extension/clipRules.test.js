@@ -11,7 +11,7 @@ import {dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-import {HIDE_WHILE_SHARING, clipsVisibility, thumbSize} from '../../gnome-extension/src/clipRules.js';
+import {CARD_PICTURE, HIDE_WHILE_SHARING, LARGE_PICTURE, clipsVisibility, thumbSize} from '../../gnome-extension/src/clipRules.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schema = readFileSync(resolve(root, 'gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml'), 'utf8');
@@ -51,6 +51,34 @@ test('a small icon stays its own size', () => {
 test("an older notchfolkd's thumbnail covers, as before", () => {
     assert.equal(thumbSize(undefined, undefined, 2), 'cover');
     assert.equal(thumbSize(null, null, 1), 'cover');
+});
+
+test('the picture defaults to the standard card, so existing calls are unchanged', () => {
+    assert.deepEqual(CARD_PICTURE, [136, 108]);
+    assert.deepEqual(LARGE_PICTURE, [166, 162]);
+    for (const [w, h, d] of [[272, 216, 1], [272, 216, 2], [272, 56, 2], [100, 216, 2], [32, 32, 1]])
+        assert.equal(thumbSize(w, h, d), thumbSize(w, h, d, CARD_PICTURE));
+});
+
+test("a card's own thumbnail covers Large at 1× and keeps its pixels at 2×, never blown up", () => {
+    // 272×216 on Large's 166×162 picture: enough to cover at 1×, short of it at 2×.
+    assert.equal(thumbSize(272, 216, 1, LARGE_PICTURE), 'cover');
+    assert.equal(thumbSize(272, 216, 2, LARGE_PICTURE), '136px');
+    assert.equal(thumbSize(272, 216, 3, LARGE_PICTURE), '136px');
+});
+
+test("a thumbnail made for Large's picture covers it at 1× and 2×", () => {
+    // 332×324 is 166×162 at 2×.
+    assert.equal(thumbSize(332, 324, 1, LARGE_PICTURE), 'cover');
+    assert.equal(thumbSize(332, 324, 2, LARGE_PICTURE), 'cover');
+});
+
+test("a tall image on Large's card is sized by its height", () => {
+    assert.equal(thumbSize(100, 324, 2, LARGE_PICTURE), 'auto 162px');
+});
+
+test("an older notchfolkd's thumbnail covers on Large too", () => {
+    assert.equal(thumbSize(undefined, undefined, 2, LARGE_PICTURE), 'cover');
 });
 
 test('while sharing, the history stays hidden by default, as before the option existed', () => {

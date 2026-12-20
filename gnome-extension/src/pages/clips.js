@@ -13,7 +13,7 @@ import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import {thumbSize} from '../clipRules.js';
+import {CARD_PICTURE, LARGE_PICTURE, thumbSize} from '../clipRules.js';
 import {VERTICAL, onUiScale, uiScale} from '../compat.js';
 import * as Format from '../format.js';
 import {icon, iconButton, label, scrollSideways, wrapLines} from '../widgets.js';
@@ -90,6 +90,8 @@ export const ClipsView = GObject.registerClass({
         this._cards = new Map();
         /** A card's "Copied" (or similar), kept across redraws while it shows. */
         this._flashing = null;
+        /** Whether the cards are drawn for Large's taller page (see `large`). */
+        this._large = false;
 
         this._strip = new St.BoxLayout({style_class: 'notchfolk-clips'});
         this._scroll = new St.ScrollView({
@@ -126,6 +128,12 @@ export const ClipsView = GObject.registerClass({
             const [ageLabel, age] = card._age;
             ageLabel.text = Format.ago(age);
         }
+    }
+
+    /** Large (Settings → Size): taller cards, a larger file icon and an image's own thumbnail for them. Every card
+     * is drawn again at the next `update`. */
+    set large(large) {
+        this._large = large;
     }
 
     /** Shows only items of `kind` ('text', 'link', 'image', 'files'), or all. */
@@ -186,7 +194,7 @@ export const ClipsView = GObject.registerClass({
         this._all = [...all.filter(item => item.pinned), ...all.filter(item => !item.pinned)];
 
         // An unchanged item keeps its card; a changed or removed one's goes.
-        const keys = new Map(this._all.map(item => [item.id, JSON.stringify(item)]));
+        const keys = new Map(this._all.map(item => [item.id, this._keyOf(item)]));
         for (const [id, card] of this._cards) {
             if (keys.get(id) !== card._key || card._removed) {
                 card.destroy();
@@ -255,7 +263,7 @@ export const ClipsView = GObject.registerClass({
             if (this._cards.has(item.id))
                 continue;
             const card = this._card(item);
-            card._key = JSON.stringify(item);
+            card._key = this._keyOf(item);
             // Before the next drawn card of a later item.
             const later = this._all.slice(this._all.indexOf(item) + 1);
             const next = later.map(other => this._cards.get(other.id)).find(Boolean);
@@ -274,6 +282,11 @@ export const ClipsView = GObject.registerClass({
         if (this._pending)
             GLib.source_remove(this._pending);
         this._pending = 0;
+    }
+
+    /** What a card is drawn from: its item, at the size it is drawn for. */
+    _keyOf(item) {
+        return `${this._large ? 'large' : 'standard'} ${JSON.stringify(item)}`;
     }
 
     /** Why there are no cards: shared screen, no match, history off, or nothing yet. */
@@ -465,12 +478,17 @@ export const ClipsView = GObject.registerClass({
         switch (item.kind) {
         case 'image': {
             const body = new St.Widget({style_class: 'notchfolk-clip-thumb', x_expand: true, y_expand: true});
-            if (item.thumb) {
-                const uri = GLib.filename_to_uri(item.thumb, null).replace(/"/g, '%22');
+            // Large's own thumbnail once notchfolkd has made it; the card's until then.
+            const [thumb, thumbWidth, thumbHeight] = this._large && item.large_thumb
+                ? [item.large_thumb, item.large_thumb_width, item.large_thumb_height]
+                : [item.thumb, item.thumb_width, item.thumb_height];
+            if (thumb) {
+                const uri = GLib.filename_to_uri(thumb, null).replace(/"/g, '%22');
                 // Sized for the screen's pixels: 2 per CSS px on a 200% display, by St's scale or the monitor's.
                 const fit = () => {
                     const density = uiScale() * Math.max(body.get_resource_scale() || 1, 1);
-                    body.style = `background-image: url("${uri}"); background-size: ${thumbSize(item.thumb_width, item.thumb_height, density)};`;
+                    const size = thumbSize(thumbWidth, thumbHeight, density, this._large ? LARGE_PICTURE : CARD_PICTURE);
+                    body.style = `background-image: url("${uri}"); background-size: ${size};`;
                 };
                 onUiScale(body, fit);
                 body.connect('resource-scale-changed', fit);
@@ -493,7 +511,14 @@ export const ClipsView = GObject.registerClass({
             const box = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-clip-body', x_expand: true, y_expand: true});
             const names = item.preview.split('\n');
             const [type] = Gio.content_type_guess(names[0], null);
-            box.add_child(new St.Icon({gicon: Gio.content_type_get_icon(type), icon_size: 28, style_class: 'notchfolk-clip-file-icon', x_align: Clutter.ActorAlign.START}));
+            // Large's taller card: a larger icon, and the names at its foot, where an image's size sits.
+            box.add_child(new St.Icon({
+                gicon: Gio.content_type_get_icon(type),
+                icon_size: this._large ? 48 : 28,
+                style_class: 'notchfolk-clip-file-icon',
+                x_align: Clutter.ActorAlign.START,
+                ...this._large && {y_expand: true, y_align: Clutter.ActorAlign.START},
+            }));
             const name = label(names[0], 'notchfolk-clip-file-name');
             name.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
             box.add_child(name);

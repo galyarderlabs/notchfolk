@@ -116,6 +116,9 @@ const IN_BAR_RADIUS = 10;
 const IN_BAR_SHOULDER = 7;
 // The badge's radius plus the room round it (see PADDING in peek.js): the corners follow the badge.
 const PEEK_RADIUS = 28;
+// Hung from the top (the notch), its corners are these however tall it is (one that asks, an answer on three
+// lines): it reads as the notch grown, crisp as the closed and the open island, never an oval.
+const PEEK_NOTCH_RADIUS = 18;
 // Off a black bar the voice view has no bar to fill, so it starts this far below
 // the screen's top instead of below the bar.
 const PEEK_TOP_GLASS = 6;
@@ -863,6 +866,8 @@ export class Controller {
         this._fullscreenChanged = global.display.connect('in-fullscreen-changed', () => {
             this._syncMonitor();
             this._syncFullscreen();
+            // A copy's display taken or let go mid-alert: the alert goes from it, or comes back.
+            this._renderMirrors();
         });
         this._settingsChanged.push(this._settings.connect('changed::voice-assistant', () => {
             this._syncVoiceEnabled();
@@ -1389,8 +1394,8 @@ export class Controller {
         const revealInFullscreen = this._settings.get_boolean('reveal-in-fullscreen');
         const when = autoHide({
             mode, fullscreen, revealInFullscreen,
-            // A copy shows the island's alert, or else the closed island.
-            presentation: !mirror || this._presentation === 'peek' ? this._presentation : 'compact',
+            // A copy shows the island's alert (see `_mirrorShowsAlert`), or else the closed island.
+            presentation: !mirror ? this._presentation : this._mirrorShowsAlert(mirror) ? 'peek' : 'compact',
             visible: island.visible,
             hovered: island.hovered,
             barHidden: mode === 'top-bar' && this._barHidden(monitor),
@@ -2016,7 +2021,10 @@ export class Controller {
         // Off a black bar its room above counts from the screen's top, as much as below; a pill's from where it floats.
         const gap = this._pillGapOn(onBar);
         const inset = gap ?? this._bandOn(onBar);
-        const size = {width: peek.preferredWidth, height: inset + peek.preferredHeight, radius: PEEK_RADIUS * scale,
+        // Hung from the top (the notch), the corners are PEEK_NOTCH_RADIUS however tall the alert is; a pill's
+        // alert floats, its corners the badge's radius plus the room round it.
+        const radius = (gap === null ? PEEK_NOTCH_RADIUS : PEEK_RADIUS) * scale;
+        const size = {width: peek.preferredWidth, height: inset + peek.preferredHeight, radius,
             shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
         peek.style = `padding-top: ${inset / scale}px;`;
         return size;
@@ -2041,11 +2049,19 @@ export class Controller {
             this._renderMirror(mirror);
     }
 
+    /** Whether the copy on `mirror`'s display shows the island's alert: not over a full-screen app there unless
+     * Settings show alerts over them; else it rests there for a push alone, as the island does over one. */
+    _mirrorShowsAlert(mirror) {
+        return this._presentation === 'peek' &&
+            (this._settings.get_boolean('alerts-over-fullscreen') ||
+                !(global.window_group.visible && mirror.monitor?.inFullscreen));
+    }
+
     _renderMirror(mirror) {
         if (this._destroying)
             return;
         const onBar = this._isOnBar(mirror.monitor);
-        const alert = this._presentation === 'peek';
+        const alert = this._mirrorShowsAlert(mirror);
         const view = alert ? mirror.peek : mirror.compact;
         mirror.compact.inBar = this._compactInBar(onBar);
         mirror.island.pillGap = this._pillGapOn(onBar);
