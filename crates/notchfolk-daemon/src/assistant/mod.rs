@@ -2152,7 +2152,7 @@ async fn record(
     commands: &mut Commands,
     later: &mut VecDeque<Command>,
 ) -> Result<Recorded, Command> {
-    let mut mic = match Mic::start() {
+    let mut mic = match Mic::start().await {
         Ok(mic) => mic,
         Err(err) => {
             warn!("could not record: {err}");
