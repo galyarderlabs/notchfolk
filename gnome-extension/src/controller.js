@@ -37,6 +37,7 @@ import {initSounds, islandSound} from './sounds.js';
 import {NotificationCenter} from './notifications.js';
 import {PrivacyMonitor} from './privacy.js';
 import {PeekView} from './peek.js';
+import {pageOrder} from './pageOrder.js';
 import * as Playback from './playback.js';
 import {KeyboardWatcher, OsdHook, REACH_PX, TopBar, windowAtTop} from './shell.js';
 import {ShelfHelper} from './shelfHelper.js';
@@ -599,7 +600,8 @@ export class Controller {
         this._helloLog(`ready, ${this._sinceLoad()} ms after the load began`);
     }
 
-    /** Makes each page, in tab order. */
+    /** Makes each page, in Notchfolk's own tab order (DEFAULT_ORDER in pageOrder.js, the Call page first); Settings
+     * may put them in another. */
     _pageMakers() {
         const size = {height: PAGE_HEIGHT};
         const page = (path, name, args) => import(path).then(module => {
@@ -643,6 +645,8 @@ export class Controller {
             page.connect('cold', () => this._scheduleWarm());
         }
         const expanded = new ExpandedView(this._daemon, this._privacy, this._call, this._settings, pages);
+        // The tabs in the order Settings gives (Settings → Island → Pages), else Notchfolk's own.
+        expanded.order = this._tabOrder();
         expanded.connect('page-changed', () => {
             // A hand-picked page while open is a tab turn; opening and automatic switches are silent.
             if (this._expandWanted && expanded.pickedByHand) {
@@ -824,6 +828,12 @@ export class Controller {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncEventAlerts()));
         for (const key of ['hidden-pages', 'world-clocks', 'app-usage', 'devices-page', 'phone-page', 'weather-enabled', 'open-size'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncPages()));
+        this._settingsChanged.push(this._settings.connect('changed::page-order', () => {
+            this._expanded.order = this._tabOrder();
+            // The open island fits its tabs again, as it would opened anew.
+            if (this._presentation === 'expanded')
+                this._render();
+        }));
         this._settingsChanged.push(this._settings.connect('changed::app-usage-clear', () => this._syncAppUsage()));
         for (const key of ['island-theme', 'glass-tint'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncTheme()));
@@ -1492,6 +1502,11 @@ export class Controller {
     _syncEventAlerts() {
         const minutes = this._settings.get_boolean('event-alerts') ? this._settings.get_int('event-alert-minutes') : 0;
         this._expanded.pageNamed('calendar').alarmLead = minutes;
+    }
+
+    /** The tabs' order (Settings → Island → Pages): the call's first, then as set, else Notchfolk's own order. */
+    _tabOrder() {
+        return ['call', ...pageOrder(this._settings.get_strv('page-order'))];
     }
 
     /** The pages left out in Settings lose their tabs; the Calendar page's world clocks as Settings say. */
