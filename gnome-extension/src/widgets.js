@@ -14,10 +14,11 @@ import Pango from 'gi://Pango';
 import PangoCairo from 'gi://PangoCairo';
 import St from 'gi://St';
 
-import {BATTERY_COLORS, BATTERY_OUTLINE, batteryGeometry, batteryName, batteryState, boltPath, boltWidth, shownPercent}
+import {BATTERY_COLORS, BATTERY_OUTLINE, batteryGeometry, batteryName, batteryState, boltWidth, drawBolt, shownPercent}
     from './batteryRules.js';
 import {loudestOf, waveLevel} from './cavaCore.js';
 import {onUiScale, px, uiScale} from './compat.js';
+import {cutAtWord} from './linesRules.js';
 import * as Theme from './theme.js';
 import {islandSound} from './sounds.js';
 
@@ -143,6 +144,14 @@ class Lines extends St.Bin {
     _init(child, lines, props = {}) {
         super._init({child, x_expand: true, ...props});
         this._lines = lines;
+        /** The text as given, and what is shown of it (see `_endAtWord`). */
+        this._whole = child.text;
+        this._cut = null;
+        this._cutSource = null;
+        this.connect('destroy', () => {
+            if (this._cutSource)
+                GLib.source_remove(this._cutSource);
+        });
     }
 
     /** As many of its lines as there are, up to `lines`: counted here, as an ellipsizing label measures one
@@ -172,7 +181,34 @@ class Lines extends St.Bin {
     /** The label gets all of it: given that height, it wraps and ellipsizes to fill it. */
     vfunc_allocate(box) {
         this.set_allocation(box);
-        this.child?.allocate(this.get_theme_node().get_content_box(box));
+        const content = this.get_theme_node().get_content_box(box);
+        this.child?.allocate(content);
+        this._endAtWord(Math.floor(content.get_width()));
+    }
+
+    /** Past its lines, the text ends in "…" after a whole word, where Pango would cut one: the words that fit with
+     * it found once per width (a few layouts, halving the count each time), never per frame. */
+    _endAtWord(width) {
+        const label = this.child;
+        if (!label || width <= 0)
+            return;
+        // Set from outside since: the whole text again.
+        if (label.text !== this._cut)
+            this._whole = label.text;
+        if (width === this._cutWidth && label.text === this._cut)
+            return;
+        this._cutWidth = width;
+        const cut = cutAtWord(this._whole, this._lines, (words, atWidth) => this._lineCount(words, atWidth), width);
+        this._cut = cut;
+        if (cut === label.text)
+            return;
+        // Not while being laid out: the label takes it before the next frame.
+        this._cutSource ??= GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
+            this._cutSource = null;
+            if (this.child === label && this._cut !== null)
+                label.text = this._cut;
+            return GLib.SOURCE_REMOVE;
+        });
     }
 });
 
@@ -701,16 +737,7 @@ class BatteryPill extends St.DrawingArea {
             if (!bolt)
                 return;
             const height = text.height * 1.05;
-            for (const [op, ...args] of boltPath(left + text.width + gap, (this._height - height) / 2, height)) {
-                if (op === 'M')
-                    cr.moveTo(...args);
-                else if (op === 'L')
-                    cr.lineTo(...args);
-                else if (op === 'C')
-                    cr.curveTo(...args);
-                else
-                    cr.closePath();
-            }
+            drawBolt(cr, left + text.width + gap, (this._height - height) / 2, height);
         };
     }
 });

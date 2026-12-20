@@ -3,10 +3,30 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
-import {BATTERY_SIZES, LOW_BATTERY, batteryGeometry, batteryName, batteryState, boltPath, boltWidth, shownPercent}
+import {BATTERY_SIZES, LOW_BATTERY, batteryGeometry, batteryName, batteryState, boltPath, boltWidth, drawBolt, shownPercent}
     from '../../gnome-extension/src/batteryRules.js';
+
+const NOTCHFOLK_BOLT = [
+    ['M', 9.2, 1],
+    ['L', 3.6, 9.1],
+    ['L', 7.2, 9.1],
+    ['L', 6.6, 15],
+    ['L', 12.4, 6.7],
+    ['L', 8.7, 6.7],
+    ['Z'],
+];
+
+function assertStepsClose(actual, expected) {
+    assert.deepEqual(actual.map(([op]) => op), expected.map(([op]) => op));
+    for (let i = 0; i < expected.length; i++) {
+        for (let j = 1; j < expected[i].length; j++)
+            assert.ok(Math.abs(actual[i][j] - expected[i][j]) < 1e-9,
+                `step ${i}, coordinate ${j}: ${actual[i][j]} != ${expected[i][j]}`);
+    }
+}
 
 test('the number is the level rounded, kept within 0 to 100; no level shows nothing', () => {
     assert.equal(shownPercent(0), 0);
@@ -67,14 +87,44 @@ test('the body is about 2.2 times as wide as tall, its cap beside it, the number
     }
 });
 
-test('the bolt is one closed shape in the box it was asked for', () => {
+test('the bolt is NotchFolk’s absolute six-point polygon, not Isle’s curved path', () => {
+    // At the asset's own origin and height, the drawing steps are its absolute SVG coordinates.
+    assertStepsClose(boltPath(3.6, 1, 14), NOTCHFOLK_BOLT);
+    assert.ok(Math.abs(boltWidth(14) - 8.8) < 1e-9);
+});
+
+test('the bolt scales to the requested top-left and bounds', () => {
     const steps = boltPath(10, 4, 8);
-    assert.equal(steps[0][0], 'M');
-    assert.equal(steps.at(-1)[0], 'Z');
     const points = steps.flatMap(([op, ...args]) => op === 'Z' ? [] : [args.slice(-2)]);
     const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
-    // The curves' ends lie within its box; its edge touches the box's sides.
-    assert.ok(Math.min(...xs) >= 10 - 0.5 && Math.max(...xs) <= 10 + boltWidth(8) + 0.5);
-    assert.ok(Math.min(...ys) >= 4 - 0.5 && Math.max(...ys) <= 12 + 0.5);
-    assert.ok(Math.abs(boltWidth(8) - 8 * 11.52 / 13.1) < 1e-9);
+    assert.ok(Math.abs(Math.min(...xs) - 10) < 1e-9);
+    assert.ok(Math.abs(Math.max(...xs) - (10 + boltWidth(8))) < 1e-9);
+    assert.ok(Math.abs(Math.min(...ys) - 4) < 1e-9);
+    assert.ok(Math.abs(Math.max(...ys) - 12) < 1e-9);
+    assert.ok(Math.abs(boltWidth(8) - 8 * 8.8 / 14) < 1e-9);
+});
+
+test('the charging draw path emits NotchFolk’s polygon as Cairo commands', () => {
+    const calls = [];
+    const cr = {
+        moveTo: (...args) => calls.push(['M', ...args]),
+        lineTo: (...args) => calls.push(['L', ...args]),
+        curveTo: (...args) => calls.push(['C', ...args]),
+        closePath: () => calls.push(['Z']),
+    };
+    drawBolt(cr, 3.6, 1, 14);
+    assertStepsClose(calls, NOTCHFOLK_BOLT);
+
+    // The widget reaches this drawer only for its charging glyph, beside the percentage.
+    const widgets = readFileSync(new URL('../../gnome-extension/src/widgets.js', import.meta.url), 'utf8');
+    assert.ok(widgets.includes('this._charging ? boltWidth('));
+    assert.ok(widgets.includes('drawBolt(cr, left + text.width + gap,'));
+});
+
+test('the bolt provenance and geometry name the real NotchFolk asset', () => {
+    const svg = readFileSync(new URL('../../gnome-extension/icons/notchfolk-bolt.svg', import.meta.url), 'utf8');
+    const rules = readFileSync(new URL('../../gnome-extension/src/batteryRules.js', import.meta.url), 'utf8');
+    assert.ok(svg.includes('M9.2 1 3.6 9.1h3.6L6.6 15l5.8-8.3H8.7z'));
+    assert.ok(rules.includes('icons/notchfolk-bolt.svg'));
+    assert.ok(!rules.includes('icons/isle-bolt.svg'));
 });
