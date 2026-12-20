@@ -1115,3 +1115,4 @@
 .nf-stage-ctrl .nf-sc-play{width:38px;height:38px;font-size:11px}
 [role="tab"][data-state="on"]{color:#fff}
 button[aria-pressed="true"]{outline:1px solid rgba(255,255,255,.45);outline-offset:2px}
+.nfk-note{display:none;margin-top:10px;font-size:13px;color:rgba(255,255,255,.6)}

@@ -51,3 +51,65 @@
     if(b.classList.contains('notchfolk-karaoke-toggle')){ b.classList.toggle('on'); }
   },true);
 })();
+
+/* FAQ opens and closes, the shape and face pickers take a selection, and "try it live" opens the island. */
+(function(){
+  const SHAPES=['cloud','pebble','squircle','capsule','hexagon','drop','ghost'];
+  const FACES=['cat','bunny','rocket','sprout','star','speech bubble','light bulb','witch hat'];
+  document.addEventListener('click',function(e){
+    const b=e.target.closest('button'); if(!b) return;
+    const label=(b.textContent||'').replace(/\s+/g,' ').trim();
+    const low=label.toLowerCase();
+
+    // FAQ: aria-expanded + the grid-rows panel next to it
+    if(b.hasAttribute('aria-expanded')){
+      const open=b.getAttribute('aria-expanded')==='true';
+      b.setAttribute('aria-expanded',open?'false':'true');
+      const panel=b.nextElementSibling;
+      if(panel&&panel.style){ panel.style.gridTemplateRows=open?'0fr':'1fr'; }
+      const badge=b.querySelector('span.rotate-45,span[class*="rotate-"]');
+      if(badge){ badge.classList.toggle('rotate-45',!open); }
+      return;
+    }
+
+    // "try it live" opens the island it belongs to
+    if(low==='try it live'){
+      const isl=(b.closest('section')||document.body).querySelector('.nfk-i');
+      if(isl) window.NotchfolkIsland.apply(isl,{open:true});
+      return;
+    }
+
+    // shape and face pickers: one selected, and the shape reaches the island pill
+    const shape=SHAPES.find(s=>low.startsWith(s));
+    const face=FACES.find(f=>low.startsWith(f));
+    if(shape||face){
+      const wrap=b.parentElement;
+      if(wrap)[...wrap.children].forEach(c=>c.removeAttribute('aria-pressed'));
+      b.setAttribute('aria-pressed','true');
+      if(shape){
+        const R={cloud:'18px',pebble:'14px',squircle:'22px',capsule:'999px',hexagon:'10px',drop:'50% 50% 50% 20%',ghost:'16px 16px 4px 4px'};
+        document.querySelectorAll('.nfk-i .nfk-compact, .nfk-i .nfk-shell').forEach(el=>{
+          el.style.setProperty('--nfk-shape',R[shape]); el.style.borderRadius=R[shape];
+        });
+      }
+    }
+  },true);
+})();
+
+/* Install tabs: the platform is selectable, and Windows is honestly not shipped yet. */
+(function(){
+  function note(anchor,text){
+    let n=anchor.parentElement.querySelector('.nfk-note');
+    if(!n){ n=document.createElement('div'); n.className='nfk-note'; anchor.parentElement.appendChild(n); }
+    n.textContent=text; n.style.display='block';
+    clearTimeout(n._t); n._t=setTimeout(()=>{ n.style.display='none'; },6000);
+  }
+  document.addEventListener('click',function(e){
+    const b=e.target.closest('button'); if(!b) return;
+    const low=(b.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+    if(low!=='linux'&&low!=='windows') return;
+    const row=b.parentElement;
+    [...row.querySelectorAll('[role="tab"]')].forEach(t=>t.setAttribute('aria-selected',t===b?'true':'false'));
+    if(low==='windows') note(row,'Windows is next. The extension runs on GNOME today.');
+  },true);
+})();
