@@ -232,6 +232,21 @@
       </div>`;
     },
 
+    terminal(){
+      return `<div class="notchfolk-page notchfolk-terminal-page">
+        <div class="nfk-term-bar"><span class="nfk-term-tab">Terminal</span><span class="nfk-term-count">18:42 [12/57]</span></div>
+        <div class="nfk-term-body">
+          <div class="nfk-term-line"><span class="nfk-term-prompt">Kamis 19 Nov - 18:42</span> <span class="nfk-term-user">~/notchfolk</span> <span class="nfk-term-cmd">$ ./bin/nf-doctor</span></div>
+          <div class="nfk-term-out">notchfolk 1.5.0</div>
+          <div class="nfk-term-out">Service: running</div>
+          <div class="nfk-term-out">Voice assistant:</div>
+          <div class="nfk-term-out nfk-ind">Speech recognition: /home/galyarder/.local/bin/notchfolk-whisper (models: medium), on the processor (integrated graphics are not used)</div>
+          <div class="nfk-term-out nfk-ind">Claude Code: /home/galyarder/.local/bin/claude (signed in)</div>
+          <div class="nfk-term-out nfk-ind">Codex: /home/galyarder/.nvm/versions/node/v24.15.0/bin/codex (signed in)</div>
+          <div class="nfk-term-out nfk-ind">Grok: not installed</div>
+        </div>
+      </div>`;
+    },
     calendar(){
       const days=[];
       for(let i=0;i<30;i++){ const d=i+1; const cls=d===6?'notchfolk-cal-day today':'notchfolk-cal-day'; days.push(`<span class="notchfolk-cal-cell"><span class="${cls}">${d}</span></span>`); }
@@ -254,8 +269,8 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:275,vitals:190};
-  const PAGE_W={lyrics:720};
+  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300};
+  const PAGE_W={lyrics:720,terminal:880,agents:720};
   function render(root){
     const open=root.dataset.open==='1';
     const page=root.dataset.page||'music';
@@ -293,13 +308,15 @@
   function fit(slot){
     const island=slot.querySelector('.nfk-i'); if(!island) return;
     const compact=island.dataset.open==='0';
-    const base=compact?232:(island.dataset.page==='lyrics'?720:600);
+    const cssW=parseFloat(getComputedStyle(island).getPropertyValue('--nfk-w'));
+    const base=compact?232:(cssW||600);
     const host=slot.parentElement||slot;
     const avail=host.getBoundingClientRect().width||base;
     const z=Math.min(1,avail/base);
     island.style.zoom=z;
     const fixed=(slot.dataset.fitWidth||'').trim();
     if(fixed!=='100%') slot.style.width=(base*z)+'px';
+    slot.style.overflow='visible';
   }
   function mountSlots(){
     const stageEl=document.getElementById('nfkStageIsland');
@@ -324,7 +341,8 @@
   window.NotchfolkIsland={
     mountAll,
     apply(root,{page,open}){ if(page)root.dataset.page=page; if(open!==undefined)root.dataset.open=open?'1':'0'; render(root); },
-    setPage(root,page){root.dataset.page=page;root.dataset.open='1';render(root);},
+    setPage(root,page){root.dataset.page=page;root.dataset.open='1';render(root);
+      const host=root.parentElement; if(host&&host.classList.contains('nfk-slot')) fit(host);},
   };
 
   // pages section: site tablist drives the live island
