@@ -164,11 +164,9 @@ a { color: inherit; }
    Bagian atas sengaja terang supaya notch hitam tampak menonjol. Gambar statis = ringan. */
 .wall {
   position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u) * 320px); overflow: hidden;
-  background:
-    radial-gradient(70% 60% at 50% -12%, #ffffff 0%, rgba(255,255,255,.65) 30%, transparent 62%),
-    linear-gradient(180deg, #fdfcf8 0%, #e6f4ec 30%, #dff0fb 60%, #ece3fd 100%);
+  background: url(images/wall.jpg) center top / cover no-repeat, #eef3f7;
 }
-.petal {
+.petal { display: none;
   position: absolute; left: 50%; top: calc(var(--u) * 430px);
   width: calc(var(--u) * 175px); height: calc(var(--u) * 420px); margin-left: calc(var(--u) * -87.5px);
   transform-origin: 50% 0; transform: rotate(calc(var(--r) + 180deg));
@@ -178,7 +176,7 @@ a { color: inherit; }
   opacity: .62; filter: blur(calc(var(--u) * 10px));
 }
 .petal.back { width: calc(var(--u) * 280px); margin-left: calc(var(--u) * -140px); height: calc(var(--u) * 400px); opacity: .3; filter: blur(calc(var(--u) * 16px)); }
-.wall .shine { position: absolute; inset: 0; background: radial-gradient(45% 40% at 50% 30%, rgba(255,255,255,.35), transparent 70%); mix-blend-mode: soft-light; }
+.wall .shine { opacity: .35; position: absolute; inset: 0; background: radial-gradient(45% 40% at 50% 30%, rgba(255,255,255,.35), transparent 70%); mix-blend-mode: soft-light; }
 
 /* ===== Notch tiruan (ukuran dalam dp, diskalakan --u) ================================== */
 .mn-holder { position: absolute; top: 0; left: 50%; transform: translateX(-50%) scale(var(--u)); transform-origin: top center; }
@@ -576,7 +574,7 @@ svg.ctl { width: 17px; height: 17px; fill: #fff; } /* tombol prev / play / next 
 /* ===== Fitur ======================================================================== */
 section { padding: 110px 0 0; }
 section[id] { scroll-margin-top: 84px; }
-.sec-title { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.05; letter-spacing: -.03em; font-weight: 800; margin: 0 0 14px; max-width: 16ch; }
+.sec-title { margin: 0 0 16px; font-size: clamp(30px, 4.4vw, 50px); line-height: 1.05; letter-spacing: -.028em; font-weight: 800; }
 .sec-lede { color: var(--mist); max-width: 36em; margin: 0 0 54px; }
 .features { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 64px; }
 .feature.lead { grid-column: 1 / -1; align-items: center; gap: 18px; padding: 26px 0; border-top: 1px solid var(--line); }
@@ -654,10 +652,10 @@ section[id] { scroll-margin-top: 84px; }
 
 /* ===== Download, FAQ, footer ============================================================= */
 .download { text-align: center; padding-top: 140px; }
-.download .icon { width: 132px; height: 132px; filter: drop-shadow(0 24px 40px rgba(31,111,184,.3)); }
+.download .icon { display: block; margin: 0 auto 30px; width: 132px; height: 132px; filter: drop-shadow(0 24px 40px rgba(31,111,184,.3)); }
 .download h2 { font-size: clamp(36px, 5vw, 60px); line-height: 1.02; letter-spacing: -.03em; margin: 28px 0 10px; font-weight: 800; }
 .download > p { color: var(--mist); margin: 0 auto; max-width: 30em; }
-.steps { text-align: left; max-width: 620px; margin: 70px auto 0; padding: 30px 34px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
+.steps { text-align: left; max-width: 920px; margin: 70px auto 0; padding: 30px 34px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
 .steps h3 { margin: 0 0 6px; font-size: 19px; }
 .steps > p { margin: 0 0 16px; color: var(--mist); font-size: 15px; }
 .steps ol { margin: 0; padding-left: 22px; font-size: 16px; }
@@ -728,8 +726,8 @@ footer a:hover { color: var(--ink); }
 .set-hint img { width: 20px; height: 20px; }
 /* ===== Notchfolk: install command block ============================================== */
 .cmd { position: relative; text-align: left; background: #101828; color: #e6f0ff; border-radius: 14px;
-  padding: 18px 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px;
-  line-height: 1.55; overflow-x: auto; white-space: nowrap; }
+  padding: 18px 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+  line-height: 1.55; white-space: nowrap; overflow-x: auto; padding-right: 118px; }
 .cmd code { font: inherit; color: inherit; }
 .cmd .copy { position: absolute; top: 10px; right: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08);
   color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer;
@@ -747,6 +745,62 @@ footer a:hover { color: var(--ink); }
 .cal-row span { color: rgba(255,255,255,.55); margin-left: auto; font-size: 11px; }
 
 .download .why { text-align: left; max-width: 760px; margin: 16px auto 0; }
+
+/* ===== Bagian bergaya halaman resmi: eyebrow, band, kartu ============================= */
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px; font-size: 13px;
+  letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--mist); }
+.eyebrow i { width: 22px; height: 2px; border-radius: 2px; background: var(--glow); }
+.sec-h { margin: 0 0 18px; font-size: clamp(34px, 5vw, 58px); line-height: 1.03; letter-spacing: -.03em; font-weight: 800; }
+.sec-h .soft { color: var(--mist); }
+.sec-p { margin: 0; max-width: 30em; color: var(--mist); font-size: 19px; }
+.hero h1 .hl { background: var(--glow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.why-band { padding: 96px 0 40px; }
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 40px; }
+.why-col { border-radius: 26px; padding: 28px 28px 30px; border: 1px solid var(--line); }
+.why-col h3 { margin: 0 0 16px; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--mist); font-weight: 700; }
+.why-col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.why-col li { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start; font-size: 16.5px; line-height: 1.45; }
+.why-col li b { font-weight: 650; }
+.why-col.bad { background: #f6f4ec; }
+.why-col.good { background: #fff; box-shadow: 0 30px 60px -44px rgba(26,34,51,.45); }
+.why-col .mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; line-height: 1; }
+.why-col.bad .mark { background: #e7e2d4; color: #8a8272; }
+.why-col.good .mark { background: var(--glow); color: #14312a; }
+.why-col .sub { color: var(--mist); font-size: 15px; }
+
+.pages-band { padding: 90px 0 30px; }
+.pages-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 36px; }
+.pcard { position: relative; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 22px;
+  padding: 22px 22px 20px; font: inherit; color: inherit; cursor: pointer; transition: transform .3s var(--spring), box-shadow .3s ease, border-color .3s ease; }
+.pcard:hover { transform: translateY(-3px); box-shadow: 0 26px 50px -34px rgba(26,34,51,.5); border-color: #ddd8c8; }
+.pcard .pc-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: #f4f1e7; margin-bottom: 14px; }
+.pcard .pc-ico svg { width: 19px; height: 19px; fill: var(--ink); }
+.pcard h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+.pcard p { margin: 0; color: var(--mist); font-size: 15px; line-height: 1.45; }
+.pcard .try { display: inline-block; margin-top: 14px; font-size: 13.5px; font-weight: 700; color: var(--indigo); }
+.pcard[aria-pressed="true"] { border-color: #cfd8c8; box-shadow: 0 0 0 2px rgba(31,122,84,.14) inset; }
+
+@media (max-width: 1080px) { .pages-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 780px) { .pages-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .why-grid { grid-template-columns: 1fr; } .pages-grid { grid-template-columns: 1fr; } .why-band, .pages-band { padding-top: 70px; } }
+
+footer { border-top: 1px solid var(--line); margin-top: 90px; padding: 54px 0 40px; }
+.foot-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 32px; }
+.foot-brand { display: grid; gap: 12px; align-content: start; }
+.foot-brand .fb-top { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.foot-brand img { width: 24px; height: 24px; }
+.foot-brand p { margin: 0; color: var(--mist); font-size: 15px; max-width: 26em; }
+.foot-col h4 { margin: 0 0 12px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--mist); }
+.foot-col a { display: block; text-decoration: none; font-size: 15px; padding: 3px 0; color: var(--ink); }
+.foot-col a:hover { color: var(--indigo); }
+.foot-base { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; color: var(--mist); font-size: 14px; }
+@media (max-width: 860px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
+
+@media (max-width: 760px) {
+  .cmd { white-space: pre-wrap; overflow-wrap: anywhere; padding: 46px 16px 16px; }
+  .download .icon { width: 104px; height: 104px; margin-bottom: 22px; }
+}
 </style>
 </head>
 <body>
@@ -755,12 +809,12 @@ footer a:hover { color: var(--ink); }
   <a class="brand" href="#top"><img src="images/icon.png" alt="">Notchfolk</a>
   <div class="bar-r">
   <nav aria-label="Main">
-    <a href="#preview">Preview</a>
+    <a href="#preview">Look</a>
     <a href="#features">Features</a>
+    <a href="#pages">Pages</a>
     <a href="#light">Lightweight</a>
-    <a href="#customize">Customize</a>
     <a href="#new">What's new</a>
-    <a href="#download">Download</a>
+    <a href="#download">Install</a>
     <a class="nav-support" href="#support">Support</a>
   </nav>
   <div class="lang" role="group" aria-label="Language" data-l="en">
@@ -774,9 +828,9 @@ footer a:hover { color: var(--ink); }
 
 <main id="top">
   <div class="wrap hero">
-    <span class="soon">Now available for GNOME 46–51</span>
-    <h1>A little world in your notch.</h1>
-    <p class="lede">Notchfolk turns the top edge of your GNOME desktop into a small notch that shows your music, synced lyrics, tasks, calendar and AI — then quietly gets out of the way.</p>
+    <a class="soon" href="#new"><b>1.7.11</b> &nbsp;See what&rsquo;s new <span aria-hidden="true">&rsaquo;</span></a>
+    <h1>A little world<br>in your <span class="hl">notch</span>.</h1>
+    <p class="lede">Your music, synced lyrics, calls, tasks and AI, alive at the top of your screen. Hover to see everything; ask, and it gets it done.</p>
     <div class="cta">
       <div class="cta-row">
         <a class="btn" href="#download">
@@ -1069,8 +1123,53 @@ footer a:hover { color: var(--ink); }
     </div>
   </section>
 
+  <section class="wrap why-band" id="why">
+    <p class="eyebrow"><i></i>Why Notchfolk</p>
+    <h2 class="sec-h">Everything that needs you,<br><span class="soft">in one place.</span></h2>
+    <p class="sec-p">No more pop-ups over your work. Notchfolk brings it all to the notch, where you already look.</p>
+    <div class="why-grid">
+      <div class="why-col bad">
+        <h3>Without Notchfolk</h3>
+        <ul>
+          <li><span class="mark">&times;</span><span><b>Volume blocks your video</b><br><span class="sub">The OSD lands in the middle of the frame.</span></span></li>
+          <li><span class="mark">&times;</span><span><b>Messages cover your work</b><br><span class="sub">Every notification steals the same corner.</span></span></li>
+          <li><span class="mark">&times;</span><span><b>Music hides a window away</b><br><span class="sub">Skip a track and you lose your place.</span></span></li>
+          <li><span class="mark">&times;</span><span><b>Your assistant waits in a terminal</b><br><span class="sub">Out of sight, so you forget it is there.</span></span></li>
+        </ul>
+      </div>
+      <div class="why-col good">
+        <h3>With Notchfolk</h3>
+        <ul>
+          <li><span class="mark">&#10003;</span><span><b>One hover away</b><br><span class="sub">The island opens where your eyes already go.</span></span></li>
+          <li><span class="mark">&#10003;</span><span><b>Nothing covers the window</b><br><span class="sub">Alerts grow out of the notch, then leave.</span></span></li>
+          <li><span class="mark">&#10003;</span><span><b>Controls without switching</b><br><span class="sub">Music, lyrics, timers and tasks in place.</span></span></li>
+          <li><span class="mark">&#10003;</span><span><b>The assistant where you look</b><br><span class="sub">Ask in a sentence; the answer lands in the notch.</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap pages-band" id="pages">
+    <p class="eyebrow"><i></i>Every page</p>
+    <h2 class="sec-h">One hover away.</h2>
+    <p class="sec-p">Turn on the pages you need and the island fits what is left. Pick one to open it in the island above.</p>
+    <div class="pages-grid" id="pageCards">
+      <button class="pcard" type="button" data-page="call"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M6.6 3.6c-.7-.7-1.8-.6-2.4.2l-1 1.5c-.8 1.1-.8 2.5-.3 3.7 2.6 5.6 7.1 10.1 12.7 12.7 1.2.5 2.6.5 3.7-.3l1.5-1c.8-.6.9-1.7.2-2.4l-2.6-2.6c-.6-.6-1.5-.7-2.2-.2l-1.5 1c-.4.3-1 .2-1.3-.1l-4.3-4.3c-.3-.3-.4-.9-.1-1.3l1-1.5c.5-.7.4-1.6-.2-2.2z"/></svg></span><h3>Call</h3><p>Who is on the line, how long you have been talking, and mute without leaving the window.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="music"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M19 3.2c0-.7-.6-1.2-1.3-1.1l-8.4 1.6c-.6.1-1 .6-1 1.2v10.5a3.2 3.2 0 1 0 2.4 3.1V8.2l6.2-1.2v6.6a3.2 3.2 0 1 0 2.4 3.1z"/></svg></span><h3>Music</h3><p>Any player, with cover art, controls and output. Spotify, your browser, anything MPRIS.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="lyrics"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M5 4.5h14a1.6 1.6 0 0 1 1.6 1.6v11.8A1.6 1.6 0 0 1 19 19.5H5a1.6 1.6 0 0 1-1.6-1.6V6.1A1.6 1.6 0 0 1 5 4.5zm2.6 4.2h8.8M7.6 12h6.2M7.6 15.2h4.4"/></svg></span><h3>Synced lyrics</h3><p>The island widens and takes the cover&rsquo;s colour, each line lighting up as it is sung.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="pomo"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M12 4.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8zm0 2.2a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4zm-.9-5.6h4.2v2.2h-4.2z"/><rect x="11.1" y="8.4" width="1.9" height="5.4" rx=".9"/></svg></span><h3>Focus timer</h3><p>A calm Pomodoro with the whole round at a glance and a breathing activity in the notch.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="todo"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M4.4 3.2h15.2c.9 0 1.6.7 1.6 1.6v14.4c0 .9-.7 1.6-1.6 1.6H4.4c-.9 0-1.6-.7-1.6-1.6V4.8c0-.9.7-1.6 1.6-1.6zm9.9 5.2-4.6 4.7-2.3-2.3-1.5 1.5 3.8 3.8 6.1-6.2z"/></svg></span><h3>Reminders</h3><p>A plain list. Tick it off and it is gone; missed ones stay for seven days.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="notif"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M12 2.8a6.6 6.6 0 0 1 6.6 6.6v5l1.7 2.4c.4.6 0 1.4-.7 1.4H4.4c-.7 0-1.1-.8-.7-1.4l1.7-2.4v-5A6.6 6.6 0 0 1 12 2.8zM9.5 19.4h5a2.5 2.5 0 0 1-5 0z"/></svg></span><h3>Notifications</h3><p>A tidy list, with reply and do not disturb, instead of a banner over your work.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="cal"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M7 2.6a1 1 0 0 1 1 1v.8h8v-.8a1 1 0 1 1 2 0v.9h1.4c1 0 1.8.8 1.8 1.8v13c0 1-.8 1.8-1.8 1.8H4.6c-1 0-1.8-.8-1.8-1.8v-13c0-1 .8-1.8 1.8-1.8H6v-.9a1 1 0 0 1 1-1zm12.4 7.8H4.6v9.4h14.8z"/></svg></span><h3>Calendar</h3><p>Your events at a glance, with a gentle nudge before each one starts.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="water"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M12 2.4s7 7.6 7 12.4a7 7 0 0 1-14 0c0-4.8 7-12.4 7-12.4z"/></svg></span><h3>Water</h3><p>Your bottle, your goal, and today&rsquo;s progress on an hourly chart.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="prayer"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M14.6 3a7.6 7.6 0 1 0 6 12.3A6.2 6.2 0 0 1 14.6 3z"/><circle cx="18.6" cy="5.4" r="1.5"/></svg></span><h3>Prayer</h3><p>Today&rsquo;s prayers on a sun arc, calculated on your computer, with a quiet reminder.</p><span class="try">Try it live &rarr;</span></button>
+      <button class="pcard" type="button" data-page="shelf"><span class="pc-ico"><svg viewBox="0 0 24 24"><path d="M3.2 12.6h4.6l1.5 2.6h5.4l1.5-2.6h4.6v5.6c0 1-.8 1.8-1.8 1.8H5c-1 0-1.8-.8-1.8-1.8zm2.4-8.4h12.8c1 0 1.8.8 1.8 1.8v4.6h-5.4l-1.5 2.6H10.7L9.2 10.6H3.8V6c0-1 .8-1.8 1.8-1.8z"/></svg></span><h3>Files tray</h3><p>Drop files on the notch to keep them close, then drag them out later.</p><span class="try">Try it live &rarr;</span></button>
+    </div>
+  </section>
+
   <!-- ================= Fitur ================= -->
     <section id="features" class="wrap">
+    <p class="eyebrow"><i></i>Features</p>
     <h2 class="sec-title">Everything you glance at, in one place.</h2>
     <p class="sec-lede">Hover the notch to open it. Move away and it closes. Nothing to arrange, nothing to pin.</p>
     <div class="features">
@@ -1134,8 +1233,9 @@ footer a:hover { color: var(--ink); }
   </section>
 
     <section class="wrap">
-    <h2 class="sec-title">A small companion that knows when to rest.</h2>
-    <p class="sec-lede">When nothing is happening, the clock fades and a pair of eyes appears. They doze off after a while, and wave hello when you come back.</p>
+    <p class="eyebrow"><i></i>Built right</p>
+    <h2 class="sec-title">Light enough to forget it is there.</h2>
+    <p class="sec-lede">Closed and idle, the notch shows the time and what is playing, and nothing else. It draws only while something moves.</p>
     <div class="quiet">
       <div><h3>Light on your PC</h3><p>Notchfolk draws only while something moves. When it&apos;s idle it uses no CPU at all, even with music in the background.</p></div>
       <div><h3>Your data stays here</h3><p>Tasks, water logs and shelf items are stored on your computer. There are no accounts and no tracking.</p></div>
@@ -1144,6 +1244,7 @@ footer a:hover { color: var(--ink); }
   </section>
 
     <section id="light" class="wrap">
+    <p class="eyebrow"><i></i>Look</p>
     <h2 class="sec-title">So light, you&apos;ll forget it&apos;s there.</h2>
     <p class="sec-lede">Notchfolk is built natively for GNOME, not on a hidden web browser. It sits quietly until something happens, then gets out of the way again.</p>
     <div class="light">
@@ -1212,6 +1313,7 @@ footer a:hover { color: var(--ink); }
   </section>
 
     <section id="new" class="wrap">
+    <p class="eyebrow"><i></i>What&rsquo;s new</p>
     <h2 class="sec-title">New in Notchfolk 1.7.</h2>
     <p class="sec-lede">A camera in the island, the machine&apos;s vitals, sounds of its own, and a greeting that is the first thing you see.</p>
     <div class="news">
@@ -1239,7 +1341,8 @@ footer a:hover { color: var(--ink); }
 
     <section id="download" class="wrap download">
     <img class="icon" src="images/icon.png" alt="Notchfolk icon">
-    <h2>Get Notchfolk for GNOME</h2>
+    <p class="eyebrow" style="justify-content:center"><i></i>Install</p>
+    <h2>Up and running in a minute.</h2>
     <p>GNOME 46&ndash;51 on Linux, x86_64.</p>
     <div class="steps">
       <h3>Install with one command</h3>
@@ -1301,7 +1404,8 @@ footer a:hover { color: var(--ink); }
   </section>
 
     <section id="faq" class="wrap faq">
-    <h2 class="sec-title">Questions</h2>
+    <p class="eyebrow"><i></i>FAQ</p>
+    <h2 class="sec-title">Questions, answered.</h2>
     <details><summary>How do I install Notchfolk?</summary><p>Paste the install command above in a terminal. It installs the extension and the daemon to your home folder, then log out and back in (or restart GNOME Shell on X11). Run the same command again to update; your settings stay as you set them.</p></details>
     <details><summary>Which GNOME versions work?</summary><p>GNOME 46 to 51, on Linux (x86_64), Wayland or X11. It&apos;s a GNOME Shell extension, so it needs GNOME Shell.</p></details>
     <details><summary>How does voice control work?</summary><p>Press Super+I and speak. Whisper runs on your device &mdash; set it up with notchfolk-setup-voice &mdash; and turns your words into text. If it doesn&apos;t catch you, run notchfolkd --doctor to check the microphone.</p></details>
@@ -1326,8 +1430,38 @@ footer a:hover { color: var(--ink); }
 
 <footer>
   <div class="wrap">
-    <span>&copy; 2026 Notchfolk. Synced lyrics by <a href="https://lrclib.net">LRCLIB</a>. GPL-3.0.</span>
-    <span><a href="#privacy">Privacy</a> &nbsp; <a href="#faq">FAQ</a> &nbsp; <a href="#note">Disclaimer</a> &nbsp; <a href="#feedback">Feedback</a> &nbsp; <a href="#download">Download</a></span>
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <span class="fb-top"><img src="images/icon.png" alt="">Notchfolk</span>
+        <p>A living notch for the top of your GNOME desktop: music, synced lyrics, calls, tasks, calendar and an assistant, then out of the way.</p>
+        <p style="font-size:14px">Version <span class="js-ver">1.7.11</span> &middot; GPL-3.0 &middot; GNOME 46&ndash;51</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <a href="#preview">Preview</a>
+        <a href="#features">Features</a>
+        <a href="#pages">Pages</a>
+        <a href="#new">What&rsquo;s new</a>
+      </div>
+      <div class="foot-col">
+        <h4>Install</h4>
+        <a href="#download">One command</a>
+        <a href="https://github.com/galyarderlabs/notchfolk/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="#faq">Questions</a>
+        <a href="#support">Support</a>
+      </div>
+      <div class="foot-col">
+        <h4>Project</h4>
+        <a href="https://github.com/galyarderlabs/notchfolk" target="_blank" rel="noopener">Source code</a>
+        <a href="https://github.com/galyarderlabs/notchfolk/issues" target="_blank" rel="noopener">Report an issue</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#note">Disclaimer</a>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>&copy; 2026 Notchfolk. Synced lyrics by <a href="https://lrclib.net">LRCLIB</a>. GPL-3.0.</span>
+      <span>Made for GNOME 46&ndash;51</span>
+    </div>
   </div>
 </footer>
 
@@ -1586,6 +1720,18 @@ function shSetHot(on) { shHot = on; shRun(); }
 function shDropNow() { shHot = false; shDx = shCx; shDropT = 0; shGv = 7.7; shRun(); }
 function shStop() { shHot = false; shHov = 0; shHv = 0; shDropT = -1; shG = 0; shGv = 0; shDraw(); mn.style.transform = ""; }
 
+
+// ---- Kartu halaman: buka halaman itu di island di atas -------------------------------------
+document.querySelectorAll("#pageCards .pcard").forEach(card => {
+  card.addEventListener("click", () => {
+    const page = card.dataset.page;
+    show(page);
+    keepBtn = page;
+    document.querySelectorAll("#pageCards .pcard").forEach(c => c.setAttribute("aria-pressed", String(c === card)));
+    document.getElementById("preview").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+});
+
 show("idle");
 
 // Tanggal & jam mengikuti pengunjung
@@ -1811,7 +1957,101 @@ fit(); addEventListener("resize", fit);
  "If it makes your day better, give it a star on GitHub.": "Kalau Notchfolk bikin harimu lebih enak, beri bintang di GitHub.",
  "Star": "Bintang",
  "Close": "Tutup",
- "downloads so far": "unduhan sejauh ini"
+ "downloads so far": "unduhan sejauh ini",
+ "Look": "Lihat",
+ "Pages": "Halaman",
+ "Install": "Pasang",
+ "See what’s new": "Lihat yang baru",
+ "A little world": "Dunia kecil",
+ "in your": "di",
+ "notch": "notch-mu",
+ "Your music, synced lyrics, calls, tasks and AI, alive at the top of your screen. Hover to see everything; ask, and it gets it done.": "Musik, lirik tersinkron, panggilan, tugas, dan AI-mu, hidup di tepi atas layar. Arahkan kursor untuk melihat semuanya; minta, dan dia kerjakan.",
+ "Call": "Panggilan",
+ "Why Notchfolk": "Kenapa Notchfolk",
+ "Everything that needs you,": "Semua yang butuh kamu,",
+ "in one place.": "di satu tempat.",
+ "No more pop-ups over your work. Notchfolk brings it all to the notch, where you already look.": "Tidak ada lagi pop-up di atas pekerjaanmu. Notchfolk membawa semuanya ke notch, tempat yang sudah kamu lihat.",
+ "Without Notchfolk": "Tanpa Notchfolk",
+ "Volume blocks your video": "Volume menutupi videomu",
+ "The OSD lands in the middle of the frame.": "OSD mendarat di tengah bingkai.",
+ "Messages cover your work": "Pesan menutupi pekerjaanmu",
+ "Every notification steals the same corner.": "Setiap notifikasi merebut sudut yang sama.",
+ "Music hides a window away": "Musik sembunyi satu jendela jauhnya",
+ "Skip a track and you lose your place.": "Lewati satu lagu, dan kamu kehilangan tempatmu.",
+ "Your assistant waits in a terminal": "Assistant-mu menunggu di terminal",
+ "Out of sight, so you forget it is there.": "Di luar pandangan, jadi kamu lupa dia ada.",
+ "With Notchfolk": "Dengan Notchfolk",
+ "One hover away": "Cukup satu hover",
+ "The island opens where your eyes already go.": "Island terbuka di tempat matamu sudah mengarah.",
+ "Nothing covers the window": "Tidak ada yang menutupi jendela",
+ "Alerts grow out of the notch, then leave.": "Peringatan tumbuh dari notch, lalu pergi.",
+ "Controls without switching": "Kontrol tanpa pindah jendela",
+ "Music, lyrics, timers and tasks in place.": "Musik, lirik, timer, dan tugas di tempatnya.",
+ "The assistant where you look": "Assistant di tempat kamu melihat",
+ "Ask in a sentence; the answer lands in the notch.": "Tanya satu kalimat; jawabannya mendarat di notch.",
+ "Every page": "Setiap halaman",
+ "One hover away.": "Cukup satu hover.",
+ "Turn on the pages you need and the island fits what is left. Pick one to open it in the island above.": "Nyalakan halaman yang kamu butuhkan dan island menyesuaikan sisanya. Pilih satu untuk membukanya di island di atas.",
+ "Who is on the line, how long you have been talking, and mute without leaving the window.": "Siapa yang di telepon, sudah berapa lama bicara, dan mute tanpa meninggalkan jendela.",
+ "Try it live →": "Coba langsung →",
+ "Any player, with cover art, controls and output. Spotify, your browser, anything MPRIS.": "Player apa pun, dengan cover art, kontrol, dan output. Spotify, browser-mu, apa saja yang MPRIS.",
+ "The island widens and takes the cover’s colour, each line lighting up as it is sung.": "Island melebar dan mengambil warna cover-nya, tiap baris menyala saat dinyanyikan.",
+ "A calm Pomodoro with the whole round at a glance and a breathing activity in the notch.": "Pomodoro yang tenang dengan seluruh sesi terlihat sekali pandang dan aktivitas napas di notch.",
+ "Reminders": "Pengingat",
+ "A plain list. Tick it off and it is gone; missed ones stay for seven days.": "Daftar polos. Centang dan hilang; yang terlewat tinggal tujuh hari.",
+ "Notifications": "Notifikasi",
+ "A tidy list, with reply and do not disturb, instead of a banner over your work.": "Daftar rapi, dengan balas dan jangan ganggu, bukan banner di atas pekerjaanmu.",
+ "Your events at a glance, with a gentle nudge before each one starts.": "Acaramu sekali pandang, dengan dorongan halus sebelum masing-masing mulai.",
+ "Your bottle, your goal, and today’s progress on an hourly chart.": "Botolmu, targetmu, dan progres hari ini dalam grafik per jam.",
+ "Today’s prayers on a sun arc, calculated on your computer, with a quiet reminder.": "Sholat hari ini di busur matahari, dihitung di komputermu, dengan pengingat yang tenang.",
+ "Files tray": "Baki file",
+ "Drop files on the notch to keep them close, then drag them out later.": "Jatuhkan file ke notch untuk menyimpannya dekat, lalu seret keluar lagi.",
+ "150 tools your AI can use — your data and actions, the machine, the web, memory, notes, skills, documents, mail and drive — over a local server on your computer.": "150 tool untuk AI-mu — data dan aksimu, mesin, web, memori, catatan, skill, dokumen, mail, dan drive — lewat server lokal di komputermu.",
+ "Camera": "Kamera",
+ "A photo, or a live preview of what the lens sees, opened from the island. The preview asks the camera for the format it already compresses, so frames cost a fifth of one core.": "Foto, atau pratinjau langsung apa yang dilihat lensa, dibuka dari island. Pratinjau meminta format yang sudah dikompresi kameranya, jadi tiap frame hanya seperlima satu core.",
+ "Vitals": "Vital",
+ "The machine's own pulse: CPU, memory and load, on a page you can glance at instead of a terminal.": "Denyut mesinnya sendiri: CPU, memori, dan load, di halaman yang bisa kamu lihat sekilas daripada terminal.",
+ "Built right": "Dibangun benar",
+ "Light enough to forget it is there.": "Cukup ringan sampai kamu lupa dia ada.",
+ "Closed and idle, the notch shows the time and what is playing, and nothing else. It draws only while something moves.": "Saat tertutup dan diam, notch menampilkan waktu dan apa yang diputar, tidak lebih. Dia menggambar hanya saat ada yang bergerak.",
+ "Name": "Nama",
+ "Memory": "Memori",
+ "Disk": "Disk",
+ "Network": "Jaringan",
+ "What’s new": "Yang baru",
+ "New in Notchfolk 1.7.": "Yang baru di Notchfolk 1.7.",
+ "A camera in the island, the machine's vitals, sounds of its own, and a greeting that is the first thing you see.": "Kamera di island, vital mesin, suaranya sendiri, dan sapaan yang jadi hal pertama yang kamu lihat.",
+ "The camera": "Kameranya",
+ "A photo, or a live preview of what the lens sees, opened from the island. The preview asks the camera for the format it already compresses and runs at 30 fps on about a fifth of one core, and a still discards the dark frames auto exposure starts with, so a photo is as bright as the preview beside it.": "Foto, atau pratinjau langsung apa yang dilihat lensa, dibuka dari island. Pratinjau meminta format yang sudah dikompresi kameranya dan berjalan 30 fps di sekitar seperlima satu core, dan jepretan membuang frame gelap yang dipakai auto exposure di awal, jadi fotonya seterang pratinjau di sebelahnya.",
+ "The machine's own pulse, on a page in the island: CPU, memory and load, sampled without holding the daemon for a quarter of a second.": "Denyut mesinnya sendiri, di halaman dalam island: CPU, memori, dan load, disampel tanpa menahan daemon seperempat detik.",
+ "Hello": "Halo",
+ "The island greets you once per session, and the word is the island's first shape: it is drawn before the notch, fitted to its own size, and comes back after a lock and unlock.": "Island menyapamu sekali per sesi, dan kata itu adalah bentuk pertama island: digambar sebelum notch, dipasankan ke ukurannya sendiri, dan kembali setelah lock lalu unlock.",
+ "Island sounds": "Suara island",
+ "Small sounds for what the notch does, off in Settings until you want them.": "Suara kecil untuk apa yang dilakukan notch, mati di Settings sampai kamu mau.",
+ "The fixes beneath": "Perbaikan di baliknya",
+ "The camera page stopped cooking the laptop and the preview stopped juddering; the greeting decides at the one moment the island shows its first shape, so a slow load cannot spend it; the vitals sampler no longer holds the runtime; and every build step that holds the Shell for 250 ms or more is named in hello.log.": "Halaman kamera berhenti memanaskan laptop dan pratinjaunya berhenti tersendat; sapaan memutuskan di satu saat island menampilkan bentuk pertamanya, jadi load lambat tidak bisa menghabiskannya; sampler vital tidak lagi menahan runtime; dan setiap langkah build yang menahan Shell 250 ms atau lebih dicatat di hello.log.",
+ "Version 1.7.11 is the latest release. Run the install command again to update; your settings stay as you set them.": "Versi 1.7.11 adalah rilis terbaru. Jalankan perintah instalasi lagi untuk memperbarui; pengaturanmu tetap seperti yang kamu atur.",
+ "Up and running in a minute.": "Siap jalan dalam satu menit.",
+ "Prefer a package?": "Lebih suka paket?",
+ "is prepared in": "sudah disiapkan di",
+ ", but AUR registration is paused, so it isn't published yet —": ", tapi registrasi AUR masih ditahan, jadi belum terbit —",
+ "won't find it. The command above is the way to install for now.": "tidak akan menemukannya. Perintah di atas adalah cara memasang untuk sekarang.",
+ "with": "dengan",
+ "Notchfolk is a personal project, built by one person in their spare time. It started as a fork of Isle, and it is still shaped by what I use every day.": "Notchfolk adalah proyek pribadi, dibangun satu orang di waktu luangnya. Dia mulai sebagai fork dari Isle, dan masih dibentuk oleh apa yang saya pakai setiap hari.",
+ "Thank you": "Terima kasih",
+ "for trying it.": "sudah mencobanya.",
+ "This is a living project. You may run into bugs, and some setups may behave a little differently from mine. If something breaks, please tell me through": "Ini proyek yang hidup. Kamu mungkin menemui bug, dan sebagian setup bisa berperilaku sedikit berbeda dari milik saya. Kalau ada yang rusak, tolong kabari saya lewat",
+ "and I'll keep improving it.": "dan saya akan terus memperbaikinya.",
+ "or the official GitHub releases. If a file ever comes from anywhere else, don't run it. That file isn't from me.": "atau rilis resmi di GitHub. Kalau ada file yang datang dari tempat lain, jangan dijalankan. File itu bukan dari saya.",
+ "Questions, answered.": "Pertanyaan, dijawab.",
+ "A living notch for the top of your GNOME desktop: music, synced lyrics, calls, tasks, calendar and an assistant, then out of the way.": "Notch yang hidup untuk bagian atas desktop GNOME-mu: musik, lirik tersinkron, panggilan, tugas, kalender, dan assistant, lalu menyingkir.",
+ "Product": "Produk",
+ "One command": "Satu perintah",
+ "Releases": "Rilis",
+ "Project": "Proyek",
+ "Source code": "Kode sumber",
+ "© 2026 Notchfolk. Synced lyrics by": "© 2026 Notchfolk. Lirik tersinkron oleh",
+ "Made for GNOME 46–51": "Dibuat untuk GNOME 46–51"
 };
   const SKIP = "script,style,svg,code,textarea,#laptop,.sw-art";
   const ATTRS = ["placeholder", "aria-label", "alt", "title"];
