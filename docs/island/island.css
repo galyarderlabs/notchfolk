@@ -1058,3 +1058,16 @@
 .nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control img{width:14px!important;height:14px!important}
 .nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control-box{display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important}
 .nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control-label{font-size:10px!important;color:rgba(255,255,255,.62)!important}
+/* devices: the two actions sit on their own row under the name, as in gsconnect.js */
+.nfk-i .notchfolk-page.notchfolk-devices-page .notchfolk-device-card{flex-wrap:wrap!important}
+.nfk-i .notchfolk-page.notchfolk-devices-page .notchfolk-device-actions{flex-basis:100%!important;margin-left:0!important;justify-content:flex-start!important;display:flex!important;gap:8px!important}
+
+/* phone: shelf's pairing view, QR at the right as pages/shelf.js draws it */
+.nfk-i .notchfolk-page.notchfolk-phone-page{display:flex!important;flex-direction:column!important;padding:8px 18px 0!important;gap:10px!important}
+.nfk-i .nfk-phone-body{position:relative;display:flex;align-items:flex-start;gap:12px}
+.nfk-i .nfk-phone-texts{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.nfk-i .nfk-phone-title{font-size:13.5px;font-weight:600;color:#fff}
+.nfk-i .nfk-phone-status{font-size:11px;color:rgba(255,255,255,.55);display:flex;align-items:center;gap:6px}
+.nfk-i .nfk-phone-stop{margin-left:auto}
+.nfk-i .nfk-phone-qr{width:96px;height:96px;border-radius:8px;overflow:hidden;background:#fff;padding:5px;flex:none}
+.nfk-i .nfk-phone-qr svg{width:100%;height:100%;display:block}

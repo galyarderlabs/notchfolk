@@ -214,7 +214,7 @@
             <span class="notchfolk-device-name">galyarder</span>
             <span class="notchfolk-device-status"><span class="notchfolk-device-dot"></span>Connected via GSConnect</span>
           </div>
-          <span class="notchfolk-device-battery"><span class="notchfolk-device-power">Battery</span><span class="notchfolk-device-power">Not charging</span></span><span class="notchfolk-device-ring"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle cx="17" cy="17" r="14" fill="none" stroke="#30d158" stroke-width="3" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="22" transform="rotate(-90 17 17)"/></svg><span class="notchfolk-device-ring-text">73%</span></span>
+          <span class="notchfolk-device-battery"><span class="notchfolk-device-power">Battery</span><span class="notchfolk-device-power">Not charging</span></span><span class="notchfolk-device-ring"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle cx="17" cy="17" r="14" fill="none" stroke="#30d158" stroke-width="3" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="44" transform="rotate(-90 17 17)"/></svg><span class="notchfolk-device-ring-text">50%</span></span>
           <div class="notchfolk-device-actions">
             <button class="notchfolk-pill notchfolk-pill-small">${ico('notchfolk-phone.svg')}Ring phone</button>
             <button class="notchfolk-pill notchfolk-pill-small">${ico('notchfolk-shelf.svg')}Send clipboard</button>
@@ -354,6 +354,30 @@
           ${row('C','#10a37f','ChatGPT',4,'7m')}
           ${row('M','#2f6bff','Muse',3,'6m')}
           ${row('F','#3b82f6','Files',2,'3m')}
+        </div>
+      </div>`;
+    },
+    phone(){
+      // shelf's Phone segment: pair a phone by scanning, as pages/shelf.js shows it
+      let seed=7; const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+      const N=25; let cells='';
+      const finder=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
+      const inFinder=(x,y)=>((x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9));
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){ if(inFinder(x,y))continue; if(rnd()>0.52) cells+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#000"/>`; }
+      const qr=`<svg viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges"><rect width="${N}" height="${N}" fill="#fff"/>${cells}${finder(0,0)}${finder(N-7,0)}${finder(0,N-7)}</svg>`;
+      return `<div class="notchfolk-page notchfolk-shelf notchfolk-phone-page">
+        <div class="notchfolk-shelf-bar">
+          <span class="notchfolk-segmented"><span class="notchfolk-segment">Clipboard</span><span class="notchfolk-segment">Files</span><span class="notchfolk-segment checked">Phone</span></span>
+          <span class="notchfolk-shelf-filters">${ico('notchfolk-shelf.svg')}${ico('notchfolk-apps.svg')}${ico('notchfolk-terminal.svg')}</span>
+          <span class="notchfolk-shelf-tools">${ico('notchfolk-apps.svg')}${ico('notchfolk-shelf.svg')}</span>
+        </div>
+        <div class="nfk-phone-body">
+          <div class="nfk-phone-texts">
+            <span class="nfk-phone-title">Scan with your phone</span>
+            <span class="nfk-phone-status"><span class="notchfolk-device-dot"></span>Android phone · Chrome · 192.168.100.9 · away</span>
+          </div>
+          <button class="notchfolk-pill notchfolk-pill-small nfk-phone-stop">Stop</button>
+          <div class="nfk-phone-qr">${qr}</div>
         </div>
       </div>`;
     },
