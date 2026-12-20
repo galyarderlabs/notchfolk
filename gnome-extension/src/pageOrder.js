@@ -12,9 +12,42 @@ export const DEFAULT_ORDER = ['music', 'notifications', 'focus', 'reminders', 's
     'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera'];
 
 /** The AI plans on the Usage page, in Notchfolk's own order (notchfolkd reports Claude, then Grok, then ChatGPT as
- * Codex saw it), then the assistant's own providers (Settings → Assistant), for a usage backend that reports them
- * (Settings → AI Usage → Order may give another). */
-export const PROVIDER_ORDER = ['claude', 'grok', 'codex', 'hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy'];
+ * Codex saw it), then the assistant's own providers (Settings → Assistant), for a usage backend that reports them,
+ * then the quota backends (OpenCode, Antigravity, Qwen Code). Antigravity's pools (agy-claude-gpt, agy-argon) follow
+ * agy. Settings → AI Usage → Order may give another. */
+export const PROVIDER_ORDER = ['claude', 'grok', 'codex', 'hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy',
+    'qwen'];
+
+/** A provider's own id: only Antigravity's pools share their parent's colour, logo, switch and place. */
+export function providerOwn(id) {
+    return id.startsWith('agy-') ? 'agy' : id;
+}
+
+/** The provider id behind a display name in a Usage alert; Antigravity comes first because its pools name other AIs. */
+export function usageProvider(name) {
+    const normalized = name.toLowerCase();
+    if (normalized.startsWith('antigravity'))
+        return 'agy';
+    if (normalized.includes('opencode'))
+        return 'opencode';
+    if (normalized.includes('qwen'))
+        return 'qwen';
+    if (normalized.includes('claude'))
+        return 'claude';
+    if (normalized.includes('grok'))
+        return 'grok';
+    if (normalized.includes('gpt') || normalized.includes('codex'))
+        return 'codex';
+    return null;
+}
+
+/** The plans with their own switch, off until turned on. */
+export const USAGE_SWITCHES = {agy: 'usage-agy', opencode: 'usage-opencode', qwen: 'usage-qwen'};
+
+/** The Settings switch for a Usage alert's display name, or null for a provider without its own switch. */
+export function usageSwitch(provider) {
+    return USAGE_SWITCHES[usageProvider(provider)] ?? null;
+}
 
 /**
  * `wanted` (the `page-order` setting) made whole: names not in `defaults` and repeats are dropped, and each page it

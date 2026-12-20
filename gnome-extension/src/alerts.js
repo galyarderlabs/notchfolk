@@ -9,6 +9,7 @@ import GLib from 'gi://GLib';
 import * as Format from './format.js';
 import * as Playback from './playback.js';
 import {notificationIcon, plainBody} from './notifications.js';
+import {usageProvider} from './pageOrder.js';
 import * as Theme from './theme.js';
 import {LOW_BATTERY, deviceIcon} from './widgets.js';
 
@@ -399,21 +400,18 @@ export function usage(provider, window, percent, resetsAt, critical) {
     const at = GLib.DateTime.new_from_unix_local(Math.floor(resetsAt / 1000));
     // Within the next 20 hours (later today or tomorrow morning), the time alone; later, with the day.
     const when = resetsAt - Date.now() < 20 * 3600e3 ? Format.timeOfDay(at) : `${at.format('%a')} ${Format.timeOfDay(at)}`;
-    const name = provider.toLowerCase();
+    const id = usageProvider(provider);
+    const icons = {agy: 'notchfolk-agy', opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen',
+        claude: 'notchfolk-claude', grok: 'notchfolk-grok', codex: 'notchfolk-openai'};
     return {
         key: `usage:${provider}:${window}`,
-        icon: name.includes('claude') ? 'notchfolk-claude'
-            : name.includes('grok') ? 'notchfolk-grok'
-            : name.includes('gpt') || name.includes('codex') ? 'notchfolk-openai' : 'notchfolk-gauge',
+        icon: icons[id] ?? 'notchfolk-gauge',
         ring: Math.min(1, percent / 100),
         title: provider,
         subtitle: resetsAt > 0 ? `${limitName(window)} · resets ${when}` : limitName(window),
         value: percentText(percent),
         // In the plan's own colour, as on the Usage page; red once nearly used up.
-        tone: Math.round(percent) >= critical ? 'bad'
-            : name.includes('claude') ? 'claude'
-            : name.includes('grok') ? 'grok'
-            : name.includes('gpt') || name.includes('codex') ? 'codex' : 'neutral',
+        tone: Math.round(percent) >= critical ? 'bad' : id ?? 'neutral',
         duration: REMINDER_DURATION,
         page: 'usage',
     };

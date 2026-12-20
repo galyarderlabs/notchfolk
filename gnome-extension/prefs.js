@@ -19,7 +19,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {DesktopAppInfo} from './src/appInfo.js';
 import {Bot, COLORS, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
-import {movePage, pageOrder, storedOrder} from './src/pageOrder.js';
+import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
 import * as WorldClocks from './src/worldClocks.js';
 
@@ -112,13 +112,13 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     // AI plan usage: only the providers signed in on this computer are listed.
     _usagePage(settings, window) {
         const page = new Adw.PreferencesPage({title: 'AI Usage', icon_name: 'power-profile-performance-symbolic'});
-        const found = usageProviders();
+        const found = usageProviders(settings);
         const group = new Adw.PreferencesGroup({
             title: 'AI Usage',
             description: found.length
                 ? 'How much of your plans\' limits is used, on a Usage page in the open island, with a warning ' +
                   'as one nears its end. Found from the apps you are signed in to; nothing else to set up.'
-                : 'Sign in to Claude Code, Codex or Grok and your plan shows up here.',
+                : 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code and your plan shows up here.',
         });
         const enabled = switchRow(settings, 'usage-enabled', 'Show AI usage', 'The Usage page and its warnings');
         group.add(enabled);
@@ -146,6 +146,13 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         }
         enabled.sensitive = found.length > 0;
         page.add(group);
+
+        // With more than one plan there is an order to choose (Settings → AI Usage → Order).
+        if (found.length > 1) {
+            const orderGroup = usageOrderGroup(settings, window, found);
+            settings.bind('usage-enabled', orderGroup, 'sensitive', Gio.SettingsBindFlags.GET);
+            page.add(orderGroup);
+        }
 
         // Only the AIs found on this computer; none, and the group is not there at all.
         const agents = agentsFound();
@@ -2225,9 +2232,9 @@ function pagesGroup(settings, window) {
     const usage = switchRow(settings, 'usage-enabled', 'AI Usage', 'Your AI plans’ limits, and warnings as one nears its end');
     usage.add_prefix(new Gtk.Image({icon_name: 'power-profile-performance-symbolic'}));
     // Only its switch goes grey: its tab can still be moved meanwhile.
-    if (!usageProviders().length) {
+    if (!usageProviders(settings).length) {
         lockSwitch(usage, true);
-        usage.subtitle = 'Sign in to Claude Code, Codex or Grok to see your plan';
+        usage.subtitle = 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code to see your plan';
     }
     const router = switchRow(settings, 'router-enabled', 'Router',
         'Gateway usage; configure the connection on the Router settings page');
@@ -2659,6 +2666,26 @@ function grokHome() {
     return GLib.getenv('GROK_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.grok']);
 }
 
+/** Whether the user signed in to agy, as notchfolkd tells (assistant/agy.rs, keyring.rs): a file before agy 1.5
+ * (before 1.4, and since), the desktop's keyring from 1.5 on. Only whether its item is there is asked, by its
+ * attributes, locked items included — the secret is never read. */
+function agySignedIn() {
+    const home = GLib.get_home_dir();
+    if (['.gemini/antigravity-cli/antigravity-oauth-token', '.gemini/jetski-standalone-oauth-token']
+        .some(login => GLib.file_test(GLib.build_filenamev([home, login]), GLib.FileTest.EXISTS)))
+        return true;
+    try {
+        const [unlocked, locked] = Gio.DBus.session.call_sync('org.freedesktop.secrets', '/org/freedesktop/secrets',
+            'org.freedesktop.Secret.Service', 'SearchItems',
+            new GLib.Variant('(a{ss})', [{service: 'gemini', username: 'antigravity'}]),
+            new GLib.VariantType('(aoao)'), Gio.DBusCallFlags.NONE, 2000, null).deepUnpack();
+        return unlocked.length + locked.length > 0;
+    } catch {
+        // No keyring on this desktop.
+        return false;
+    }
+}
+
 /** Whether AI `id` has a sign-in, checked as notchfolkd does (brain.rs `signed_in`). */
 function signedIn(id) {
     const exists = (...parts) => GLib.file_test(GLib.build_filenamev(parts), GLib.FileTest.EXISTS);
@@ -2708,8 +2735,7 @@ function signedIn(id) {
         return (env('NOTCHFOLK_OPENAI_API_KEY') && env('NOTCHFOLK_OPENAI_BASE_URL')) ||
             Boolean(aiEnvValue('NOTCHFOLK_OPENAI_API_KEY') && aiEnvValue('NOTCHFOLK_OPENAI_BASE_URL'));
     case 'agy':
-        return exists(GLib.get_home_dir(), '.gemini/antigravity-cli/antigravity-oauth-token') ||
-            exists(GLib.get_home_dir(), '.gemini/jetski-standalone-oauth-token');
+        return agySignedIn();
     case 'oh-my-pi':
         return Boolean(findProgram('omp'));
     case 'opencode': {
@@ -2770,20 +2796,102 @@ function nvmBins(home) {
     return versions.map(name => GLib.build_filenamev([root, name, 'bin']));
 }
 
-/** The AI providers signed in here, as rows to switch: Claude Code's sign-in, Codex's (or its logs), and Grok's. */
-// Where notchfolkd reads them (usage.rs): Claude Code's config dir, the user's Codex home and Notchfolk's own.
-function usageProviders() {
+/** The AI providers signed in here, as rows to switch: Claude Code's sign-in, Codex's (or its logs), Grok's,
+ * Antigravity's, OpenCode's and Qwen Code's; and one turned on that is signed out now, saying so. */
+// Where notchfolkd reads them (usage.rs, usage/opencode.rs, usage/qwen.rs): Claude Code's config dir, the user's
+// Codex home and Notchfolk's own, agy's keyring item or file, OpenCode's data dir, Qwen Code's home.
+function usageProviders(settings) {
     const providers = [];
+    // A switch the user turned on themselves stays listed, saying it is signed out, so the choice never looks
+    // undone; one never touched (Claude's, Codex's and Grok's are on by default) simply is not listed.
+    const signedOut = (key, title, app) => {
+        if (settings.get_user_value(key)?.unpack() === true)
+            providers.push({key, title, subtitle: `Not signed in now: sign in with ${app} and its limits show again`});
+    };
     // The plan's name is notchfolkd's (Settings → Assistant, the Usage page), as the apps name it.
     if (GLib.file_test(GLib.build_filenamev([claudeConfigDir(), '.credentials.json']), GLib.FileTest.EXISTS))
         providers.push({key: 'usage-claude', title: 'Claude', subtitle: 'Signed in with Claude Code'});
-    const signedIn = GLib.file_test(GLib.build_filenamev([codexHome(), 'auth.json']), GLib.FileTest.EXISTS);
+    else
+        signedOut('usage-claude', 'Claude', 'Claude Code');
+    const codexSignedIn = GLib.file_test(GLib.build_filenamev([codexHome(), 'auth.json']), GLib.FileTest.EXISTS);
     const sessions = [[codexHome(), 'sessions'], [GLib.get_user_data_dir(), 'notchfolk', 'codex', 'sessions']];
-    if (signedIn || sessions.some(dir => GLib.file_test(GLib.build_filenamev(dir), GLib.FileTest.IS_DIR)))
+    if (codexSignedIn || sessions.some(dir => GLib.file_test(GLib.build_filenamev(dir), GLib.FileTest.IS_DIR)))
         providers.push({key: 'usage-codex', title: 'ChatGPT', subtitle: 'Signed in with Codex'});
+    else
+        signedOut('usage-codex', 'ChatGPT', 'Codex');
     if (GLib.file_test(GLib.build_filenamev([grokHome(), 'auth.json']), GLib.FileTest.EXISTS))
         providers.push({key: 'usage-grok', title: 'Grok', subtitle: 'Signed in with Grok'});
+    else
+        signedOut('usage-grok', 'Grok', 'Grok');
+    if (agySignedIn())
+        providers.push({key: 'usage-agy', title: 'Antigravity',
+            subtitle: 'Its Gemini, Claude and GPT, and Argon limits, read with agy when the Usage page opens, at most every 30 minutes'});
+    else
+        signedOut('usage-agy', 'Antigravity', 'Antigravity (agy)');
+    // Found as notchfolkd looks; whether a plan with a quota is behind the sign-in, notchfolkd says.
+    const found = (dir, files) => files.some(file => GLib.file_test(GLib.build_filenamev([dir, file]), GLib.FileTest.EXISTS));
+    if (found(GLib.build_filenamev([GLib.get_user_data_dir(), 'opencode']), ['auth.json', 'opencode.db']))
+        providers.push({key: 'usage-opencode', title: 'OpenCode',
+            subtitle: 'Shows once opencode is signed in to an OpenCode Go plan: its 5-hour, weekly and monthly limits'});
+    else
+        signedOut('usage-opencode', 'OpenCode', 'OpenCode');
+    const qwenHome = GLib.getenv('QWEN_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.qwen']);
+    if (found(qwenHome, ['settings.json', 'subscription_credentials.json']))
+        providers.push({key: 'usage-qwen', title: 'Qwen Code',
+            subtitle: 'Shows once Qwen Code uses an Alibaba Cloud Token or Coding Plan, read with the Bailian CLI (bl)'});
+    else
+        signedOut('usage-qwen', 'Qwen Code', 'Qwen Code');
     return providers;
+}
+
+/** The plans found, in the Usage page's order, with arrows to move each; top here shows first there. */
+function usageOrderGroup(settings, window, found) {
+    const group = new Adw.PreferencesGroup({title: 'Order',
+        description: 'Which plan comes first on the Usage page.'});
+    const ids = found.map(({key}) => key.replace('usage-', ''));
+    const order = () => pageOrder(settings.get_strv('usage-order'), PROVIDER_ORDER);
+    const rows = new Map();
+    for (const {key, title} of found) {
+        const id = key.replace('usage-', '');
+        const row = new Adw.ActionRow({title});
+        const move = (step, iconName, tooltip) => {
+            const button = new Gtk.Button({icon_name: iconName, css_classes: ['flat', 'circular'], tooltip_text: tooltip,
+                valign: Gtk.Align.CENTER});
+            button.connect('clicked', () => {
+                // Among the plans listed here; one not signed in now keeps its place.
+                settings.set_strv('usage-order', storedOrder(moveAmong(order(), ids, id, step), PROVIDER_ORDER));
+            });
+            row.add_suffix(button);
+            return button;
+        };
+        rows.set(id, {row, earlier: move(-1, 'go-up-symbolic', 'Move up'), later: move(1, 'go-down-symbolic', 'Move down')});
+    }
+    const reset = new Gtk.Button({label: 'Reset Order', css_classes: ['flat'], valign: Gtk.Align.CENTER,
+        tooltip_text: 'Put the plans back in Notchfolk’s own order'});
+    reset.connect('clicked', () => settings.reset('usage-order'));
+    group.header_suffix = reset;
+    const laidOut = [];
+    const sync = () => {
+        const shown = order().filter(id => rows.has(id));
+        shown.forEach((id, at) => {
+            rows.get(id).earlier.sensitive = at > 0;
+            rows.get(id).later.sensitive = at < shown.length - 1;
+        });
+        reset.visible = settings.get_strv('usage-order').length > 0;
+        const wanted = shown.map(id => rows.get(id).row);
+        if (wanted.every((row, at) => laidOut[at] === row))
+            return;
+        laidOut.forEach(row => group.remove(row));
+        wanted.forEach(row => group.add(row));
+        laidOut.splice(0, laidOut.length, ...wanted);
+    };
+    sync();
+    const changed = settings.connect('changed::usage-order', sync);
+    window.connect('close-request', () => {
+        settings.disconnect(changed);
+        return false;
+    });
+    return group;
 }
 
 /** Items of a drop-down's list that wrap a long name rather than cutting it. */

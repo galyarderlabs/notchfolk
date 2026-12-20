@@ -155,13 +155,15 @@ Eight shapes, eleven colours, one glow to match.
 | Open the live preview | See the bot before you pick it |
 
 **AI usage.**
-How much of your Claude and ChatGPT plan limits is used.
+How much of your AI plan limits is used — Claude, ChatGPT (as Codex saw it), Grok, Antigravity, OpenCode Go and
+Qwen Code.
 
 | Do this | To |
 |---|---|
 | Open the page | One plan at a time with its logo, a bar per limit and when each resets |
 | Scroll or click the dots | Switch plans |
-| Choose plans in Settings | Only those plans show; only plans you're signed in to show at all |
+| Choose plans in Settings | Only those plans show; only plans you're signed in to show at all. Antigravity, OpenCode and Qwen Code are off until you turn them on |
+| Move the plans in Settings → AI Usage → Order | Change which plan comes first |
 | Watch for the warning | One comes as a limit nears its end |
 
 **Alerts.**
@@ -317,7 +319,8 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
   which model (only those your plan includes, with your plan's name), speech recognition, language, and whether it may use the text
   you selected (off by default) or read your notifications; how long a quiet
   conversation is kept, and clearing it now.
-- **AI Usage:** on or off, which plans to show, and when to warn; and
+- **AI Usage:** on or off, which plans to show (Claude, ChatGPT and Grok on by default; Antigravity, OpenCode and
+  Qwen Code off until turned on), the order the plans show in, and when to warn; and
   under **AI Agents**, a switch for each of Claude Code and Codex that is
   installed (on by default; none listed when neither is).
 - **About:** the version and whether it is up to date (with how to update,

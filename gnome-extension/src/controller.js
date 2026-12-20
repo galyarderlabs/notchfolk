@@ -37,7 +37,7 @@ import {initSounds, islandSound} from './sounds.js';
 import {NotificationCenter} from './notifications.js';
 import {PrivacyMonitor} from './privacy.js';
 import {PeekView} from './peek.js';
-import {pageOrder} from './pageOrder.js';
+import {pageOrder, usageSwitch} from './pageOrder.js';
 import * as Playback from './playback.js';
 import {KeyboardWatcher, OsdHook, REACH_PX, TopBar, windowAtTop} from './shell.js';
 import {ShelfHelper} from './shelfHelper.js';
@@ -623,7 +623,7 @@ export class Controller {
             () => page('./pages/water.js', 'WaterPage', [this._daemon, this._settings, size]),
             () => page('./pages/prayer.js', 'PrayerPage', [this._daemon, size]),
             () => page('./pages/weather.js', 'WeatherPage', [this._daemon, this._settings, size]),
-            () => page('./pages/usage.js', 'UsagePage', [this._daemon, size]),
+            () => page('./pages/usage.js', 'UsagePage', [this._daemon, this._settings, size]),
             () => page('./pages/router.js', 'RouterPage', [this._daemon, this._settings, size]),
             () => page('./pages/apps.js', 'AppsPage', [this._daemon, this._appUsage, size]),
             () => page('./pages/gsconnect.js', 'PhonePage', [this._daemon, () => this._botLook.palette.glow, size]),
@@ -823,7 +823,8 @@ export class Controller {
         this._settingsChanged.push(this._settings.connect('changed::voice-shortcut', () => (this._voice.shortcut = this._voiceShortcut)));
         for (const key of ['bot-shape', 'bot-color', 'bot-glow'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncBotLook()));
-        for (const key of ['usage-enabled', 'usage-claude', 'usage-codex', 'usage-grok', 'usage-warn', 'usage-critical'])
+        for (const key of ['usage-enabled', 'usage-claude', 'usage-codex', 'usage-grok', 'usage-agy', 'usage-opencode',
+            'usage-qwen', 'usage-warn', 'usage-critical', 'usage-order'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncUsage()));
         for (const key of ['router-enabled', 'router-connection', 'router-auth', 'router-base-url', 'router-period', 'router-notch'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncRouter()));
@@ -923,8 +924,10 @@ export class Controller {
         // Never started at all (a broken install) is the same as stopped.
         this._onServiceChanged();
         daemon.connect('usage-alert', (_daemon, provider, window, percent, resetsAt) => {
-            // Not in Do Not Disturb, as other alerts.
-            if (!this._notifications.dnd)
+            // Not in Do Not Disturb, as other alerts; a plan whose own switch is off warns for nothing.
+            const key = usageSwitch(provider);
+            if (!this._notifications.dnd && this._settings.get_boolean('usage-enabled') &&
+                (!key || this._settings.get_boolean(key)))
                 this._post(Alerts.usage(provider, window, percent, resetsAt, this._settings.get_int('usage-critical')));
         });
         // notchfolkd forgets the settings when it restarts; they are sent again whenever it appears.
@@ -3133,19 +3136,24 @@ export class Controller {
 
     // Usage
 
-    /** Sends the usage settings to notchfolkd, and the warning marks to the page. */
+    /** Sends the usage settings to notchfolkd, and the warning marks and plan order to the page. */
     _syncUsage() {
         const config = {
             enabled: this._settings.get_boolean('usage-enabled'),
             claude: this._settings.get_boolean('usage-claude'),
             codex: this._settings.get_boolean('usage-codex'),
             grok: this._settings.get_boolean('usage-grok'),
+            agy: this._settings.get_boolean('usage-agy'),
+            opencode: this._settings.get_boolean('usage-opencode'),
+            qwen: this._settings.get_boolean('usage-qwen'),
             // Off, a plan seen there starts no AI to list its models.
             assistant: this._settings.get_boolean('voice-assistant'),
             warn: this._settings.get_int('usage-warn'),
             critical: this._settings.get_int('usage-critical'),
         };
-        this._expanded.pageNamed('usage')?.setMarks(config.warn, config.critical);
+        const page = this._expanded.pageNamed('usage');
+        page?.setMarks(config.warn, config.critical);
+        page?.setOrder(this._settings.get_strv('usage-order'));
         this._daemon.call('usage', 'SetConfig', JSON.stringify(config));
     }
 

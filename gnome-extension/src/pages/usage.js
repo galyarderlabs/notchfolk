@@ -2,8 +2,9 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// Usage: how much of each AI plan's limits is used (Claude, ChatGPT as Codex saw it, Grok), a bar per
-// limit. One provider at a time, scrolled through like a widget stack; no tab without any.
+// Usage: how much of each AI plan's limits is used (Claude, ChatGPT as Codex saw it, Grok, Antigravity, OpenCode,
+// Qwen Code), a bar per limit. One provider at a time, scrolled through like a widget stack, in the order Settings
+// gives; no tab without any.
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -13,6 +14,7 @@ import St from 'gi://St';
 
 import {VERTICAL, px} from '../compat.js';
 import * as Format from '../format.js';
+import {PROVIDER_ORDER, USAGE_SWITCHES, pageOrder, providerOwn} from '../pageOrder.js';
 import * as Palette from '../palette.js';
 import {icon, label, slideBy, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
@@ -20,7 +22,8 @@ import {Page} from './page.js';
 /** A limit warns (an alert) and then turns red at these shares; Settings may move them (see `setMarks`). */
 const MARKS = {warn: 80, critical: 95};
 /** Each provider's colour, for its bars. */
-const ACCENTS = {claude: [0.85, 0.47, 0.34], codex: [0.06, 0.64, 0.5], grok: [0.93, 0.94, 0.96]};
+const ACCENTS = {claude: [0.85, 0.47, 0.34], codex: [0.06, 0.64, 0.5], grok: [0.93, 0.94, 0.96],
+    agy: [0.19, 0.53, 1], opencode: [0.95, 0.93, 0.93], qwen: [0.41, 0.31, 0.94]};
 const FALLBACK = Palette.BLUE;
 /** How far a scroll goes before it moves to the next provider. */
 const WHEEL_STEP = 1;
@@ -34,14 +37,15 @@ const FILL_MS = 500;
 const css = ([r, g, b], alpha = 1) => `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${alpha})`;
 
 /** Each provider's logo (icons/), shown by its name. */
-const LOGOS = {claude: 'notchfolk-claude', codex: 'notchfolk-openai', grok: 'notchfolk-grok'};
+const LOGOS = {claude: 'notchfolk-claude', codex: 'notchfolk-openai', grok: 'notchfolk-grok', agy: 'notchfolk-agy',
+    opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen'};
 
 /** The provider's logo, or a dot of its colour for one without. */
 function mark(id) {
-    if (LOGOS[id])
-        return new St.Icon({gicon: icon(LOGOS[id]), icon_size: 18, style_class: 'notchfolk-usage-logo', y_align: Clutter.ActorAlign.CENTER});
+    if (LOGOS[providerOwn(id)])
+        return new St.Icon({gicon: icon(LOGOS[providerOwn(id)]), icon_size: 18, style_class: 'notchfolk-usage-logo', y_align: Clutter.ActorAlign.CENTER});
     const dot = new St.Widget({style_class: 'notchfolk-usage-mark', y_align: Clutter.ActorAlign.CENTER});
-    dot.style = `background-color: ${css(ACCENTS[id] ?? FALLBACK)};`;
+    dot.style = `background-color: ${css(ACCENTS[providerOwn(id)] ?? FALLBACK)};`;
     return dot;
 }
 
@@ -92,7 +96,7 @@ const Bar = GObject.registerClass({
 export const UsagePage = GObject.registerClass(
 class UsagePage extends Page {
     /** `height` is the expanded island's page height. */
-    _init(daemon, {height}) {
+    _init(daemon, settings, {height}) {
         super._init(daemon, {
             style_class: 'notchfolk-page notchfolk-usage',
             layout_manager: new Clutter.BinLayout(),
@@ -100,7 +104,9 @@ class UsagePage extends Page {
             reactive: true,
         });
         this.name = 'usage';
+        this._settings = settings;
         this._marks = {...MARKS};
+        this._order = PROVIDER_ORDER;
         /** The provider shown, by id, so a refresh keeps it. */
         this._shown = null;
         this._bars = [];
@@ -119,9 +125,16 @@ class UsagePage extends Page {
         this._update();
     }
 
-    /** As notchfolkd last read them. */
+    /** As notchfolkd last read them, in the order Settings gives (one it does not know goes last). */
     _providers() {
-        return this.daemon.state.usage?.providers ?? [];
+        if (!this._settings.get_boolean('usage-enabled'))
+            return [];
+        // A plan whose own switch is off leaves at once, before notchfolkd reads again; Antigravity's pools
+        // ("agy-argon") go with it.
+        const place = id => (this._order.indexOf(providerOwn(id)) + 1) || this._order.length + 1;
+        return (this.daemon.state.usage?.providers ?? [])
+            .filter(({id}) => !USAGE_SWITCHES[providerOwn(id)] || this._settings.get_boolean(USAGE_SWITCHES[providerOwn(id)]))
+            .sort((a, b) => place(a.id) - place(b.id));
     }
 
     /** Only with a provider found (Claude Code or Codex signed in) and usage turned on. */
@@ -132,6 +145,12 @@ class UsagePage extends Page {
     /** The shares at which a bar warns, from Settings. */
     setMarks(warn, critical) {
         this._marks = {warn, critical};
+        this._update();
+    }
+
+    /** The providers' order (ids; any left out follow in Notchfolk's own), from Settings. */
+    setOrder(order) {
+        this._order = pageOrder(order, PROVIDER_ORDER);
         this._update();
     }
 
@@ -287,7 +306,7 @@ class UsagePage extends Page {
 
     /** One provider's card: logo, name, plan and freshness, then up to three limits. */
     _content(provider) {
-        const accent = ACCENTS[provider.id] ?? FALLBACK;
+        const accent = ACCENTS[providerOwn(provider.id)] ?? FALLBACK;
         const content = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-usage-content', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
 
         // The provider, its plan, and how fresh the numbers are (or what is wrong).
@@ -308,8 +327,13 @@ class UsagePage extends Page {
         const limits = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-usage-limits'});
         for (const window of provider.windows.slice(0, 3))
             limits.add_child(this._limit(window, accent));
-        if (provider.windows.length === 0)
-            limits.add_child(label(provider.empty || 'No limits reported yet', 'notchfolk-usage-empty'));
+        if (provider.windows.length === 0) {
+            // No limits and a reason why ("Sign in with Antigravity (agy) to read its limits"): the reason, wrapped.
+            const empty = label(provider.empty || 'No limits reported yet', 'notchfolk-usage-empty');
+            empty.clutter_text.line_wrap = true;
+            empty.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+            limits.add_child(empty);
+        }
         content.add_child(limits);
         return content;
     }
