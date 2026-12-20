@@ -1001,3 +1001,6 @@
 .nfk-i .notchfolk-camera-record{width:38px!important;height:38px!important;border-radius:99px!important;border:2px solid rgba(255,255,255,.55)!important;background:transparent!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
 .nfk-i .notchfolk-camera-record-disc{width:22px!important;height:22px!important;border-radius:99px!important;background:#ff453a!important;display:block!important}
 .nfk-i .notchfolk-camera-status{font-size:11px!important;color:rgba(255,255,255,.6)!important;white-space:nowrap!important}
+
+/* the notch is only so wide: tabs that do not fit are clipped inside the header, never past the island's edge */
+.nfk-i .notchfolk-header .nfk-tabs{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;justify-content:flex-start!important}

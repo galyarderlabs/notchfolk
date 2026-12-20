@@ -478,6 +478,9 @@
       <div class="nfk-page" style="height:${PAGE_H[page]||150}px;width:${PAGE_W[page]||600}px">${(P[page]||P.music)(root)}</div>
     </div>`;
     root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();root.dataset.page=b.dataset.tab;render(root);}));
+    // the notch is only so wide: keep the open page's tab in view, the way the extension scrolls its header
+    { const tabsEl=root.querySelector('.nfk-tabs'), activeEl=tabsEl&&tabsEl.querySelector('.nfk-tab.checked');
+      if(tabsEl&&activeEl&&tabsEl.scrollWidth>tabsEl.clientWidth){ tabsEl.scrollLeft=Math.max(0, activeEl.offsetLeft-tabsEl.clientWidth/2+activeEl.offsetWidth/2); } }
     root.querySelector('.nfk-compact').addEventListener('click',()=>{root.dataset.open='1';render(root);});
     if(root.dataset.cycle==='1'){
       clearInterval(root._nfkCycle);
