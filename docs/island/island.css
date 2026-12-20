@@ -807,7 +807,7 @@
 }
 .nfk-desk-strip{height:18px;display:flex;align-items:center;padding:0 12px;background:rgba(4,7,18,.5)}
 .nfk-desk-strip .nfk-desk-lights i{background:rgba(255,255,255,.3)}
-.nfk-desk-screen{aspect-ratio:16/9.6}
+.nfk-desk-screen{aspect-ratio:16/7.4}
 
 /* stage controls: it plays by itself, and you can step or pause it */
 .nf-stage-ctrl{display:flex;gap:6px;align-items:center;justify-content:center}
