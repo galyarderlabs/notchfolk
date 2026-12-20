@@ -6,8 +6,7 @@
     ['lyrics','notchfolk-lyrics.svg','Lyrics'],['timer','notchfolk-timer.svg','Timer'],
     ['tasks','notchfolk-tasks.svg','Reminders'],['shelf','notchfolk-shelf.svg','Shelf'],
     ['agents','notchfolk-terminal-symbolic.svg','Terminal'],['calendar','notchfolk-calendar.svg','Calendar'],
-    ['weather','notchfolk-sun-symbolic.svg','Weather'],['vitals','notchfolk-gauge.svg','Vitals'],
-    ['usage','notchfolk-gauge.svg','Usage']];
+    ['weather','notchfolk-sun-symbolic.svg','Weather'],['vitals','notchfolk-gauge.svg','Vitals']];
   const ico=(f,cls='')=>`<img class="nfk-ico ${cls}" src="${ICONS}${f}" alt="">`;
   const btn=(f,cls='')=>`<button class="notchfolk-button-flat ${cls}">${ico(f)}</button>`;
 
