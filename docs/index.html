@@ -186,11 +186,11 @@ a { color: inherit; }
   --w: 150px; --h: 30px; --r: 14px; --e: 10px;
   position: relative; width: var(--w); height: var(--h); transform-origin: 50% 0;
   background: #000; border-radius: 0 0 var(--r) var(--r);
-  transition: width .62s var(--spring), height .62s var(--spring), border-radius .45s ease;
+  /* no CSS transition: the island is driven by the same spring the extension uses (see spring.js) */
   font-family: var(--ui); color: #fff; font-size: 13px; line-height: 1;
   box-shadow: 0 14px 34px -16px rgba(0,0,0,.95);
 }
-.mn::before, .mn::after { content: ""; position: absolute; top: 0; width: var(--e); height: var(--e); transition: width .45s, height .45s; }
+.mn::before, .mn::after { content: ""; position: absolute; top: 0; width: var(--e); height: var(--e); }
 .mn::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--e) - .5px), #000 var(--e)); }
 .mn::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--e) - .5px), #000 var(--e)); }
 .mn[data-s="music"], .mn[data-s="pomo"], .mn[data-s="water"], .mn[data-s="shelf"], .mn[data-s="todo"], .mn[data-s="prayer"], .mn[data-s="clip"], .mn[data-s="ai"], .mn[data-s="cal"] { --w: 420px; --h: 140px; --r: 32px; --e: 22px; }
@@ -1860,6 +1860,81 @@ fit(); addEventListener("resize", fit);
   let start = (navigator.language || "").toLowerCase().startsWith("id") ? "id" : "en";
   try { start = localStorage.getItem("notchfolk-lang") || start; } catch (e) {}
   set(start);
+})();
+</script>
+
+<script>
+/* The island's motion, taken from the extension: gnome-extension/src/spring.js.
+   Size and shoulders are damped springs, not CSS easing: stiffness 155 / damping 18
+   for the body (~3.5% overshoot, peaking ~0.37s, at rest by ~0.57s), and the same
+   speed without overshoot (damping 25) for the corner and shoulder radii. */
+(() => {
+  const ISLAND = {stiffness: 155, damping: 18};
+  const GENTLE = {stiffness: 155, damping: 25};
+  const MAX_STEP = 1 / 240, MAX_FRAME = 0.25, REST_DISTANCE = 0.25, REST_SPEED = 2;
+
+  class Spring {
+    constructor(value, config) {
+      this.value = this.target = value;
+      this.velocity = 0;
+      this.config = config;
+    }
+    setTarget(target) { this.target = target; }
+    get settled() {
+      return Math.abs(this.value - this.target) < REST_DISTANCE && Math.abs(this.velocity) < REST_SPEED;
+    }
+    step(dt) {
+      let remaining = Math.min(Math.max(dt, 0), MAX_FRAME);
+      while (remaining > 0 && !this.settled) {
+        const h = Math.min(remaining, MAX_STEP);
+        const {stiffness, damping} = this.config;
+        const acceleration = -stiffness * (this.value - this.target) - damping * this.velocity;
+        this.velocity += acceleration * h;
+        this.value += this.velocity * h;
+        remaining -= h;
+      }
+      return this.settled;
+    }
+  }
+
+  const mn = document.getElementById('mn');
+  if (!mn) return;
+
+  const read = () => {
+    const cs = getComputedStyle(mn);
+    const n = (k, d) => { const v = parseFloat(cs.getPropertyValue(k)); return Number.isFinite(v) ? v : d; };
+    return {w: n('--w', 150), h: n('--h', 30), r: n('--r', 14), e: n('--e', 10)};
+  };
+
+  const t0 = read();
+  const w = new Spring(t0.w, ISLAND), h = new Spring(t0.h, ISLAND);
+  const r = new Spring(t0.r, GENTLE), e = new Spring(t0.e, GENTLE);
+  let raf = 0, last = 0;
+
+  const apply = () => {
+    mn.style.width = `${w.value}px`;
+    mn.style.height = `${h.value}px`;
+    mn.style.borderRadius = `0 0 ${r.value}px ${r.value}px`;
+    mn.style.setProperty('--e', `${e.value}px`);
+  };
+  apply();
+
+  const frame = (now) => {
+    const dt = last ? (now - last) / 1000 : 1 / 60;
+    last = now;
+    const done = [w.step(dt), h.step(dt), r.step(dt), e.step(dt)].every(Boolean);
+    apply();
+    raf = done ? 0 : requestAnimationFrame(frame);
+    if (done) last = 0;
+  };
+
+  const retarget = () => {
+    const t = read();
+    w.setTarget(t.w); h.setTarget(t.h); r.setTarget(t.r); e.setTarget(t.e);
+    if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+  };
+
+  new MutationObserver(retarget).observe(mn, {attributes: true, attributeFilter: ['data-s']});
 })();
 </script>
 </body>
