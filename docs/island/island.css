@@ -960,3 +960,6 @@
 .nfk-i .notchfolk-vitals-bar-fill{display:block;height:4px;border-radius:2px}
 .nfk-i .notchfolk-vitals-info-values{font-size:9px;font-weight:600;width:34px;text-align:right;flex:none}
 .nfk-i .notchfolk-vitals-info-sub{font-size:8.5px;color:rgba(255,255,255,.5);width:88px;text-align:right;flex:none}
+.nfk-i .notchfolk-notification-dismiss{border:0;background:none;color:rgba(255,255,255,.45);font-size:12px;cursor:pointer;flex:none;padding:0 2px}
+.nfk-i .notchfolk-notification-row{flex:1}
+.nfk-i .notchfolk-notification-body{display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important}

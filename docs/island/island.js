@@ -255,7 +255,7 @@
       const card=(title,body,when,glyph)=>`<div class="notchfolk-notification-row"><div class="notchfolk-notification">
           <span class="notchfolk-notification-glyph">${ico(glyph)}</span>
           <div class="notchfolk-notification-texts"><span class="notchfolk-notification-title">${title}</span><span class="notchfolk-notification-body">${body}</span></div>
-          <span class="notchfolk-notification-time">${when}</span>
+          ${when?`<span class="notchfolk-notification-time">${when}</span>`:""}<button class="notchfolk-notification-dismiss">×</button>
         </div></div>`;
       return `<div class="notchfolk-page notchfolk-notifications">
         <div class="notchfolk-notifications-bar">
@@ -264,9 +264,7 @@
           <button class="notchfolk-pill notchfolk-pill-small notchfolk-notifications-clear">Clear</button>
         </div>
         <div class="notchfolk-notification-list">
-          ${card('Telegram','Rina: otw 10 menit lagi ya, jangan lupa bawa payung karena di Bogor sudah hujan dari sore','2m','notchfolk-bell.svg')}
-          ${card('Codex','finished the migration and opened a pull request for review','14m','notchfolk-terminal.svg')}
-          ${card('Downloads','notchfolk-1.7.11.zip finished downloading','1h','notchfolk-shelf.svg')}
+          ${card('Telegram','OxGalyarder · 📡 Radar AI Harian (2026-11-06) · Berikut 3 terobosan dan riset AI paling krusial hari ini: 1. **Akselerasi Pengembangan AI Secara Rekursif (Recursive Self-Improvement)** - **Judea Bersia/Ristev**: *Anthropic’s models improving nearly twice as fast with help from AI, study finds* | **The Star / Reuters**(https://www.thestar.com.my/…','','notchfolk-bell.svg')}
         </div>
       </div>`;
     },
