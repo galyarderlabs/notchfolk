@@ -7,7 +7,7 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {VERTICAL} from '../compat.js';
+import {VERTICAL, iconSize} from '../compat.js';
 import {islandSound} from '../sounds.js';
 import {icon, label, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
@@ -36,7 +36,7 @@ class WaterPage extends Page {
         const summary = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-water-summary', y_align: Clutter.ActorAlign.CENTER});
 
         const heading = new St.BoxLayout({style_class: 'notchfolk-water-heading'});
-        heading.add_child(new St.Icon({gicon: icon('notchfolk-water-blue'), icon_size: 16}));
+        heading.add_child(new St.Icon({gicon: icon('notchfolk-water-blue'), icon_size: iconSize(16)}));
         heading.add_child(label('Water Reminder', 'notchfolk-water-title'));
         summary.add_child(heading);
 
@@ -66,7 +66,7 @@ class WaterPage extends Page {
 
         const actions = new St.BoxLayout({style_class: 'notchfolk-water-actions'});
         const drinkContents = new St.BoxLayout({style_class: 'notchfolk-water-button-contents'});
-        drinkContents.add_child(new St.Icon({gicon: icon('notchfolk-water-fill'), icon_size: 13}));
+        drinkContents.add_child(new St.Icon({gicon: icon('notchfolk-water-fill'), icon_size: iconSize(13)}));
         this._drinkLabel = label('', 'notchfolk-water-button-label');
         drinkContents.add_child(this._drinkLabel);
         this._drinkButton = new St.Button({
@@ -79,7 +79,7 @@ class WaterPage extends Page {
         actions.add_child(this._drinkButton);
 
         const settingsContents = new St.BoxLayout({style_class: 'notchfolk-water-button-contents'});
-        settingsContents.add_child(new St.Icon({gicon: icon('notchfolk-settings'), icon_size: 13}));
+        settingsContents.add_child(new St.Icon({gicon: icon('notchfolk-settings'), icon_size: iconSize(13)}));
         settingsContents.add_child(label('Settings', 'notchfolk-water-button-label'));
         const settingsButton = new St.Button({
             style_class: 'notchfolk-water-button notchfolk-water-settings',

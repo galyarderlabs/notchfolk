@@ -11,7 +11,7 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {VERTICAL, px} from '../compat.js';
+import {VERTICAL, iconSize, px} from '../compat.js';
 import * as Format from '../format.js';
 import {ROWS_AT_ONCE, listChanges, shownText} from '../notificationRules.js';
 import {notificationIcon, plainBody} from '../notifications.js';
@@ -27,10 +27,10 @@ const BODY_LINES = 3;
 export function notificationBadge(gicon) {
     gicon = gicon ? ownIcon(gicon) : icon('dialog-information-symbolic');
     if (!isSymbolic(gicon))
-        return new St.Icon({gicon, icon_size: 20, y_align: Clutter.ActorAlign.CENTER});
+        return new St.Icon({gicon, icon_size: iconSize(20), y_align: Clutter.ActorAlign.CENTER});
     return new St.Bin({
         style_class: 'notchfolk-notification-glyph',
-        child: new St.Icon({gicon, icon_size: 12}),
+        child: new St.Icon({gicon, icon_size: iconSize(12)}),
         y_align: Clutter.ActorAlign.CENTER,
     });
 }
@@ -107,7 +107,7 @@ class NotificationsPage extends Page {
     _buildDndNote() {
         this._dndNote = new St.BoxLayout({style_class: 'notchfolk-notifications-dnd-note', visible: false});
         // Dimmed as the line beside it: the moon is drawn white, so its colour can't be set.
-        this._dndNote.add_child(new St.Icon({gicon: icon('notchfolk-moon'), icon_size: 10, opacity: 130, y_align: Clutter.ActorAlign.CENTER}));
+        this._dndNote.add_child(new St.Icon({gicon: icon('notchfolk-moon'), icon_size: iconSize(10), opacity: 130, y_align: Clutter.ActorAlign.CENTER}));
         const text = label('Do Not Disturb: new ones wait here; urgent ones still show', 'notchfolk-notifications-dnd-text',
             {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         text.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -132,7 +132,7 @@ class NotificationsPage extends Page {
         this._scroll.vadjustment.connect('notify::upper', () => this._keepAtEnd());
 
         this._empty = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-empty', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: true});
-        this._empty.add_child(new St.Icon({gicon: icon('notchfolk-bell'), icon_size: 24, style_class: 'notchfolk-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
+        this._empty.add_child(new St.Icon({gicon: icon('notchfolk-bell'), icon_size: iconSize(24), style_class: 'notchfolk-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
         this._empty.add_child(label('No notifications', 'notchfolk-empty-title', {x_align: Clutter.ActorAlign.CENTER}));
         this._empty.add_child(label('You’re all caught up', 'notchfolk-empty-hint', {x_align: Clutter.ActorAlign.CENTER}));
 

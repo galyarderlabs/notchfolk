@@ -21,7 +21,7 @@ import {AppUsage} from './appUsage.js';
 import {paletteFor} from './bot.js';
 import {ClipboardHistory} from './clipboard.js';
 import {CompactView} from './compact.js';
-import {HAS_ACCENT, displayScale, grabsKeyboard, inhibitScanout, isWayland, onUiScale, px, uiScale} from './compat.js';
+import {HAS_ACCENT, cssLength, displayScale, grabsKeyboard, inhibitScanout, isWayland, onUiScale, px, uiScale} from './compat.js';
 import {Daemon} from './daemon.js';
 import {ShellProxy} from './shellProxy.js';
 import {BOTTOM_PADDING, ExpandedView, PAGE_HEIGHT} from './expanded.js';
@@ -257,7 +257,6 @@ export class Controller {
         this._keyboardGrab = null;
         this._pagePickedAt = 0;
         this._hasOpened = false;
-        this._lastTrack = null;
         this._tint = null;
         this._tintStyle = null;
         this._voiceOpen = false;
@@ -431,7 +430,7 @@ export class Controller {
             shoulder: (inBar ? IN_BAR_SHOULDER : COMPACT_SHOULDER) * scale,
         };
         this._compact.set_size(size.width, size.height);
-        this._compact.style = inBar ? null : `padding-top: ${top / scale}px;`;
+        this._compact.style = inBar ? null : `padding-top: ${cssLength(top / scale)};`;
         if (this._onBar)
             this._topBar.reserveWidth(this._compact.preferredWidth, this._footprint(this._compact));
         // The greeting is the first scene, so it is decided here — the one moment when the island shows its first
@@ -1946,8 +1945,9 @@ export class Controller {
             this._putAwayWarm();
         else if (this._warmHeld !== null && !this._timeouts.has('warm'))
             this._later('warm', WARM_AFTER_CLOSE_MS, () => this._warmUp(this._warmHeld));
-        // A display without the top bar: the island hangs from its top edge. Sizes are in stage pixels; the
-        // CSS ones (padding) are divided by `scale` again, as St multiplies them.
+        // A display without the top bar: the island hangs from its top edge. Sizes are in stage pixels; CSS ones
+        // (padding) are divided by `scale` and passed through cssLength: St applies the display's scale, and
+        // cssLength applies Text Size's zoom, as the zoomed stylesheet does.
         const scale = uiScale();
         const top = this._onBar ? this._topBar.height : 0;
         this._island.topInset = this._bandOn(this._onBar);
@@ -1964,7 +1964,7 @@ export class Controller {
         // styled as they show. Set only as it opened, it restyled every page then, each paying for it as it first
         // showed. A new one later (another display, another shape) has them laid out ahead again.
         const expandedInset = gap === null ? 0 : gap + PILL_HEADER_TOP * scale;
-        const expandedStyle = gap === null ? null : `padding-top: ${expandedInset / scale}px;`;
+        const expandedStyle = gap === null ? null : `padding-top: ${cssLength(expandedInset / scale)};`;
         if (this._expanded.style !== expandedStyle) {
             this._expanded.style = expandedStyle;
             if (this._warmedAt !== undefined) {
@@ -1991,7 +1991,7 @@ export class Controller {
             size = {width: this._voice.preferredWidth, height: inset + this._voice.fit(), radius: VOICE_RADIUS * scale,
                 shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
             view = this._voice;
-            view.style = `padding-top: ${inset / scale}px;`;
+            view.style = `padding-top: ${cssLength(inset / scale)};`;
             break;
         }
         case 'peek':
@@ -2049,7 +2049,7 @@ export class Controller {
             const body = inBar ? Math.max(0, top - 2 * gap) : PILL_HEIGHT * scale;
             compact.pill = true;
             compact.bodyHeight = body;
-            compact.style = `padding-top: ${gap / scale}px;`;
+            compact.style = `padding-top: ${cssLength(gap / scale)};`;
             return {width: compact.preferredWidth, height: gap + body, radius: body / 2, shoulder: 0};
         }
         compact.pill = false;
@@ -2063,7 +2063,7 @@ export class Controller {
             radius: (inBar ? IN_BAR_RADIUS : COMPACT_RADIUS) * scale,
             shoulder: (inBar ? IN_BAR_SHOULDER : COMPACT_SHOULDER) * scale,
         };
-        compact.style = inBar ? null : `padding-top: ${top / scale}px;`;
+        compact.style = inBar ? null : `padding-top: ${cssLength(top / scale)};`;
         return size;
     }
 
@@ -2086,7 +2086,7 @@ export class Controller {
         const radius = (gap === null ? PEEK_NOTCH_RADIUS : PEEK_RADIUS) * scale;
         const size = {width: peek.preferredWidth, height: inset + peek.preferredHeight, radius,
             shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
-        peek.style = `padding-top: ${inset / scale}px;`;
+        peek.style = `padding-top: ${cssLength(inset / scale)};`;
         return size;
     }
 
@@ -2098,7 +2098,7 @@ export class Controller {
         const inset = gap ?? this._bandOn(onBar);
         const size = {width: hello.preferredWidth, height: inset + hello.preferredHeight, radius: PEEK_RADIUS * scale,
             shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
-        hello.style = `padding-top: ${inset / scale}px;`;
+        hello.style = `padding-top: ${cssLength(inset / scale)};`;
         return size;
     }
 
@@ -3282,8 +3282,10 @@ export class Controller {
     _onNowPlaying() {
         const nowPlaying = this._daemon.state.nowPlaying;
         const track = Playback.hasTrack(nowPlaying) ? `${nowPlaying.title}\u001f${nowPlaying.artist}` : null;
-        const changed = track !== this._lastTrack;
-        this._lastTrack = track;
+        // Known to the extension, not this island: one built anew (unlocking, Text Size, a display) peeks at no song
+        // already playing.
+        const changed = track !== this._extension.lastTrack;
+        this._extension.lastTrack = track;
         if (changed && track && Playback.isPlaying(nowPlaying) && this._settings.get_boolean('track-peek') &&
             !this._notifications.dnd && !this._expanded.pageNamed('music').hidden)
             this._post(Alerts.track(nowPlaying));

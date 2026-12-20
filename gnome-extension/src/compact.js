@@ -13,7 +13,7 @@ import St from 'gi://St';
 
 import {paletteFor} from './bot.js';
 import {BotIcon} from './botIcon.js';
-import {onUiScale, px} from './compat.js';
+import {iconSize, onUiScale, px} from './compat.js';
 import * as Format from './format.js';
 import * as Palette from './palette.js';
 import * as Playback from './playback.js';
@@ -87,23 +87,23 @@ export const CompactView = GObject.registerClass({
         this._left = new St.BoxLayout({style_class: 'notchfolk-compact-side notchfolk-compact-clock-side', x_expand: false,
             y_align: Clutter.ActorAlign.CENTER});
         this._clock = label('', 'notchfolk-compact-clock');
-        this._moon = new St.Icon({gicon: icon('notchfolk-moon'), icon_size: 14, style_class: 'notchfolk-dnd-moon', y_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._moon = new St.Icon({gicon: icon('notchfolk-moon'), icon_size: iconSize(14), style_class: 'notchfolk-dnd-moon', y_align: Clutter.ActorAlign.CENTER, visible: false});
         this._clockBox = new St.BoxLayout({style_class: 'notchfolk-compact-clock-box', x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER});
         this._clockBox.add_child(this._moon);
         this._clockBox.add_child(this._clock);
 
         this._restDate = label('', 'notchfolk-compact-rest-date', {y_align: Clutter.ActorAlign.CENTER});
 
-        this._timerIcon = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: 10, y_align: Clutter.ActorAlign.CENTER});
+        this._timerIcon = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: iconSize(10), y_align: Clutter.ActorAlign.CENTER});
         this._ring = new Ring({size: 20, lineWidth: 3, child: this._timerIcon});
         this._recordingDot = new RecordingDot();
         this._recordingTime = label('', 'notchfolk-compact-status-time notchfolk-compact-recording-time');
-        this._callIcon = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: 15, style_class: 'notchfolk-call-icon', y_align: Clutter.ActorAlign.CENTER});
+        this._callIcon = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: iconSize(15), style_class: 'notchfolk-call-icon', y_align: Clutter.ActorAlign.CENTER});
         this._callTime = label('', 'notchfolk-compact-status-time notchfolk-compact-call-time');
-        this._micOff = new St.Icon({gicon: icon('notchfolk-mic-off-symbolic'), icon_size: 15, style_class: 'notchfolk-call-muted', y_align: Clutter.ActorAlign.CENTER});
+        this._micOff = new St.Icon({gicon: icon('notchfolk-mic-off-symbolic'), icon_size: iconSize(15), style_class: 'notchfolk-call-muted', y_align: Clutter.ActorAlign.CENTER});
         this._timerTime = label('', 'notchfolk-compact-status-time');
-        this._serviceDown = new St.Icon({gicon: icon('dialog-warning-symbolic'), icon_size: 15, style_class: 'notchfolk-compact-warning', y_align: Clutter.ActorAlign.CENTER});
-        this._notificationIcon = new St.Icon({gicon: icon('notchfolk-bell'), icon_size: 15, y_align: Clutter.ActorAlign.CENTER});
+        this._serviceDown = new St.Icon({gicon: icon('dialog-warning-symbolic'), icon_size: iconSize(15), style_class: 'notchfolk-compact-warning', y_align: Clutter.ActorAlign.CENTER});
+        this._notificationIcon = new St.Icon({gicon: icon('notchfolk-bell'), icon_size: iconSize(15), y_align: Clutter.ActorAlign.CENTER});
         this._notificationCount = label('', 'notchfolk-compact-notification-count');
         this._bars = new Bars({height: 16});
 
@@ -128,7 +128,7 @@ export const CompactView = GObject.registerClass({
         this._notificationStatus.add_child(this._notificationIcon);
         this._notificationStatus.add_child(this._notificationCount);
         // The first connected GSConnect device's battery, as a phone chip beside the weather.
-        this._phoneIcon = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: 16,
+        this._phoneIcon = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: iconSize(16),
             y_align: Clutter.ActorAlign.CENTER});
         this._phoneBattery = label('', 'notchfolk-compact-status-time');
         this._phoneStatus = new St.BoxLayout({style_class: 'notchfolk-compact-status-item', y_align: Clutter.ActorAlign.CENTER,
@@ -586,9 +586,9 @@ export const CompactView = GObject.registerClass({
         this._ring.resize(size.ring);
         this._musicArt.resize(size.music, 4);
         this._bars.maxHeight = size.bars;
-        this._moon.icon_size = size.moon;
-        this._callIcon.icon_size = this._micOff.icon_size = size.call;
-        this._phoneIcon.icon_size = size.phone;
+        this._moon.icon_size = iconSize(size.moon);
+        this._callIcon.icon_size = this._micOff.icon_size = iconSize(size.call);
+        this._phoneIcon.icon_size = iconSize(size.phone);
         this._assistantButton.set_size(px(size.center), px(size.center));
     }
 

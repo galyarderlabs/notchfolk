@@ -23,7 +23,7 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import {EXPANDED_RADIUS} from '../controller.js';
-import {onUiScale, px, uiScale} from '../compat.js';
+import {cssLength, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT} from '../expanded.js';
 import {Thumbnails} from '../thumbnails.js';
 import {coverKey, icon, iconButton, label, soundOnClick} from '../widgets.js';
@@ -168,7 +168,7 @@ class CameraPage extends Page {
         // No capture yet: the camera icon from the first frame. _updateCapture()
         // returns early when the path is unchanged, so this cannot wait for the state.
         this._preview.child = new St.Icon({gicon: icon('notchfolk-camera-symbolic'),
-            icon_size: 28});
+            icon_size: iconSize(28)});
         // A white disc inside a ring, the way a camera's shutter reads: the
         // camera glyph that was here read as another way into the page.
         this._shutter = new St.Button({style_class: 'notchfolk-button notchfolk-camera-shutter',
@@ -296,8 +296,9 @@ class CameraPage extends Page {
         // a CSS property this page could read. Halved where the foot is
         // shorter than it, as the island halves its own corners in a short pill.
         const radius = Math.min(EXPANDED_RADIUS * uiScale(), this.height / 2);
-        this._liveBin.style = `background-color: black; box-shadow: inset 0 0 0 1000px black;
-            border-radius: 0 0 ${radius}px ${radius}px;`;
+        const corner = cssLength(radius / uiScale());
+        this._liveBin.style = `background-color: black; box-shadow: inset 0 0 0 ${cssLength(1000)} black;
+            border-radius: 0 0 ${corner} ${corner};`;
     }
 
     /** Called when the room the page has changes (Settings → Size): the camera is given more of it than a page
@@ -319,7 +320,8 @@ class CameraPage extends Page {
         if (inset === this._barInset)
             return;
         this._barInset = inset;
-        this._controls.style = `margin: 0 ${inset}px ${inset}px ${inset}px;`;
+        const margin = cssLength(inset / uiScale());
+        this._controls.style = `margin: 0 ${margin} ${margin} ${margin};`;
     }
 
     /** Starts the live preview, if the page is on screen and the camera is
@@ -783,7 +785,7 @@ class CameraPage extends Page {
         this._preview.child = null;
         if (!path) {
             this._preview.child = new St.Icon({gicon: icon('notchfolk-camera-symbolic'),
-                icon_size: 28});
+                icon_size: iconSize(28)});
             return;
         }
         const uri = GLib.filename_to_uri(path, null);
@@ -795,7 +797,7 @@ class CameraPage extends Page {
                 this._preview.style = `background-image: url("${GLib.filename_to_uri(shown.image, null).replace(/"/g, '%22')}");`;
                 this._preview.child = null;
             } else if (shown.gicon) {
-                this._preview.child = new St.Icon({gicon: shown.gicon, icon_size: 28});
+                this._preview.child = new St.Icon({gicon: shown.gicon, icon_size: iconSize(28)});
             }
         });
     }

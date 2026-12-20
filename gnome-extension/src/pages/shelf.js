@@ -11,7 +11,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {HIDE_WHILE_SHARING, clipsVisibility} from '../clipRules.js';
-import {VERTICAL, onUiScale} from '../compat.js';
+import {VERTICAL, iconSize, onUiScale} from '../compat.js';
 import {isShelfCopy} from '../downloads.js';
 import {DropLight} from '../dropLight.js';
 import {PAGE_HEIGHT} from '../expanded.js';
@@ -191,7 +191,7 @@ export const ShelfPage = GObject.registerClass({
         for (const filter of FILTERS) {
             const button = new St.Button({
                 style_class: 'notchfolk-segment',
-                child: new St.Icon({gicon: icon(filter.icon), icon_size: 13}),
+                child: new St.Icon({gicon: icon(filter.icon), icon_size: iconSize(13)}),
                 accessible_name: `Only ${filter.name.toLowerCase()}`,
                 can_focus: true,
             });
@@ -202,7 +202,7 @@ export const ShelfPage = GObject.registerClass({
         this._clipboardControls.add_child(filters);
 
         this._search = new St.Entry({style_class: 'notchfolk-entry notchfolk-shelf-field', hint_text: 'Search', can_focus: true, x_expand: true});
-        this._search.set_primary_icon(new St.Icon({gicon: icon('notchfolk-search'), icon_size: 12, style_class: 'notchfolk-shelf-field-icon'}));
+        this._search.set_primary_icon(new St.Icon({gicon: icon('notchfolk-search'), icon_size: iconSize(12), style_class: 'notchfolk-shelf-field-icon'}));
         const text = this._search.clutter_text;
         text.connect('text-changed', () => {
             if (!this._clearingSearch)
@@ -250,7 +250,7 @@ export const ShelfPage = GObject.registerClass({
         });
         bar.add_child(this._filesHint);
         const phone = new St.BoxLayout({style_class: 'notchfolk-shelf-phone-box'});
-        phone.add_child(new St.Icon({gicon: icon('notchfolk-smartphone-symbolic'), icon_size: 13, y_align: Clutter.ActorAlign.CENTER}));
+        phone.add_child(new St.Icon({gicon: icon('notchfolk-smartphone-symbolic'), icon_size: iconSize(13), y_align: Clutter.ActorAlign.CENTER}));
         phone.add_child(label('Phone', 'notchfolk-shelf-phone-label'));
         this._phoneStart = new St.Button({
             style_class: 'notchfolk-pill notchfolk-pill-small notchfolk-shelf-phone',

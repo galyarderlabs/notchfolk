@@ -8,7 +8,7 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {VERTICAL, onUiScale} from '../compat.js';
+import {VERTICAL, iconSize, onUiScale} from '../compat.js';
 import * as Format from '../format.js';
 import * as Palette from '../palette.js';
 import {Ring, icon, iconButton, label, soundOnClick} from '../widgets.js';
@@ -51,7 +51,7 @@ class TimerPage extends Page {
         this.name = 'focus';
 
         // The coloured progress ring anchors the page; the larger countdown gets its own space.
-        const glyph = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: 29, style_class: 'notchfolk-timer-glyph'});
+        const glyph = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: iconSize(29), style_class: 'notchfolk-timer-glyph'});
         this._ring = new Ring({size: RING_SIZE, lineWidth: 5, trackOpacity: 0.22, child: glyph});
         this._ring.y_align = Clutter.ActorAlign.CENTER;
         this.add_child(this._ring);
@@ -77,7 +77,7 @@ class TimerPage extends Page {
         this._reset.y_align = Clutter.ActorAlign.CENTER;
         controls.add_child(this._reset);
         const pill = new St.BoxLayout({style_class: 'notchfolk-start-pill-box'});
-        this._playIcon = new St.Icon({gicon: icon('notchfolk-play-symbolic'), icon_size: 13, y_align: Clutter.ActorAlign.CENTER});
+        this._playIcon = new St.Icon({gicon: icon('notchfolk-play-symbolic'), icon_size: iconSize(13), y_align: Clutter.ActorAlign.CENTER});
         this._playLabel = label('Start', 'notchfolk-start-pill-label');
         pill.add_child(this._playIcon);
         pill.add_child(this._playLabel);
