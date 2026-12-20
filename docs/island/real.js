@@ -760,7 +760,7 @@ function phone() {
 function call() {
   const controls = [['notchfolk-mic-symbolic', 'Mute'], ['notchfolk-speaker-2-symbolic', 'Speaker'], ['notchfolk-video-symbolic', 'Camera'], ['notchfolk-phone-symbolic', 'End']];
   return { html: `<div class="notchfolk-page notchfolk-call st-box" style="width:100%;height:100%;gap:20px">
-    <div class="notchfolk-call-preview-button st-bin" style="flex:0 0 200px;width:200px;height:150px;align-self:center">
+    <div class="notchfolk-call-preview-button st-bin" style="flex:0 0 200px;width:200px;height:150px;align-self:center;position:relative">
       <div class="notchfolk-call-placeholder st-box-v" style="position:absolute;inset:0;align-items:center;justify-content:center;gap:6px">
         ${img('notchfolk-video-symbolic', 26, 'notchfolk-call-placeholder-icon')}
         <span class="notchfolk-call-hint">Video off</span></div>
@@ -861,7 +861,7 @@ const CLIP_ITEMS = [
   { kind: 'file', source: 'Nautilus', age: '3h', files: ['niyatna-kit-0.4.2.tar.gz'] },
   { kind: 'text', source: 'Terminal', age: '5h', text: 'ssh -i ~/.ssh/id_gh git@github.com:galyarderlabs/notchfolk.git', code: true },
 ];
-function clipCard(item, pinned) {
+function clipCard(item, pinned, grow) {
   const head = `<div class="notchfolk-clip-header st-box" style="width:100%;gap:6px">
       ${pinned ? img('notchfolk-pin-fill', 11, 'notchfolk-clip-pin') : ''}
       <span class="notchfolk-clip-source">${esc(item.source)}</span>
@@ -881,7 +881,7 @@ function clipCard(item, pinned) {
     body = `<div class="notchfolk-clip-body st-box-v" style="flex:1 1 auto;min-height:0;gap:2px">
       ${img('notchfolk-output', 28, 'notchfolk-clip-file-icon')}
       <span class="notchfolk-clip-file-name">${esc(item.files[0])}</span></div>`;
-  return `<div class="notchfolk-clip notchfolk-clip-${item.kind} st-box-v" style="flex:0 0 190px;width:190px;height:100%">${head}${body}</div>`;
+  return `<div class="notchfolk-clip notchfolk-clip-${item.kind} st-box-v" style="flex:${grow ? '1 1 0' : '0 0 190px'};${grow ? 'min-width:0;' : 'width:190px;'}height:100%">${head}${body}</div>`;
 }
 function clips() {
   return { html: `<div class="notchfolk-page notchfolk-clips-page st-bin" style="width:100%;height:100%">
@@ -930,7 +930,7 @@ function shelf() {
     </div>
     <div class="notchfolk-shelf-content st-bin" style="width:100%;flex:1 1 auto;min-height:0;position:relative">
       <div class="notchfolk-clips st-box" style="width:100%;height:100%;gap:10px;align-items:stretch">
-        ${CLIP_ITEMS.slice(0, 4).map((c, i) => clipCard(c, i === 0)).join('')}
+        ${CLIP_ITEMS.slice(0, 4).map((c, i) => clipCard(c, i === 0, true)).join('')}
       </div>
     </div></div>` };
 }
