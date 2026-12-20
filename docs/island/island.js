@@ -449,7 +449,7 @@
     const island=slot.querySelector('.nfk-i'); if(!island) return;
     const compact=island.dataset.open==='0';
     const cssW=parseFloat(getComputedStyle(island).getPropertyValue('--nfk-w'));
-    const base=compact?232:(cssW||600);
+    const base=compact?232:(island.offsetWidth||cssW||600);
     const host=slot.parentElement||slot;
     const avail=host.getBoundingClientRect().width||base;
     const z=Math.min(1,avail/base);
