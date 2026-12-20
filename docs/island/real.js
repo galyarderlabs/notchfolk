@@ -183,8 +183,9 @@ function prayer() {
       </div>
       <div class="notchfolk-prayer-footer st-box"><span class="notchfolk-prayer-source">Aladhan · Asia/Jakarta</span></div>
     </div></div>`;
-  return { html, after(root) { const col=root.querySelector('.notchfolk-prayer-column'), row=root.querySelector('.notchfolk-prayer-row');
-    if(col&&row){ const w=root.querySelector('.notchfolk-page')?.clientWidth||0; if(w){col.style.width=(w-36)+'px'; row.style.width=(w-36)+'px';} }
+  return { html, after(root) { const page=root.querySelector('.notchfolk-page'), row=root.querySelector('.notchfolk-prayer-row'), tl=root.querySelector('.notchfolk-prayer-timeline');
+    const w=page?page.clientWidth:0;
+    if(w&&row&&tl){ row.style.width=(w-36)+'px'; tl.style.width=(w-300)+'px'; tl.style.flex='0 0 auto'; }
     paintPrayerArc(root.querySelector('.notchfolk-prayer-arc'), P.length, nextIndex); } };
 }
 
