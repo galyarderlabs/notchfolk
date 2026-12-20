@@ -225,7 +225,7 @@ function vitals() {
   const storage = (name, used, total, pct) => `<div class="notchfolk-vitals-storage st-box">
       <span class="notchfolk-vitals-storage-name">${name}</span>
       <div class="notchfolk-vitals-bar-track st-fill st-bin"><div class="notchfolk-vitals-bar-fill" style="width:${pct}%"></div></div>
-      <span class="notchfolk-vitals-storage-value">${used} / ${total}</span></div>`;
+      <span class="notchfolk-vitals-storage-value">${pct}% · ${used} / ${total}</span></div>`;
   const html = `<div class="notchfolk-vitals st-bin">
     <div class="notchfolk-vitals-column st-box-v">
       <div class="notchfolk-vitals-pulse st-box">
@@ -664,12 +664,41 @@ function camera() {
 /* ── pages/lyrics.js ───────────────────────────────────────────────────────── */
 function lyrics() {
   const lines = ['I keep the porch light on', 'for a car that never turns', 'and the radio plays', 'the same three chords', 'like it knows the words', 'better than I do'];
-  return { html: `<div class="notchfolk-page notchfolk-lyrics st-bin" style="width:100%;height:100%">
-    <div class="notchfolk-lyrics-column st-box-v" style="width:100%;height:100%;gap:0;justify-content:center">
-      <div class="notchfolk-lyrics-scroll st-box-v" style="gap:2px">
-        ${lines.map((l, i) => `<span class="notchfolk-lyric-line${i === 3 ? '' : ' plain'}"${i === 3 ? ' data-active="1"' : ''}>${esc(l)}</span>`).join('')}
+  const bars = [5, 9, 6, 11].map(h => `<div class="notchfolk-bar" style="height:${h}px"></div>`).join('');
+  return { html: `<div class="notchfolk-page notchfolk-lyrics-layout st-box" style="width:100%;height:100%">
+    <div class="notchfolk-lyrics-side st-box-v">
+      <div class="notchfolk-player-top st-box">
+        <div class="notchfolk-player-art st-bin" style="width:64px;height:64px;flex:none">
+          <img src="covers/bleachers.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">
+          <div class="notchfolk-app-badge">${img('notchfolk-music', 10)}</div>
+        </div>
+        <div class="notchfolk-player-texts st-box-v" style="flex:1 1 auto;min-width:0">
+          <span class="notchfolk-side-title">Modern Girl</span>
+          <span class="notchfolk-side-artist">Bleachers</span>
+          <div class="notchfolk-bars notchfolk-side-bars st-box" style="align-items:flex-end">${bars}</div>
+        </div>
       </div>
-      <div class="notchfolk-lyrics-end"></div>
+      <div class="notchfolk-player-progress st-box" style="width:100%">
+        <span class="notchfolk-time">1:12</span>
+        <div class="notchfolk-slider st-fill st-bin"><div class="notchfolk-slider-track" style="position:absolute;left:0;right:0;top:7px;height:2px"></div><div class="notchfolk-slider-fill" style="position:absolute;left:0;top:7px;height:2px;width:31%"></div><div class="notchfolk-slider-knob" style="position:absolute;left:calc(31% - 4px);top:3px;width:8px;height:10px"></div></div>
+        <span class="notchfolk-time notchfolk-time-end">−2:41</span>
+      </div>
+      <div class="notchfolk-lyrics-controls st-box" style="width:100%">
+        <span class="notchfolk-pill notchfolk-mode-toggle notchfolk-active">${img('notchfolk-lyrics', 14)}</span>
+        <div class="notchfolk-transport st-box" style="flex:1 1 auto;justify-content:center">
+          <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Previous">${img('notchfolk-backward-symbolic', 18)}</button>
+          <button class="notchfolk-button notchfolk-button-round st-button" aria-label="Play">${img('notchfolk-pause-symbolic', 18)}</button>
+          <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Next">${img('notchfolk-forward-symbolic', 18)}</button>
+        </div>
+        <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Volume and output">${img('notchfolk-output', 16)}</button>
+      </div>
+    </div>
+    <div class="notchfolk-lyrics st-bin" style="flex:1 1 auto;min-width:0">
+      <div class="notchfolk-lyrics-column st-box-v" style="width:100%;height:100%;gap:0;justify-content:center">
+        <div class="notchfolk-lyrics-scroll st-box-v" style="gap:2px">
+          ${lines.map((l, i) => `<span class="notchfolk-lyric-line${i === 3 ? '' : ' plain'}"${i === 3 ? ' data-active="1"' : ''}>${esc(l)}</span>`).join('')}
+        </div>
+      </div>
     </div></div>` };
 }
 

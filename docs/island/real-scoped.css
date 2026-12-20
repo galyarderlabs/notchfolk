@@ -1239,3 +1239,12 @@
 .nfk-i .nfk-real .notchfolk-music{display:flex !important;flex-direction:column !important;justify-content:center !important;height:100% !important}
 .nfk-i .nfk-real .notchfolk-media{display:flex !important;flex-direction:column !important;justify-content:center !important;height:100% !important}
 .nfk-i .nfk-real .notchfolk-player{width:100% !important}
+.nfk-i .nfk-real .notchfolk-vitals-bar-fill{background-color:#ffb340 !important;background-image:linear-gradient(90deg,#ffce5c,#ff9f0a) !important}
+.nfk-i .nfk-real .notchfolk-vitals-bar-track{background-color:rgba(255,255,255,.09) !important}
+.nfk-i .nfk-real .notchfolk-vitals-storage-name{text-transform:none !important;font-size:11px !important;font-weight:500 !important;letter-spacing:0 !important;color:rgba(255,255,255,.6) !important}
+.nfk-i .nfk-real .notchfolk-vitals-label{text-transform:none !important}
+.nfk-i .nfk-real .notchfolk-phone-page-battery{gap:14px !important}
+.nfk-i .nfk-real .notchfolk-phone-page-battery-info{width:auto !important;flex:0 0 auto !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-phone-page-charge{white-space:nowrap !important}
+.nfk-i .nfk-real .notchfolk-lyrics .notchfolk-lyrics-column{justify-content:flex-start !important;padding-top:4px !important}
+.nfk-i .nfk-real .notchfolk-lyrics{overflow:hidden !important}
