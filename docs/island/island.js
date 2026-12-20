@@ -248,7 +248,7 @@
           <div class="notchfolk-chat-user"><span class="notchfolk-chat-user-text">Hai! Kamu balik lagi setelah empat jam.</span></div>
           <div class="notchfolk-chat-reply-row"><span class="nfk-chat-avatar">${ico('notchfolk-apps.svg')}</span><span class="notchfolk-chat-reply">Yang tadi masang menginstall: film craft belum terpasang, build-nya kepotong di tengah. Sisanya tinggal sedikit karena cache cargo-nya masih ada. Mau lanjut sekarang, atau ada yang lain dulu?</span></div>
         </div>
-        <div class="nfk-voice-row"><span class="notchfolk-voice-entry">Ask anything…</span><button class="notchfolk-voice-send notchfolk-voice-send-mic">${ico('notchfolk-mic-symbolic.svg')}</button></div>
+        <div class="nfk-voice-row"><span class="nfk-face"></span><span class="notchfolk-voice-entry">Ask anything…</span><button class="notchfolk-voice-send notchfolk-voice-send-mic">${ico('notchfolk-mic-symbolic.svg')}</button></div>
       </div>`;
     },
     notifications(){
@@ -345,89 +345,15 @@
       </div>`;
     },
     apps(){
-      const row=(name,time,pts)=>`<div class="notchfolk-apps-row"><span class="notchfolk-apps-name">${name}</span><span class="notchfolk-apps-spark"><svg viewBox="0 0 90 14" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/></svg></span><span class="notchfolk-apps-time">${time}</span></div>`;
+      const row=(letter,color,name,pct,time)=>`<div class="notchfolk-apps-row"><span class="notchfolk-apps-icon" style="background:${color}">${letter}</span><span class="notchfolk-apps-name">${name}</span><span class="notchfolk-apps-meter"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></span><span class="notchfolk-apps-time">${time}</span></div>`;
       return `<div class="notchfolk-page notchfolk-apps">
-        <div class="notchfolk-apps-head"><span class="notchfolk-apps-title">App Usage</span><span class="notchfolk-apps-total">7h 56m today</span>
-          <span class="notchfolk-apps-range"><span class="notchfolk-apps-range-item">Today</span><span class="notchfolk-apps-range-item on">7 days</span><span class="notchfolk-apps-range-item">30 days</span></span></div>
+        <div class="notchfolk-apps-head"><span class="notchfolk-apps-title">App Usage</span><span class="notchfolk-apps-total">1h 56m today</span>
+          <span class="notchfolk-apps-range"><span class="notchfolk-apps-range-item on">Today</span><span class="notchfolk-apps-range-item">7 days</span><span class="notchfolk-apps-range-item">30 days</span></span></div>
         <div class="notchfolk-apps-list">
-          ${row('Firefox','1h 36m','0,12 15,9 30,11 45,6 60,8 75,4 90,3')}
-          ${row('ChatGPT','7m','0,12 20,11 40,12 60,10 80,11 90,9')}
-          ${row('Muse','6m','0,12 20,10 40,11 60,9 80,12 90,10')}
-          ${row('Files','3m','0,12 25,12 50,11 75,12 90,11')}
-        </div>
-      </div>`;
-    },
-    router(){
-      const rq=(name,tok,badge)=>`<div class="notchfolk-router-req"><span class="notchfolk-router-req-name">${name}</span><span class="notchfolk-router-req-tok">${tok}</span><span class="notchfolk-router-req-badge">${badge}</span></div>`;
-      return `<div class="notchfolk-page notchfolk-router">
-        <div class="notchfolk-router-head"><span class="notchfolk-router-title">Router</span><span class="notchfolk-router-state">Connected</span>
-          <span class="notchfolk-router-range"><span class="notchfolk-router-range-item">Today</span><span class="notchfolk-router-range-item on">24h</span><span class="notchfolk-router-range-item">7d</span></span></div>
-        <div class="notchfolk-router-body">
-          <div class="notchfolk-router-main">
-            <div class="notchfolk-router-cards">
-              <div class="notchfolk-router-card"><span class="notchfolk-router-card-label">Downlink</span><span class="notchfolk-router-card-value">7,349</span></div>
-              <div class="notchfolk-router-card"><span class="notchfolk-router-card-label">Tohoku-1-0.1</span><span class="notchfolk-router-card-value">643.8M <span class="notchfolk-router-card-sub">/ 4.8M</span></span></div>
-              <div class="notchfolk-router-card"><span class="notchfolk-router-card-label">Est. cost</span><span class="notchfolk-router-card-value">$54.53</span></div>
-            </div>
-            <div class="notchfolk-router-chart"><span class="notchfolk-router-chart-label">Activity</span>
-              <svg viewBox="0 0 300 70" preserveAspectRatio="none" class="notchfolk-router-chart-svg"><path d="M0 58 L24 40 L48 46 L72 22 L96 34 L120 30 L144 14 L168 44 L192 20 L216 26 L240 10 L264 30 L300 18 L300 70 L0 70 Z" fill="rgba(48,209,88,.18)" stroke="#30d158" stroke-width="1.6"/></svg>
-              <span class="notchfolk-router-axis" style="top:0">1,200</span><span class="notchfolk-router-axis" style="bottom:2px">0</span>
-            </div>
-            <div class="notchfolk-router-foot">TOP deepseek-v4-1-flash:1017 · 498.4M</div>
-          </div>
-          <div class="notchfolk-router-side">
-            <span class="notchfolk-router-side-title">Recent requests</span>
-            ${rq('gpt-4-luna','33K × 29','Ok')}
-            ${rq('gpt-4-luna','326K × 15','Ok')}
-            ${rq('agnes-3.0-flash','6K × 8','Ok')}
-            ${rq('deepseek-v4-1-flash:1017','336K × 248','Ok')}
-            ${rq('agnes-3.0-flash','42K × 156','Ok')}
-            ${rq('gpt-4-luna','337K × 103','Ok')}
-            ${rq('agnes-3.0-flash','41K × 56','Ok')}
-          </div>
-        </div>
-      </div>`;
-    },
-    phone(){
-      return `<div class="notchfolk-page notchfolk-phone">
-        <div class="notchfolk-phone-head"><span class="notchfolk-phone-seg"><span class="notchfolk-phone-seg-item">Clipboard</span><span class="notchfolk-phone-seg-item">Files</span><span class="notchfolk-phone-seg-item on">Phone</span></span><button class="notchfolk-phone-stop">Stop</button></div>
-        <div class="notchfolk-phone-body">
-          <div class="notchfolk-phone-texts">
-            <span class="notchfolk-phone-title">Scan with your phone</span>
-            <span class="notchfolk-phone-sub">Android phone · Chrome · 192.168.100.9 · away<button class="notchfolk-phone-dismiss">×</button></span>
-          </div>
-          <img class="notchfolk-phone-qr" src="phone-qr.png" alt="Scan with your phone">
-        </div>
-      </div>`;
-    },
-    camera(){
-      // pages/camera.js: a live preview fills the page edge to edge, with a camera bar floating over its foot -
-      // last capture at the left, shutter and record in the middle, what is happening at the right - and, when a
-      // preview cannot show, a pill over it that says why instead of a blank page.
-      return `<div class="notchfolk-page notchfolk-camera-page">
-        <div class="notchfolk-camera-preview">
-          <span class="notchfolk-camera-why">Camera is off — turn it on in Settings</span>
-          <div class="notchfolk-camera-bar">
-            <img class="notchfolk-camera-thumb" src="shelf/shot-3.png" alt="Last capture">
-            <button class="notchfolk-camera-shutter"><span class="notchfolk-camera-shutter-disc"></span></button>
-            <button class="notchfolk-camera-record"><span class="notchfolk-camera-record-disc"></span></button>
-            <span class="notchfolk-camera-status">No preview</span>
-          </div>
-        </div>
-      </div>`;
-    },
-    terminal(){
-      return `<div class="notchfolk-page notchfolk-terminal-page">
-        <div class="nfk-term-bar"><span class="nfk-term-tab">Terminal</span><span class="nfk-term-count">18:42 [12/57]</span></div>
-        <div class="nfk-term-body">
-          <div class="nfk-term-line"><span class="nfk-term-prompt">Kamis 19 Nov - 18:42</span> <span class="nfk-term-user">~/notchfolk</span> <span class="nfk-term-cmd">$ ./bin/nf-doctor</span></div>
-          <div class="nfk-term-out">notchfolk 1.5.0</div>
-          <div class="nfk-term-out">Service: running</div>
-          <div class="nfk-term-out">Voice assistant:</div>
-          <div class="nfk-term-out nfk-ind">Speech recognition: /home/galyarder/.local/bin/notchfolk-whisper (models: medium), on the processor (integrated graphics are not used)</div>
-          <div class="nfk-term-out nfk-ind">Claude Code: /home/galyarder/.local/bin/claude (signed in)</div>
-          <div class="nfk-term-out nfk-ind">Codex: /home/galyarder/.nvm/versions/node/v24.15.0/bin/codex (signed in)</div>
-          <div class="nfk-term-out nfk-ind">Grok: not installed</div>
+          ${row('F','#ff5f1f','Firefox',100,'1h 36m')}
+          ${row('C','#10a37f','ChatGPT',4,'7m')}
+          ${row('M','#2f6bff','Muse',3,'6m')}
+          ${row('F','#3b82f6','Files',2,'3m')}
         </div>
       </div>`;
     },
@@ -454,7 +380,7 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:330,vitals:230,terminal:268,agents:300,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:330};
+  const PAGE_H={weather:330,vitals:230,terminal:180,agents:250,calories:150,water:150,prayer:210,apps:150,router:250,phone:150,camera:330,shelf:200};
   const PAGE_W={lyrics:720,terminal:880,agents:720,router:880,weather:880,shelf:880};
   function render(root){
     const open=root.dataset.open==='1';
@@ -468,8 +394,8 @@
       <div class="nfk-compact" role="button" tabindex="0" aria-label="Open the island">
         <img class="nfk-avatar" src="covers/avatar.png" alt="">
         <span class="nfk-clock-c">18:39</span>
-        <span class="nfk-wx">${ico('notchfolk-weather.svg','nfk-wx-ico')}<span class="nfk-wx-temp">17/11</span></span>
-        <span class="nfk-bars"><i style="height:5px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:16px"></i></span>
+        <span class="nfk-wx"><span class="nfk-face nfk-face-sm"></span><span class="nfk-wx-temp">17/11</span></span>
+        <span class="nfk-bars"><i></i><i></i><i></i><i></i></span>
       </div>
       <div class="notchfolk-header nfk-bar">
         <div class="notchfolk-header-clock"><span class="notchfolk-header-date">Sel 17 Nov</span><span class="notchfolk-header-time">18:33</span></div>
