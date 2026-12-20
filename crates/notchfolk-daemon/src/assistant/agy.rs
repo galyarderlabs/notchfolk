@@ -289,6 +289,23 @@ fn parse_usage(stdout: &str, stderr: &str, success: bool) -> Result<Value, Usage
     Err(UsageError::Busy)
 }
 
+/// The model the user's own agy uses (`model` in its settings.json, by name, "Orchestrator (Argon)"), so
+/// Notchfolk's agy answers with it too unless Settings pick another.
+pub fn user_model() -> Option<String> {
+    let path = dirs::home_dir()?.join(".gemini/antigravity-cli/settings.json");
+    model_in(&std::fs::read_to_string(path).ok()?)
+}
+
+/// `model` in agy's settings.json text.
+fn model_in(settings: &str) -> Option<String> {
+    let settings: serde_json::Value = serde_json::from_str(settings).ok()?;
+    settings["model"]
+        .as_str()
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+        .map(str::to_owned)
+}
+
 /// What `agy models` lists for this account (`id<TAB>name` lines): run in Notchfolk's home for agy, as every
 /// agy here, and asking nothing of the AI.
 pub async fn models(program: &Path) -> anyhow::Result<String> {
@@ -701,6 +718,16 @@ echo '{"status":"SUCCESS","command":{"name":"usage"}}'
             Ok(serde_json::json!({"status": "SUCCESS", "command": {"name": "usage"}}))
         );
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_users_model_is_read_from_agys_settings() {
+        assert_eq!(
+            model_in(r#"{"model": "Orchestrator (Argon)", "theme": "dark"}"#).as_deref(),
+            Some("Orchestrator (Argon)")
+        );
+        assert_eq!(model_in(r#"{"model": " "}"#), None);
+        assert_eq!(model_in("not json"), None);
     }
 
     #[test]

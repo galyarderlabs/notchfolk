@@ -212,6 +212,12 @@ pub fn signed_in() -> bool {
         .is_some_and(|entries| !entries.is_empty())
 }
 
+/// Whether the user signed in to OpenAI in opencode with a ChatGPT account (not an API key): opencode then
+/// asks Codex's servers, which take only the models Codex lists for that account.
+pub fn chatgpt_sign_in() -> bool {
+    usable_sign_ins(&read_auth(&user_auth()))["openai"]["type"] == "oauth"
+}
+
 /// The user's sign-ins, as opencode reads them from OPENCODE_AUTH_CONTENT.
 fn sign_ins() -> String {
     usable_sign_ins(&read_auth(&user_auth())).to_string()
@@ -468,10 +474,9 @@ async fn model_api(program: &Path) -> Option<Value> {
         .current_dir(notchfolk_home())
         .stdin(Stdio::null())
         .stderr(Stdio::null());
-    let output = tokio::time::timeout(BOOTSTRAP_TIMEOUT, command.output())
+    let output = child::output(&mut command, BOOTSTRAP_TIMEOUT)
         .await
-        .ok()?
-        .ok()?;
+        .ok()??;
     if !output.status.success() {
         return None;
     }
@@ -537,6 +542,8 @@ pub struct Listed {
     pub name: String,
     /// Costs nothing to use (OpenCode's free models).
     pub free: bool,
+    /// The model the provider is asked for: "gpt-6.1-sol" for "openai/gpt-6.1-sol-fast" (a faster tier of it).
+    pub base: String,
 }
 
 /// The models in `opencode models` (or its older `--verbose` details), in its order: only what the
@@ -569,11 +576,17 @@ pub fn listed_models(listed: &str) -> Vec<Listed> {
                 Some(bare) if free && !bare.is_empty() => bare.to_owned(),
                 _ => name,
             };
+            let base = details["api"]["id"]
+                .as_str()
+                .filter(|base| !base.is_empty())
+                .unwrap_or(model)
+                .to_owned();
             models.push(Listed {
                 id: id.to_owned(),
                 provider: provider.to_owned(),
                 name,
                 free,
+                base,
             });
         }
     };
@@ -765,10 +778,10 @@ async fn check_version(program: &Path) -> anyhow::Result<[u32; 3]> {
         .stdin(Stdio::null())
         .stderr(Stdio::null());
     std::fs::create_dir_all(notchfolk_home())?;
-    let output = tokio::time::timeout(VERSION_TIMEOUT, command.output())
+    let output = child::output(&mut command, VERSION_TIMEOUT)
         .await
-        .map_err(|_| anyhow::anyhow!("opencode did not say its version in time"))?
-        .context("could not start opencode")?;
+        .context("could not start opencode")?
+        .ok_or_else(|| anyhow::anyhow!("opencode did not say its version in time"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     match version(&text) {
         Some(found) if found >= MIN_VERSION => {

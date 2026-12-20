@@ -758,6 +758,8 @@ impl Session {
             .map(models::Catalog::signature)
             .unwrap_or_default();
         self.refused.push((provider, ran.clone(), signature));
+        // Settings stops offering it a while too.
+        models::refused(provider, &ran);
         let now = self.model(provider);
         (now != ran).then_some((ran, now))
     }
