@@ -133,12 +133,17 @@
         `<div class="notchfolk-notification"><span class="notchfolk-notification-app">${t}</span><span class="notchfolk-notification-text">${b}</span></div>`).join('')}
       </div>`;
     },
-    agents(){
+    agents(root){
+      const step=(root&&root.dataset.step)||'1';
+      const L={
+        '1':[['you','install vlc for me'],['hermes','checking packages…'],['hermes','sudo pacman -S --needed vlc'],['done','vlc 3.0.21 installed']],
+        '2':[['you','kenapa laptop gua lemot'],['hermes','cpu 92% — firefox, 14 tabs'],['hermes','ram 7.1G / 8G dipakai'],['done','tutup 6 tab, cpu turun ke 31%']],
+        '3':[['hermes','run sudo pacman -S --needed vlc?'],['you','yes'],['hermes','installing…'],['done','vlc 3.0.21 installed']],
+        '4':[['you','sisa kuota claude code berapa'],['hermes','62% left this week'],['hermes','codex 81% · grok 40%'],['done','reset senin 00:00']],
+        '5':[['hermes','kemarin: install vlc, selesai'],['hermes','tadi: 6 tab ditutup'],['you','lanjut yang kemarin'],['done','siap, dari install vlc']],
+      }[step]||[];
       return `<div class="notchfolk-page notchfolk-terminal">
-        <div class="notchfolk-terminal-line"><b>you</b> install vlc for me</div>
-        <div class="notchfolk-terminal-line"><b>hermes</b> checking packages…</div>
-        <div class="notchfolk-terminal-line"><b>hermes</b> sudo pacman -S --needed vlc</div>
-        <div class="notchfolk-terminal-line ok"><b>done</b> vlc 3.0.21 installed</div>
+        ${L.map(([who,text])=>`<div class="notchfolk-terminal-line${who==='done'?' ok':''}"><b>${who}</b> ${text}</div>`).join('')}
       </div>`;
     },
     calendar(){
@@ -166,10 +171,17 @@
         <div class="notchfolk-header-clock"><span class="notchfolk-header-date">Sel 17 Nov</span><span class="notchfolk-header-time">18:33</span></div>
         <div class="notchfolk-tabs nfk-tabs">${tabs}</div>
       </div>
-      <div class="nfk-page">${(P[page]||P.music)()}</div>
+      <div class="nfk-page">${(P[page]||P.music)(root)}</div>
     </div>`;
     root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();root.dataset.page=b.dataset.tab;render(root);}));
     root.querySelector('.nfk-compact').addEventListener('click',()=>{root.dataset.open='1';render(root);});
+    if(root.dataset.cycle==='1'){
+      clearInterval(root._nfkCycle);
+      root._nfkCycle=setInterval(()=>{
+        const n=(parseInt(root.dataset.step||'1',10)%5)+1;
+        root.dataset.step=String(n); render(root);
+      },5000);
+    }
     const bar=root.querySelector('.nfk-bar');
     if(bar) bar.addEventListener('dblclick',()=>{root.dataset.open='0';render(root);});
   }
@@ -184,6 +196,8 @@
       if(slot.dataset.done) return; slot.dataset.done='1';
       const el=document.createElement('div');
       el.className='nfk-i'; el.dataset.open=slot.dataset.open||'1'; el.dataset.page=slot.dataset.page;
+      if(slot.dataset.step) el.dataset.step=slot.dataset.step;
+      if(slot.dataset.cycle) el.dataset.cycle=slot.dataset.cycle;
       slot.style.overflow='hidden';
       slot.appendChild(el); render(el);
       requestAnimationFrame(()=>fit(slot)); setTimeout(()=>fit(slot),120);

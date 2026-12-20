@@ -145,3 +145,10 @@
   .nfk-tabs{display:none}
   .nfk-i .notchfolk-weather-forecast{gap:12px}
 }
+
+/* assistant page: terminal lines */
+.nfk-i .notchfolk-terminal{display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:left;padding:0 18px}
+.nfk-i .notchfolk-terminal-line{font:500 12.5px/1.35 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(255,255,255,.86);text-align:left;white-space:nowrap;display:flex;gap:8px;align-items:baseline}
+.nfk-i .notchfolk-terminal-line b{flex:0 0 46px;text-align:right;font-weight:600;color:#30d158;font-size:11px;letter-spacing:.02em}
+.nfk-i .notchfolk-terminal-line.ok b{color:#ffb748}
+.nfk-i .notchfolk-terminal-line.ok{color:#ffd08a}
