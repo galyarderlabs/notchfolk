@@ -327,10 +327,10 @@
             </div>
           </div>
           <div class="notchfolk-prayer-arc">
-            <svg viewBox="0 0 420 120" class="notchfolk-prayer-arc-svg">
-              <path d="M10 112 Q210 -18 410 112" fill="none" stroke="rgba(10,132,255,.45)" stroke-width="2"/>
-              <path d="M10 112 Q210 -18 410 112" fill="none" stroke="#0a84ff" stroke-width="2" stroke-dasharray="330 400"/>
-              <circle cx="110" cy="63" r="3" fill="#0a84ff"/><circle cx="210" cy="47" r="3" fill="#0a84ff"/><circle cx="310" cy="63" r="3" fill="#0a84ff"/><circle cx="410" cy="112" r="5" fill="#ffd60a"/>
+            <svg viewBox="0 0 420 120" preserveAspectRatio="none" class="notchfolk-prayer-arc-svg">
+              <path d="M10 108 Q210 24 410 108" fill="none" stroke="rgba(10,132,255,.45)" stroke-width="2"/>
+              <path d="M10 108 Q210 24 410 108" fill="none" stroke="#0a84ff" stroke-width="2" stroke-dasharray="330 400"/>
+              <circle cx="110" cy="82" r="3" fill="#0a84ff"/><circle cx="210" cy="82" r="3" fill="#0a84ff"/><circle cx="310" cy="82" r="3" fill="#0a84ff"/><circle cx="410" cy="108" r="5" fill="#ffd60a"/>
             </svg>
             <div class="notchfolk-prayer-timeline">
               <div class="notchfolk-prayer-row"><span class="notchfolk-prayer-name">Subuh</span><span class="notchfolk-prayer-time">04:02</span></div>
