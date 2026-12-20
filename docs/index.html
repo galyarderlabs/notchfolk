@@ -512,7 +512,7 @@ header .pointer-events-auto>div:not(:first-child){opacity:0 !important}
 .chapter-line{opacity:1 !important;transform:none !important}
 .chapter-notch{opacity:1 !important}
 </style>
-<script src="island/island.js"></script><script src="island/desktop.js"></script>
+<script src="island/island.js"></script><script src="island/desktop.js"></script><script src="island/wire.js"></script>
 <script>
 (function(){
   var STEPS=[["At rest","music",0,"Closed, a slim pill: the time, and what’s playing."],
@@ -527,20 +527,29 @@ header .pointer-events-auto>div:not(:first-child){opacity:0 !important}
       return STEPS.some(function(s){return b.textContent.trim().indexOf(s[0])===0});
     });
     var caption=document.querySelector('.page-in');
-    var i=0, timer=null;
+    var i=0, timer=null, playing=true;
+    var ctrl=document.createElement('div'); ctrl.className='nf-stage-ctrl';
+    ctrl.innerHTML='<button type="button" class="nf-sc-prev" aria-label="Previous">\u2039</button><button type="button" class="nf-sc-play" aria-label="Pause">\u275a\u275a</button><button type="button" class="nf-sc-next" aria-label="Next">\u203a</button>';
+    var prevBtn=ctrl.querySelector('.nf-sc-prev'), playBtn=ctrl.querySelector('.nf-sc-play'), nextBtn=ctrl.querySelector('.nf-sc-next');
     function show(n){
       i=n;
       var s=STEPS[n];
       window.NotchfolkIsland.apply(island,{page:s[1],open:s[2]});
-      if(caption) caption.innerHTML='<span class="font-semibold text-white">'+s[0]+'</span>. '+s[3];
+      if(caption) caption.innerHTML='<span class="font-semibold text-white">'+(n<10?'0':'')+n+' '+s[0]+'</span>. '+s[3];
       tabs.forEach(function(b,k){
         b.setAttribute('aria-selected',k===n?'true':'false');
         b.classList.toggle('seg-on',k===n);
       });
     }
-    function cycle(){ timer=setInterval(function(){ show((i+1)%STEPS.length); },6500); }
+    function cycle(){ clearInterval(timer); timer=setInterval(function(){ show((i+1)%STEPS.length); },6500); }
+    function pause(){ playing=false; clearInterval(timer); playBtn.textContent='\u25b6'; playBtn.setAttribute('aria-label','Play'); }
+    function play(){ playing=true; cycle(); playBtn.textContent='\u275a\u275a'; playBtn.setAttribute('aria-label','Pause'); }
+    prevBtn.addEventListener('click',function(e){ e.preventDefault(); show((i-1+STEPS.length)%STEPS.length); if(playing) cycle(); });
+    nextBtn.addEventListener('click',function(e){ e.preventDefault(); show((i+1)%STEPS.length); if(playing) cycle(); });
+    playBtn.addEventListener('click',function(e){ e.preventDefault(); if(playing) pause(); else play(); });
+    if(caption && caption.parentElement) caption.parentElement.appendChild(ctrl);
     tabs.forEach(function(b,k){
-      b.addEventListener('click',function(e){ e.preventDefault(); clearInterval(timer); show(k); cycle(); });
+      b.addEventListener('click',function(e){ e.preventDefault(); show(k); if(playing) cycle(); });
     });
     show(0); cycle();
   }
