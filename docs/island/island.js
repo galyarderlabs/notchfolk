@@ -500,11 +500,11 @@
         <span class="nfk-wx"><span class="nfk-face nfk-face-sm"></span><span class="nfk-wx-temp">17/11</span></span>
         <span class="nfk-bars"><i></i><i></i><i></i><i></i></span>
       </div>
-      <div class="notchfolk-header nfk-bar">
+      ${open?`<div class="notchfolk-header nfk-bar">
         <div class="notchfolk-header-clock"><span class="notchfolk-header-date">Sel 17 Nov</span><span class="notchfolk-header-time">18:33</span></div>
         <div class="notchfolk-tabs nfk-tabs">${tabs}</div>
       </div>
-      <div class="nfk-page" style="height:${PAGE_H[page]||184}px;width:${PAGE_W[page]||983}px">${(P[page]||P.music)(root)}</div>
+      <div class="nfk-page" style="height:${PAGE_H[page]||184}px;width:${PAGE_W[page]||983}px">${(P[page]||P.music)(root)}</div>`:''}
     </div>`;
     { const realEl=root.querySelector('.nfk-page .nfk-real');
       if(realEl){ const nm=realEl.dataset.real;
