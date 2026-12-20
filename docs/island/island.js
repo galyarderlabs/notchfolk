@@ -167,7 +167,7 @@
           <div class="nfk-vit-left"><span class="nfk-vit-pct">15<span class="nfk-vit-unit">%</span></span><span class="nfk-vit-cap">CPU load</span></div>
           <div class="nfk-vit-right"><span class="nfk-vit-temp">73<span class="nfk-vit-unit">°C</span></span><span class="nfk-vit-warm">Warm</span><span class="nfk-vit-cap">Temperature</span></div>
         </div>
-        <svg class="nfk-vit-spark" viewBox="0 0 1000 34" preserveAspectRatio="none"><path d="M0 26 L40 24 L80 27 L120 22 L160 25 L200 18 L240 23 L280 21 L320 26 L360 20 L400 24 L440 22 L480 25 L520 21 L560 24 L600 20 L640 22 L680 25 L720 21 L760 24 L800 22 L840 25 L880 21 L920 23 L960 22 L1000 24" fill="none" stroke="#ffd60a" stroke-width="1.6"/></svg>
+        <svg class="nfk-vit-spark" viewBox="0 0 1000 34" preserveAspectRatio="none"><path d="M0 22 L40 26 L80 14 L120 24 L160 10 L200 20 L240 8 L280 18 L320 12 L360 24 L400 9 L440 16 L480 26 L520 12 L560 20 L600 7 L640 18 L680 24 L720 11 L760 20 L800 9 L840 22 L880 13 L920 19 L960 10 L1000 16" fill="none" stroke="#ffd60a" stroke-width="1.6"/></svg>
         <div class="nfk-vit-rows">
           <div class="nfk-vit-row"><span class="nfk-vit-lab">Cores</span><span class="nfk-vit-bars">${Array.from({length:16}).map((_,k)=>`<i style="height:${4+((k*7)%9)}px"></i>`).join('')}</span><span class="nfk-vit-val">1.80 GHz</span></div>
           ${row('Load',null,'2.75 · 1.07 · 0.46 · 323 proc')}
