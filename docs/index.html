@@ -191,10 +191,13 @@ a { color: inherit; }
   box-shadow: 0 14px 34px -16px rgba(0,0,0,.95);
 }
 .mn::before, .mn::after { content: ""; position: absolute; top: 0; width: var(--e); height: var(--e); transition: width .45s cubic-bezier(.34,1.2,.64,1), height .45s cubic-bezier(.34,1.2,.64,1); }
+.l-hdr { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 22px; height: 36px; }
+.l-hdr > * { position: static !important; transform: none !important; }
+.l-hdr .bars { margin-left: 14px; }
 .mn::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--e) - .5px), #000 var(--e)); }
 .mn::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--e) - .5px), #000 var(--e)); }
-.mn[data-s="music"], .mn[data-s="pomo"], .mn[data-s="water"], .mn[data-s="shelf"], .mn[data-s="todo"], .mn[data-s="prayer"], .mn[data-s="clip"], .mn[data-s="ai"], .mn[data-s="cal"] { --w: 420px; --h: 140px; --r: 32px; --e: 22px; }
-.mn[data-s="lyrics"] { --w: 520px; --h: 140px; --r: 32px; --e: 22px; }
+.mn[data-s="music"], .mn[data-s="pomo"], .mn[data-s="water"], .mn[data-s="shelf"], .mn[data-s="todo"], .mn[data-s="prayer"], .mn[data-s="clip"], .mn[data-s="ai"], .mn[data-s="cal"] { --w: 600px; --h: 150px; --r: 32px; --e: 22px; }
+.mn[data-s="lyrics"] { --w: 720px; --h: 150px; --r: 32px; --e: 22px; }
 .mn[data-s="remind"], .mn[data-s="notif"] { --w: 310px; --h: 60px; --r: 19px; --e: 13px; }
 
 .ly { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; opacity: 0; pointer-events: none;
@@ -226,12 +229,12 @@ a { color: inherit; }
 .bars i:nth-child(2) { animation-delay: -.3s; } .bars i:nth-child(3) { animation-delay: -.6s; }
 .bars i:nth-child(4) { animation-delay: -.15s; } .bars i:nth-child(5) { animation-delay: -.45s; }
 @keyframes eq { to { height: 100%; } }
-.ttl { left: 15px; top: 19px; font-size: 15px; font-weight: 600; }
+.ttl { left: 20px; top: 22px; font-size: 15px; font-weight: 600; }
 
 /* Panah & titik halaman */
 .arw { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.28); display: grid; place-items: center; }
 .arw svg { width: 9px; height: 9px; stroke: #fff; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.dots { left: 210px; top: 133px; transform: translate(-50%, -50%); display: flex; gap: 4.5px; align-items: center; }
+.dots { left: 50%; top: 143px; transform: translate(-50%, -50%); display: flex; gap: 4.5px; align-items: center; }
 .dots i { width: 3.6px; height: 3.6px; border-radius: 2px; background: rgba(255,255,255,.45); transition: width .4s var(--spring), background .3s; }
 .mn[data-s="music"] .dots i:nth-child(1), .mn[data-s="pomo"] .dots i:nth-child(2), .mn[data-s="water"] .dots i:nth-child(3),
 .mn[data-s="shelf"] .dots i:nth-child(4), .mn[data-s="todo"] .dots i:nth-child(5) { width: 15px; background: #fff; }
@@ -246,7 +249,7 @@ a { color: inherit; }
     repeating-linear-gradient(0deg, rgba(46,127,224,.18) 0 2px, transparent 2px 7px),
     linear-gradient(160deg, #eef5ff, #cfe2fb);
 }
-.prog { height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; }
+.prog { right: 96px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; }
 .prog i { display: block; height: 100%; background: #fff; border-radius: 2px; width: 70%; animation: play 40s linear infinite; }
 @keyframes play { from { width: 52%; } to { width: 100%; } }
 svg.ctl { width: 17px; height: 17px; fill: #fff; } /* tombol prev / play / next */
@@ -254,7 +257,7 @@ svg.ctl { width: 17px; height: 17px; fill: #fff; } /* tombol prev / play / next 
 
 /* Lirik */
 .l-lyrics .ambient { background: linear-gradient(90deg, #2c64b8, #3a7ad0 50%, #2a5aa8); height: 82%; opacity: .95; }
-.lyr { left: 264px; width: 234px; top: 16px; bottom: 4px; overflow: hidden;
+.lyr { left: 264px; right: 24px; width: auto; top: 16px; bottom: 4px; overflow: hidden;
   -webkit-mask: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
 .lyr ol { list-style: none; margin: 0; padding: 0; transition: transform .7s var(--spring); }
 .lyr li { font-weight: 700; font-size: 16px; line-height: 1.25; padding: 4.5px 0; color: rgba(255,255,255,.3); transform: scale(.93); transform-origin: left center; transition: color .5s, transform .5s; }
@@ -266,28 +269,28 @@ svg.ctl { width: 17px; height: 17px; fill: #fff; } /* tombol prev / play / next 
   -webkit-mask: radial-gradient(circle, transparent 25.4px, #000 25.8px); mask: radial-gradient(circle, transparent 25.4px, #000 25.8px);
   box-shadow: 0 0 18px rgba(255,70,70,.35); }
 .pglow { left: 80px; top: 74px; width: 88px; height: 88px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(255,60,60,.32), transparent 65%); }
-.pill { height: 28px; border-radius: 14px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; }
+.pill { white-space: nowrap; height: 28px; border-radius: 14px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; }
 .pill svg { width: 13px; height: 13px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Water */
-.sw { left: 162px; top: 37px; width: 34px; height: 20px; border-radius: 10px; background: #2699ff; }
+.sw { left: 250px; top: 54px; width: 34px; height: 20px; border-radius: 10px; background: #2699ff; }
 .sw i { position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
 .sw svg { width: 9px; height: 9px; fill: #2699ff; }
-.wbar { left: 44px; top: 82.5px; width: 152px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #66dbff, #2d6bff); }
+.wbar { left: 44px; top: 82.5px; width: 210px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #66dbff, #2d6bff); }
 .wbtn { height: 26px; border-radius: 13px; display: flex; align-items: center; gap: 6px; padding: 0 11px 0 9px; font-size: 12px; }
 .wbtn svg { width: 13px; height: 13px; }
 .wbar-col { width: 7px; border-radius: 3.5px; position: absolute; bottom: 0; }
 .wgrow { transition: height .8s cubic-bezier(.34,1.5,.5,1); }
 .wbar { transition: width 1s cubic-bezier(.3,1.2,.5,1) .15s; }
-.chart { left: 220px; top: 56px; width: 112px; height: 50px; }
-.grid-dot { position: absolute; left: 0; right: -6px; height: 0; border-top: 1.2px dotted rgba(255,255,255,.22); }
+.chart { left: 310px; top: 56px; width: 160px; height: 50px; }
+.grid-dot { position: absolute; left: 0; width: 108px; height: 0; border-top: 1.2px dotted rgba(255,255,255,.22); }
 .axl { font-size: 9.5px; color: rgba(255,255,255,.5); }
 
 /* Shelf */
 .zone { left: 44px; top: 33px; width: 336px; height: 90px; border-radius: 16px; border: 1.4px dashed rgba(255,255,255,.3); background: rgba(255,255,255,.03); }
 
 /* To-do */
-.trow { left: 202px; width: 176px; height: 28px; border-radius: 9px; background: rgba(40,120,60,.38); display: flex; align-items: center; gap: 7px; padding-left: 7px; font-size: 12px; color: rgba(255,255,255,.75); }
+.trow { left: 44%; right: 34px; width: auto; height: 28px; border-radius: 9px; background: rgba(40,120,60,.38); display: flex; align-items: center; gap: 7px; padding-left: 7px; font-size: 12px; color: rgba(255,255,255,.75); }
 .trow s { text-decoration-thickness: 1.2px; }
 .chk { width: 16px; height: 16px; border-radius: 50%; background: #2fd06b; display: grid; place-items: center; flex: none; }
 .chk svg { width: 9px; height: 9px; stroke: #fff; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -298,8 +301,8 @@ svg.ctl { width: 17px; height: 17px; fill: #fff; } /* tombol prev / play / next 
 .pk-ring .arc { transition: stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1) .35s; }
 
 /* Shelf: zona drop, kartu file, dan file yang diseret (pratinjau) */
-.sh-zone { left: 44px; top: 33px; width: 336px; height: 90px; transition: opacity .35s ease; }
-.sh-zone .zone { left: 0; top: 0; transition: border-color .3s, background .3s, transform .4s var(--spring); }
+.sh-zone { left: 44px; top: 33px; right: 44px; width: auto; height: 90px; transition: opacity .35s ease; }
+.sh-zone .zone { left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; transition: border-color .3s, background .3s, transform .4s var(--spring); }
 .sh-icon .sh-arrow { transition: transform .45s var(--spring); }
 .sh-t1, .sh-t2, .sh-sub { transition: opacity .3s, transform .35s; white-space: nowrap; }
 .sh-t2 { opacity: 0; transform: translate(-50%, calc(-50% + 5px)); }
@@ -601,8 +604,8 @@ section[id] { scroll-margin-top: 84px; }
 @keyframes pmBar { from { width: 38px; } to { width: 54px; } }
 .pm-run { width: 4px; } .ly.play .pm-run { animation: pmRun 9s linear forwards; }
 @keyframes pmRun { from { width: 4px; } to { width: 12px; } }
-.pm-head { transform: translateX(250.4px); } .ly.play .pm-head { animation: pmHead 9s linear forwards; }
-@keyframes pmHead { from { transform: translateX(250.4px); } to { transform: translateX(258.4px); } }
+.pm-head { transform: translateX(388px); } .ly.play .pm-head { animation: pmHead 9s linear forwards; }
+@keyframes pmHead { from { transform: translateX(388px); } to { transform: translateX(420px); } }
 .pm-lab { color: rgba(255,255,255,.4); } .pm-lab.past { color: rgba(255,255,255,.75); } .pm-lab.on { color: #fff; font-weight: 700; }
 .pr-bar { width: 0; } .ly.play .pr-bar { animation: prBar 1.4s cubic-bezier(.3,.7,.2,1) .2s forwards; }
 @keyframes prBar { to { width: 96px; } }
@@ -711,9 +714,9 @@ footer a:hover { color: var(--ink); }
 /* ===== Notchfolk: AI + Calendar preview layers ======================================= */
 .ai-q { left: 44px; top: 34px; max-width: 240px; padding: 9px 13px; border-radius: 13px 13px 4px 13px;
   background: rgba(255,255,255,.12); font-size: 12.5px; line-height: 1.35; }
-.ai-a { left: 44px; top: 76px; max-width: 330px; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.85); }
+.ai-a { left: 44px; top: 76px; max-width: 470px; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.85); }
 .ai-a b { color: #fff; }
-.cal-row { left: 52px; width: 316px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.07);
+.cal-row { left: 52px; right: 52px; width: auto; height: 26px; border-radius: 8px; background: rgba(255,255,255,.07);
   display: flex; align-items: center; gap: 9px; padding: 0 11px; font-size: 12px; }
 .cal-row .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .cal-row b { font-weight: 600; }
@@ -805,7 +808,7 @@ footer a:hover { color: var(--ink); }
               <!-- Baris status & titik halaman (dipakai beberapa halaman) -->
               <div class="ly l-hdr">
                 <span class="a ring c" style="left:146px;top:18px"></span>
-                <span class="a vc" style="left:163px;top:18px"><span class="js-date">Thu 15 Oct 2026</span>&nbsp; <b class="js-time">18:55</b></span>
+                <span class="a vc" style="left:163px;top:18px"><b class="js-time">18:55</b></span>
                 <span class="a bars c" style="left:396px;top:18px"><i></i><i></i><i></i><i></i><i></i></span>
               </div>
               <div class="ly l-dots"><span class="a dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
@@ -815,14 +818,14 @@ footer a:hover { color: var(--ink); }
                 <span class="a art" style="left:22px;top:12px;width:62px;height:62px"></span>
                 <span class="a vc sb" style="left:100px;top:47px;font-size:15px">Paper Sky</span>
                 <span class="a vc dim" style="left:100px;top:63px;font-size:11.5px">Lumen Coast - Summer Flows</span>
-                <span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
-                <span class="a vc" style="left:25px;top:91px">03:13</span>
-                <span class="a prog vc" style="left:77px;top:91px;width:260px"><i></i></span>
-                <span class="a vc" style="right:25px;top:91px">-01:03</span>
-                <svg class="a bub c" style="left:53px;top:118px" viewBox="0 0 18 16"><path d="M4 .8h10a3.2 3.2 0 0 1 3.2 3.2v4.6a3.2 3.2 0 0 1-3.2 3.2H8.4L4.6 15l.5-3.2H4A3.2 3.2 0 0 1 .8 8.6V4A3.2 3.2 0 0 1 4 .8z" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.3"/><circle cx="6.3" cy="5.4" r="1.3" fill="rgba(255,255,255,.75)"/><circle cx="11.3" cy="5.4" r="1.3" fill="rgba(255,255,255,.75)"/></svg>
-                <svg class="a ctl c" style="left:162.5px;top:118px" viewBox="0 0 24 24"><path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/></svg>
-                <svg class="a ctl c" style="left:210px;top:118px" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-                <svg class="a ctl c" style="left:257.5px;top:118px" viewBox="0 0 24 24"><path d="m13 6 8 6-8 6zM3 6l8 6-8 6z"/></svg>
+                <span class="a arw c" style="right:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
+                <span class="a vc" style="left:25px;top:96px">03:13</span>
+                <span class="a prog vc" style="left:77px;top:96px"><i></i></span>
+                <span class="a vc" style="right:25px;top:96px">-01:03</span>
+                <svg class="a bub c" style="left:53px;top:124px" viewBox="0 0 18 16"><path d="M4 .8h10a3.2 3.2 0 0 1 3.2 3.2v4.6a3.2 3.2 0 0 1-3.2 3.2H8.4L4.6 15l.5-3.2H4A3.2 3.2 0 0 1 .8 8.6V4A3.2 3.2 0 0 1 4 .8z" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.3"/><circle cx="6.3" cy="5.4" r="1.3" fill="rgba(255,255,255,.75)"/><circle cx="11.3" cy="5.4" r="1.3" fill="rgba(255,255,255,.75)"/></svg>
+                <svg class="a ctl c" style="left:252.5px;top:124px" viewBox="0 0 24 24"><path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/></svg>
+                <svg class="a ctl c" style="left:300px;top:124px" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+                <svg class="a ctl c" style="left:347.5px;top:124px" viewBox="0 0 24 24"><path d="m13 6 8 6-8 6zM3 6l8 6-8 6z"/></svg>
               </div>
 
               <!-- Lirik -->
@@ -831,13 +834,13 @@ footer a:hover { color: var(--ink); }
                 <span class="a art" style="left:22px;top:12px;width:62px;height:62px"></span>
                 <span class="a vc sb" style="left:100px;top:47px;font-size:15px">Paper Sky</span>
                 <span class="a vc dim" style="left:100px;top:63px;font-size:11.5px">Lumen Coast - Summ…</span>
-                <span class="a vc" style="left:25px;top:91px">02:59</span>
-                <span class="a prog vc" style="left:76px;top:91px;width:108px"><i></i></span>
-                <span class="a vc" style="right:284px;top:91px">-01:17</span>
-                <svg class="a bub c" style="left:53px;top:118px" viewBox="0 0 18 16"><path d="M4 .8h10a3.2 3.2 0 0 1 3.2 3.2v4.6a3.2 3.2 0 0 1-3.2 3.2H8.4L4.6 15l.5-3.2H4A3.2 3.2 0 0 1 .8 8.6V4A3.2 3.2 0 0 1 4 .8z" fill="#fff"/><circle cx="6.3" cy="5.4" r="1.3" fill="#000"/><circle cx="11.3" cy="5.4" r="1.3" fill="#000"/></svg>
-                <svg class="a ctl c" style="left:91px;top:118px" viewBox="0 0 24 24"><path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/></svg>
-                <svg class="a ctl c" style="left:131px;top:118px" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-                <svg class="a ctl c" style="left:171px;top:118px" viewBox="0 0 24 24"><path d="m13 6 8 6-8 6zM3 6l8 6-8 6z"/></svg>
+                <span class="a vc" style="left:25px;top:96px">02:59</span>
+                <span class="a prog vc" style="left:76px;top:96px;width:118px"><i></i></span>
+                <span class="a vc" style="left:198px;top:96px">-01:17</span>
+                <svg class="a bub c" style="left:53px;top:124px" viewBox="0 0 18 16"><path d="M4 .8h10a3.2 3.2 0 0 1 3.2 3.2v4.6a3.2 3.2 0 0 1-3.2 3.2H8.4L4.6 15l.5-3.2H4A3.2 3.2 0 0 1 .8 8.6V4A3.2 3.2 0 0 1 4 .8z" fill="#fff"/><circle cx="6.3" cy="5.4" r="1.3" fill="#000"/><circle cx="11.3" cy="5.4" r="1.3" fill="#000"/></svg>
+                <svg class="a ctl c" style="left:91px;top:124px" viewBox="0 0 24 24"><path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/></svg>
+                <svg class="a ctl c" style="left:131px;top:124px" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+                <svg class="a ctl c" style="left:171px;top:124px" viewBox="0 0 24 24"><path d="m13 6 8 6-8 6zM3 6l8 6-8 6z"/></svg>
                 <span class="a" style="left:252px;top:22px;width:1px;height:102px;background:rgba(255,255,255,.12)"></span>
                 <div class="a lyr"><ol id="lyr">
                   <li>we fold the summer light</li>
@@ -851,14 +854,25 @@ footer a:hover { color: var(--ink); }
 
               <!-- Pomodoro (Aurora, 1.2) -->
               <div class="ly l-pomo">
-                <span class="a ttl vc">Pomodoro</span><span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a dim" style="left:46px;top:30px;font-size:10.5px">Focus · 2 of 4</span><span class="a b" style="left:45px;top:41px;font-size:28px;line-height:34px;font-variant-numeric:tabular-nums">18:42</span><span class="a sb" style="left:46px;top:79px;font-size:14px">10:27</span><span class="a sb" style="left:92px;top:80.5px;font-size:12px;color:#a855f7">until done</span><i class="a" style="left:46px;top:106px;width:128px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)"></i><i class="a pm-bar" style="left:46px;top:106px;height:4px;border-radius:2px;background:linear-gradient(90deg,#5B6CFF,#A855F7)"></i><i class="a" style="left:192px;top:30px;width:1px;height:88px;background:rgba(255,255,255,.1)"></i><span class="a dim" style="left:206px;top:30px;font-size:10.5px">This round</span><span class="a" style="left:292px;top:30px;width:60px;height:20px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:10.5px;font-weight:700">Pause</span><span class="a" style="left:358px;top:31px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center"><svg viewBox="0 0 24 24" style="width:11px;height:11px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2-5"/><path d="M4 3.5v4.5h4.5"/></svg></span><svg class="a" style="left:0;top:0;width:420px;height:140px;overflow:visible" viewBox="0 0 420 140"><defs><linearGradient id="mpf" x1="0" x2="1"><stop offset="0" stop-color="#5B6CFF"/><stop offset="1" stop-color="#A855F7"/></linearGradient><linearGradient id="mps" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#34D399"/></linearGradient><radialGradient id="mph"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#A855F7" stop-opacity=".55"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></radialGradient></defs><rect x="206" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="206" y="71" width="28.65" height="6" rx="3" fill="url(#mpf)"/><rect x="237.65" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="237.65" y="71" width="5.73" height="6" rx="3" fill="url(#mps)"/><rect x="246.38" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="278.03" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="286.76" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="318.41" y="71" width="5.73" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="327.14" y="71" width="28.65" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="358.79" y="71" width="17.19" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect class="pm-run" x="246.38" y="71" height="6" rx="3" fill="url(#mpf)"/><g class="pm-head"><circle cx="0" cy="74" r="10" fill="url(#mph)"/><circle cx="0" cy="74" r="3.4" fill="#fff"/></g></svg><span class="a hc pm-lab past" style="left:220.33px;top:87px;font-size:8.6px;font-weight:600">1</span><span class="a hc pm-lab on" style="left:260.71px;top:87px;font-size:8.6px;font-weight:600">2</span><span class="a hc pm-lab" style="left:301.08px;top:87px;font-size:8.6px;font-weight:600">3</span><span class="a hc pm-lab" style="left:341.46px;top:87px;font-size:8.6px;font-weight:600">4</span><span class="a hc pm-lab" style="left:367.39px;top:87px;font-size:8.6px;font-weight:600">Long</span><span class="a dim" style="left:206px;top:102px;font-size:9.5px">2 h 10 min · 4 sessions</span>
+                <span class="a ttl vc">Pomodoro</span><span class="a arw c" style="left:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="right:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
+                <span class="a dim" style="left:46px;top:32px;font-size:10.5px">Focus · 2 of 4</span>
+                <span class="a b" style="left:45px;top:43px;font-size:29px;line-height:34px;font-variant-numeric:tabular-nums">18:42</span>
+                <span class="a sb" style="left:46px;top:81px;font-size:14px">10:27</span><span class="a sb" style="left:92px;top:82.5px;font-size:12px;color:#a855f7">until done</span>
+                <i class="a" style="left:46px;top:108px;width:150px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)"></i><i class="a pm-bar" style="left:46px;top:108px;height:4px;border-radius:2px;background:linear-gradient(90deg,#5B6CFF,#A855F7)"></i>
+                <i class="a" style="left:252px;top:38px;width:1px;height:96px;background:rgba(255,255,255,.1)"></i>
+                <span class="a dim" style="left:284px;top:40px;font-size:10.5px">This round</span>
+                <span class="a" style="left:452px;top:38px;width:66px;height:22px;border-radius:11px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:10.5px;font-weight:700">Pause</span>
+                <span class="a" style="left:526px;top:39px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center"><svg viewBox="0 0 24 24" style="width:11px;height:11px" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2-5"/><path d="M4 3.5v4.5h4.5"/></svg></span>
+                <svg class="a" style="left:0;top:0;width:100%;height:100%;overflow:visible" viewBox="0 0 600 150"><defs><linearGradient id="mpf" x1="0" x2="1"><stop offset="0" stop-color="#5B6CFF"/><stop offset="1" stop-color="#A855F7"/></linearGradient><linearGradient id="mps" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#34D399"/></linearGradient><radialGradient id="mph"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#A855F7" stop-opacity=".55"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></radialGradient></defs><rect x="284" y="74" width="44" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="284" y="74" width="44" height="6" rx="3" fill="url(#mpf)"/><rect x="334" y="74" width="44" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="334" y="74" width="44" height="6" rx="3" fill="url(#mps)"/><rect x="384" y="74" width="44" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="434" y="74" width="44" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect x="484" y="74" width="26" height="6" rx="3" fill="rgba(255,255,255,.12)"/><rect class="pm-run" x="384" y="74" height="6" rx="3" fill="url(#mpf)"/><g class="pm-head"><circle cx="0" cy="77" r="9" fill="url(#mph)"/><circle cx="0" cy="77" r="3.2" fill="#fff"/></g></svg>
+                <span class="a hc pm-lab past" style="left:306px;top:86px;font-size:8.8px;font-weight:600">1</span><span class="a hc pm-lab on" style="left:356px;top:86px;font-size:8.8px;font-weight:600">2</span><span class="a hc pm-lab" style="left:406px;top:86px;font-size:8.8px;font-weight:600">3</span><span class="a hc pm-lab" style="left:456px;top:86px;font-size:8.8px;font-weight:600">4</span><span class="a hc pm-lab" style="left:497px;top:86px;font-size:8.8px;font-weight:600">Long</span>
+                <span class="a dim" style="left:284px;top:106px;font-size:9.5px">2 h 10 min · 4 sessions</span>
               </div>
 
               <!-- Reminder -->
               <div class="ly l-notif"><span class="a" style="left:16px;top:14px;width:32px;height:32px;border-radius:8.5px;background:#1f6fb8"></span><svg class="a" style="left:22px;top:20px;width:20px;height:20px" viewBox="0 0 24 24"><path d="M12 3a6.3 6.3 0 0 1 6.3 6.3v5.4l1.7 2.3c.4.5 0 1.3-.7 1.3H4.7c-.7 0-1.1-.8-.7-1.3l1.7-2.3V9.5A6.3 6.3 0 0 1 12 3.2z" fill="#fff"/><path d="M9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z" fill="#fff"/></svg><span class="a dim" style="left:58px;top:9px;font-size:9.5px">Reminder</span><span class="a b" style="left:58px;top:21px;font-size:13px">Notchfolk</span><span class="a" style="left:58px;top:38px;font-size:11px;color:rgba(255,255,255,.66)">Team standup in 10 minutes</span><span class="a dim" style="right:20px;top:9px;font-size:9.5px">now</span></div>
 <!-- Prayer (1.2) -->
               <div class="ly l-prayer">
-                <span class="a ttl vc">Prayer</span><span class="a dim vc" style="left:84px;top:19.5px;font-size:11px">Jakarta</span><span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a dim" style="left:46px;top:30px;font-size:10.5px">Next</span><span class="a b" style="left:45px;top:41px;font-size:26px;line-height:32px">Maghrib</span><span class="a sb" style="left:46px;top:79px;font-size:14px">17:48</span><span class="a sb" style="left:92px;top:80.5px;font-size:12px;color:#64b5ff">in 1 h 8 min</span><i class="a" style="left:46px;top:106px;width:128px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)"></i><i class="a pr-bar" style="left:46px;top:106px;height:4px;border-radius:2px;background:linear-gradient(90deg,#19b8ff,#2d5bff,#7b4bff)"></i><i class="a" style="left:192px;top:30px;width:1px;height:88px;background:rgba(255,255,255,.1)"></i><svg class="a" style="left:0;top:0;width:420px;height:140px;overflow:visible" viewBox="0 0 420 140"><defs><linearGradient id="mpa" x1="212" x2="370" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19b8ff"/><stop offset=".55" stop-color="#2d5bff"/><stop offset="1" stop-color="#7b4bff"/></linearGradient><radialGradient id="mpsun"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#ffe9a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs><line x1="206" y1="92" x2="376" y2="92" stroke="rgba(255,255,255,.12)"/><path d="M212.0 92.0 L215.9 88.4 L219.9 84.8 L223.8 81.3 L227.8 77.8 L231.8 74.4 L235.7 71.1 L239.7 68.0 L243.6 65.0 L247.6 62.1 L251.5 59.5 L255.4 57.0 L259.4 54.8 L263.4 52.8 L267.3 51.0 L271.2 49.5 L275.2 48.3 L279.1 47.3 L283.1 46.6 L287.1 46.1 L291.0 46.0 L294.9 46.1 L298.9 46.6 L302.9 47.3 L306.8 48.3 L310.8 49.5 L314.7 51.0 L318.6 52.8 L322.6 54.8 L326.6 57.0 L330.5 59.5 L334.4 62.1 L338.4 65.0 L342.4 68.0 L346.3 71.1 L350.2 74.4 L354.2 77.8 L358.1 81.3 L362.1 84.8 L366.0 88.4 L370.0 92.0" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.8" stroke-linecap="round"/><path class="pr-arc" d="M212.0 92.0 L215.9 88.4 L219.9 84.8 L223.8 81.3 L227.8 77.8 L231.8 74.4 L235.7 71.1 L239.7 68.0 L243.6 65.0 L247.6 62.1 L251.5 59.5 L255.4 57.0 L259.4 54.8 L263.4 52.8 L267.3 51.0 L271.2 49.5 L275.2 48.3 L279.1 47.3 L283.1 46.6 L287.1 46.1 L291.0 46.0 L294.9 46.1 L298.9 46.6 L302.9 47.3 L306.8 48.3 L310.8 49.5 L314.7 51.0 L318.6 52.8 L322.6 54.8 L326.6 57.0 L330.5 59.5 L334.4 62.1 L338.4 65.0 L342.4 68.0 L346.3 71.1 L350.2 74.4 L354.2 77.8 L358.1 81.3 L362.1 84.8 L366.0 88.4 L370.0 92.0" pathLength="1" fill="none" stroke="url(#mpa)" stroke-width="2.4" stroke-linecap="round"/><circle cx="221.5" cy="83.4" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="268.9" cy="50.4" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="302.1" cy="47.1" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="335.2" cy="62.7" r="2.2" fill="#fff"/><circle cx="365.3" cy="87.7" r="2.2" fill="rgba(255,255,255,.45)"/><g class="pr-sun" style="transform-origin:322.6px 54.8px"><circle cx="322.6" cy="54.8" r="11" fill="url(#mpsun)"/><circle cx="322.6" cy="54.8" r="3.6" fill="#fff"/></g></svg><span class="a hc dim" style="left:221.5px;top:100px;font-size:7px">Subuh</span><span class="a hc dim" style="left:221.5px;top:110px;font-size:7px">04:32</span><span class="a hc dim" style="left:268.9px;top:100px;font-size:7px">Dzuhur</span><span class="a hc dim" style="left:268.9px;top:110px;font-size:7px">11:52</span><span class="a hc dim" style="left:302.1px;top:100px;font-size:7px">Ashar</span><span class="a hc dim" style="left:302.1px;top:110px;font-size:7px">15:12</span><span class="a hc sb" style="left:335.2px;top:100px;font-size:7px">Maghrib</span><span class="a hc dim" style="left:335.2px;top:110px;font-size:7px">17:48</span><span class="a hc dim" style="left:365.3px;top:100px;font-size:7px">Isya</span><span class="a hc dim" style="left:365.3px;top:110px;font-size:7px">19:01</span>
+                <span class="a ttl vc">Prayer</span><span class="a dim vc" style="left:84px;top:19.5px;font-size:11px">Jakarta</span><span class="a arw c" style="left:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="right:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a dim" style="left:46px;top:30px;font-size:10.5px">Next</span><span class="a b" style="left:45px;top:41px;font-size:26px;line-height:32px">Maghrib</span><span class="a sb" style="left:46px;top:79px;font-size:14px">17:48</span><span class="a sb" style="left:92px;top:80.5px;font-size:12px;color:#64b5ff">in 1 h 8 min</span><i class="a" style="left:46px;top:106px;width:128px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)"></i><i class="a pr-bar" style="left:46px;top:106px;height:4px;border-radius:2px;background:linear-gradient(90deg,#19b8ff,#2d5bff,#7b4bff)"></i><i class="a" style="left:250px;top:26px;width:1px;height:96px;background:rgba(255,255,255,.1)"></i><svg class="a" style="left:0;top:0;width:100%;height:100%;overflow:visible" viewBox="-90 -5 600 150"><defs><linearGradient id="mpa" x1="212" x2="370" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19b8ff"/><stop offset=".55" stop-color="#2d5bff"/><stop offset="1" stop-color="#7b4bff"/></linearGradient><radialGradient id="mpsun"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#ffe9a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs><line x1="206" y1="92" x2="376" y2="92" stroke="rgba(255,255,255,.12)"/><path d="M212.0 92.0 L215.9 88.4 L219.9 84.8 L223.8 81.3 L227.8 77.8 L231.8 74.4 L235.7 71.1 L239.7 68.0 L243.6 65.0 L247.6 62.1 L251.5 59.5 L255.4 57.0 L259.4 54.8 L263.4 52.8 L267.3 51.0 L271.2 49.5 L275.2 48.3 L279.1 47.3 L283.1 46.6 L287.1 46.1 L291.0 46.0 L294.9 46.1 L298.9 46.6 L302.9 47.3 L306.8 48.3 L310.8 49.5 L314.7 51.0 L318.6 52.8 L322.6 54.8 L326.6 57.0 L330.5 59.5 L334.4 62.1 L338.4 65.0 L342.4 68.0 L346.3 71.1 L350.2 74.4 L354.2 77.8 L358.1 81.3 L362.1 84.8 L366.0 88.4 L370.0 92.0" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.8" stroke-linecap="round"/><path class="pr-arc" d="M212.0 92.0 L215.9 88.4 L219.9 84.8 L223.8 81.3 L227.8 77.8 L231.8 74.4 L235.7 71.1 L239.7 68.0 L243.6 65.0 L247.6 62.1 L251.5 59.5 L255.4 57.0 L259.4 54.8 L263.4 52.8 L267.3 51.0 L271.2 49.5 L275.2 48.3 L279.1 47.3 L283.1 46.6 L287.1 46.1 L291.0 46.0 L294.9 46.1 L298.9 46.6 L302.9 47.3 L306.8 48.3 L310.8 49.5 L314.7 51.0 L318.6 52.8 L322.6 54.8 L326.6 57.0 L330.5 59.5 L334.4 62.1 L338.4 65.0 L342.4 68.0 L346.3 71.1 L350.2 74.4 L354.2 77.8 L358.1 81.3 L362.1 84.8 L366.0 88.4 L370.0 92.0" pathLength="1" fill="none" stroke="url(#mpa)" stroke-width="2.4" stroke-linecap="round"/><circle cx="221.5" cy="83.4" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="268.9" cy="50.4" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="302.1" cy="47.1" r="2.2" fill="rgba(255,255,255,.45)"/><circle cx="335.2" cy="62.7" r="2.2" fill="#fff"/><circle cx="365.3" cy="87.7" r="2.2" fill="rgba(255,255,255,.45)"/><g class="pr-sun" style="transform-origin:322.6px 54.8px"><circle cx="322.6" cy="54.8" r="11" fill="url(#mpsun)"/><circle cx="322.6" cy="54.8" r="3.6" fill="#fff"/></g></svg><span class="a hc dim" style="left:311.5px;top:100px;font-size:7px">Subuh</span><span class="a hc dim" style="left:311.5px;top:110px;font-size:7px">04:32</span><span class="a hc dim" style="left:358.9px;top:100px;font-size:7px">Dzuhur</span><span class="a hc dim" style="left:358.9px;top:110px;font-size:7px">11:52</span><span class="a hc dim" style="left:392.1px;top:100px;font-size:7px">Ashar</span><span class="a hc dim" style="left:392.1px;top:110px;font-size:7px">15:12</span><span class="a hc sb" style="left:425.2px;top:100px;font-size:7px">Maghrib</span><span class="a hc dim" style="left:425.2px;top:110px;font-size:7px">17:48</span><span class="a hc dim" style="left:455.3px;top:100px;font-size:7px">Isya</span><span class="a hc dim" style="left:455.3px;top:110px;font-size:7px">19:01</span>
               </div>
 
               <!-- Pengingat Maghrib (pil) -->
@@ -867,59 +881,59 @@ footer a:hover { color: var(--ink); }
               <!-- Water -->
               <div class="ly l-water">
                 <span class="a ttl vc">Water <span style="color:#56c8ff">Reminder</span></span>
-                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
-                <span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="right:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
                 <span class="a vc" style="left:44px;top:47px"><b style="font-size:30px">1.5</b> <span class="dim sb" style="font-size:13px">/ 1.5 L</span></span>
                 <span class="a sw"><i><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/></svg></i></span>
                 <span class="a vc dim" style="left:44px;top:71px;font-size:11.5px">Today · <b style="color:#4fc0ff">100%</b> · Goal reached</span>
                 <span class="a wbar"></span>
                 <span class="a wbtn" style="left:44px;top:98px;background:#0e4a86"><svg viewBox="0 0 24 24" fill="#7fd0ff"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>Drink</span>
                 <span class="a wbtn" style="left:113px;top:98px;background:rgba(255,255,255,.12)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2" fill="#000"/><circle cx="15" cy="16" r="2" fill="#000"/></svg>Settings</span>
-                <span class="a" style="left:208px;top:22px;width:1px;height:102px;background:rgba(255,255,255,.12)"></span>
-                <span class="a" style="left:360px;top:41px;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.4);transform:translate(-50%,-50%)"></span>
-                <span class="a" style="left:368px;top:41px;width:5px;height:5px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)"></span>
+                <span class="a" style="left:298px;top:22px;width:1px;height:112px;background:rgba(255,255,255,.12)"></span>
+                
+                
                 <div class="a chart" id="chart">
                   <span class="grid-dot" style="top:0"></span><span class="grid-dot" style="top:25px"></span>
                 </div>
-                <span class="a" style="left:216px;top:106px;width:122px;height:1px;background:rgba(80,180,255,.45)"></span>
-                <span class="a" style="left:338px;top:50px;width:1px;height:56px;background:rgba(255,255,255,.18)"></span>
-                <span class="a vc axl" style="left:344px;top:56px">400</span>
-                <span class="a vc axl" style="left:344px;top:81px">200</span>
-                <span class="a vc axl" style="left:344px;top:106px">0 ml</span>
-                <span class="a c axl" style="left:227px;top:117px">09</span>
-                <span class="a c axl" style="left:269px;top:117px">12</span>
-                <span class="a c axl" style="left:311px;top:117px">15</span>
+                <span class="a" style="left:306px;top:106px;width:112px;height:1px;background:rgba(80,180,255,.45)"></span>
+                <span class="a" style="left:422px;top:50px;width:1px;height:56px;background:rgba(255,255,255,.18)"></span>
+                <span class="a vc axl" style="left:428px;top:56px">400</span>
+                <span class="a vc axl" style="left:428px;top:81px">200</span>
+                <span class="a vc axl" style="left:428px;top:106px">0 ml</span>
+                <span class="a c axl" style="left:317px;top:117px">09</span>
+                <span class="a c axl" style="left:359px;top:117px">12</span>
+                <span class="a c axl" style="left:401px;top:117px">15</span>
               </div>
 
               <!-- Shelf -->
               <div class="ly l-shelf" id="shelf">
-                <canvas class="a" id="shCv" width="840" height="280" style="left:0;top:0;width:420px;height:140px" aria-hidden="true"></canvas>
+                <canvas class="a" id="shCv" width="840" height="280" style="left:0;top:0;width:100%;height:100%" aria-hidden="true"></canvas>
                 <span class="a ttl vc">Shelf</span>
                 <span class="a sh-clear vc">Clear</span>
-                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
-                <span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="right:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
                 <!-- Kartu file (jatuh masuk satu per satu) -->
                 <div class="a sh-card" style="left:44px"><span class="sh-thumb t-img"></span><span class="sh-name">beach.jpg</span><span class="sh-size">2.4 MB</span></div>
                 <div class="a sh-card" style="left:112px"><span class="sh-thumb t-folder"><svg viewBox="0 0 44 44"><path d="M4 11a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#e8a720"/><path d="M4 16h36v18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#ffc94d"/></svg></span><span class="sh-name">Project files</span><span class="sh-size">Folder</span></div>
                 <!-- Zona drop: tampil penuh saat kosong, menyala di atas kartu saat file melayang -->
                 <div class="a sh-zone">
                   <span class="a zone"></span>
-                  <svg class="a c sh-icon" style="left:168px;top:28px;width:30px;height:30px" viewBox="-15 -22 30 32"><path d="M-10.2-8h20.4l3.2 7.8h-26.8z" fill="rgba(255,255,255,.28)"/><path class="sh-arrow" d="M-1.7-21h3.4v6.5h3.5L0-8.5l-5.2-6H-1.7z" fill="rgba(255,255,255,.5)"/><path d="M-14 1h8.8l1.6 3.2h7.2L5.2 1H14v8h-28z" fill="rgba(255,255,255,.85)"/></svg>
-                  <span class="a c sh-t1" style="left:168px;top:58px;font-size:13px">Drop files here</span>
-                  <span class="a c sh-t2" style="left:168px;top:58px;font-size:13px">Release to add</span>
-                  <span class="a c dim sh-sub" style="left:168px;top:73px;font-size:9.5px">Drag out anytime · click to open</span>
+                  <svg class="a c sh-icon" style="left:50%;top:28px;width:30px;height:30px" viewBox="-15 -22 30 32"><path d="M-10.2-8h20.4l3.2 7.8h-26.8z" fill="rgba(255,255,255,.28)"/><path class="sh-arrow" d="M-1.7-21h3.4v6.5h3.5L0-8.5l-5.2-6H-1.7z" fill="rgba(255,255,255,.5)"/><path d="M-14 1h8.8l1.6 3.2h7.2L5.2 1H14v8h-28z" fill="rgba(255,255,255,.85)"/></svg>
+                  <span class="a c sh-t1" style="left:50%;top:58px;font-size:13px">Drop files here</span>
+                  <span class="a c sh-t2" style="left:50%;top:58px;font-size:13px">Release to add</span>
+                  <span class="a c dim sh-sub" style="left:50%;top:73px;font-size:9.5px">Drag out anytime · click to open</span>
                 </div>
               </div>
 
               <!-- Clipboard (1.2) -->
               <div class="ly l-clip">
-                <span class="a ttl vc">Clipboard</span><span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a" style="left:334px;top:10px;width:64px;height:18px;border-radius:9px;background:rgba(255,255,255,.1)"></span><span class="a" style="left:368px;top:12px;width:28px;height:14px;border-radius:7px;background:#5c54ff"></span><svg class="a" style="left:0;top:0;width:420px;height:140px" viewBox="0 0 420 140"><rect x="344" y="15.5" width="12" height="8" rx="1.8" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.3"/><path d="M344 15.5h4.5" stroke="rgba(255,255,255,.6)" stroke-width="2.2" stroke-linecap="round"/><rect x="377" y="14" width="10" height="10.5" rx="1.8" fill="none" stroke="#fff" stroke-width="1.3"/><rect x="379.5" y="12.8" width="5" height="2.6" rx="1" fill="#fff"/></svg><div class="a cb-card cb-new" style="left:44px"><span class="cb-t">Meeting moved to 3 PM, see you in room B</span><span class="cb-s">Just now</span></div><div class="a cb-card" style="left:126px"><span class="cb-t">github.com/galyarderlabs/notchfolk</span><span class="cb-s">2 min ago</span></div><div class="a cb-card" style="left:208px"><span class="cb-t">Order #48213 shipped</span><span class="cb-s">10 min ago</span></div><div class="a cb-card" style="left:290px"><span class="cb-t">Kopi susu 2, roti bakar 1</span><span class="cb-s">1 h ago</span></div><span class="a dim" style="left:46px;top:121px;font-size:9.5px">4 items · click to copy</span>
+                <span class="a ttl vc">Clipboard</span><span class="a arw c" style="left:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span><span class="a arw c" style="right:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span><span class="a" style="right:150px;top:44px;width:64px;height:18px;border-radius:9px;background:rgba(255,255,255,.1)"></span><span class="a" style="right:152px;top:46px;width:28px;height:14px;border-radius:7px;background:#5c54ff"></span><div class="a cb-card cb-new" style="left:44px"><span class="cb-t">Meeting moved to 3 PM, see you in room B</span><span class="cb-s">Just now</span></div><div class="a cb-card" style="left:126px"><span class="cb-t">github.com/galyarderlabs/notchfolk</span><span class="cb-s">2 min ago</span></div><div class="a cb-card" style="left:208px"><span class="cb-t">Order #48213 shipped</span><span class="cb-s">10 min ago</span></div><div class="a cb-card" style="left:290px"><span class="cb-t">Kopi susu 2, roti bakar 1</span><span class="cb-s">1 h ago</span></div><span class="a dim" style="left:46px;top:121px;font-size:9.5px">4 items · click to copy</span>
               </div>
 
               <!-- To-do -->
               <div class="ly l-todo">
                 <span class="a ttl vc">Todo<span style="color:#38d36f">List</span></span>
-                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
                 <span class="a b vc" style="left:44px;top:48px;font-size:32px">4/5</span>
                 <span class="a vc dim" style="left:44px;top:76px;font-size:11.5px">Task Done Today</span>
                 <span class="a pill" style="left:41px;top:93px;width:69px;font-size:11.5px;gap:5px"><svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7z"/></svg>Add Task</span>
@@ -927,21 +941,21 @@ footer a:hover { color: var(--ink); }
                 <span class="a trow" style="top:34px"><span class="chk"><svg viewBox="0 0 10 10"><path d="m2 5.2 2 2 4-4.4"/></svg></span><s>Revise the report</s></span>
                 <span class="a trow" style="top:65px"><span class="chk"><svg viewBox="0 0 10 10"><path d="m2 5.2 2 2 4-4.4"/></svg></span><s>Reply to Dina</s></span>
                 <span class="a trow" style="top:96px"><span class="chk"><svg viewBox="0 0 10 10"><path d="m2 5.2 2 2 4-4.4"/></svg></span><s>Post weekly update</s></span>
-                <span class="a" style="left:384px;top:36px;width:3px;height:34px;border-radius:2px;background:rgba(255,255,255,.4)"></span>
+                <span class="a" style="right:24px;top:32px;width:3px;height:88px;border-radius:2px;background:rgba(255,255,255,.32)"></span>
               </div>
 
                             <!-- AI assistant -->
               <div class="ly l-ai">
                 <span class="a ttl vc">AI Assistant</span>
-                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
-                <span class="a arw c" style="left:395px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="right:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
                 <span class="a ai-q">What&apos;s on my calendar today?</span>
                 <span class="a ai-a"><b>Notchfolk:</b> Two meetings — standup at 10:00, design review at 14:30. And a reminder at 17:48.</span>
               </div>
 
               <!-- Calendar -->
               <div class="ly l-cal">
-                <span class="a arw c" style="left:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
+                <span class="a arw c" style="left:20px;top:75px"><svg viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg></span>
                 <span class="a arw c" style="right:20px;top:70px"><svg viewBox="0 0 10 10"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></span>
                 <span class="a cal-row" style="top:36px"><i class="dot" style="background:#8ecdf0"></i><b>Team standup</b><span>10:00</span></span>
                 <span class="a cal-row" style="top:68px"><i class="dot" style="background:#7dd8ae"></i><b>Design review</b><span>14:30</span></span>
@@ -1612,7 +1626,7 @@ lyric(); setInterval(() => { if (mn.dataset.s === "lyrics") lyric(); }, 2600);
 // Skala notch mengikuti lebar layar (notch lirik 520 dp + telinga harus muat)
 function fit() {
   const w = document.getElementById("laptop").clientWidth;
-  const u = Math.max(0.55, Math.min(1.3, (w - 30) / 570)); /* 600 dp open island + the ears */
+  const u = Math.max(0.55, Math.min(1.3, (w - 30) / 760)); /* 600 dp open island + the ears */
   document.documentElement.style.setProperty("--u", u.toFixed(3));
 }
 fit(); addEventListener("resize", fit);
