@@ -782,8 +782,9 @@ export const CompactView = GObject.registerClass({
             ? Math.max(0, pomodoro.ends_at_ms - Format.nowMs())
             : pomodoro.remaining_ms;
         this._ring.progress = 1 - remaining / pomodoro.duration_ms;
+        // The next minute turns on the ring's next refresh, or a moment after it if that comes first.
         if (pomodoro.running)
-            this._later('ring', RING_REFRESH_S * 1000, () => this._refreshRing());
+            this._later('ring', Math.min(RING_REFRESH_S * 1000, remaining % 60000 + 50), () => this._refreshRing());
     }
 
     /** Bars dance only when on screen, the user is here and the song plays. */

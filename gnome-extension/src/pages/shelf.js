@@ -14,6 +14,7 @@ import {HIDE_WHILE_SHARING, clipsVisibility} from '../clipRules.js';
 import {VERTICAL, onUiScale} from '../compat.js';
 import {isShelfCopy} from '../downloads.js';
 import {DropLight} from '../dropLight.js';
+import {PAGE_HEIGHT} from '../expanded.js';
 import {Thumbnails} from '../thumbnails.js';
 import {icon, iconButton, label, pillButton, setEnabled, soundOnClick} from '../widgets.js';
 import {ClipsView} from './clips.js';
@@ -732,6 +733,17 @@ export const ShelfPage = GObject.registerClass({
     }
 
     // Page
+
+    /** Large's taller page: its cards are drawn for it. */
+    onPageHeight(height) {
+        this._clips.large = height > PAGE_HEIGHT;
+        // The stylesheet's Large rule sizes the cards themselves (`.notchfolk-shelf-large .notchfolk-clip`).
+        if (height > PAGE_HEIGHT)
+            this.add_style_class_name('notchfolk-shelf-large');
+        else
+            this.remove_style_class_name('notchfolk-shelf-large');
+        this._refresh('clips');
+    }
 
     /** Redraws the views that changed while closed. */
     _flushStale() {

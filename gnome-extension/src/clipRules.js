@@ -7,17 +7,21 @@
 /** The card's picture in CSS px: `.notchfolk-clip` inside its border, as tall as the Shelf page leaves it
  * (about 105). notchfolkd makes thumbnails at twice that (THUMB_WIDTH in its clipboard.rs) or smaller. */
 export const CARD_PICTURE = [136, 108];
+/** Large's taller card (Settings → Size): the picture a card's thumbnail is sized for on it (see `thumbSize`).
+ * notchfolkd makes no larger thumbnails yet, so the card's own serves there. */
+export const LARGE_PICTURE = [166, 162];
 const THUMB_SCALE = 2;
 
-/** The `background-size` for a `width`×`height` px thumbnail at `density` screen pixels per CSS px:
- * `cover` when it has the pixels for that, else one of its pixels per screen pixel, never blown up. */
-export function thumbSize(width, height, density) {
+/** The `background-size` for a `width`×`height` px thumbnail at `density` screen pixels per CSS px, on a card whose
+ * picture is `picture`: `cover` when it has the pixels for that, else one of its pixels per screen pixel, never
+ * blown up. */
+export function thumbSize(width, height, density, picture = CARD_PICTURE) {
     // An older notchfolkd's thumbnail, of no known size.
     if (!(width > 0 && height > 0))
         return 'cover';
     // Past 2× they show as at 2×: a little soft, never smaller.
     const scale = Math.min(Math.max(density, 1), THUMB_SCALE);
-    const cover = Math.max(CARD_PICTURE[0] / width, CARD_PICTURE[1] / height);
+    const cover = Math.max(picture[0] / width, picture[1] / height);
     if (cover * scale <= 1 + 1e-6)
         return 'cover';
     // St rounds lengths to whole CSS px: the longer side, so the image keeps its shape best.
