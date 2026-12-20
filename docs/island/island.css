@@ -758,3 +758,71 @@
 .nfk-i .nfk-term-cmd{color:#fff}
 .nfk-i .nfk-term-out{white-space:pre-wrap}
 .nfk-i .nfk-term-out.nfk-ind{padding-left:14px}
+/* calories */
+.nfk-i .notchfolk-calories{padding:0 14px}
+.nfk-i .notchfolk-calorie-layout{display:flex;gap:16px;width:100%;align-items:stretch;height:100%}
+.nfk-i .notchfolk-calorie-left{display:flex;flex-direction:column;align-items:center;gap:2px;width:104px;flex:none;padding-top:6px}
+.nfk-i .notchfolk-calorie-ring{position:relative;width:78px;height:78px}
+.nfk-i .notchfolk-calorie-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.nfk-i .notchfolk-calorie-flame{font-size:17px;font-weight:700}
+.nfk-i .notchfolk-calorie-unit{font-size:9px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-calorie-goal{font-size:9.5px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-calorie-left-text{font-size:9.5px;color:rgba(255,255,255,.75)}
+.nfk-i .notchfolk-calorie-right{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;padding:6px 0}
+.nfk-i .notchfolk-calorie-header{display:flex;align-items:center;justify-content:space-between}
+.nfk-i .notchfolk-calorie-title{font-size:11px;font-weight:600;color:rgba(255,255,255,.85)}
+.nfk-i .notchfolk-calorie-count{font-size:9.5px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7)}
+.nfk-i .notchfolk-calorie-scroll{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px}
+.nfk-i .notchfolk-calorie-row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.06)}
+.nfk-i .notchfolk-calorie-food{font-size:10.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nfk-i .notchfolk-calorie-kcal{font-size:10px;font-weight:600;color:#ff453a}
+.nfk-i .notchfolk-calorie-remove{border:0;background:none;color:rgba(255,255,255,.5);cursor:pointer;font-size:12px}
+.nfk-i .notchfolk-calorie-form{display:flex;align-items:center;gap:6px}
+.nfk-i .notchfolk-calorie-field{font-size:10.5px;color:rgba(255,255,255,.45);padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.08)}
+.nfk-i .notchfolk-calorie-field-food{flex:1;min-width:0}
+.nfk-i .notchfolk-calorie-add{width:24px;height:24px;border-radius:99px;border:0;background:#ff453a;color:#fff;font-size:14px;cursor:pointer}
+/* water */
+.nfk-i .notchfolk-water{padding:0 16px}
+.nfk-i .notchfolk-water-layout{display:flex;gap:18px;width:100%;height:100%;align-items:center}
+.nfk-i .notchfolk-water-left{display:flex;flex-direction:column;gap:4px;flex:none;width:230px}
+.nfk-i .notchfolk-water-heading{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}
+.nfk-i .notchfolk-water-heading .nfk-ico{width:13px;height:13px;opacity:.9}
+.nfk-i .notchfolk-water-amount{display:flex;align-items:baseline;gap:4px}
+.nfk-i .notchfolk-water-value{font-size:26px;font-weight:700}
+.nfk-i .notchfolk-water-goal{font-size:13px;color:rgba(255,255,255,.6)}
+.nfk-i .notchfolk-water-summary{font-size:9.5px;color:rgba(255,255,255,.55)}
+.nfk-i .notchfolk-water-progress-track{height:5px;border-radius:3px;background:rgba(255,255,255,.14);display:block;overflow:hidden}
+.nfk-i .notchfolk-water-progress-fill{display:block;height:5px;border-radius:3px;background:#0a84ff}
+.nfk-i .notchfolk-water-actions{display:flex;gap:6px;margin-top:4px}
+.nfk-i .notchfolk-water-button{border:0;cursor:pointer;border-radius:99px;padding:5px 11px;font-size:10.5px;font-weight:600}
+.nfk-i .notchfolk-water-drink{background:#0a84ff;color:#fff}
+.nfk-i .notchfolk-water-settings{background:rgba(255,255,255,.12);color:rgba(255,255,255,.85)}
+.nfk-i .notchfolk-water-chart{position:relative;flex:1;height:120px;min-width:0}
+.nfk-i .notchfolk-water-axis{position:absolute;right:0;font-size:8.5px;color:rgba(255,255,255,.4)}
+.nfk-i .notchfolk-water-bar{position:absolute;bottom:14px;width:6px;border-radius:3px;background:#0a84ff}
+.nfk-i .notchfolk-water-hours{position:absolute;left:0;right:24px;bottom:0;display:flex;justify-content:space-between;font-size:8.5px;color:rgba(255,255,255,.35)}
+/* prayer */
+.nfk-i .notchfolk-prayer{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:8px 16px!important}
+.nfk-i .notchfolk-prayer-heading{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}
+.nfk-i .notchfolk-prayer-heading .nfk-ico{width:13px;height:13px;opacity:.9}
+.nfk-i .notchfolk-prayer-place{margin-left:auto;font-size:9.5px;color:rgba(255,255,255,.45)}
+.nfk-i .notchfolk-prayer-hero{display:flex;gap:16px;flex:1;min-height:0;align-items:stretch}
+.nfk-i .notchfolk-prayer-next{padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;gap:2px;width:150px;flex:none}
+.nfk-i .notchfolk-prayer-hero-top{display:flex;align-items:center;justify-content:space-between}
+.nfk-i .notchfolk-prayer-upnext{font-size:8.5px;letter-spacing:.06em;color:rgba(255,255,255,.5)}
+.nfk-i .notchfolk-prayer-next-icon .nfk-ico{width:11px;height:11px;opacity:.8}
+.nfk-i .notchfolk-prayer-next-name{font-size:17px;font-weight:700}
+.nfk-i .notchfolk-prayer-next-details{display:flex;align-items:baseline;gap:6px}
+.nfk-i .notchfolk-prayer-next-time{font-size:13px;font-weight:600;padding:0 5px;border-radius:4px;background:rgba(255,214,10,.9);color:#1a1a1a}
+.nfk-i .notchfolk-prayer-next-in{font-size:9px;color:rgba(255,255,255,.6)}
+.nfk-i .notchfolk-prayer-progress-track{height:3px;border-radius:2px;background:rgba(255,255,255,.14);display:block;margin-top:3px;overflow:hidden}
+.nfk-i .notchfolk-prayer-progress-fill{display:block;height:3px;border-radius:2px;background:#ffd60a}
+.nfk-i .notchfolk-prayer-arc{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+.nfk-i .notchfolk-prayer-arc-svg{position:absolute;inset:0;width:100%;height:100%}
+.nfk-i .notchfolk-prayer-timeline{display:flex;justify-content:space-between;padding:0 4px}
+.nfk-i .notchfolk-prayer-row{display:flex;flex-direction:column;align-items:center;gap:1px}
+.nfk-i .notchfolk-prayer-name{font-size:9px;color:rgba(255,255,255,.6)}
+.nfk-i .notchfolk-prayer-time{font-size:9px;color:rgba(255,255,255,.45)}
+.nfk-i .notchfolk-prayer-next-t{color:#ffd60a;font-weight:700}
+.nfk-i .notchfolk-prayer-timeline{margin-bottom:10px}
+.nfk-i .notchfolk-prayer-footer{font-size:8.5px;color:rgba(255,255,255,.35);text-align:center;padding-top:0;line-height:1}

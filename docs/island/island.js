@@ -235,6 +235,78 @@
     // the extension's Focus tab renders timer.js and its Reminders tab renders tasks.js
     focus(){ return P.timer.apply(this,arguments); },
     reminders(){ return P.tasks.apply(this,arguments); },
+    calories(){
+      return `<div class="notchfolk-page notchfolk-calories">
+        <div class="notchfolk-calorie-layout">
+          <div class="notchfolk-calorie-left">
+            <div class="notchfolk-calorie-ring">
+              <svg width="78" height="78" viewBox="0 0 78 78"><circle cx="39" cy="39" r="34" fill="none" stroke="rgba(255,69,58,.25)" stroke-width="7"/><circle cx="39" cy="39" r="34" fill="none" stroke="#ff453a" stroke-width="7" stroke-linecap="round" stroke-dasharray="213" stroke-dashoffset="143" transform="rotate(-90 39 39)"/></svg>
+              <div class="notchfolk-calorie-ring-text"><span class="notchfolk-calorie-flame">650</span><span class="notchfolk-calorie-unit">kcal</span></div>
+            </div>
+            <span class="notchfolk-calorie-goal">33% of 2,000 kcal</span>
+            <span class="notchfolk-calorie-left-text">1,350 kcal left</span>
+          </div>
+          <div class="notchfolk-calorie-right">
+            <div class="notchfolk-calorie-header"><span class="notchfolk-calorie-title">Today’s Intake</span><span class="notchfolk-calorie-count">1 meal</span></div>
+            <div class="notchfolk-calorie-scroll">
+              <div class="notchfolk-calorie-row"><span class="notchfolk-calorie-food">Nasi goreng + telur ceplok (estimasi: porsi standar)</span><span class="notchfolk-calorie-kcal">+650 kcal</span><button class="notchfolk-calorie-remove">×</button></div>
+            </div>
+            <div class="notchfolk-calorie-form"><span class="notchfolk-calorie-field notchfolk-calorie-field-food">Food item…</span><span class="notchfolk-calorie-field notchfolk-calorie-field-kcal">kcal</span><button class="notchfolk-calorie-add">+</button></div>
+          </div>
+        </div>
+      </div>`;
+    },
+    water(){
+      return `<div class="notchfolk-page notchfolk-water">
+        <div class="notchfolk-water-layout">
+          <div class="notchfolk-water-left">
+            <div class="notchfolk-water-heading">${ico('notchfolk-water.svg')}<span>Water Reminder</span></div>
+            <div class="notchfolk-water-amount"><span class="notchfolk-water-value">0.8</span><span class="notchfolk-water-goal">/ 2.0 L</span></div>
+            <span class="notchfolk-water-summary">Today · 38% · 1.3 L left</span>
+            <span class="notchfolk-water-progress-track"><span class="notchfolk-water-progress-fill" style="width:38%"></span></span>
+            <div class="notchfolk-water-actions">
+              <button class="notchfolk-water-button notchfolk-water-drink"><span class="notchfolk-water-button-contents">Drink 250 ml</span></button>
+              <button class="notchfolk-water-button notchfolk-water-settings"><span class="notchfolk-water-button-contents">Settings</span></button>
+            </div>
+          </div>
+          <div class="notchfolk-water-chart">
+            <span class="notchfolk-water-axis" style="top:2px">800</span><span class="notchfolk-water-axis" style="top:44%">400</span><span class="notchfolk-water-axis" style="bottom:14px">0 ml</span>
+            <span class="notchfolk-water-bar" style="left:52%;height:52%"></span>
+            <div class="notchfolk-water-hours"><span>06</span><span>09</span><span>12</span><span>15</span></div>
+          </div>
+        </div>
+      </div>`;
+    },
+    prayer(){
+      return `<div class="notchfolk-page notchfolk-prayer">
+        <div class="notchfolk-prayer-heading">${ico('notchfolk-prayer.svg')}<span>Prayer</span><span class="notchfolk-prayer-place">Bogor · Sel 17 Nov</span></div>
+        <div class="notchfolk-prayer-hero">
+          <div class="notchfolk-prayer-column">
+            <div class="notchfolk-prayer-next">
+              <div class="notchfolk-prayer-hero-top"><span class="notchfolk-prayer-upnext">UP NEXT</span><span class="notchfolk-prayer-next-icon">${ico('notchfolk-moon.svg')}</span></div>
+              <span class="notchfolk-prayer-next-name">Isya</span>
+              <div class="notchfolk-prayer-next-details"><span class="notchfolk-prayer-next-time">19:04</span><span class="notchfolk-prayer-next-in">in 42m</span></div>
+              <span class="notchfolk-prayer-progress-track"><span class="notchfolk-prayer-progress-fill" style="width:22%"></span></span>
+            </div>
+          </div>
+          <div class="notchfolk-prayer-arc">
+            <svg viewBox="0 0 420 120" class="notchfolk-prayer-arc-svg">
+              <path d="M10 112 Q210 -18 410 112" fill="none" stroke="rgba(10,132,255,.45)" stroke-width="2"/>
+              <path d="M10 112 Q210 -18 410 112" fill="none" stroke="#0a84ff" stroke-width="2" stroke-dasharray="330 400"/>
+              <circle cx="410" cy="112" r="5" fill="#ffd60a"/>
+            </svg>
+            <div class="notchfolk-prayer-timeline">
+              <div class="notchfolk-prayer-row"><span class="notchfolk-prayer-name">Subuh</span><span class="notchfolk-prayer-time">04:02</span></div>
+              <div class="notchfolk-prayer-row"><span class="notchfolk-prayer-name">Dzuhur</span><span class="notchfolk-prayer-time">11:38</span></div>
+              <div class="notchfolk-prayer-row"><span class="notchfolk-prayer-name">Ashar</span><span class="notchfolk-prayer-time">16:01</span></div>
+              <div class="notchfolk-prayer-row"><span class="notchfolk-prayer-name">Maghrib</span><span class="notchfolk-prayer-time">17:50</span></div>
+              <div class="notchfolk-prayer-row"><span class="notchfolk-prayer-name">Isya</span><span class="notchfolk-prayer-time notchfolk-prayer-next-t">19:04</span></div>
+            </div>
+            <div class="notchfolk-prayer-footer">Adzan · Ashar</div>
+          </div>
+        </div>
+      </div>`;
+    },
     terminal(){
       return `<div class="notchfolk-page notchfolk-terminal-page">
         <div class="nfk-term-bar"><span class="nfk-term-tab">Terminal</span><span class="nfk-term-count">18:42 [12/57]</span></div>
@@ -272,7 +344,7 @@
 
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
-  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300};
+  const PAGE_H={weather:275,vitals:190,terminal:268,agents:300,calories:150,water:150,prayer:190};
   const PAGE_W={lyrics:720,terminal:880,agents:720};
   function render(root){
     const open=root.dataset.open==='1';
