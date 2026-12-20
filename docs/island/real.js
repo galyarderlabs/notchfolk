@@ -419,7 +419,7 @@ function calendar() {
     </div>
     <div class="notchfolk-cal-agenda st-box-v">
       <div class="notchfolk-cal-day-header st-box">
-        <span class="notchfolk-cal-day-name">Today, 6 November</span>
+        <span class="notchfolk-cal-day-name">Today, 17 November</span>
         <button class="notchfolk-cal-today st-button">Today</button>
         <button class="notchfolk-cal-today st-button">Done</button>
       </div>
@@ -552,14 +552,14 @@ function weather() {
           </div>
         </div>
       </div>
-      <div class="notchfolk-weather-details" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:10px;width:100%">
-        <div class="notchfolk-weather-days-block st-box-v" style="align-items:flex-start">
+      <div class="notchfolk-weather-details" style="display:flex;flex-direction:row;align-items:flex-start;gap:24px;margin-top:10px;width:100%">
+        <div class="notchfolk-weather-days-block st-box-v" style="align-items:flex-start;flex:1 1 0;min-width:0">
           <span class="notchfolk-weather-section-title">5-day forecast</span>
           <div class="notchfolk-weather-days st-box-v">
             ${days.map(([n, hi, lo]) => `<div class="notchfolk-weather-day st-box"><span class="notchfolk-weather-day-name" style="flex:1 1 auto">${n}</span><span class="notchfolk-weather-day-low">${lo}°</span><span class="notchfolk-weather-day-high">${hi}°</span></div>`).join('')}
           </div>
         </div>
-        <div class="notchfolk-weather-quakes-block st-box-v" style="align-items:flex-start">
+        <div class="notchfolk-weather-quakes-block st-box-v" style="align-items:flex-start;flex:1 1 0;min-width:0">
           <div class="notchfolk-weather-quake-heading st-box">${img('notchfolk-alert', 12, 'notchfolk-weather-quake-icon')}<span class="notchfolk-weather-quakes-title">Recent earthquakes</span></div>
           <div class="notchfolk-weather-quakes-content st-box-v">
             <div class="notchfolk-weather-quake-text"><span class="notchfolk-weather-quake-where">Cianjur</span> <span class="notchfolk-weather-quake-meta">M 3.2 · 42 km · 2h ago</span></div>
@@ -969,7 +969,7 @@ export const PAGES = {
   tasks: { w: 983, h: 184, page: tasks },
   calendar: { w: 983, h: 184, page: calendar },
   music: { w: 1108, h: 226, page: music },
-  usage: { w: 1280, h: 396, page: usage },
+  usage: { w: 1280, h: 236, page: usage },
   weather: { w: 1065, h: 335, page: weather },
   terminal: { w: 500, h: 246, page: terminal },
   calories: { w: 900, h: 260, page: calories },

@@ -1252,3 +1252,11 @@
 .nfk-i .nfk-real .notchfolk-prayer-mark{align-items:center !important;gap:1px !important}
 .nfk-i .nfk-real .notchfolk-router{padding-bottom:10px !important}
 .nfk-i .nfk-real .notchfolk-router-chart{height:202px !important}
+.nfk-i .nfk-real .notchfolk-reminders-scroll-content{gap:8px !important}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled-heading{padding-top:2px !important}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled-list{gap:4px !important}
+.nfk-i .nfk-real .notchfolk-reminder{height:30px !important;max-height:30px !important}
+.nfk-i .nfk-real .notchfolk-weather-details{display:grid !important;grid-template-columns:1fr 1fr !important;gap:24px !important}
+.nfk-i .nfk-real .notchfolk-weather-details > *{align-self:start !important}
+.nfk-i .nfk-real .notchfolk-weather-details{display:flex !important;flex-direction:row !important;align-items:flex-start !important;gap:24px !important}
+.nfk-i .nfk-real .notchfolk-weather-details > *{flex:1 1 0 !important;align-self:flex-start !important;min-width:0 !important}

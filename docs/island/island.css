@@ -781,7 +781,7 @@
 .nfk-desk-wall{position:absolute;inset:0;background:
   radial-gradient(120% 90% at 18% 8%,#2b62d9 0%,#1b3fa0 38%,#0c1f52 68%,#070f2a 100%)}
 .nfk-desk-screen{position:relative;aspect-ratio:16/9.4;display:flex;flex-direction:column}
-.nfk-desk-bar{position:relative;display:flex;align-items:center;height:34px;padding:0 10px;background:rgba(6,10,26,.34);backdrop-filter:blur(6px);color:#e8edf8}
+.nfk-desk-bar{position:relative;z-index:6;display:flex;align-items:center;height:34px;padding:0 10px;background:rgba(6,10,26,.34);backdrop-filter:blur(6px);color:#e8edf8}
 .nfk-desk-lights{display:flex;gap:5px;width:60px}
 .nfk-desk-lights i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}
 .nfk-desk-island{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;justify-content:center;z-index:5}

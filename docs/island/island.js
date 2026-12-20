@@ -483,7 +483,7 @@
   // From gnome-extension: PAGE_HEIGHT 150; weather keeps base+125, vitals base+40 (see pages/weather.js, vitals.js);
   // the lyrics mode widens the island to LYRICS_WIDTH 720 (see pages/media.js).
   // Sizes measured from docs/images/*.png, which are 1x: the real island is much wider than the old 600.
-  const PAGE_H={music:226,lyrics:184,timer:184,tasks:184,weather:335,vitals:247,call:184,usage:396,devices:197,shelf:200,notifications:184,agents:240,calendar:184,phone:184,router:350,apps:192,calories:184,water:192,prayer:229,terminal:308,camera:330};
+  const PAGE_H={music:226,lyrics:184,timer:184,tasks:184,weather:335,vitals:247,call:184,usage:246,devices:197,shelf:200,notifications:184,agents:240,calendar:184,phone:184,router:388,apps:192,calories:184,water:192,prayer:229,terminal:308,camera:330};
   const PAGE_W={music:1108,lyrics:983,timer:983,tasks:983,weather:1065,vitals:1050,call:983,usage:1280,devices:966,shelf:966,notifications:983,agents:983,calendar:983,phone:983,router:1107,apps:962,calories:983,water:962,prayer:1105,terminal:1114};
   function render(root){
     const open=root.dataset.open==='1';
