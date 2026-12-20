@@ -105,3 +105,34 @@ test('the glass and glow shaders carry the split uniforms', () => {
     assert.ok(glow.includes("['pill', 4]"), 'glow.js RIM_UNIFORMS pill is not a vec4');
     assert.ok(island.includes('pill: [box.crown, box.gap, 0, 0]'), 'the glow is not given a plain pill');
 });
+
+test('a capsuled, muted call keeps its mute state on the main body\'s right end', () => {
+    // The call's chip carries `_micOff`; when Split pills moves the call into a capsule the whole chip leaves the
+    // sides, and with it the mute state. Upstream keeps a mic-off sign on its right end; NotchFolk keeps the same
+    // state visible through a dedicated sign on the main body's right end (`_right`), shown only for a capsuled,
+    // muted call so the chip's own inline `_micOff` is not duplicated.
+    assert.ok(/_splitMicOff = new St\.Icon\(\{gicon: icon\('notchfolk-mic-off-symbolic'\)[^}]*style_class: 'notchfolk-call-muted'/.test(compact),
+        'no dedicated mic-off sign for a capsuled call');
+    assert.ok(/this\._right\.add_child\(this\._splitMicOff\)/.test(compact),
+        'the capsuled call\'s mic-off sign is not on the main body\'s right end');
+    assert.ok(!/this\._secondary\.add_child\(this\._splitMicOff\)|this\._tertiary\.add_child\(this\._splitMicOff\)/.test(compact),
+        'the mic-off sign must not hide inside a capsule holder');
+    // Shown exactly when the call is capsuled and muted; the chip's own inline `_micOff` is unchanged.
+    assert.ok(/_splitMicOff\.visible = capsuled\.includes\('call'\) && this\._call\.muted/.test(compact),
+        'the mic-off sign is not gated on a capsuled, muted call');
+    assert.ok(/this\._micOff\.visible = onCall && this\._call\.muted;/.test(compact),
+        'the chip\'s own inline mic-off behavior changed');
+    // The island's width accounts for the sign, and it is sized with the other call signs.
+    assert.ok(/_musicStatus, this\._splitMicOff\]\.filter\(item => item\.visible\)/.test(compact),
+        'preferredWidth does not measure the capsuled call\'s mic-off sign');
+    assert.ok(/_micOff\.icon_size = this\._splitMicOff\.icon_size = size\.call/.test(compact),
+        'the mic-off sign is not sized with the call signs');
+
+    // The gating truth table: the sign shows only for a capsuled, muted call; a call that stays in the island
+    // keeps its mute state in the chip instead.
+    const showsSplitMicOff = (capsuled, muted) => capsuled.includes('call') && muted;
+    assert.equal(showsSplitMicOff(['call', 'music'], true), true, 'capsuled and muted: the sign must show');
+    assert.equal(showsSplitMicOff(['call', 'music'], false), false, 'capsuled but not muted: no sign');
+    assert.equal(showsSplitMicOff(['music', 'timer'], true), false, 'call not capsuled: the chip shows the mute state');
+    assert.equal(showsSplitMicOff([], true), false, 'split off: the chip shows the mute state');
+});

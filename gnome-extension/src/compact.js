@@ -122,6 +122,10 @@ export const CompactView = GObject.registerClass({
         this._thirdArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
         for (const sign of [this._secondRing, this._secondArt, this._secondPhone, this._thirdRing, this._thirdArt])
             sign.set({x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
+        // A call in a split capsule keeps its mute state on the main body's right end, as upstream's mic-off sign
+        // does: the chip that carried `_micOff` has left the sides (see `_refresh`).
+        this._splitMicOff = new St.Icon({gicon: icon('notchfolk-mic-off-symbolic'), icon_size: SIZES.hanging.call,
+            style_class: 'notchfolk-call-muted', visible: false, y_align: Clutter.ActorAlign.CENTER});
 
         this._recordingStatus = new St.BoxLayout({style_class: 'notchfolk-compact-status-item', y_align: Clutter.ActorAlign.CENTER});
         this._recordingStatus.add_child(this._recordingDot);
@@ -217,6 +221,8 @@ export const CompactView = GObject.registerClass({
         this._right.add_child(this._privacyDots);
         this._right.add_child(this._vitalLabel);
         this._right.add_child(this._musicStatus);
+        // The right end of the main body, before the split capsules: a capsuled call's mute state (see `_refresh`).
+        this._right.add_child(this._splitMicOff);
         // The clock and the date sit beside the assistant and never move; the live statuses are
         // spread across the two sides by width, so the assistant stays in the notch's middle.
 
@@ -324,7 +330,7 @@ export const CompactView = GObject.registerClass({
             gap * Math.max(0, leftItems.length - 1);
         // The bars sit in the right corner, the cover's opposite, past the privacy dots.
         const rightItems = [this._restDate, this._rightStatuses, this._privacyDots, this._vitalLabel,
-            this._musicStatus].filter(item => item.visible);
+            this._musicStatus, this._splitMicOff].filter(item => item.visible);
         const rightWidth = rightItems.reduce((total, item) => total + item.get_preferred_width(-1)[1], 0) +
             gap * Math.max(0, rightItems.length - 1);
         // The karaoke line takes exactly the width of the line being sung: the island narrows and
@@ -644,7 +650,7 @@ export const CompactView = GObject.registerClass({
         this._musicArt.resize(size.music, 4);
         this._bars.maxHeight = size.bars;
         this._moon.icon_size = size.moon;
-        this._callIcon.icon_size = this._micOff.icon_size = size.call;
+        this._callIcon.icon_size = this._micOff.icon_size = this._splitMicOff.icon_size = size.call;
         this._phoneIcon.icon_size = size.phone;
         this._assistantButton.set_size(px(size.center), px(size.center));
         // Split pills' capsule signs: a cover in a round capsule is the ring's size, round (see `_refresh`).
@@ -775,6 +781,9 @@ export const CompactView = GObject.registerClass({
         this._notificationCount.text = this._unseen > 0 ? (this._unseen > 9 ? '9+' : `${this._unseen}`) : '';
         this._notificationCount.visible = this._unseen > 0;
         this._micOff.visible = onCall && this._call.muted;
+        // A call in a split capsule keeps its mute state visible on the main body's right end: its chip, which
+        // carried `_micOff`, has left the sides. Not capsuled, the chip's own `_micOff` shows it as ever.
+        this._splitMicOff.visible = capsuled.includes('call') && this._call.muted;
 
         // On a call the green phone already says the microphone is on, unless another app records too.
         const privacy = this._showingPrivacy() ? this._privacy : {};
