@@ -610,7 +610,7 @@ export const HomePage = GObject.registerClass({
             // The count too: more reminders than rows fitted takes the "+N more" line's room (see `_fitRows`).
             if (renew(rows, [shown.map(({id, title}) => [id, title]), open.length, this._large, px(1)])) {
                 for (const task of shown) {
-                    const dot = new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: 10,
+                    const dot = new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: iconSize(10),
                         style_class: 'notchfolk-reminder-checkmark', opacity: 0, scale_x: 0, scale_y: 0,
                         x_expand: true, y_expand: true});
                     dot.set_pivot_point(0.5, 0.5);

@@ -11,7 +11,7 @@ import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import {VERTICAL} from '../compat.js';
+import {VERTICAL, iconSize} from '../compat.js';
 import * as Format from '../format.js';
 import {icon, label, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
@@ -114,7 +114,7 @@ export const AppsPage = GObject.registerClass({
             x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: true});
         this._empty.add_child(new St.Icon({
             gicon: icon('notchfolk-apps'),
-            icon_size: 24,
+            icon_size: iconSize(24),
             style_class: 'notchfolk-empty-icon',
             x_align: Clutter.ActorAlign.CENTER,
         }));
@@ -179,7 +179,7 @@ export const AppsPage = GObject.registerClass({
         const shellApp = Shell.AppSystem.get_default().lookup_app(app.id);
         row.add_child(new St.Icon({
             gicon: shellApp?.get_icon() ?? icon('application-x-executable-symbolic'),
-            icon_size: 18,
+            icon_size: iconSize(18),
             style_class: 'notchfolk-apps-icon',
             y_align: Clutter.ActorAlign.CENTER,
         }));

@@ -15,7 +15,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {BotIcon} from './botIcon.js';
-import {VERTICAL, onUiScale, px} from './compat.js';
+import {VERTICAL, iconSize, onUiScale, px} from './compat.js';
 import * as Format from './format.js';
 import {icon, playMotion, slideBy, soundOnClick, wrapLines} from './widgets.js';
 
@@ -233,7 +233,7 @@ export function shellMarkup(command) {
 /** What to know about a command, in its colour: an icon and a few words. */
 function riskRow(risk, iconName, text) {
     const row = new St.BoxLayout({style_class: `notchfolk-card-risk notchfolk-card-risk-${risk}`});
-    row.add_child(new St.Icon({gicon: icon(iconName), icon_size: 11, y_align: Clutter.ActorAlign.CENTER}));
+    row.add_child(new St.Icon({gicon: icon(iconName), icon_size: iconSize(11), y_align: Clutter.ActorAlign.CENTER}));
     row.add_child(label(text, 'notchfolk-card-risk-text', {y_align: Clutter.ActorAlign.CENTER}));
     return row;
 }
@@ -289,7 +289,7 @@ export const CommandCard = GObject.registerClass({
         this._command.clutter_text.set({use_markup: true, line_wrap_mode: Pango.WrapMode.WORD_CHAR});
         line.add_child(copyButton(this._command, () => this._commandText, () => this._flashCopied()));
         this._status = new St.BoxLayout({style_class: 'notchfolk-card-status', y_align: Clutter.ActorAlign.CENTER});
-        this._statusIcon = new St.Icon({icon_size: 11, y_align: Clutter.ActorAlign.CENTER});
+        this._statusIcon = new St.Icon({icon_size: iconSize(11), y_align: Clutter.ActorAlign.CENTER});
         this._statusText = label('', 'notchfolk-card-status-text', {y_align: Clutter.ActorAlign.CENTER});
         this._status.add_child(this._statusIcon);
         this._status.add_child(this._statusText);
@@ -487,7 +487,7 @@ export const ChatView = GObject.registerClass({
         this._title = label('Chat', 'notchfolk-chat-title', {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         header.add_child(this._title);
         const newContent = new St.BoxLayout({style_class: 'notchfolk-chat-control-content'});
-        newContent.add_child(new St.Icon({gicon: icon('notchfolk-plus-symbolic'), icon_size: 12,
+        newContent.add_child(new St.Icon({gicon: icon('notchfolk-plus-symbolic'), icon_size: iconSize(12),
             y_align: Clutter.ActorAlign.CENTER}));
         newContent.add_child(label('New chat', 'notchfolk-chat-control-label'));
         this._newButton = new St.Button({child: newContent, style_class: 'notchfolk-button notchfolk-chat-control notchfolk-chat-new',
@@ -495,7 +495,7 @@ export const ChatView = GObject.registerClass({
         soundOnClick(this._newButton, () => this.emit('new-chat'));
         header.add_child(this._newButton);
         const historyContent = new St.BoxLayout({style_class: 'notchfolk-chat-control-content'});
-        historyContent.add_child(new St.Icon({gicon: icon('notchfolk-history'), icon_size: 12,
+        historyContent.add_child(new St.Icon({gicon: icon('notchfolk-history'), icon_size: iconSize(12),
             y_align: Clutter.ActorAlign.CENTER}));
         this._historyButtonLabel = label('History', 'notchfolk-chat-control-label');
         historyContent.add_child(this._historyButtonLabel);
@@ -508,7 +508,7 @@ export const ChatView = GObject.registerClass({
         // conversation is open (its row becomes the field), so this is the one close
         // there is - without it, the chat cannot be closed at all.
         const closeContent = new St.BoxLayout({style_class: 'notchfolk-chat-control-content'});
-        closeContent.add_child(new St.Icon({gicon: icon('notchfolk-close-symbolic'), icon_size: 12,
+        closeContent.add_child(new St.Icon({gicon: icon('notchfolk-close-symbolic'), icon_size: iconSize(12),
             y_align: Clutter.ActorAlign.CENTER}));
         this._closeButton = new St.Button({child: closeContent,
             style_class: 'notchfolk-button notchfolk-chat-control notchfolk-chat-close', can_focus: true,
@@ -669,14 +669,14 @@ export const ChatView = GObject.registerClass({
                 // Just sent, before notchfolkd saved it: the pasted bytes, until its copy with file paths comes.
                 for (const data of item.imageData ?? []) {
                     const frame = new St.Widget({style_class: 'notchfolk-chat-image', layout_manager: new Clutter.BinLayout()});
-                    frame.add_child(new St.Icon({gicon: Gio.BytesIcon.new(GLib.Bytes.new(data)), icon_size: 96}));
+                    frame.add_child(new St.Icon({gicon: Gio.BytesIcon.new(GLib.Bytes.new(data)), icon_size: iconSize(96)}));
                     strip.add_child(frame);
                 }
                 // notchfolkd's thumbnails (192×144 at most), never the full pictures sent to the AI.
                 for (const path of item.thumbs ?? []) {
                     const frame = new St.Widget({style_class: 'notchfolk-chat-image', layout_manager: new Clutter.BinLayout()});
                     const file = Gio.File.new_for_path(path);
-                    frame.add_child(new St.Icon({gicon: Gio.FileIcon.new(file), icon_size: 96}));
+                    frame.add_child(new St.Icon({gicon: Gio.FileIcon.new(file), icon_size: iconSize(96)}));
                     strip.add_child(frame);
                 }
                 column.add_child(strip);
@@ -701,7 +701,7 @@ export const ChatView = GObject.registerClass({
             row.add_child(copyButton(command, () => item.command, () => this._copied()));
             if (text) {
                 const status = new St.BoxLayout({style_class: `notchfolk-card-status notchfolk-chat-command-status ${styleClass}`});
-                status.add_child(new St.Icon({gicon: icon(iconName), icon_size: 10, y_align: Clutter.ActorAlign.CENTER}));
+                status.add_child(new St.Icon({gicon: icon(iconName), icon_size: iconSize(10), y_align: Clutter.ActorAlign.CENTER}));
                 status.add_child(label(text, 'notchfolk-card-status-text', {y_align: Clutter.ActorAlign.CENTER}));
                 row.add_child(status);
             }

@@ -12,7 +12,7 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {VERTICAL, px} from '../compat.js';
+import {VERTICAL, iconSize, px} from '../compat.js';
 import * as Format from '../format.js';
 import {PROVIDER_ORDER, USAGE_SWITCHES, pageOrder, providerOwn} from '../pageOrder.js';
 import * as Palette from '../palette.js';
@@ -43,7 +43,7 @@ const LOGOS = {claude: 'notchfolk-claude', codex: 'notchfolk-openai', grok: 'not
 /** The provider's logo, or a dot of its colour for one without. */
 export function mark(id, size = 18) {
     if (LOGOS[providerOwn(id)])
-        return new St.Icon({gicon: icon(LOGOS[providerOwn(id)]), icon_size: size, style_class: 'notchfolk-usage-logo', y_align: Clutter.ActorAlign.CENTER});
+        return new St.Icon({gicon: icon(LOGOS[providerOwn(id)]), icon_size: iconSize(size), style_class: 'notchfolk-usage-logo', y_align: Clutter.ActorAlign.CENTER});
     const dot = new St.Widget({style_class: 'notchfolk-usage-mark', y_align: Clutter.ActorAlign.CENTER});
     dot.style = `background-color: ${css(ACCENTS[providerOwn(id)] ?? FALLBACK)};`;
     return dot;

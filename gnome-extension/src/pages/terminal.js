@@ -6,7 +6,7 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {onUiScale, px, VERTICAL} from '../compat.js';
+import {iconSize, onUiScale, px, VERTICAL} from '../compat.js';
 import {icon, label, setEnabled, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
@@ -43,13 +43,13 @@ export const TerminalPage = GObject.registerClass({
 
         const empty = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-empty',
             x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
-        empty.add_child(new St.Icon({gicon: icon('notchfolk-terminal'), icon_size: 24,
+        empty.add_child(new St.Icon({gicon: icon('notchfolk-terminal'), icon_size: iconSize(24),
             style_class: 'notchfolk-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
         this._title = label('Terminal', 'notchfolk-empty-title', {x_align: Clutter.ActorAlign.CENTER});
         this._hint = label('Your shell, here or in an external terminal', 'notchfolk-empty-hint',
             {x_align: Clutter.ActorAlign.CENTER});
         const openContent = new St.BoxLayout({style_class: 'notchfolk-card-button-box'});
-        openContent.add_child(new St.Icon({gicon: icon('notchfolk-terminal-symbolic'), icon_size: 16,
+        openContent.add_child(new St.Icon({gicon: icon('notchfolk-terminal-symbolic'), icon_size: iconSize(16),
             y_align: Clutter.ActorAlign.CENTER}));
         this._openLabel = label('Open terminal', '');
         openContent.add_child(this._openLabel);

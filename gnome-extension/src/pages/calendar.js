@@ -16,7 +16,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {REMINDER_LATE_MS, addDays, busyDays as monthBusyDays, dayKey, homeCalendarRange, nextWholeHour, occurrenceKey,
     parseReminderId, spanOf, startOfDay, standsInFor, suggestedTimes} from '../calendarRules.js';
-import {VERTICAL, onUiScale, px, uiScale} from '../compat.js';
+import {VERTICAL, cssLength, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import * as Format from '../format.js';
 import {Lines, icon, iconButton, label, setEnabled, soundOnClick, wrapLines} from '../widgets.js';
 import * as WorldClocks from '../worldClocks.js';
@@ -399,7 +399,7 @@ export const CalendarPage = GObject.registerClass({
         column.add_child(header);
 
         this._entry = new St.Entry({style_class: 'notchfolk-entry notchfolk-cal-add', can_focus: true, x_expand: true});
-        this._entry.set_primary_icon(new St.Icon({gicon: icon('notchfolk-plus-symbolic'), icon_size: 13, style_class: 'notchfolk-task-add-icon'}));
+        this._entry.set_primary_icon(new St.Icon({gicon: icon('notchfolk-plus-symbolic'), icon_size: iconSize(13), style_class: 'notchfolk-task-add-icon'}));
         const text = this._entry.clutter_text;
         // A text area of 2 rows at most (see `_fitTitle`); Enter still adds, as `activatable` stays on.
         text.single_line_mode = false;
@@ -439,7 +439,7 @@ export const CalendarPage = GObject.registerClass({
         this._targetName.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._target.add_child(this._targetDot);
         this._target.add_child(this._targetName);
-        this._target.add_child(new St.Icon({gicon: icon('notchfolk-chevron-down-symbolic'), icon_size: 10,
+        this._target.add_child(new St.Icon({gicon: icon('notchfolk-chevron-down-symbolic'), icon_size: iconSize(10),
             style_class: 'notchfolk-cal-target-arrow', y_align: Clutter.ActorAlign.CENTER}));
         // The end of the field: when the line typed takes place, then the chip (once there is a choice).
         this._preview = label('', 'notchfolk-cal-preview', {y_align: Clutter.ActorAlign.CENTER, visible: false});
@@ -973,7 +973,7 @@ export const CalendarPage = GObject.registerClass({
             const room = Math.max(0, value + adjustment.page_size - (adjustment.upper - this._listRoom));
             if (room !== this._listRoom) {
                 this._listRoom = room;
-                this._list.style = `padding-bottom: ${LIST_PADDING + room / uiScale()}px;`;
+                this._list.style = `padding-bottom: ${cssLength(LIST_PADDING + room / uiScale())};`;
             }
         }
         if (value !== adjustment.value)
@@ -1314,7 +1314,7 @@ export const CalendarPage = GObject.registerClass({
             account.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             box.add_child(account);
         }
-        const tick = new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: 12, style_class: 'notchfolk-cal-target-tick',
+        const tick = new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: iconSize(12), style_class: 'notchfolk-cal-target-tick',
             y_align: Clutter.ActorAlign.CENTER, opacity: chosen ? 255 : 0});
         box.add_child(tick);
         const row = new St.Button({style_class: 'notchfolk-cal-target-row', child: box, x_expand: true, can_focus: true});
@@ -1453,7 +1453,7 @@ export const CalendarPage = GObject.registerClass({
         const caption = label(text, '');
         const contents = new St.BoxLayout({style_class: 'notchfolk-cal-action-content'});
         if (glyph)
-            contents.add_child(new St.Icon({gicon: icon(glyph), icon_size: 13}));
+            contents.add_child(new St.Icon({gicon: icon(glyph), icon_size: iconSize(13)}));
         contents.add_child(caption);
         const button = new St.Button({style_class: primary ? 'notchfolk-cal-action notchfolk-cal-primary' : 'notchfolk-cal-action',
             child: contents, accessible_name: name ?? text, can_focus: true, y_align: Clutter.ActorAlign.CENTER});

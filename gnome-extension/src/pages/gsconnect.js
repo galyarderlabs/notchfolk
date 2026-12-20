@@ -10,7 +10,7 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {VERTICAL} from '../compat.js';
+import {VERTICAL, iconSize} from '../compat.js';
 import {Ring, icon, label, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
@@ -102,7 +102,7 @@ class PhonePage extends Page {
         const header = new St.BoxLayout({style_class: 'notchfolk-phone-page-header', x_expand: true});
         const glyphName = device.kind?.toLowerCase().includes('tablet') ? 'notchfolk-tablet-symbolic' : 'notchfolk-phone-symbolic';
         const glyph = new St.Bin({style_class: 'notchfolk-phone-page-icon-well',
-            child: new St.Icon({gicon: icon(glyphName), icon_size: 20}),
+            child: new St.Icon({gicon: icon(glyphName), icon_size: iconSize(20)}),
             y_align: Clutter.ActorAlign.CENTER});
         const identity = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-phone-page-identity', x_expand: true,
             y_align: Clutter.ActorAlign.CENTER});
@@ -145,7 +145,7 @@ class PhonePage extends Page {
 
     _action(iconName, text, accessibleName, onClick) {
         const content = new St.BoxLayout({style_class: 'notchfolk-phone-page-action-content'});
-        content.add_child(new St.Icon({gicon: icon(iconName), icon_size: 15}));
+        content.add_child(new St.Icon({gicon: icon(iconName), icon_size: iconSize(15)}));
         content.add_child(label(text, 'notchfolk-phone-page-action-label'));
         const button = new St.Button({style_class: 'notchfolk-button notchfolk-phone-page-action', child: content,
             can_focus: true, accessible_name: accessibleName, y_align: Clutter.ActorAlign.CENTER});

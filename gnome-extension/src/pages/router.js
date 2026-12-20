@@ -10,7 +10,7 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {VERTICAL, px} from '../compat.js';
+import {VERTICAL, iconSize, px} from '../compat.js';
 import {icon, label, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
@@ -78,7 +78,7 @@ class RouterPage extends Page {
             x_expand: true, y_expand: true});
 
         const heading = new St.BoxLayout({style_class: 'notchfolk-router-heading'});
-        heading.add_child(new St.Icon({gicon: icon('notchfolk-router'), icon_size: 16}));
+        heading.add_child(new St.Icon({gicon: icon('notchfolk-router'), icon_size: iconSize(16)}));
         heading.add_child(label('Router', 'notchfolk-router-title'));
         const status = new St.BoxLayout({style_class: 'notchfolk-router-status-pill'});
         this._statusDot = new St.Widget({style_class: 'notchfolk-router-status-dot waiting'});

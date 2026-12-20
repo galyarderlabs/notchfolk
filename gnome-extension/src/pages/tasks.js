@@ -9,7 +9,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {VERTICAL} from '../compat.js';
+import {VERTICAL, iconSize} from '../compat.js';
 import {icon, iconButton, label, soundOnClick, wrapLines} from '../widgets.js';
 import {Page} from './page.js';
 
@@ -174,7 +174,7 @@ class TasksPage extends Page {
 
         const actions = new St.BoxLayout({style_class: 'notchfolk-reminders-actions'});
         const addContents = new St.BoxLayout({style_class: 'notchfolk-reminders-action-contents'});
-        addContents.add_child(new St.Icon({gicon: icon('notchfolk-plus-symbolic'), icon_size: 12}));
+        addContents.add_child(new St.Icon({gicon: icon('notchfolk-plus-symbolic'), icon_size: iconSize(12)}));
         addContents.add_child(label('Add task', 'notchfolk-reminders-action-label'));
         const add = new St.Button({
             style_class: 'notchfolk-reminders-action notchfolk-reminders-add-action',
@@ -186,7 +186,7 @@ class TasksPage extends Page {
         actions.add_child(add);
 
         const editContents = new St.BoxLayout({style_class: 'notchfolk-reminders-action-contents'});
-        editContents.add_child(new St.Icon({gicon: icon('notchfolk-text'), icon_size: 12}));
+        editContents.add_child(new St.Icon({gicon: icon('notchfolk-text'), icon_size: iconSize(12)}));
         this._editLabel = label('Edit', 'notchfolk-reminders-action-label');
         editContents.add_child(this._editLabel);
         this._editButton = new St.Button({
@@ -433,7 +433,7 @@ class TasksPage extends Page {
         // The tick box: an empty ring, then a checkmark that pops into the filled circle.
         const dot = new St.Icon({
             gicon: icon('notchfolk-check-symbolic'),
-            icon_size: 10,
+            icon_size: iconSize(10),
             style_class: 'notchfolk-reminder-checkmark',
             opacity: 0,
             scale_x: 0,

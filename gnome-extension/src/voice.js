@@ -21,7 +21,7 @@ import {Bot} from './bot.js';
 import {ChatView, CommandCard, answerMarkup, elapsed} from './chat.js';
 import {isTerminal} from './clipboard.js';
 import {answerPlain} from './format.js';
-import {VERTICAL, eventActor, maximize, onUiScale, px, uiScale, unmaximize} from './compat.js';
+import {VERTICAL, eventActor, iconSize, maximize, onUiScale, px, uiScale, unmaximize} from './compat.js';
 import {plainBody} from './notifications.js';
 import {cornerClose, icon, iconButton, label, pillButton, revealClose, soundOnClick, wrapLines} from './widgets.js';
 import {islandSound} from './sounds.js';
@@ -267,7 +267,7 @@ export const VoiceView = GObject.registerClass({
         this._heard = new St.Label({style_class: 'notchfolk-voice-heard', y_align: Clutter.ActorAlign.CENTER});
         this._heard.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const heardRow = new St.BoxLayout({style_class: 'notchfolk-voice-heard-row'});
-        this._earlier = new St.Icon({gicon: icon('notchfolk-chevron-up-symbolic'), icon_size: 10, style_class: 'notchfolk-voice-earlier',
+        this._earlier = new St.Icon({gicon: icon('notchfolk-chevron-up-symbolic'), icon_size: iconSize(10), style_class: 'notchfolk-voice-earlier',
             y_align: Clutter.ActorAlign.CENTER, visible: false});
         heardRow.add_child(this._earlier);
         heardRow.add_child(this._heard);
@@ -276,7 +276,7 @@ export const VoiceView = GObject.registerClass({
         soundOnClick(this._heardButton, () => this.openChat());
         // A labelled History pill is easier to recognize than an icon tucked beside Close.
         const chatButtonContent = new St.BoxLayout({style_class: 'notchfolk-voice-chat-content'});
-        chatButtonContent.add_child(new St.Icon({gicon: icon('notchfolk-history'), icon_size: 13,
+        chatButtonContent.add_child(new St.Icon({gicon: icon('notchfolk-history'), icon_size: iconSize(13),
             y_align: Clutter.ActorAlign.CENTER}));
         chatButtonContent.add_child(label('History', 'notchfolk-voice-chat-label', {y_align: Clutter.ActorAlign.CENTER}));
         this._chatButton = new St.Button({style_class: 'notchfolk-button notchfolk-voice-action notchfolk-voice-chat-button',
@@ -335,7 +335,7 @@ export const VoiceView = GObject.registerClass({
         caret.connect('activate', () => this._send());
         caret.connect('key-press-event', (_actor, event) => this._onEntryKeyPress(event));
         // Inside the field, as in Messages: a mic while it is empty (speak instead), Send once there are words.
-        this._sendIcon = new St.Icon({gicon: icon('notchfolk-mic-symbolic'), icon_size: 14});
+        this._sendIcon = new St.Icon({gicon: icon('notchfolk-mic-symbolic'), icon_size: iconSize(14)});
         this._sendButton = new St.Bin({style_class: 'notchfolk-voice-send', reactive: true, child: this._sendIcon});
         this._sendButton.set_pivot_point(0.5, 0.5);
         this._sendShows = null;
@@ -855,7 +855,7 @@ export const VoiceView = GObject.registerClass({
         });
         const thumb = new St.Icon({
             gicon: Gio.BytesIcon.new(bytes),
-            icon_size: 44,
+            icon_size: iconSize(44),
             style_class: 'notchfolk-voice-attachment-thumb',
         });
         card.add_child(thumb);
@@ -926,7 +926,7 @@ export const VoiceView = GObject.registerClass({
         this._stepsBox.destroy_all_children();
         for (const step of done) {
             const row = new St.BoxLayout({style_class: 'notchfolk-voice-step'});
-            row.add_child(new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: 11, style_class: 'notchfolk-voice-step-tick',
+            row.add_child(new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: iconSize(11), style_class: 'notchfolk-voice-step-tick',
                 y_align: Clutter.ActorAlign.CENTER}));
             // As read, not as written: an AI's step may come with Markdown ("**done**").
             const line = new St.Label({text: answerPlain(step).replace(/\s+/g, ' '), style_class: 'notchfolk-voice-step-text', y_align: Clutter.ActorAlign.CENTER});

@@ -6,7 +6,7 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {VERTICAL, px} from '../compat.js';
+import {VERTICAL, iconSize, px} from '../compat.js';
 import * as Format from '../format.js';
 import {icon, label} from '../widgets.js';
 import {Page} from './page.js';
@@ -100,7 +100,7 @@ class PrayerPage extends Page {
 
     _heading(city = '') {
         const heading = new St.BoxLayout({style_class: 'notchfolk-prayer-heading'});
-        heading.add_child(new St.Icon({gicon: icon('notchfolk-prayer'), icon_size: 15, style_class: 'notchfolk-prayer-heading-icon'}));
+        heading.add_child(new St.Icon({gicon: icon('notchfolk-prayer'), icon_size: iconSize(15), style_class: 'notchfolk-prayer-heading-icon'}));
         heading.add_child(label('Prayer', 'notchfolk-prayer-title', {x_expand: true}));
         heading.add_child(label([city, Format.longDate()].filter(Boolean).join(' · '), 'notchfolk-prayer-date'));
         return heading;
@@ -138,7 +138,7 @@ class PrayerPage extends Page {
         const hero = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-prayer-hero', y_align: Clutter.ActorAlign.CENTER});
         const heroTop = new St.BoxLayout({style_class: 'notchfolk-prayer-hero-top'});
         heroTop.add_child(label('UP NEXT', 'notchfolk-prayer-eyebrow'));
-        this._timeIcon = new St.Icon({icon_name: 'weather-clear-symbolic', icon_size: 11,
+        this._timeIcon = new St.Icon({icon_name: 'weather-clear-symbolic', icon_size: iconSize(11),
             style_class: 'notchfolk-prayer-time-icon'});
         heroTop.add_child(this._timeIcon);
         hero.add_child(heroTop);
