@@ -1046,3 +1046,15 @@
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-card img{transform:none;object-fit:cover;object-position:center}
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-card{width:148px!important;height:120px!important}
 .nfk-i .notchfolk-page.notchfolk-shelf .notchfolk-shelf-strip{height:120px!important}
+/* no scrollbars anywhere inside the island, as in the extension */
+.nfk-i,.nfk-i *{scrollbar-width:none;-ms-overflow-style:none}
+.nfk-i ::-webkit-scrollbar{width:0;height:0;display:none}
+/* notifications clamp to three lines like the app's wrapped label */
+.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notification-body,
+.nfk-i .notchfolk-page.notchfolk-notifications .notchfolk-notification-text{display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+/* call: the app's round control buttons and a quieter ring on the preview tile */
+.nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-preview{box-shadow:0 0 0 1px rgba(48,209,88,.22),0 0 14px rgba(48,209,88,.10)!important;background:#141416!important}
+.nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control{width:34px!important;height:34px!important;padding:0!important;border-radius:99px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#2c2c2e!important}
+.nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control img{width:14px!important;height:14px!important}
+.nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control-box{display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important}
+.nfk-i .notchfolk-page.notchfolk-call .notchfolk-call-control-label{font-size:10px!important;color:rgba(255,255,255,.62)!important}
