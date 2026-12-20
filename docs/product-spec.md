@@ -244,12 +244,20 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
   Resting the pointer on the tab a tenth of a second opens the island in one move (never by way of the
   closed island); a pointer only passing along the top edge goes on by. Over a full-screen app it always
   rests out of sight.
+- A top bar another extension shows over a full-screen app (Just Perfection, Hide Top Bar's reveal;
+  #83, #116) holds the island as on any desktop: the island shows in it, takes the pointer and alerts,
+  and auto-hide works as without the app; once the bar goes, so does the island, as below.
 - Over a full-screen app the island is GNOME's to hide, and alerts wait until the app leaves full
   screen; with Settings → Alerts → Over full-screen apps on, it stays there hidden instead and shows
   only for alerts (and the open island or assistant asked for), never on pointing. With Settings →
-  Appearance → Reveal in full screen on (off by default), it stays there hidden too and its top 2 px
-  band takes the pointer to bring it back until the pointer leaves (while alerts still wait unless
-  Over full-screen apps is on).
+  Appearance → Reveal in full screen on (off by default), it stays there hidden too, out of sight,
+  and takes no pointer at the top edge: the app keeps it for its own toolbar (#128). A push brings
+  the island back until the pointer leaves, whatever auto-hide is set to: the pointer pressed up
+  against the top edge within the closed island's span, 100 px of motion within 1 s (a pressure
+  barrier, as GNOME's hot corner; none on a display with another directly above it). Brought back so,
+  it shows without opening until the pointer moves on it and rests. Copies on other displays do the
+  same, and alerts still wait there unless Over full-screen apps is on. On X11 (GNOME 49 and older)
+  the hidden island leaves the input region there too.
 - Centre: the clock (24- or 12-hour as Settings → Appearance → Clock says, by default as GNOME's clock; with 12 hours a smaller, dimmer AM or PM beside it, unless Settings → Appearance → Show AM/PM is off; times in lists keep AM or PM either way), exactly centred; while the screen records,
   how long it has been recording in its place. A call keeps the clock (its length is on the open
   island).

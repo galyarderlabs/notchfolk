@@ -229,8 +229,8 @@
     </key>
     <key name="reveal-in-fullscreen" type="b">
       <default>false</default>
-      <summary>Reveal the island at the top edge in full screen</summary>
-      <description>When on, moving the pointer to the top edge of a full-screen app brings the island back until the pointer leaves; off, it stays hidden until full screen ends (unless alerts over full-screen apps is on).</description>
+      <summary>Reveal the island by a push at the top edge in full screen</summary>
+      <description>When on, pushing the pointer up against the top edge of a full-screen app, where the closed island would be, brings the island back until the pointer leaves; the app still gets the pointer at the top edge. Off, it stays hidden until full screen ends (unless alerts over full-screen apps is on).</description>
     </key>
     <key name="island-monitor" type="s">
       <choices>
