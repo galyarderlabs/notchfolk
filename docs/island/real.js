@@ -186,14 +186,17 @@ function prayer() {
   return { html, after(root) { const page=root.querySelector('.notchfolk-page'), row=root.querySelector('.notchfolk-prayer-row'), tl=root.querySelector('.notchfolk-prayer-timeline');
     const w=page?page.clientWidth:0;
     if(w&&row&&tl){ row.style.width=(w-36)+'px'; tl.style.width=(w-300)+'px'; tl.style.flex='0 0 auto'; }
-    paintPrayerArc(root.querySelector('.notchfolk-prayer-arc'), P.length, nextIndex); } };
+    const labels=root.querySelector('.notchfolk-prayer-labels'), arc=root.querySelector('.notchfolk-prayer-arc');
+    if(labels&&arc&&labels.clientWidth){ arc.style.width=labels.clientWidth+'px'; arc.style.alignSelf='flex-start';
+      const dx=(labels.getBoundingClientRect().left-arc.getBoundingClientRect().left); arc.style.marginLeft=Math.round(dx)+'px'; }
+    paintPrayerArc(arc, P.length, nextIndex); } };
 }
 
 function paintPrayerArc(cv, count, nextIndex) {
   const dpr = 2, W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   const cr = cv.getContext('2d'); cr.scale(dpr, dpr);
-  const padX = 26, base = H - 6, apex = 8;
+  const padX = W / (2 * count), base = H - 6, apex = 6;
   const cx = W / 2, cy = base;
   const pt = t => { // quadratic bezier from (padX,base) to (W-padX,base) with control (cx, base - 2*(base-apex))
     const x0 = padX, y0 = base, x1 = cx, y1 = base - 2 * (base - apex), x2 = W - padX, y2 = base;

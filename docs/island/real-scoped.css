@@ -1235,3 +1235,7 @@
 .nfk-i .nfk-real .notchfolk-notification{padding:5px 10px !important}
 .nfk-i .nfk-real .notchfolk-notification-title{font-size:11.5px !important}
 .nfk-i .nfk-real .notchfolk-notification-body{font-size:10.5px !important}
+.nfk-i .nfk-real .notchfolk-music{justify-content:center !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-music{display:flex !important;flex-direction:column !important;justify-content:center !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-media{display:flex !important;flex-direction:column !important;justify-content:center !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-player{width:100% !important}
