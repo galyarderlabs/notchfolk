@@ -826,11 +826,15 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                         modelChoices.push([value, value]);
                 }
             }
-            // agy's efforts are models of their own, and Notchfolk offers each at medium only: a pick from before
-            // at another effort shows as its medium, which notchfolkd already answers with. Only a pick writes it.
-            const medium = current.id === 'agy' ? value.replace(/-(none|minimal|low|high|xhigh|max)$/, '-medium') : value;
-            if (medium !== value && modelChoices.some(([id]) => id === medium))
-                value = medium;
+            // A saved agy variant follows its canonical catalog model, or the default when variants are grouped.
+            // This changes only the shown selection; a pick is written solely by the user.
+            if (current.id === 'agy' && !modelChoices.some(([id]) => id === value)) {
+                const medium = value.replace(/-(none|minimal|low|medium|high|xhigh|max)$/, '-medium');
+                if (modelChoices.some(([id]) => id === medium))
+                    value = medium;
+                else if (entry?.default)
+                    value = entry.default;
+            }
             // A pick the plan no longer allows stays (it comes back once allowed), marked as not used now.
             if (!modelChoices.some(([id]) => id === value)) {
                 const known = entry?.models?.length > 0;

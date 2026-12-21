@@ -26,10 +26,10 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 - [x] Focused Rust and extension tests pass; schema compiles.
 - [x] A fake ACP session advertises and changes thinking without writing Vibe config.
 - [x] Settings shows only Vibe's advertised levels and sends the additive context.
-- [ ] Review with the human before provider expansion; the actual GNOME UI check is also pending.
+- [x] Human approved provider expansion after the vertical slice review; the actual GNOME UI check is still pending.
 
 ### Phase 2: Dynamic model catalogs
-- [ ] Task 5: Group agy model variants into per-model thinking capabilities.
+- [x] Task 5: Group agy model variants into per-model thinking capabilities.
 - [ ] Task 6: Read opencode variants and apply the selected variant.
 - [ ] Task 7: Apply verified Oh My Pi `--thinking` levels.
 

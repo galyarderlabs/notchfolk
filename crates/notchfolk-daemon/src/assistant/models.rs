@@ -76,7 +76,26 @@ impl Catalog {
     /// What it says, the time it was looked at aside: to tell whether it changed.
     pub fn signature(&self) -> String {
         let ids: Vec<&str> = self.models.iter().map(|m| m.id.as_str()).collect();
-        format!("{}|{}|{}", self.plan, self.default, ids.join(","))
+        let thinking = self
+            .models
+            .iter()
+            .map(|model| {
+                format!(
+                    "{}:{}:{}",
+                    model.id,
+                    model.thinking_levels.join(","),
+                    model.thinking_default
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        format!(
+            "{}|{}|{}|{}",
+            self.plan,
+            self.default,
+            ids.join(","),
+            thinking
+        )
     }
 
     /// The thinking levels this catalog advertised for `model`, when known.
@@ -727,7 +746,7 @@ pub fn prefer(catalog: &mut Catalog, wanted: Option<&str>) {
     let Some(wanted) = wanted.map(str::trim).filter(|w| !w.is_empty()) else {
         return;
     };
-    // agy keeps one model per effort; Notchfolk lists each at medium, named without the effort.
+    // agy keeps one model per effort; Notchfolk groups them under the first published variant.
     let medium = agy_medium(wanted);
     let named = wanted
         .trim_end_matches(" (Medium)")
@@ -787,7 +806,8 @@ const AGY_EFFORTS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhi
 fn agy_effort(id: &str) -> (&str, &str) {
     AGY_EFFORTS
         .iter()
-        .find_map(|effort| Some((id.strip_suffix(effort)?.strip_suffix('-')?, *effort)))
+        .filter_map(|effort| Some((id.strip_suffix(effort)?.strip_suffix('-')?, *effort)))
+        .max_by_key(|(_, effort)| effort.len())
         .unwrap_or((id, ""))
 }
 
@@ -822,8 +842,27 @@ fn vibe_catalog(listed: &super::vibe::Models) -> Catalog {
     }
 }
 
-/// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read. Each model once, at medium
-/// (where agy has it, else as listed), named without the effort; the first, agy's own first, is the default.
+/// A published effort suffix in an agy display name, which is shared by every variant of the base model.
+fn agy_base_name(name: &str) -> &str {
+    let Some(start) = name.rfind(" (") else {
+        return name;
+    };
+    if !name.ends_with(')') {
+        return name;
+    }
+    let effort = &name[start + 2..name.len() - 1];
+    if AGY_EFFORTS
+        .iter()
+        .any(|candidate| candidate.eq_ignore_ascii_case(effort))
+    {
+        &name[..start]
+    } else {
+        name
+    }
+}
+
+/// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read. Variants of one base model
+/// share their first published id, keeping that default distinct from Medium and listing only published efforts.
 fn agy_catalog(listed: &str) -> Catalog {
     let listed: Vec<Model> = listed
         .lines()
@@ -840,25 +879,36 @@ fn agy_catalog(listed: &str) -> Catalog {
     let mut models: Vec<Model> = Vec::new();
     for model in &listed {
         let (base, effort) = agy_effort(&model.id);
-        let medium = format!("{base}-{EFFORT}");
-        let has_medium = listed.iter().any(|m| m.id == medium);
-        if !effort.is_empty() && has_medium && effort != EFFORT {
+        if effort.is_empty() {
+            models.push(model.clone());
             continue;
         }
-        // "Gemini 4 Argon (Medium)": the effort is the same for all, so it goes.
-        let name = if effort == EFFORT {
-            model
-                .name
-                .trim_end_matches(" (Medium)")
-                .trim_end_matches(" (medium)")
-                .to_owned()
+        if let Some(existing) = models.iter_mut().find(|candidate| {
+            let (candidate_base, candidate_effort) = agy_effort(&candidate.id);
+            !candidate_effort.is_empty() && candidate_base == base
+        }) {
+            if !existing
+                .thinking_levels
+                .iter()
+                .any(|candidate| candidate == effort)
+            {
+                existing.thinking_levels.push(effort.to_owned());
+            }
         } else {
-            model.name.clone()
-        };
-        models.push(Model {
-            id: model.id.clone(),
-            name,
-            ..Model::default()
+            models.push(Model {
+                id: model.id.clone(),
+                name: agy_base_name(&model.name).to_owned(),
+                thinking_levels: vec![effort.to_owned()],
+                thinking_default: effort.to_owned(),
+            });
+        }
+    }
+    for model in &mut models {
+        model.thinking_levels.sort_by_key(|level| {
+            AGY_EFFORTS
+                .iter()
+                .position(|candidate| candidate == level)
+                .unwrap_or(AGY_EFFORTS.len())
         });
     }
     let (default, default_name) = models
@@ -1344,16 +1394,18 @@ mod tests {
                       Fetching available models...\n\
                       gpt-oss-120b-medium\t\n";
         let catalog = agy_catalog(listed);
-        // A model with no medium stays at each effort it has; the first listed is the default.
         assert_eq!(
             ids_and_names(&catalog),
             [
-                ("gemini-3.8-flash-high", "Gemini 3.8 Flash (High)"),
-                ("gemini-3.8-flash-low", "Gemini 3.8 Flash (Low)"),
+                ("gemini-3.8-flash-high", "Gemini 3.8 Flash"),
                 ("claude-sonnet-4-6", "Claude Sonnet 4.6 (Thinking)"),
                 ("gpt-oss-120b-medium", "gpt-oss-120b-medium")
             ]
         );
+        assert_eq!(catalog.models[0].thinking_levels, ["low", "high"]);
+        assert_eq!(catalog.models[0].thinking_default, "high");
+        assert!(catalog.models[1].thinking_levels.is_empty());
+        assert_eq!(catalog.models[2].thinking_levels, ["medium"]);
         assert_eq!(
             (catalog.plan.as_str(), catalog.default.as_str()),
             ("", "gemini-3.8-flash-high")
@@ -1361,31 +1413,51 @@ mod tests {
     }
 
     #[test]
-    fn offers_each_agy_model_once_at_medium() {
-        let listed = "gemini-4-argon-medium\tGemini 4 Argon (Medium)\n\
-                      gemini-4-argon-high\tGemini 4 Argon (High)\n\
+    fn groups_agy_variants_under_one_canonical_model() {
+        let listed = "gemini-4-argon-high\tGemini 4 Argon (High)\n\
                       gemini-4-argon-low\tGemini 4 Argon (Low)\n\
+                      gemini-4-argon-medium\tGemini 4 Argon (Medium)\n\
+                      gemini-4-argon-xhigh\tGemini 4 Argon (XHigh)\n\
                       claude-opus-5-5-low\tClaude Opus 5.5 (Low)\n\
-                      claude-opus-5-5-medium\tClaude Opus 5.5 (Medium)\n\
                       claude-opus-5-5-high\tClaude Opus 5.5 (High)\n\
                       gpt-oss-120b-medium\tGPT-OSS 120B (Medium)\n";
         let catalog = agy_catalog(listed);
         assert_eq!(
             ids_and_names(&catalog),
             [
-                ("gemini-4-argon-medium", "Gemini 4 Argon"),
-                ("claude-opus-5-5-medium", "Claude Opus 5.5"),
+                ("gemini-4-argon-high", "Gemini 4 Argon"),
+                ("claude-opus-5-5-low", "Claude Opus 5.5"),
                 ("gpt-oss-120b-medium", "GPT-OSS 120B")
             ]
         );
         assert_eq!(
-            (catalog.default.as_str(), catalog.default_name.as_str()),
-            ("gemini-4-argon-medium", "Gemini 4 Argon")
+            catalog.models[0].thinking_levels,
+            ["low", "medium", "high", "xhigh"]
         );
-        // A pick from before, at another effort: its medium.
+        assert_eq!(catalog.models[0].thinking_default, "high");
+        assert_eq!(catalog.models[1].thinking_levels, ["low", "high"]);
+        assert_eq!(catalog.models[1].thinking_default, "low");
+        assert_eq!(catalog.models[2].thinking_levels, ["medium"]);
+        assert_eq!(
+            (catalog.default.as_str(), catalog.default_name.as_str()),
+            ("gemini-4-argon-high", "Gemini 4 Argon")
+        );
         assert_eq!(agy_medium("gemini-4-argon-high"), "gemini-4-argon-medium");
+        assert_eq!(agy_medium("gemini-4-argon-xhigh"), "gemini-4-argon-medium");
         assert_eq!(agy_medium("claude-opus-5-5-low"), "claude-opus-5-5-medium");
         assert_eq!(agy_medium("claude-sonnet-4-6"), "claude-sonnet-4-6");
+    }
+
+    #[test]
+    fn catalog_signature_includes_thinking_capabilities() {
+        let mut catalog = agy_catalog(
+            "gemini-4-argon-low\tGemini 4 Argon (Low)\n\
+             gemini-4-argon-medium\tGemini 4 Argon (Medium)\n",
+        );
+        let before = catalog.signature();
+        assert_eq!(before, catalog.clone().signature());
+        catalog.models[0].thinking_levels.push("high".into());
+        assert_ne!(before, catalog.signature());
     }
 
     #[test]

@@ -349,6 +349,7 @@ impl Brain {
         provider: Provider,
         model: &str,
         thinking: Thinking,
+        capabilities: Option<ThinkingCapabilities>,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
@@ -370,7 +371,14 @@ impl Brain {
             ));
         }
         Ok(match provider {
-            Provider::Agy => Brain::Agy(Agy::start_program(&program, model, resume, workspace)?),
+            Provider::Agy => Brain::Agy(Agy::start_program(
+                &program,
+                model,
+                &thinking,
+                capabilities.as_ref(),
+                resume,
+                workspace,
+            )?),
             Provider::Claude => Brain::Claude(Claude::start(
                 &program,
                 model,

@@ -702,11 +702,18 @@ impl Session {
         self.choice(provider).0
     }
 
-    fn thinking(&self, provider: Provider, model: &str) -> brain::Thinking {
-        let capabilities = self
-            .catalogs
+    fn thinking_capabilities(
+        &self,
+        provider: Provider,
+        model: &str,
+    ) -> Option<brain::ThinkingCapabilities> {
+        self.catalogs
             .get(provider.id())
-            .and_then(|catalog| catalog.thinking(model));
+            .and_then(|catalog| catalog.thinking(model))
+    }
+
+    fn thinking(&self, provider: Provider, model: &str) -> brain::Thinking {
+        let capabilities = self.thinking_capabilities(provider, model);
         brain::resolve_thinking(
             provider,
             self.context.thinking(provider),
@@ -2178,12 +2185,14 @@ async fn start_brain(
     let workspace = data_dir().join("assistant");
     session.catalogs = models::current();
     let (model, instead_of) = session.choice(provider);
+    let capabilities = session.thinking_capabilities(provider, &model);
     let thinking = session.thinking(provider, &model);
     let instructions = session.instructions();
     let started = Brain::start(
         provider,
         &model,
         thinking,
+        capabilities,
         session.conversation.as_deref(),
         &workspace,
         &instructions,
@@ -2796,6 +2805,31 @@ mod tests {
         session.context.vibe_thinking = Some("medium".into());
         assert_eq!(
             session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::Level("medium".into())
+        );
+    }
+
+    #[test]
+    fn agy_saved_effort_falls_back_without_rewriting_it() {
+        let mut session = Session::default();
+        session.context.agy_thinking = Some("max".into());
+        let mut catalog = catalog("", &["gemini-4-argon-medium"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        catalog.models[0].thinking_default = "medium".into();
+        session.catalogs.insert("agy".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Agy, "gemini-4-argon-medium"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.agy_thinking.as_deref(), Some("max"));
+        session.context.agy_thinking = Some("high".into());
+        assert_eq!(
+            session.thinking(Provider::Agy, "gemini-4-argon-medium"),
+            brain::Thinking::Level("high".into())
+        );
+        session.context.agy_thinking = None;
+        assert_eq!(
+            session.thinking(Provider::Agy, "gemini-4-argon-medium"),
             brain::Thinking::Level("medium".into())
         );
     }

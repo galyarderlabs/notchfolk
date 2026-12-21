@@ -109,21 +109,23 @@ Branch: `vibe/thinking-level-289acc`
 - [x] Focused Rust and extension tests pass; schema compiles.
 - [x] Fake ACP proves session-only thinking selection.
 - [x] Vibe works end-to-end through Settings and D-Bus context in the automated contract path.
-- [ ] Human reviews the vertical slice before provider expansion; the actual GNOME UI check is also pending.
+- [x] Human approved provider expansion after the vertical slice review; the actual GNOME UI check is still pending.
 
 ## Task 5: Group agy model variants into per-model thinking capabilities
 
 **Description:** Preserve agy's published effort variants, group them by base model, and apply the resolved effort without confusing model identity or refusal caching.
 
 **Acceptance criteria:**
-- [ ] Only variants published by `agy models` are offered for the selected base model.
-- [ ] Medium remains the initial choice when present.
-- [ ] Catalog signatures include relevant capability changes.
-- [ ] Unsupported saved efforts fall back without rewriting the setting.
+- [x] Only variants published by `agy models` are offered for the selected base model.
+- [x] Medium remains the initial choice when present, distinct from the first variant's Provider default.
+- [x] Catalog signatures include relevant capability changes.
+- [x] Unsupported saved efforts fall back without rewriting the setting.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::models assistant::agy` passes.
-- [ ] Existing agy catalog and refusal tests pass.
+- [x] `cargo test -p notchfolk-daemon assistant::models assistant::agy` passes: 18 focused tests, plus the signature regression test.
+- [x] Existing agy catalog and refusal tests pass; full daemon suite: 469 passed, 0 failed, 9 ignored.
+- [x] Extension suite: 369 passed, 0 failed; clippy, rustfmt, ESLint, and schema checks pass.
+- [x] Resume and `xhigh` regression tests fail before their fixes and pass afterward.
 
 **Dependencies:** Checkpoint 1 approval
 

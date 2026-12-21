@@ -95,6 +95,12 @@ test('rebuilding the Thinking level row cannot accidentally write its setting', 
     assert.match(prefs, /changed::\$\{p\.thinkingKey\}/);
 });
 
+test('agy saved variants resolve to the canonical catalog model', () => {
+    assert.match(prefs, /current\.id === 'agy' && !modelChoices\.some/);
+    assert.match(prefs, /value = entry\.default/);
+    assert.doesNotMatch(prefs, /offers each at medium only/);
+});
+
 test('picking a different model rebuilds the thinking capabilities', () => {
     const start = prefs.indexOf('const followModel = key => {');
     const end = prefs.indexOf('\n        };', start);

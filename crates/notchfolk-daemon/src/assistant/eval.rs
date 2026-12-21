@@ -1321,6 +1321,7 @@ async fn run(case: &Case) -> Result<Vec<Answer>, String> {
         &model,
         resolve_thinking(provider, None, None),
         None,
+        None,
         &data_dir().join("assistant"),
         &session.instructions(),
     )
@@ -1556,6 +1557,7 @@ async fn latency() {
         provider,
         &model,
         resolve_thinking(provider, None, None),
+        None,
         None,
         &data_dir().join("assistant"),
         &session.instructions(),
