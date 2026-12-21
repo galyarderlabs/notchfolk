@@ -989,11 +989,12 @@ fn opencode_catalog(
         }
     };
     let mut models: Vec<Model> = Vec::new();
-    let mut add = |id: &str, name: String| {
-        if !models.iter().any(|m| m.id == id) {
+    let mut add = |model: &super::opencode::Listed, name: String| {
+        if !models.iter().any(|m| m.id == model.id) {
             models.push(Model {
-                id: id.to_owned(),
+                id: model.id.clone(),
                 name,
+                thinking_levels: model.thinking_levels.clone(),
                 ..Model::default()
             });
         }
@@ -1002,7 +1003,7 @@ fn opencode_catalog(
         .iter()
         .filter_map(|id| listed.iter().find(|m| m.id == *id))
         .take(OPENCODE_RECENT)
-        .for_each(|m| add(&m.id, format!("Recent · {}", label(m))));
+        .for_each(|m| add(m, format!("Recent · {}", label(m))));
     // Then each provider the user signed in to in opencode (it lists those alone), newest version first.
     let mut theirs: Vec<_> = listed
         .iter()
@@ -1014,21 +1015,18 @@ fn opencode_catalog(
             .then(version(&b.id).total_cmp(&version(&a.id)))
     });
     for m in theirs {
-        add(
-            &m.id,
-            format!("{} · {}", provider_name(&m.provider), m.name),
-        );
+        add(m, format!("{} · {}", provider_name(&m.provider), m.name));
     }
     for m in &listed {
         if m.provider == "opencode" && m.free {
-            add(&m.id, format!("Free · {}", m.name));
+            add(m, format!("Free · {}", m.name));
         } else if m.provider == "opencode" && plan == "OpenCode Zen" {
-            add(&m.id, format!("Zen · {}", m.name));
+            add(m, format!("Zen · {}", m.name));
         } else if m.provider == "opencode-go"
             && plan == "OpenCode Go"
             && go.is_none_or(|go| go.contains(&m.id))
         {
-            add(&m.id, format!("Go · {}", m.name));
+            add(m, format!("Go · {}", m.name));
         }
     }
     let default = preferred
@@ -1669,6 +1667,26 @@ mod tests {
                 .iter()
                 .any(|n| n.starts_with("Zen ·") || n.starts_with("Go ·"))
         );
+    }
+
+    #[test]
+    fn opencode_catalog_preserves_each_models_thinking_levels() {
+        let listed = "openai/gpt-6\n{\"name\":\"GPT-6\",\"variants\":[\"low\",{\"id\":\"medium\"},\"high\"]}\nopenai/gpt-5\n{\"name\":\"GPT-5\",\"variants\":[]}\n";
+        let catalog = opencode_catalog(listed, &[], "Free models", None, None);
+        let gpt6 = catalog
+            .models
+            .iter()
+            .find(|model| model.id == "openai/gpt-6")
+            .unwrap();
+        assert_eq!(gpt6.thinking_levels, ["low", "medium", "high"]);
+        assert!(gpt6.thinking_default.is_empty());
+        let gpt5 = catalog
+            .models
+            .iter()
+            .find(|model| model.id == "openai/gpt-5")
+            .unwrap();
+        assert!(gpt5.thinking_levels.is_empty());
+        assert!(gpt5.thinking_default.is_empty());
     }
 
     #[test]

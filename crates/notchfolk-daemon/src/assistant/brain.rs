@@ -393,7 +393,16 @@ impl Brain {
                 Brain::Grok(Grok::start(&program, model, resume, workspace, instructions).await?)
             }
             Provider::Opencode => Brain::Opencode(
-                Opencode::start(&program, model, resume, workspace, instructions).await?,
+                Opencode::start(
+                    &program,
+                    model,
+                    thinking,
+                    capabilities,
+                    resume,
+                    workspace,
+                    instructions,
+                )
+                .await?,
             ),
             Provider::Vibe => {
                 Brain::Vibe(Vibe::start(&program, model, thinking, resume, workspace).await?)

@@ -2835,6 +2835,44 @@ mod tests {
     }
 
     #[test]
+    fn opencode_saved_variant_falls_back_without_rewriting_it() {
+        let mut session = Session::default();
+        session.context.opencode_thinking = Some("max".into());
+        let mut catalog = catalog("", &["openai/gpt-6"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        session.catalogs.insert("opencode".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.opencode_thinking.as_deref(), Some("max"));
+        session.context.opencode_thinking = Some("high".into());
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::Level("high".into())
+        );
+        session.context.opencode_thinking = Some(String::new());
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::ProviderDefault
+        );
+        session.context.opencode_thinking = None;
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::Level("medium".into())
+        );
+        session.context.opencode_thinking = Some("max".into());
+        session.catalogs.get_mut("opencode").unwrap().models[0]
+            .thinking_levels
+            .clear();
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::Level("medium".into())
+        );
+        assert_eq!(session.context.opencode_thinking.as_deref(), Some("max"));
+    }
+
+    #[test]
     fn a_refused_model_gives_way_to_the_default() {
         let mut session = Session::default();
         session.context.codex_model = "gpt-9".into();

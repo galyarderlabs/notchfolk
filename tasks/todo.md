@@ -142,14 +142,16 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Generalize opencode's medium-only variant handling into per-model variant capabilities and apply the resolved `#variant`/`--variant` selection.
 
 **Acceptance criteria:**
-- [ ] Variants come from the existing model API and belong to the selected model.
-- [ ] Models without variants preserve legacy behavior.
-- [ ] Unsupported saved variants fall back safely without rewriting the setting.
-- [ ] Existing opencode 1.x/2.x behavior remains covered.
+- [x] Variants come from the existing model API and belong to the selected model.
+- [x] Models without variants preserve legacy behavior.
+- [x] Unsupported saved variants fall back safely without rewriting the setting.
+- [x] Existing opencode 1.x/2.x behavior remains covered.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::opencode assistant::models` passes.
-- [ ] Existing opencode sign-in/model tests pass.
+- [x] `cargo test -p notchfolk-daemon assistant::opencode`: 21 passed, 0 failed, 3 ignored; `cargo test -p notchfolk-daemon assistant::models`: 19 passed, 0 failed, 1 ignored.
+- [x] Existing opencode sign-in/model tests and the saved-choice no-rewrite regression pass.
+- [x] Full daemon suite: 472 passed, 0 failed, 9 ignored; extension suite: 369 passed, 0 failed; clippy, rustfmt, ESLint, and schema checks pass.
+- [x] Inverting the advertised-capability guard makes the focused launch test fail; the original file was restored afterward.
 
 **Dependencies:** Checkpoint 1 approval
 

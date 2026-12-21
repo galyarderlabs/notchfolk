@@ -30,7 +30,7 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 
 ### Phase 2: Dynamic model catalogs
 - [x] Task 5: Group agy model variants into per-model thinking capabilities.
-- [ ] Task 6: Read opencode variants and apply the selected variant.
+- [x] Task 6: Read opencode variants and apply the selected variant.
 - [ ] Task 7: Apply verified Oh My Pi `--thinking` levels.
 
 ### Checkpoint 2: After Tasks 5-7
