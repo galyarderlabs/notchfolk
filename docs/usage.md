@@ -259,6 +259,18 @@ More AIs for the assistant.
 | Pick a provider in Settings | The assistant runs Hermes and Oh My Pi with the providers they are configured for |
 | Choose OpenAI-compatible API | Any OpenAI-compatible API answers |
 
+**Camera.**
+Live preview in the island, with photo and record buttons and the last
+shot as a thumbnail.
+
+**Hello greeting.**
+The island says hello as its first shape on every login and relogin, and
+again after the lockscreen is unlocked.
+
+Also: privacy dots while the camera, microphone or screen sharing is in use,
+a recording timer with a stop button, and a slim glass top bar that leaves
+your windows uncovered.
+
 ### Terminal
 
 Select **Terminal** in the island's tab row. Switching to another page hides
