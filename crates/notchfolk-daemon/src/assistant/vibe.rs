@@ -753,6 +753,7 @@ fn configure(command: &mut Command, model: &str) {
         .env("VIBE_OUTSIDE_WORKDIR", "deny")
         .env("VIBE_BYPASS_TOOL_PERMISSIONS", "false")
         .env("VIBE_ENABLE_TELEMETRY", "false")
+        .env("VIBE_ENABLE_MODEL_CATALOG", "true")
         .env("VIBE_ENABLE_UPDATE_CHECKS", "false")
         .env("VIBE_ENABLE_OTEL", "false");
     if !model.is_empty() {
@@ -1380,6 +1381,7 @@ mod tests {
             Some("false")
         );
         assert_eq!(env("VIBE_ENABLE_TELEMETRY").as_deref(), Some("false"));
+        assert_eq!(env("VIBE_ENABLE_MODEL_CATALOG").as_deref(), Some("true"));
         assert_eq!(env("VIBE_ENABLE_UPDATE_CHECKS").as_deref(), Some("false"));
         assert_eq!(env("VIBE_ENABLE_OTEL").as_deref(), Some("false"));
         assert_eq!(env("VIBE_ACTIVE_MODEL").as_deref(), Some("chosen-model"));

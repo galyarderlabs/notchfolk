@@ -86,7 +86,9 @@ after 10 minutes, and a command is stopped after 30.
    custom providers in your own `opencode.json` (a local Ollama, say) and API keys kept only in
    environment variables are not used.
    Mistral Vibe shows the model options in its ACP session configuration; leave
-   the model blank to use Vibe's own configured default. It has no usage page.
+   the model blank to use Vibe's own configured default. Notchfolk enables
+   Vibe's model catalog for its child so the picker can show the models offered
+   to your account. It has no usage page.
 
 2. Speech recognition needs no setup when the cloud engine is on (the default):
    **Settings → Assistant → Speech recognition → Cloud (OpenAI-compatible router)** sends each

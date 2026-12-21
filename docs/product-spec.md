@@ -992,7 +992,8 @@ authentication, configuration, models and sessions. Notchfolk supplies its
 instructions in the first turn, streams answers and tool activity, and sends
 PNG input when ACP advertises image support. Vibe runs in `ask` mode with
 outside-workspace access denied; telemetry, OpenTelemetry and update checks
-are off for Notchfolk's child process. Native-tool permissions use the same
+are off for Notchfolk's child process, while its current model catalog is
+enabled for the model picker. Native-tool permissions use the same
 approval card, and Always lasts only for that Vibe session. ACP is not an OS
 sandbox. Ended-session deletion and pruning touch only Notchfolk's own
 workspace; a session this connection just created can be deleted before it

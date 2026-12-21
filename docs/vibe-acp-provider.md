@@ -10,7 +10,7 @@ This is a separate provider, not a change to the existing providers or a release
 
 - NotchFolk is an ACP client over stdio, like other ACP editors; it does not wrap Vibe's one-shot CLI.
 - Vibe 3.2.1 or newer is required. This version has the safety settings used here and `session/delete`, so temporary model-listing sessions and ended NotchFolk chats can be removed. Older versions are not silently treated as safe.
-- Vibe's defaults are not NotchFolk's defaults. NotchFolk forces the default agent, `ask` approval, and `outside_workdir=deny`; it also disables telemetry, OpenTelemetry, and update checks for its child process. Model selection and authentication still come from the user's Vibe configuration.
+- Vibe's defaults are not NotchFolk's defaults. NotchFolk forces the default agent, `ask` approval, and `outside_workdir=deny`; it also disables telemetry, OpenTelemetry, and update checks for its child process. Model selection and authentication still come from the user's Vibe configuration. The child enables the current model-catalog setting, `VIBE_ENABLE_MODEL_CATALOG=true`; Vibe 3.1.5 renamed the older experimental variable, so NotchFolk follows the current official name rather than copying older clients.
 - ACP is not a sandbox. Permission requests are advisory, and shell commands cannot be confined reliably by parsing their text. The workspace rule is a Vibe policy boundary, not an OS security boundary. A malicious Vibe binary is outside this threat model.
 - Native Vibe tools are allowed only after the user's approval. NotchFolk never auto-approves a tool and never chooses a permanent approval on the user's behalf. “Always” maps to the first session-scoped `allow_always` option; option ids containing `permanent` are excluded even if offered first, because Vibe uses the same kind for session and permanent choices.
 - NotchFolk's answer/action protocol remains in force. Vibe's native tools and NotchFolk's desktop actions are separate capabilities.
@@ -46,7 +46,7 @@ glib-compile-schemas --strict --dry-run gnome-extension/schemas
 ## Verified protocol evidence
 
 - An isolated temporary Python 3.12 venv ran official `vibe-acp` 3.2.7; `--version` and `--setup` help passed without changing global packages.
-- With an invalid dummy key, an isolated home, and every proxy pinned to loopback, real ACP initialize negotiated version 1 and advertised image input plus session list/delete. `session/new` confirmed `ask` mode, returned model config options, and honored an explicit `VIBE_ACTIVE_MODEL` selection; direct `session/delete` succeeded. No real credentials, prompt, tool execution, or external network was used.
+- With an invalid dummy key, an isolated home, and every proxy pinned to loopback, real ACP initialize negotiated version 1 and advertised image input plus session list/delete. `session/new` confirmed `ask` mode, returned model config options, and honored an explicit `VIBE_ACTIVE_MODEL` selection; direct `session/delete` succeeded. A second run with `VIBE_ENABLE_MODEL_CATALOG=true` passed the same checks. No real credentials, prompt, tool execution, or external network was used.
 - That run showed a newly created session can be absent from `session/list` even though direct deletion succeeds. The adapter therefore permits direct deletion only for a session the same connection newly created in NotchFolk's workspace; resumed and arbitrary ids still require a workspace-matched list entry. A fake-agent regression covers this.
 - Authenticated answer streaming and native-tool execution still require a manual pre-merge smoke with the user's own Vibe sign-in. The fake-agent suite covers those paths without spending quota.
 
@@ -95,6 +95,8 @@ Rust 2024, Rust 1.88 minimum, existing Tokio/Serde/Anyhow dependencies, GPL/SPDX
 - Vibe ACP setup: https://github.com/mistralai/mistral-vibe/blob/main/docs/acp-setup.md
 - Vibe approvals: https://docs.mistral.ai/vibe/code/safety-approvals-permissions
 - Vibe configuration: https://docs.mistral.ai/vibe/code/cli/configuration-reference
+- Vibe model-catalog rename in 3.1.5: https://github.com/mistralai/mistral-vibe/releases/tag/v3.1.5
+- OpenBot ACP client reference: https://github.com/nightly-labs/openbot/blob/main/src/backend/acp-client.ts and https://github.com/nightly-labs/openbot/blob/main/src/backend/provider-drivers.ts
 - ACP overview: https://agentclientprotocol.com/protocol/v1/overview.md
 - ACP initialization: https://agentclientprotocol.com/protocol/v1/initialization.md
 - ACP sessions: https://agentclientprotocol.com/protocol/v1/session-setup.md
