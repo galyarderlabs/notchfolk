@@ -1623,8 +1623,6 @@ fn sync_credentials_with_auth(
         }
     }
     // Hand back what opencode renewed in Notchfolk's sandbox, over an older sign-in of the user's.
-    let mut renewed = Vec::new();
-    let mut replaced = Vec::new();
     for row in &sandbox {
         let Some(theirs) = user.iter().find(|theirs| theirs["id"] == row["id"]) else {
             continue;
@@ -1634,19 +1632,21 @@ fn sync_credentials_with_auth(
             && let (Some(integration), Some(id)) =
                 (row["integrationID"].as_str(), row["id"].as_str())
         {
-            auth_logout(program, user_data, false, integration, id)?;
-            replaced.push(theirs.clone());
-            renewed.push(row.clone());
+            let hand_back = auth_logout(program, user_data, false, integration, id)
+                .and_then(|()| auth_import(program, user_data, false, std::slice::from_ref(row)));
+            if let Err(err) = hand_back {
+                let restored =
+                    auth_import(program, user_data, false, std::slice::from_ref(theirs));
+                forget_user_auth_rows();
+                return match restored {
+                    Ok(()) => Err(err),
+                    Err(restore_err) => Err(err.context(format!(
+                        "could not restore the previous sign-in {id}: {restore_err:#}"
+                    ))),
+                };
+            }
+            forget_user_auth_rows();
         }
-    }
-    if let Err(err) = auth_import(program, user_data, false, &renewed) {
-        // Put back what was there if the import failed, so a sign-in is never lost.
-        let _ = auth_import(program, user_data, false, &replaced);
-        forget_user_auth_rows();
-        return Err(err);
-    }
-    if !renewed.is_empty() {
-        forget_user_auth_rows();
     }
     // Then the user's sign-ins into the sandbox: a new one, or a newer key or sign-in than Notchfolk has.
     let mut fresh = Vec::new();
@@ -2285,18 +2285,53 @@ mod tests {
     }
 
     /// A stand-in `opencode auth`: `creds.json` in each data folder, imports to `imported.json`, and a
-    /// logout log. `fail-export` makes an export fail; `fail-import` makes the next import fail once.
+    /// logout log. Fail files make exports, imports, or one named logout fail.
     fn fake_opencode(dir: &Path) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let program = dir.join("bin/opencode");
         std::fs::create_dir_all(program.parent().unwrap()).unwrap();
         std::fs::write(
             &program,
-            "#!/bin/sh\ncase \"$1 $2\" in\n  \"auth export\") if [ -e \"$XDG_DATA_HOME/fail-export\" ]; then exit 1; fi; cat \"$XDG_DATA_HOME/creds.json\" ;;\n  \"auth import\") if [ -e \"$XDG_DATA_HOME/fail-import\" ]; then rm -f \"$XDG_DATA_HOME/fail-import\"; cat > \"$XDG_DATA_HOME/failed-import.json\"; exit 1; fi; cat > \"$XDG_DATA_HOME/imported.json\" ;;\n  \"auth logout\") printf '%s %s\\n' \"$3\" \"$4\" >> \"$XDG_DATA_HOME/logout.log\" ;;\n  *) exit 1 ;;\nesac\n",
+            r#"#!/bin/sh
+case "$1 $2" in
+  "auth export")
+    if [ -e "$XDG_DATA_HOME/fail-export" ]; then exit 1; fi
+    cat "$XDG_DATA_HOME/creds.json"
+    ;;
+  "auth import")
+    cat > "$XDG_DATA_HOME/import-attempt.json"
+    cat "$XDG_DATA_HOME/import-attempt.json" >> "$XDG_DATA_HOME/import-attempts.jsonl"
+    printf '\n' >> "$XDG_DATA_HOME/import-attempts.jsonl"
+    if [ -e "$XDG_DATA_HOME/fail-import-always" ]; then
+      cp "$XDG_DATA_HOME/import-attempt.json" "$XDG_DATA_HOME/failed-import.json"
+      exit 1
+    fi
+    if [ -e "$XDG_DATA_HOME/fail-import" ]; then
+      rm -f "$XDG_DATA_HOME/fail-import"
+      cp "$XDG_DATA_HOME/import-attempt.json" "$XDG_DATA_HOME/failed-import.json"
+      exit 1
+    fi
+    cp "$XDG_DATA_HOME/import-attempt.json" "$XDG_DATA_HOME/imported.json"
+    ;;
+  "auth logout")
+    if [ -e "$XDG_DATA_HOME/fail-logout-$4" ]; then exit 1; fi
+    printf '%s %s\n' "$3" "$4" >> "$XDG_DATA_HOME/logout.log"
+    ;;
+  *) exit 1 ;;
+esac
+"#,
         )
         .unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
         program
+    }
+
+    fn import_attempts(dir: &Path) -> Vec<Value> {
+        std::fs::read_to_string(dir.join("import-attempts.jsonl"))
+            .unwrap_or_default()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect()
     }
 
     #[test]
@@ -2432,6 +2467,71 @@ mod tests {
             !restored
                 .iter()
                 .any(|row| row["value"]["refresh"] == json!("renewed"))
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_logout_failure_restores_that_sign_in_without_undoing_earlier_hand_backs() {
+        let dir = auth_test_dir("auth-logout-back");
+        let user = dir.join("user");
+        let sandbox = dir.join("sandbox");
+        let shared = dir.join("shared.json");
+        std::fs::create_dir_all(&user).unwrap();
+        std::fs::create_dir_all(&sandbox).unwrap();
+        let program = fake_opencode(&dir);
+        let oauth = |id: &str, refresh: &str, expires: i64| {
+            json!({"id": id, "integrationID": id, "label": id, "active": true,
+                "value": {"type": "oauth", "refresh": refresh, "access": refresh, "expires": expires}})
+        };
+        std::fs::write(
+            user.join("creds.json"),
+            json!([oauth("first", "old-first", 10), oauth("second", "old-second", 10)])
+                .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            sandbox.join("creds.json"),
+            json!([oauth("first", "new-first", 20), oauth("second", "new-second", 20)])
+                .to_string(),
+        )
+        .unwrap();
+        std::fs::write(user.join("fail-logout-second"), b"").unwrap();
+
+        let err = sync_credentials_at(&program, &user, &sandbox, &shared, true).unwrap_err();
+        let attempts = import_attempts(&user);
+        assert_eq!(attempts.len(), 2, "{err:#}; attempts: {attempts:?}");
+        assert_eq!(attempts[0][0]["value"]["refresh"], json!("new-first"));
+        assert_eq!(attempts[1][0]["value"]["refresh"], json!("old-second"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_failed_restore_is_reported_with_the_hand_back_error() {
+        let dir = auth_test_dir("auth-restore-back");
+        let user = dir.join("user");
+        let sandbox = dir.join("sandbox");
+        let shared = dir.join("shared.json");
+        std::fs::create_dir_all(&user).unwrap();
+        std::fs::create_dir_all(&sandbox).unwrap();
+        let program = fake_opencode(&dir);
+        let oauth = |refresh: &str, expires: i64| {
+            json!({"id": "opencode", "integrationID": "opencode", "label": "Personal", "active": true,
+                "value": {"type": "oauth", "refresh": refresh, "access": refresh, "expires": expires}})
+        };
+        std::fs::write(user.join("creds.json"), json!([oauth("old", 10)]).to_string()).unwrap();
+        std::fs::write(
+            sandbox.join("creds.json"),
+            json!([oauth("renewed", 20)]).to_string(),
+        )
+        .unwrap();
+        std::fs::write(user.join("fail-import-always"), b"").unwrap();
+
+        let err = sync_credentials_at(&program, &user, &sandbox, &shared, true).unwrap_err();
+        assert_eq!(import_attempts(&user).len(), 2);
+        assert!(
+            format!("{err:#}").contains("could not restore the previous sign-in"),
+            "{err:#}"
         );
         std::fs::remove_dir_all(&dir).unwrap();
     }
