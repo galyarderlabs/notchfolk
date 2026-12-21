@@ -674,8 +674,8 @@ fn validate_removal(object: &str) -> zbus::Result<()> {
 
 /// `object` (a desktop calendar's VEVENT) with `title`, and with `schedule` its new times; everything else it
 /// holds stays (attendees, meeting links, reminders, a server's own properties). Stamped `now` (DTSTAMP,
-/// LAST-MODIFIED), and with new times one revision on (SEQUENCE), as RFC 5545 asks, so a server and anyone
-/// invited take it for the newer. A repeating event is refused: which of its days would change is the
+/// LAST-MODIFIED), and one revision on (SEQUENCE), as RFC 5545 asks, so a server and anyone invited take it
+/// for the newer. A repeating event is refused: which of its days would change is the
 /// calendar app's question.
 fn edit_ical(
     object: &str,
@@ -734,13 +734,7 @@ fn edit_ical(
             }
             push(&format!("DTSTAMP:{stamp}"));
             push(&format!("LAST-MODIFIED:{stamp}"));
-            match (sequence, schedule) {
-                (sequence, Some(_)) => {
-                    push(&format!("SEQUENCE:{}", sequence.unwrap_or_default() + 1))
-                }
-                (Some(sequence), None) => push(&format!("SEQUENCE:{sequence}")),
-                (None, None) => {}
-            }
+            push(&format!("SEQUENCE:{}", sequence.unwrap_or_default() + 1));
             inside = None;
         }
         match property.as_str() {
@@ -828,10 +822,10 @@ mod tests {
             assert_eq!(moved.matches(stamped).count(), 1, "{stamped} in {moved}");
         }
         assert!(!moved.contains("20261201T080000Z"), "{moved}");
-        // A new title alone isn't a new schedule: stamped, the sequence kept.
+        // A new title alone is a new revision too.
         let renamed = edit_ical(original, "Supper", None, now).unwrap();
         assert!(
-            renamed.contains("SEQUENCE:2\r\n") && !renamed.contains("SEQUENCE:3"),
+            renamed.contains("SEQUENCE:3\r\n") && !renamed.contains("SEQUENCE:2"),
             "{renamed}"
         );
         assert!(
@@ -842,6 +836,11 @@ mod tests {
         let plain = original.replace("SEQUENCE:2\r\n", "");
         assert!(
             edit_ical(&plain, "Dinner", Some(times), now)
+                .unwrap()
+                .contains("SEQUENCE:1\r\n")
+        );
+        assert!(
+            edit_ical(&plain, "Supper", None, now)
                 .unwrap()
                 .contains("SEQUENCE:1\r\n")
         );
