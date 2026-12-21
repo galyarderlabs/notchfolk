@@ -17,6 +17,9 @@ const SAMPLE: Duration = Duration::from_secs(2);
 /// The CPU's two reads sit this far apart (ms): the delta between them is the usage.
 const CPU_GAP: Duration = Duration::from_millis(250);
 
+/// NVIDIA's tool gets this long before a sample gives up on it.
+const NVIDIA_SMI_WITHIN: Duration = Duration::from_secs(5);
+
 /// Everything the vitals page shows, published as one JSON over D-Bus.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 pub struct Vitals {
@@ -566,15 +569,23 @@ fn frequency_busy(actual: f64, lowest: f64, highest: f64) -> Option<f64> {
 }
 
 /// NVIDIA's own tool, run off the runtime's thread: the first card's busy percent and frequency (MHz) from
-/// `--query-gpu=utilization.gpu,clocks.sm`. `None` when it is missing, fails, or answers with no numbers.
+/// `--query-gpu=utilization.gpu,clocks.sm`. `None` when it is missing, fails, takes too long, or answers
+/// with no numbers.
 async fn nvidia_smi() -> Option<(f64, f64)> {
-    let output = tokio::process::Command::new("nvidia-smi")
+    nvidia_smi_within(Path::new("nvidia-smi"), NVIDIA_SMI_WITHIN).await
+}
+
+async fn nvidia_smi_within(program: &Path, limit: Duration) -> Option<(f64, f64)> {
+    let mut command = tokio::process::Command::new(program);
+    command
         .args([
             "--query-gpu=utilization.gpu,clocks.sm",
             "--format=csv,noheader,nounits",
         ])
-        .output()
+        .kill_on_drop(true);
+    let output = tokio::time::timeout(limit, command.output())
         .await
+        .ok()?
         .ok()?;
     if !output.status.success() {
         return None;
@@ -721,6 +732,61 @@ mod tests {
         // Only one number: the frequency the page shows beside it is missing, so the pair is unusable.
         assert_eq!(parse_nvidia_smi("37\n"), None);
         assert_eq!(parse_nvidia_smi(""), None);
+    }
+
+    #[tokio::test]
+    async fn nvidia_smi_gives_up_on_a_hanging_process() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!(
+            "notchfolk-vitals-nvidia-{}",
+            std::process::id()
+        ));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join("nvidia-smi");
+        let pid_file = dir.join("pid");
+        std::fs::write(
+            &program,
+            format!(
+                "#!/bin/sh\nprintf '%s\\n' \"$$\" > \"{}\"\nexec sleep 30\n",
+                pid_file.display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let started = Instant::now();
+        let result = tokio::time::timeout(
+            Duration::from_secs(3),
+            nvidia_smi_within(&program, Duration::from_millis(250)),
+        )
+        .await;
+        let elapsed = started.elapsed();
+        let pid: i32 = std::fs::read_to_string(&pid_file)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        let mut alive = true;
+        for _ in 0..100 {
+            let state =
+                std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+            alive = state.rsplit(')').next().is_some_and(|rest| {
+                let rest = rest.trim_start();
+                !rest.is_empty() && !rest.starts_with('Z')
+            });
+            if !alive {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        assert!(result.is_ok(), "nvidia-smi was not bounded: {result:?}");
+        assert_eq!(result.unwrap(), None);
+        assert!(elapsed < Duration::from_secs(2), "took {elapsed:?}");
+        assert!(!alive, "the timed-out nvidia-smi process is still running");
     }
 
     /// The card paths are the upstream System page's own, first card first.
