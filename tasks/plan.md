@@ -1,0 +1,87 @@
+# Implementation Plan: Per-provider thinking levels
+
+## Overview
+
+Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking-level-289acc`: a Settings → Assistant thinking-level choice per provider/model, additive D-Bus/catalog contracts, safe fallback, and new-conversation behavior. The first user-visible vertical slice is Mistral Vibe over ACP; later providers reuse the same generic Settings row and request contract.
+
+## Architecture Decisions
+
+- **Additive compatibility:** new context and catalog fields are optional. Absent fields preserve legacy behavior; an explicitly empty thinking value means Provider default.
+- **Advertised capabilities only:** level IDs remain opaque provider values. The UI offers only levels attached to the selected model; unknown capabilities stay hidden rather than guessed.
+- **Independent saved choices:** each provider has its own string setting, defaulting to `medium`. Unsupported saved choices are not rewritten.
+- **New conversations only:** active conversations keep their current model and thinking level.
+- **One generic UI:** provider metadata and catalog capabilities drive a single Thinking level row below Model.
+- **Risk-first delivery:** contract → Vibe ACP vertical slice → dynamic catalogs (agy/opencode) → other CLI providers → API providers → docs/full verification.
+- **Scope discipline:** no Windows work, no upstream Isle 1.9.0 port, no new network endpoint, and no provider global-config writes.
+
+## Task List
+
+### Phase 1: Contract and Vibe vertical slice
+- [ ] Task 1: Add daemon capability types and legacy-aware thinking resolution.
+- [ ] Task 2: Add extension settings/context fields and provider metadata.
+- [ ] Task 3: Parse and apply Vibe ACP thinking capabilities session-only.
+- [ ] Task 4: Add the generic Settings row and prove the Vibe end-to-end path.
+
+### Checkpoint 1: After Tasks 1-4
+- [ ] Focused Rust and extension tests pass; schema compiles.
+- [ ] A fake ACP session advertises and changes thinking without writing Vibe config.
+- [ ] Settings shows only Vibe's advertised levels and sends the additive context.
+- [ ] Review with the human before provider expansion.
+
+### Phase 2: Dynamic model catalogs
+- [ ] Task 5: Group agy model variants into per-model thinking capabilities.
+- [ ] Task 6: Read opencode variants and apply the selected variant.
+- [ ] Task 7: Apply verified Oh My Pi `--thinking` levels.
+
+### Checkpoint 2: After Tasks 5-7
+- [ ] agy, opencode, and OMP mappings have red-green regression tests.
+- [ ] Unsupported levels fall back without rewriting saved choices.
+- [ ] Review with the human before static/API provider mappings.
+
+### Phase 3: CLI provider mappings
+- [ ] Task 8: Implement verified Claude Code effort mapping.
+- [ ] Task 9: Implement verified Codex effort mapping.
+- [ ] Task 10: Implement verified Grok effort mapping and flag compatibility.
+
+### Checkpoint 3: After Tasks 8-10
+- [ ] Each offered level traces to official documentation or an advertised catalog.
+- [ ] Unknown mappings remain hidden with legacy behavior and a recorded blocker.
+- [ ] Review with the human before API providers.
+
+### Phase 4: API providers
+- [ ] Task 11: Add a verified Hermes gateway capability gate.
+- [ ] Task 12: Add an OpenAI-compatible capability gate without guessed request fields.
+
+### Checkpoint 4: After Tasks 11-12
+- [ ] No unverified `reasoning_effort` field is injected.
+- [ ] Hidden/legacy behavior is tested and documented for unverified endpoints.
+
+### Phase 5: Documentation and delivery
+- [ ] Task 13: Update product spec, D-Bus/assistant docs, feature spec, and changelog.
+- [ ] Task 14: Run full verification, review the complete diff, and deliver the branch/draft PR.
+
+### Checkpoint 5: Complete
+- [ ] All approved acceptance criteria are met or have an explicit verified blocker.
+- [ ] Full workspace and extension CI pass.
+- [ ] No unrelated changes, secrets, or claimed manual tests are present.
+
+## Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Provider levels differ by model and change over time | High | Use advertised capabilities; hide unknown mappings and preserve legacy behavior |
+| Additive fields are misread as explicit Provider default | High | Distinguish absent optional fields from empty strings in contract tests |
+| Vibe older than the thinking option | Medium | Capability-detect instead of raising the existing version gate; hide the row when absent |
+| agy effort suffixes contaminate model identity/refusal cache | High | Group variants explicitly and include capability data in catalog signatures |
+| Grok documentation and existing flag differ | Medium | Verify alias compatibility before changing the flag; otherwise retain the working form |
+| Async Settings catalog answers race provider/model changes | Medium | Reuse the existing wanted-provider/model guards and add regression tests |
+| Local CLIs and credentials are unavailable | Medium | Use fake CLIs/ACP and CI; do not claim authenticated manual verification |
+| Large cross-provider diff hides regressions | High | Small tested commits, checkpoints, focused review, and no unrelated refactoring |
+
+## Parallelization Opportunities
+
+Provider research and documentation can run in parallel. Shared contract files (`models.rs`, `mod.rs`, `brain.rs`, `prefs.js`, `voice.js`, and the schema) must remain sequential. Independent provider implementations may parallelize only after the additive contract is committed and their file sets do not overlap.
+
+## Open Questions
+
+None. The approved spec resolves the UX and new-conversation behavior. Any provider capability that remains unverified is recorded as an explicit blocker at its checkpoint rather than filled with an assumption.

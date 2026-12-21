@@ -1,0 +1,369 @@
+# Task List: Per-provider thinking levels
+
+Approved spec: `docs/thinking-levels.md`
+Plan: `tasks/plan.md`
+Branch: `vibe/thinking-level-289acc`
+
+## Task 1: Add daemon capability types and legacy-aware thinking resolution
+
+**Description:** Add additive per-model capability data and optional per-provider thinking fields to the daemon contract. Define one resolver that distinguishes absent legacy input, explicit Provider default, advertised levels, known unsupported levels, and unknown capabilities.
+
+**Acceptance criteria:**
+- [ ] Model/catalog JSON accepts optional thinking capabilities without breaking existing saved catalogs.
+- [ ] Optional context fields distinguish absent from empty and nonempty values.
+- [ ] Resolution tests cover legacy behavior, Medium default, Provider default, known unsupported levels, and unknown capabilities.
+- [ ] Tests are written and fail before the implementation.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::models assistant::brain` passes.
+- [ ] `cargo fmt --all -- --check` passes.
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+- `crates/notchfolk-daemon/src/assistant/mod.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+
+**Estimated scope:** Medium (3 files)
+
+## Task 2: Add extension settings/context fields and provider metadata
+
+**Description:** Add independent thinking settings and include them in `aiSettings`, with provider metadata that lets the generic UI discover each provider's setting key.
+
+**Acceptance criteria:**
+- [ ] Schema defaults are `medium`; empty string represents Provider default.
+- [ ] `aiSettings` emits additive `<provider>_thinking` fields.
+- [ ] Existing model/provider behavior is unchanged when the new UI is not yet present.
+- [ ] Extension contract tests fail before implementation and pass afterward.
+
+**Verification:**
+- [ ] `node --test tests/extension/*.test.js` passes.
+- [ ] `glib-compile-schemas --strict --dry-run gnome-extension/schemas` passes.
+- [ ] `npx eslint` passes.
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml`
+- `gnome-extension/src/voice.js`
+- `gnome-extension/src/controller.js`
+- `gnome-extension/prefs.js`
+- `tests/extension/vibeProvider.test.js`
+
+**Estimated scope:** Medium (5 files)
+
+## Task 3: Parse and apply Vibe ACP thinking capabilities session-only
+
+**Description:** Parse Vibe model `_meta.thinking_levels` and the `thinking`/`thought_level` config option, then apply the resolved level with `session/set_config_option` after model selection.
+
+**Acceptance criteria:**
+- [ ] Fake-ACP tests cover advertised levels, default/current value, model switching, unsupported values, and malformed options.
+- [ ] The selected level is verified in the ACP response before a prompt.
+- [ ] Vibe's saved configuration and other sessions are not modified.
+- [ ] Older Vibe responses without the option preserve legacy behavior.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::vibe` passes.
+- [ ] `cargo clippy -p notchfolk-daemon --all-targets -- -D warnings` passes.
+
+**Dependencies:** Tasks 1-2
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/vibe.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+
+**Estimated scope:** Medium (3 files)
+
+## Task 4: Add the generic Settings row and prove the Vibe end-to-end path
+
+**Description:** Add one reusable Thinking level row below Model, driven by provider metadata and catalog capabilities, and verify the complete Vibe Settings → context → daemon path.
+
+**Acceptance criteria:**
+- [ ] The row is hidden for unknown capabilities and shows only advertised levels otherwise.
+- [ ] Medium is selected initially when advertised; Provider default is explicit.
+- [ ] Provider/model changes do not accidentally write settings or apply stale catalog answers.
+- [ ] The UI states that changes apply to new conversations.
+- [ ] Vibe context includes the chosen level and existing Vibe tests still pass.
+
+**Verification:**
+- [ ] `node --test tests/extension/*.test.js` passes.
+- [ ] `npx eslint` and schema compilation pass.
+- [ ] Manual UI check is performed if a nested GNOME Shell is available; otherwise it is explicitly left for CI/human review.
+
+**Dependencies:** Tasks 1-3
+
+**Files likely touched:**
+- `gnome-extension/prefs.js`
+- `tests/extension/vibeProvider.test.js`
+- `tests/extension/thinkingLevels.test.js`
+
+**Estimated scope:** Medium (3 files)
+
+## Checkpoint 1: After Tasks 1-4
+
+- [ ] Focused Rust and extension tests pass; schema compiles.
+- [ ] Fake ACP proves session-only thinking selection.
+- [ ] Vibe works end-to-end through Settings and D-Bus context.
+- [ ] Human reviews the vertical slice before provider expansion.
+
+## Task 5: Group agy model variants into per-model thinking capabilities
+
+**Description:** Preserve agy's published effort variants, group them by base model, and apply the resolved effort without confusing model identity or refusal caching.
+
+**Acceptance criteria:**
+- [ ] Only variants published by `agy models` are offered for the selected base model.
+- [ ] Medium remains the initial choice when present.
+- [ ] Catalog signatures include relevant capability changes.
+- [ ] Unsupported saved efforts fall back without rewriting the setting.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::models assistant::agy` passes.
+- [ ] Existing agy catalog and refusal tests pass.
+
+**Dependencies:** Checkpoint 1 approval
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+- `crates/notchfolk-daemon/src/assistant/agy.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `crates/notchfolk-daemon/src/assistant/mod.rs`
+
+**Estimated scope:** Medium (4 files)
+
+## Task 6: Read opencode variants and apply the selected variant
+
+**Description:** Generalize opencode's medium-only variant handling into per-model variant capabilities and apply the resolved `#variant`/`--variant` selection.
+
+**Acceptance criteria:**
+- [ ] Variants come from the existing model API and belong to the selected model.
+- [ ] Models without variants preserve legacy behavior.
+- [ ] Unsupported saved variants fall back safely without rewriting the setting.
+- [ ] Existing opencode 1.x/2.x behavior remains covered.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::opencode assistant::models` passes.
+- [ ] Existing opencode sign-in/model tests pass.
+
+**Dependencies:** Checkpoint 1 approval
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/opencode.rs`
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+
+**Estimated scope:** Medium (3 files)
+
+## Task 7: Apply verified Oh My Pi `--thinking` levels
+
+**Description:** Add OMP thinking capabilities and pass verified levels through `omp --thinking`, without relying on nearest-level snapping for unknown support.
+
+**Acceptance criteria:**
+- [ ] Only verified/advertised OMP levels are offered.
+- [ ] Provider default omits the flag and preserves OMP's own default.
+- [ ] Unsupported or unknown levels do not get passed to OMP.
+- [ ] Existing OMP launch and model tests pass.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::omp` passes.
+- [ ] `cargo clippy -p notchfolk-daemon --all-targets -- -D warnings` passes.
+
+**Dependencies:** Checkpoint 1 approval
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/omp.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+
+**Estimated scope:** Medium (3 files)
+
+## Checkpoint 2: After Tasks 5-7
+
+- [ ] agy, opencode, and OMP mappings have red-green regression tests.
+- [ ] Unsupported levels fall back without rewriting saved choices.
+- [ ] Human reviews the dynamic-catalog slice before static/API mappings.
+
+## Task 8: Implement verified Claude Code effort mapping
+
+**Description:** Replace Claude's fixed effort only with levels verified for the selected model/plan; preserve `medium` and hide the row when the mapping is unknown.
+
+**Acceptance criteria:**
+- [ ] Every offered level traces to official documentation or an advertised catalog.
+- [ ] `--effort` receives only a verified level; Provider default follows the approved legacy rule.
+- [ ] Unknown model/plan capabilities preserve current `medium` behavior and hide the row.
+- [ ] Existing Claude launch and model-refusal tests pass.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::claude assistant::models` passes.
+- [ ] Source citations for the mapping are recorded in `docs/thinking-levels.md`.
+
+**Dependencies:** Checkpoint 2 approval
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/claude.rs`
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `docs/thinking-levels.md`
+
+**Estimated scope:** Medium (4 files)
+
+## Task 9: Implement verified Codex effort mapping
+
+**Description:** Pass only model/client-supported effort values through Codex `turn/start`, preserving `medium` when capabilities are unknown.
+
+**Acceptance criteria:**
+- [ ] Offered levels are verified for the selected model/client.
+- [ ] `turn/start` receives the resolved effort and existing thread/resume behavior remains intact.
+- [ ] Unknown capabilities preserve `medium` and hide the row.
+- [ ] Existing Codex protocol tests pass.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::codex assistant::models` passes.
+- [ ] Source citations for the mapping are recorded in `docs/thinking-levels.md`.
+
+**Dependencies:** Checkpoint 2 approval
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/codex.rs`
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `docs/thinking-levels.md`
+
+**Estimated scope:** Medium (4 files)
+
+## Task 10: Implement verified Grok effort mapping and flag compatibility
+
+**Description:** Add model-dependent Grok reasoning levels and verify the official `--effort` name against Notchfolk's existing `--reasoning-effort` before changing anything.
+
+**Acceptance criteria:**
+- [ ] `none` is offered only for models that document it; `xhigh` only for supporting models.
+- [ ] Flag compatibility is verified; no unverified flag rename occurs.
+- [ ] Unknown model capabilities preserve `medium` and hide the row.
+- [ ] Existing Grok launch/model tests pass.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::grok assistant::models` passes.
+- [ ] Flag and level sources are recorded in `docs/thinking-levels.md`.
+
+**Dependencies:** Checkpoint 2 approval
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/grok.rs`
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `docs/thinking-levels.md`
+
+**Estimated scope:** Medium (4 files)
+
+## Checkpoint 3: After Tasks 8-10
+
+- [ ] Every offered CLI-provider level traces to official documentation or an advertised catalog.
+- [ ] Unknown mappings remain hidden with legacy behavior and an explicit blocker.
+- [ ] Human reviews before API-provider work.
+
+## Task 11: Add a verified Hermes gateway capability gate
+
+**Description:** Determine whether the existing Hermes local API advertises reasoning-effort support for the selected model; only then add the appropriate request field.
+
+**Acceptance criteria:**
+- [ ] No reasoning field is added without verified gateway/model capability.
+- [ ] Unknown capabilities preserve the current request and hide the row.
+- [ ] Verified capabilities have request-body and fallback tests.
+- [ ] Any unverified transport limitation is documented explicitly.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::openai` passes.
+- [ ] Gateway capability evidence or the blocker is recorded in `docs/thinking-levels.md`.
+
+**Dependencies:** Checkpoint 3 approval
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/openai.rs`
+- `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+- `docs/thinking-levels.md`
+
+**Estimated scope:** Medium (4 files)
+
+## Task 12: Add an OpenAI-compatible capability gate without guessed request fields
+
+**Description:** Keep OpenAI-compatible endpoints at Provider default unless their model/endpoint advertises a verified reasoning-effort contract.
+
+**Acceptance criteria:**
+- [ ] No guessed `reasoning_effort` or provider-specific field is injected.
+- [ ] Unknown capabilities preserve the existing request and hide the row.
+- [ ] Any verified capability has additive parsing, request, and fallback tests.
+- [ ] The limitation is visible in the feature documentation.
+
+**Verification:**
+- [ ] `cargo test -p notchfolk-daemon assistant::openai assistant::models` passes.
+- [ ] `node --test tests/extension/*.test.js` passes.
+
+**Dependencies:** Checkpoint 3 approval
+
+**Files likely touched:**
+- `crates/notchfolk-daemon/src/assistant/openai.rs`
+- `crates/notchfolk-daemon/src/assistant/models.rs`
+- `docs/thinking-levels.md`
+
+**Estimated scope:** Medium (3 files)
+
+## Checkpoint 4: After Tasks 11-12
+
+- [ ] No unverified `reasoning_effort` field is injected.
+- [ ] Hidden/legacy behavior is tested and documented for unverified endpoints.
+
+## Task 13: Update product spec, public docs, feature spec, and changelog
+
+**Description:** Record the final verified behavior and any provider limitations in the repository's leading spec and public contracts.
+
+**Acceptance criteria:**
+- [ ] `docs/product-spec.md` describes the row, defaults, fallback, and new-conversation behavior.
+- [ ] `docs/dbus-api.md` documents additive optional context/catalog fields and absent-versus-empty semantics.
+- [ ] `docs/assistant.md` and `docs/thinking-levels.md` list verified provider support and blockers with sources.
+- [ ] `CHANGELOG.md` has a curated Unreleased entry; no release version is changed.
+
+**Verification:**
+- [ ] Documentation links and cited official sources are reviewed.
+- [ ] `git diff --check` passes.
+
+**Dependencies:** Checkpoint 4
+
+**Files likely touched:**
+- `docs/product-spec.md`
+- `docs/dbus-api.md`
+- `docs/assistant.md`
+- `docs/thinking-levels.md`
+- `CHANGELOG.md`
+
+**Estimated scope:** Medium (5 files)
+
+## Task 14: Run full verification, review the complete diff, and deliver
+
+**Description:** Run the repository gates, review every changed file for scope/security/compatibility, commit atomic slices, push the task branch, and open a draft PR.
+
+**Acceptance criteria:**
+- [ ] Formatting, clippy, Rust tests, eslint, extension tests, schema, shellcheck, and cargo-deny pass or have exact environment blockers reported.
+- [ ] Full workspace CI is monitored after pushing.
+- [ ] The diff contains no secrets, unrelated changes, skipped tests, or unsupported manual-verification claims.
+- [ ] The draft PR links the approved spec and lists verified versus hidden provider capabilities.
+
+**Verification:**
+- [ ] Commands from `CONTRIBUTING.md` pass locally where dependencies allow.
+- [ ] CI passes on the pushed branch.
+- [ ] `git status --short` and the final staged diff are reviewed before each commit.
+
+**Dependencies:** Task 13
+
+**Files likely touched:**
+- No intentional source files; only fixes demonstrated by verification.
+
+**Estimated scope:** Medium (verification/delivery)
+
+## Checkpoint 5: Complete
+
+- [ ] All approved acceptance criteria are met or have an explicit verified blocker.
+- [ ] Full workspace and extension CI pass.
+- [ ] No unrelated changes, secrets, or claimed manual tests are present.
+- [ ] Draft PR URL is reported to the user.

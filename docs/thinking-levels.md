@@ -1,0 +1,181 @@
+# Spec: Per-provider thinking levels
+
+## Objective
+
+Let the user choose how hard each assistant provider/model thinks in **Settings → Assistant**, instead of the current shared, fixed `medium` effort.
+
+The choice is per provider and follows the capabilities advertised for the selected model. **Medium** is the initial choice when the model advertises it. A level the model does not support falls back to that provider/model's default without rewriting the user's saved choice. If capabilities cannot be verified, Notchfolk does not guess: the row stays hidden and the provider keeps its legacy behavior.
+
+Success is a user being able to choose, for example, Low for a quick answer or High for a difficult task, without Notchfolk sending a level the selected model cannot accept.
+
+## Assumptions and trade-offs
+
+- The selected design is **per provider/model**, not one global Low/Medium/High setting.
+- Thinking-level IDs are opaque provider values, not a new global enum. Known IDs get friendly labels; a provider-specific ID remains usable when the provider advertises it.
+- Changing the setting applies to **new conversations**. An active conversation keeps its current model and thinking level until reopened, avoiding a mid-conversation behavior change.
+- “Provider default” is an explicit choice. It is distinct from an unknown capability: unknown capabilities preserve the current legacy behavior until they can be verified.
+- Existing model-catalog requests are reused. This feature adds no new network endpoint and sends no additional user data.
+- Windows work and the upstream Isle 1.9.0 port are outside this specification.
+
+## Capability matrix
+
+| Provider | Verified control and capability source | Required behavior |
+|---|---|---|
+| Claude Code | `claude --effort <level>`; official model/settings documentation makes effort model- and plan-dependent | Pass the selected level only when its model mapping is verified; otherwise preserve the current `medium` behavior and hide the row |
+| Codex | `turn/start` already accepts `effort`; official configuration documentation says available levels depend on model and client | Read/verify the selected model's advertised levels before offering them; unknown capabilities preserve `medium` |
+| Grok | Reasoning effort is model-dependent: `none`, `low`, `medium`, `high`, and `xhigh` vary by model. Official CLI documentation currently names `--effort`; Notchfolk currently uses `--reasoning-effort` | Verify the installed CLI alias and per-model levels before offering them; do not silently replace the existing flag without compatibility evidence |
+| Antigravity (`agy`) | `agy models` publishes model variants; official headless documentation also accepts `--effort low/medium/high/xhigh/max`, depending on model | Group the catalog's variants by base model and offer only its published levels |
+| opencode | Models publish variants, commonly reasoning efforts; selection uses `model#variant` or `--variant` | Read variants from the existing model API and offer only those belonging to the selected model |
+| Mistral Vibe | ACP model options advertise `_meta.thinking_levels`; the `thinking` option has category `thought_level`; `session/set_config_option` changes it session-only | Parse the advertised levels and set `thinking` through ACP after opening/selecting the model; never write Vibe's saved configuration |
+| Oh My Pi (`omp`) | Official documentation supports `omp --thinking <level>` with model-dependent levels | Pass `--thinking` only for verified levels; do not rely on OMP's nearest-level snapping when Notchfolk cannot verify support |
+| Hermes | Hermes supports `reasoning_effort`, but its gateway/provider transports and supported ranges differ | Add the field to the existing local API request only after the gateway/model capability is verified; otherwise preserve the current request |
+| OpenAI-compatible API | There is no uniform reasoning-effort contract across compatible endpoints | Keep the row hidden unless the endpoint/model advertises a verified capability; never inject a guessed `reasoning_effort` field |
+
+## Interface contract
+
+### Saved settings
+
+Add independent string settings named `voice-<provider>-thinking` for providers as their mappings land. The schema default is `medium`; an empty string means **Provider default**. Existing installations therefore keep Medium where it is supported.
+
+A saved choice is not rewritten when a model lacks that level. This lets the choice become effective again if the user returns to a model that supports it.
+
+### D-Bus request context
+
+Add optional `<provider>_thinking` fields to the existing `Listen` context. They are additive and optional:
+
+- Field absent (older extension): preserve the daemon's legacy behavior.
+- Empty string: explicitly use Provider default.
+- Nonempty string: use that level only if the selected provider/model advertises it; otherwise use Provider default.
+
+### Model catalog
+
+Extend the existing model JSON additively with optional per-model capability data, conceptually:
+
+```rust
+pub struct Model {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub thinking_levels: Vec<String>,
+    #[serde(default)]
+    pub thinking_default: String,
+}
+```
+
+An empty capability list means “not advertised/unknown”, not proof that thinking is unsupported. Older daemons simply omit the new fields; older Settings code can ignore them.
+
+### Validation and fallback
+
+- Validate the requested level against the selected model's advertised capabilities at the daemon boundary.
+- Known unsupported level → Provider default, without changing the saved setting.
+- Unknown capabilities → preserve that provider's legacy behavior and hide the Settings row.
+- Malformed catalog data is ignored rather than trusted or executed.
+- Model and thinking selection remain session-scoped where the provider supports it; no provider's saved global configuration is edited.
+
+## Settings behavior
+
+Add a **Thinking level** row directly below **Model** in Settings → Assistant.
+
+- Show it only when the selected provider/model advertises at least one selectable level.
+- Include **Provider default** plus the advertised levels, with friendly labels for known IDs.
+- Select **Medium** initially when advertised; otherwise select **Provider default**.
+- Explain when a saved level is unavailable and Provider default is being used.
+- Changing provider or model rebuilds the choices without accidentally writing a new setting.
+- Use the existing `Adw.ComboRow` keyboard-accessible pattern and text labels; state is never communicated by colour alone.
+- State that the choice applies to new conversations.
+
+## Commands
+
+```sh
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+npx eslint
+node --test tests/extension/*.test.js
+gjs -m tests/extension/format.gjs.js
+glib-compile-schemas --strict --dry-run gnome-extension/schemas
+shellcheck get.sh install.sh uninstall.sh scripts/*.sh scripts/notchfolk-charge-limit scripts/ci/*.sh packaging/aur/update.sh
+cargo deny check
+```
+
+If optional GTK/whisper development packages are unavailable, use the repository-documented exclusions for local scoped checks and rely on full workspace CI.
+
+## Project structure
+
+- `crates/notchfolk-daemon/src/assistant/brain.rs` → provider-independent request contract and legacy fallback.
+- `crates/notchfolk-daemon/src/assistant/{models,mod}.rs` → additive catalog capabilities and optional D-Bus context fields.
+- `crates/notchfolk-daemon/src/assistant/{claude,codex,grok,agy,opencode,vibe,omp,openai}.rs` → verified provider mappings.
+- `gnome-extension/{prefs.js,src/controller.js}` → Settings row and additive request fields.
+- `gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml` → independent saved choices.
+- `tests/extension/` and provider-local Rust tests → contract, parsing, fallback, and regression coverage.
+- `docs/{product-spec.md,dbus-api.md,assistant.md,thinking-levels.md}` and `CHANGELOG.md` → behavior and public contract documentation.
+
+## Code style
+
+Follow `CONTRIBUTING.md`: Rust 2024/rustfmt/clippy with doc comments on public items; JavaScript uses four spaces, single quotes, ES modules, and surrounding GNOME Shell patterns. Logic belongs in Rust; the extension presents it. Comments explain why, not what. Every source file keeps its SPDX header.
+
+Additive contract example:
+
+```rust
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Model {
+    pub id: String,
+    pub name: String,
+    pub thinking_levels: Vec<String>,
+    pub thinking_default: String,
+}
+```
+
+## Testing strategy
+
+Use the existing Rust and `node:test` suites, with a red-green-refactor test for every new behavior.
+
+1. **Contract tests:** absent/empty/nonempty D-Bus fields, additive catalog JSON, unknown capabilities, and legacy fallback.
+2. **Provider tests:** each verified mapping, unsupported-level fallback, malformed catalog data, and model switching.
+3. **Vibe fake-ACP tests:** parse `_meta.thinking_levels`, select `thinking`, verify `session/set_config_option`, confirm session-only behavior, and reject unsupported values without writing configuration.
+4. **Extension tests:** row visibility, advertised-only choices, Medium default, Provider default, provider/model switching, and no accidental settings writes.
+5. **Regression checks:** existing provider tests, schema compilation, eslint, formatting, clippy, and full workspace CI.
+6. **Manual verification:** a signed-in Vibe session and at least one other provider, checking both a lower and higher level where available. No authenticated manual result may be claimed unless actually run.
+
+## Boundaries
+
+- **Always:** update `docs/product-spec.md` and public D-Bus documentation with behavior changes; run focused tests before each commit and full checks before delivery; preserve unrelated work.
+- **Ask first:** new dependencies, CI changes, global CLI configuration changes, authenticated quota-spending tests, merge, release, tag, or deployment.
+- **Never:** commit credentials, guess unsupported levels, edit a provider's global config, mix in Windows or upstream 1.9.0 work, skip failing tests, or claim manual verification that did not run.
+
+## Success criteria
+
+- Each supported provider/model shows only its advertised thinking levels.
+- Medium is the initial selection when advertised; Provider default is explicit and available.
+- Known unsupported levels fall back safely without rewriting the saved choice.
+- Unknown capabilities preserve legacy behavior and do not produce a misleading row.
+- Vibe thinking selection works through ACP session config and leaves Vibe's saved configuration unchanged.
+- Older extension/daemon combinations remain compatible through additive optional fields.
+- No new network endpoint or user-data flow is introduced.
+- All new behavior has regression tests; full workspace and extension CI pass.
+
+## Open questions
+
+1. Confirm that changes apply to **new conversations only**. Applying them to the next turn of an active conversation would require a separate per-provider session-update design.
+2. For providers without machine-readable per-model capabilities, the mapping must be verified before their row appears. No unverified static level list is approved by this spec.
+
+## Official sources
+
+- Claude Code model configuration: https://code.claude.com/docs/en/model-config
+- Claude Code CLI reference: https://code.claude.com/docs/en/cli-reference
+- Claude Code settings reference: https://code.claude.com/docs/en/settings-reference
+- Codex configuration reference: https://developers.openai.com/codex/config-reference
+- Codex models and effort guidance: https://developers.openai.com/codex/models
+- Grok CLI reference: https://docs.grok.com/build/cli/reference
+- Grok reasoning levels: https://docs.grok.com/developers/model-capabilities/text/reasoning
+- Antigravity effort command: https://antigravity.google/docs/cli/commands/effort/
+- Antigravity headless mode: https://antigravity.google/docs/cli/headless/
+- opencode models and variants: https://opencode.ai/docs/models/
+- Mistral Vibe configuration: https://docs.mistral.ai/vibe/code/cli/configuration-reference
+- Mistral Vibe ACP model-option tests (including v3.2.7): https://github.com/mistralai/mistral-vibe/blob/main/tests/acp/test_model_option.py
+- Mistral Vibe ACP agent implementation: https://github.com/mistralai/mistral-vibe/blob/main/vibe/acp/agent.py
+- Oh My Pi models and roles: https://omp.sh/docs/roles
+- Oh My Pi model transport capabilities: https://github.com/can1357/oh-my-pi/blob/main/docs/models.md
+- Hermes configuration: https://hermesagent.com/docs/user-guide/configuration
+- Hermes providers: https://hermesagent.com/docs/integrations/providers
