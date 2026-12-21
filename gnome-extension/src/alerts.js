@@ -523,11 +523,11 @@ export function meeting(event, link, join, onShown) {
     return alert;
 }
 
-const AGENT_NAMES = {claude: 'Claude', codex: 'Codex', grok: 'Grok', omp: 'Oh My Pi', hermes: 'Hermes'};
-const AGENT_APPS = {claude: 'Claude Code', codex: 'Codex', grok: 'Grok', omp: 'Oh My Pi', hermes: 'Hermes'};
-/** The agent's icon and accent colour; Claude's for anything unknown. */
-const agentIcon = provider => provider === 'codex' ? 'notchfolk-openai' : provider === 'grok' ? 'notchfolk-grok' : 'notchfolk-claude';
-const agentTone = provider => provider === 'codex' ? 'codex' : provider === 'grok' ? 'grok' : 'claude';
+const AGENT_NAMES = {claude: 'Claude', codex: 'Codex', grok: 'Grok', omp: 'Oh My Pi', hermes: 'Hermes', vibe: 'Mistral Vibe'};
+const AGENT_APPS = {claude: 'Claude Code', codex: 'Codex', grok: 'Grok', omp: 'Oh My Pi', hermes: 'Hermes', vibe: 'Mistral Vibe'};
+/** The agent's icon and accent colour; Vibe uses Notchfolk's own, Claude's for anything else unknown. */
+const agentIcon = provider => provider === 'vibe' ? 'notchfolk-sparkle-symbolic' : provider === 'codex' ? 'notchfolk-openai' : provider === 'grok' ? 'notchfolk-grok' : 'notchfolk-claude';
+const agentTone = provider => provider === 'vibe' ? 'neutral' : provider === 'codex' ? 'codex' : provider === 'grok' ? 'grok' : 'claude';
 
 /** An AI agent needs the user, or is done ({provider, kind, project, message}); `show` brings its window up. */
 export function agent(event, show) {
@@ -794,7 +794,7 @@ export function agentConnected(provider, look, settings) {
 
 /** The model picked for the assistant isn't on `provider`'s plan now (it lapsed, say): `used` answers instead. */
 export function modelSwitched(provider, plan, picked, used) {
-    const name = {claude: 'Claude', codex: 'ChatGPT', grok: 'Grok', agy: 'Antigravity', opencode: 'opencode'}[provider] ??
+    const name = {claude: 'Claude', codex: 'ChatGPT', grok: 'Grok', agy: 'Antigravity', opencode: 'opencode', vibe: 'Mistral Vibe'}[provider] ??
         'Your AI';
     return {
         key: `model-switched:${provider}`,

@@ -1327,8 +1327,8 @@ const TERMINALS = [
     ['ghostty', '-e'], ['wezterm', 'start', '--'], ['foot'], ['x-terminal-emulator', '-e'],
 ];
 
-/** Opens a terminal to sign in to `provider` ("agy", "claude", "codex", "grok", "opencode"), with its CLI where notchfolkd
- * found it (`found`: nvm, Homebrew…); false without a terminal or the CLI. */
+/** Opens a terminal to sign in to `provider` ("agy", "claude", "codex", "grok", "opencode", "vibe"), with its CLI
+ * where notchfolkd found it (`found`: nvm, Homebrew…); false without a terminal or the CLI. */
 export function openSignIn(provider, found = '') {
     const [name, ...args] = SIGN_IN[provider] ?? SIGN_IN.agy;
     const program = (GLib.path_get_basename(found ?? '') === name && found) || GLib.find_program_in_path(name) ||
@@ -1357,7 +1357,7 @@ const SET_UP = 'next="$1"; shift; "$@" && printf "\\nNotchfolk: done. %s\\n" "$n
 /** How each AI CLI signs in, run in a terminal (`agy` and `claude` ask on start). */
 const SIGN_IN = {
     agy: ['agy'], claude: ['claude'], codex: ['codex', 'login'], grok: ['grok', 'login'],
-    opencode: ['opencode', 'auth', 'login'],
+    opencode: ['opencode', 'auth', 'login'], vibe: ['vibe-acp', '--setup'],
 };
 
 /** What to do when no terminal could be opened to sign in. */
@@ -1378,6 +1378,7 @@ export function aiSettings(settings) {
         omp_model: settings.get_string('voice-omp-model'),
         custom_instructions: settings.get_string('voice-custom-instructions'),
         opencode_model: settings.get_string('voice-opencode-model'),
+        vibe_model: settings.get_string('voice-vibe-model'),
     };
 }
 

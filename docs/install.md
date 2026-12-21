@@ -60,8 +60,8 @@ Rest the pointer on it to open it.
 Everything else works without it. To ask the island things out loud with
 Super+I:
 
-1. Install and sign in to one of Claude Code, Codex, Grok, opencode or Antigravity (the
-   assistant guide says how; each uses your own plan).
+1. Install and sign in to one of Claude Code, Codex, Grok, opencode, Mistral Vibe or Antigravity
+   (the assistant guide says how; each uses your own plan).
 2. Set up speech recognition once, in a terminal. It downloads the speech
    model picked in Settings → Assistant (`small`, 265 MB, by default; or name
    one, which Settings then uses: `notchfolk-setup-voice base`) and needs nothing

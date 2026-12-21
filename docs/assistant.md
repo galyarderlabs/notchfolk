@@ -70,6 +70,7 @@ after 10 minutes, and a command is stopped after 30.
    | [Oh My Pi](https://github.com/can1357/oh-my-pi) | `curl -fsSL https://omp.sh/install \| sh` (or `bun install -g @oh-my-pi/pi-coding-agent`) | run `omp` and configure its provider | Notchfolk uses OMP's configured provider and default model; in Settings, leave the model blank to use that default |
    | [Grok](https://x.ai/build) | `curl -fsSL https://x.ai/cli/install.sh \| bash` | `grok login` | Uses your Grok plan (Free works too); Notchfolk runs it in its own folder, kept to answering |
    | [opencode](https://opencode.ai) | `curl -fsSL https://opencode.ai/install \| bash` | `opencode auth login` | Uses the providers you signed in to in opencode (your own API keys or subscriptions), with the model your opencode uses; Notchfolk runs it in its own folders with every tool but web search turned off. No usage page: the providers bill you directly |
+   | [Mistral Vibe](https://github.com/mistralai/mistral-vibe) | `curl -LsSf https://mistral.ai/vibe/install.sh \| bash` | `vibe-acp --setup` | Version 3.2.1 or newer; uses your Vibe sign-in, configuration, models and sessions over ACP. Notchfolk forces `ask` mode and denies outside-workspace access. No usage page |
    | [Antigravity](https://antigravity.google) | its installer | run `agy` | Its terms bar third-party tools from the service; Notchfolk only runs the official `agy`, at your own risk |
 
    For plan-backed assistants, Settings → Assistant lists the models your plan includes, by their full
@@ -84,6 +85,10 @@ after 10 minutes, and a command is stopped after 30.
    models. Notchfolk uses only what you signed in to with `opencode auth login` (opencode 1.4.8 or newer):
    custom providers in your own `opencode.json` (a local Ollama, say) and API keys kept only in
    environment variables are not used.
+   Mistral Vibe shows the model options in its ACP session configuration; leave
+   the model blank to use Vibe's own configured default. Notchfolk enables
+   Vibe's model catalog for its child so the picker can show the models offered
+   to your account. It has no usage page.
 
 2. Speech recognition needs no setup when the cloud engine is on (the default):
    **Settings → Assistant → Speech recognition → Cloud (OpenAI-compatible router)** sends each
@@ -120,16 +125,16 @@ after 10 minutes, and a command is stopped after 30.
    `notchfolk-setup-voice --remove-old`.
 4. Pick the AI in **Settings → Assistant**, or leave it on Automatic, which
    uses the first one signed in: Claude Code, Codex, Grok, Hermes, OpenAI-compatible
-   API, Oh My Pi, opencode, then Antigravity. Select Oh My Pi explicitly when you
+   API, Oh My Pi, opencode, Mistral Vibe, then Antigravity. Select Oh My Pi explicitly when you
    want the Notchfolk assistant to use OMP. An AI installed later is found by itself.
 5. Check with `~/.local/bin/notchfolkd --doctor` (`notchfolkd --doctor` with a
    package): it lists speech recognition (the models downloaded, and the GPU
    or processor it runs on) and each AI's installation and setup status as
-   Notchfolk can determine it. OMP's provider authentication is managed by OMP.
-   Notchfolk finds AIs installed with npm (also a prefix of your own), nvm,
-   volta, fnm, pnpm, bun, Homebrew, mise, asdf, Nix or their own installers,
-   and takes what your login shell sets for them (`CLAUDE_CONFIG_DIR`,
-   `CODEX_HOME`, an API key, a proxy), as code editors do.
+   Notchfolk can determine it. OMP and Vibe provider authentication are managed
+   by those CLIs. Notchfolk finds AIs installed with npm (also a prefix of your
+   own), nvm, volta, fnm, pnpm, bun, Homebrew, mise, asdf, Nix or their own
+   installers, and takes what your login shell sets for them (`CLAUDE_CONFIG_DIR`,
+   `CODEX_HOME`, `MISTRAL_API_KEY`, `VIBE_*`, an API key, a proxy), as code editors do.
 
 Without any of them, Super+I says what to install, and the rest of Notchfolk works
 as before.
@@ -138,8 +143,8 @@ as before.
 clipboard, up to four pictures with thumbnails and remove buttons; a request
 can contain pictures alone or pictures with text. Each input is at most 16 MiB
 and 40,000,000 pixels. Pictures go only with the initial turn to **Claude
-Code, Codex or opencode**, and the selected model and installed CLI must
-support vision. Notchfolk scales them to 2576 px on the longest side and
+Code, Codex, opencode or Mistral Vibe**, and the selected model and installed
+CLI must support vision; Vibe must also advertise ACP image input. Notchfolk scales them to 2576 px on the longest side and
 targets 3.75 MB per picture. **Hermes, Oh My Pi, OpenAI-compatible/custom API,
 Grok and Antigravity do not have an image input path**: they refuse the request
 before anything is saved or sent. Automatic checks the provider it actually
@@ -154,8 +159,12 @@ and changes an explicit `bash: allow` to `prompt` for that session, so shell
 commands can be approved in Notchfolk. The global OMP config is not edited.
 Dismissing the alert or being unable to show it denies the request. Other
 interactive UI requests from OMP extensions are cancelled. Review OMP's tool
-permissions before using it. Claude Code, Codex, and Antigravity use the
-restricted tools described below.
+permissions before using it. Mistral Vibe 3.2.1+ runs over ACP in `ask` mode
+with outside-workspace access denied. Its native-tool requests use Notchfolk's
+Allow / Deny card; Always lasts only for the current Vibe session, and an
+unshowable request or missing answer is denied. ACP is not an OS sandbox.
+Claude Code, Codex, Grok, opencode, and Antigravity use the restricted tools
+described below.
 
 - **Looking** runs at once, without asking, but only programs on a fixed
   list that only read (`uname`, `cat /etc/os-release`, `apt-cache policy`,

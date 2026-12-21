@@ -235,7 +235,7 @@ and page is in the [usage guide](docs/usage.md).
 - For the Terminal page: `tmux` and GTK 4's VTE runtime
   (`sudo apt install tmux libvte-2.91-gtk4-0` on Ubuntu).
 - For the voice assistant (optional): a microphone and
-  one of Claude Code, Codex, Grok, opencode or Antigravity signed in (Codex and the npm
+  one of Claude Code, Codex, Grok, opencode, Mistral Vibe or Antigravity signed in (Codex and the npm
   install of Claude Code need Node.js 18 or newer); see
   [assistant guide](docs/assistant.md). To have the answers spoken aloud, `ffmpeg`
   (`sudo pacman -S ffmpeg`, `sudo apt install ffmpeg`), which turns the router's audio
@@ -273,7 +273,7 @@ not appear.
 - [Usage and settings](docs/usage.md) — every gesture and shortcut, the
   Settings pages, troubleshooting and uninstalling
 - [Assistant guide](docs/assistant.md) — the voice assistant, the AIs it
-  runs (Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode, Antigravity),
+  runs (Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode, Mistral Vibe, Antigravity),
   agent approvals and AI plan usage
 - [Installation guide](docs/install.md) — step by step, packages, AUR,
   offline install and other ways to install

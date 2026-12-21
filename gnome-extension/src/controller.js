@@ -1913,7 +1913,7 @@ export class Controller {
 
     /** Whether alerts are on for `provider`. Grok runs Claude's hooks, so it follows Claude's switch. */
     _alertsOn(provider) {
-        if (provider === 'omp' || provider === 'hermes')
+        if (provider === 'omp' || provider === 'hermes' || provider === 'vibe')
             return true;
         return this._settings.get_boolean(`agent-alerts-${provider === 'grok' ? 'claude' : provider}`);
     }
@@ -4056,8 +4056,8 @@ export class Controller {
                 this._askedAt.delete(key);
         }
         this._askedAt.set(`${request.provider}:${request.session}`, now);
-        // OMP and Hermes ask from inside the assistant: no window of their own to pass the ask to.
-        const inside = request.provider === 'omp' || request.provider === 'hermes';
+        // OMP, Hermes and Vibe ask from inside the assistant: no window of their own to pass the ask to.
+        const inside = request.provider === 'omp' || request.provider === 'hermes' || request.provider === 'vibe';
         const pass = () => this._daemon.call('agents', 'Resolve', request.id, inside ? 'deny' : '');
         if (!this._alertsOn(request.provider) || this._notifications.dnd ||
             !this._alertsAllowed)
@@ -4066,7 +4066,7 @@ export class Controller {
         if (!inside && window && window === global.display.focus_window)
             return pass();
         const answer = choice => this._daemon.call('agents', 'Resolve', request.id, choice);
-        // An ask from inside the assistant (OMP, Hermes) shows as a card in the pill while it
+        // An ask from inside the assistant (OMP, Hermes, Vibe) shows as a card in the pill while it
         // is open — a queued alert behind the pill is a screen the ask never reaches.
         if (inside && this._voiceOpen) {
             this._voice.showAgentAsk(request, answer);

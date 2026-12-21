@@ -31,6 +31,7 @@ mod opencode;
 mod sign_in;
 mod system;
 mod tasks;
+mod vibe;
 mod whisper;
 
 use std::collections::{HashSet, VecDeque};
@@ -181,6 +182,7 @@ pub struct Context {
     openai_model: String,
     omp_model: String,
     opencode_model: String,
+    vibe_model: String,
     custom_instructions: String,
     whisper_model: String,
     /// Which speech recognition answers: "cloud" (an OpenAI-compatible router) or "local" (whisper.cpp).
@@ -687,6 +689,7 @@ impl Session {
             Provider::OpenAi => &context.openai_model,
             Provider::OhMyPi => &context.omp_model,
             Provider::Opencode => &context.opencode_model,
+            Provider::Vibe => &context.vibe_model,
         };
         let catalog = self
             .catalogs
@@ -707,6 +710,7 @@ impl Session {
             Provider::Opencode => opencode::user_model().unwrap_or_default(),
             // Its catalog's first model at medium; agy's own default could think at another effort.
             Provider::Agy => catalog.map(|c| c.default.clone()).unwrap_or_default(),
+            Provider::Vibe => catalog.map(|c| c.default.clone()).unwrap_or_default(),
             Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => String::new(),
         };
         let usable = |model: &str| {
@@ -818,7 +822,7 @@ impl Session {
                 said(text)
             );
         }
-        // Claude and Codex took the job as their instructions when they started (see `instructions`).
+        // Providers with their own instructions got the job when they started; agy and Vibe get it here.
         let job = if self.provider.is_some_and(Provider::takes_instructions) {
             String::new()
         } else {
@@ -840,12 +844,15 @@ impl Session {
         } else {
             "show the user's notifications"
         };
-        // Hermes, BYOK, and OMP run with full access: they are told they may
-        // use their own tools. The fenced providers (Claude, Codex, Agy) keep
-        // the old sentence.
+        // Hermes, BYOK, OMP and Vibe can use their own tools; Vibe still asks
+        // for approval and denies access outside its workspace. The fenced
+        // providers (Claude, Codex, Agy) keep the old sentence.
         let own_tools = if matches!(
             self.provider,
-            Some(Provider::Hermes) | Some(Provider::OpenAi) | Some(Provider::OhMyPi)
+            Some(Provider::Hermes)
+                | Some(Provider::OpenAi)
+                | Some(Provider::OhMyPi)
+                | Some(Provider::Vibe)
         ) {
             "You may also have tools of your own (a shell, file tools, web tools): use them when they are the right tool for the job."
         } else {
@@ -1043,6 +1050,7 @@ impl Session {
                     | Provider::OpenAi
                     | Provider::OhMyPi
                     | Provider::Opencode
+                    | Provider::Vibe
             )
         }) {
             let custom: String = self
@@ -1388,11 +1396,23 @@ fn keep_pictures(talk: &Talk, session: &Session, pasted: &[Pasted]) -> Result<Ve
     if pasted.is_empty() {
         return Ok(Vec::new());
     }
-    if let Some(provider) = session.provider.filter(|provider| !provider.takes_images()) {
-        let error = format!("{} can’t read pictures", provider.name());
+    let provider = session
+        .brain
+        .as_ref()
+        .map(Brain::provider)
+        .or(session.provider);
+    let unsupported = match &session.brain {
+        Some(brain) => !brain.takes_images(),
+        None => provider.is_some_and(|provider| !provider.takes_images()),
+    };
+    if unsupported {
+        let error = format!(
+            "{} can’t read pictures",
+            provider.map_or("The AI", Provider::name)
+        );
         return Err(Failure::from((
             error.as_str(),
-            "Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.",
+            "Ask in words, or pick Claude Code, Codex, opencode or Mistral Vibe in Settings → Assistant.",
         )));
     }
     talk.images.save(pasted).map_err(|err| {
@@ -2027,6 +2047,9 @@ async fn turn(
         // Stopped mid-turn, the AI would answer into the next one: a fresh one is started next time.
         Err(command) => {
             talk.prune_images();
+            if let Some(brain) = session.brain.as_mut() {
+                brain.cancel().await;
+            }
             session.brain = None;
             Some(command)
         }
@@ -2103,7 +2126,7 @@ async fn start_brain(
     let provider = picked.ok_or_else(|| {
         Failure::from((
             "No AI is set up",
-            "Install Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode or Antigravity (agy), or configure an API provider, then pick it in Settings.",
+            "Install Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode, Mistral Vibe or Antigravity (agy), or configure an API provider, then pick it in Settings.",
         ))
     })?;
     if session.provider != Some(provider) {
@@ -2590,6 +2613,9 @@ pub async fn prepare_report() {
     if let Some(program) = Provider::Opencode.program() {
         opencode::learn_version(&program).await;
     }
+    if let Some(program) = Provider::Vibe.program() {
+        vibe::learn_version(&program).await;
+    }
 }
 
 /// What `notchfolkd --doctor` says about the assistant: speech recognition, and each AI and its sign-in.
@@ -2617,6 +2643,10 @@ pub fn report() -> String {
                     "  {name}: {} (free models; `{}` for your own providers)",
                     path.display(),
                     provider.sign_in_command()
+                ),
+                Some(path) if provider == Provider::Vibe => format!(
+                    "  {name}: {} (Vibe 3.2.1+; provider setup is managed by Vibe)",
+                    path.display()
                 ),
                 Some(path) if provider == Provider::OhMyPi => format!(
                     "  {name}: {} (provider setup is managed by OMP)",
@@ -3124,7 +3154,7 @@ mod tests {
             );
             assert_eq!(
                 refused.hint,
-                "Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant."
+                "Ask in words, or pick Claude Code, Codex, opencode or Mistral Vibe in Settings → Assistant."
             );
             assert_eq!(files(&dir.join("chat-images")), 0);
             // Words alone still go to every AI.
@@ -3135,7 +3165,12 @@ mod tests {
 
     #[test]
     fn providers_with_an_image_path_pass_the_save_gate() {
-        for provider in [Provider::Claude, Provider::Codex, Provider::Opencode] {
+        for provider in [
+            Provider::Claude,
+            Provider::Codex,
+            Provider::Opencode,
+            Provider::Vibe,
+        ] {
             let dir = folder(&format!("allow-{}", provider.id()));
             let talk = Talk::load_from(&dir, Keep::Day);
             let session = Session {
@@ -3225,7 +3260,12 @@ mod tests {
 
     #[test]
     fn full_access_providers_are_told_they_may_use_their_own_tools() {
-        for provider in [Provider::Hermes, Provider::OpenAi, Provider::OhMyPi] {
+        for provider in [
+            Provider::Hermes,
+            Provider::OpenAi,
+            Provider::OhMyPi,
+            Provider::Vibe,
+        ] {
             let session = Session {
                 provider: Some(provider),
                 ..Session::default()

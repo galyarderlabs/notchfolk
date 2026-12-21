@@ -199,9 +199,9 @@ impl Event {
     /// Checked, on one line each and cut to size: the project is the folder's name unless given.
     pub fn checked(mut self) -> Result<Self, String> {
         // Grok has no hooks of its own: it runs Claude's, and the hook says so (see hook.rs `ai_of`).
-        // Hermes asks from inside the assistant (see assistant/openai.rs), not through a hook.
+        // Hermes, OMP and Vibe ask from inside the assistant, not through a hook.
         if Ai::from_id(&self.provider).is_none()
-            && !matches!(self.provider.as_str(), "grok" | "omp" | "hermes")
+            && !matches!(self.provider.as_str(), "grok" | "omp" | "hermes" | "vibe")
         {
             return Err(format!("unknown provider `{}`", cut(&self.provider, 40)));
         }
@@ -919,6 +919,7 @@ mod tests {
         assert!(event(r#"{"provider": "agy", "kind": "done"}"#).is_err());
         assert!(event(r#"{"provider": "claude", "kind": "exploded"}"#).is_err());
         assert!(event(r#"{"provider": "claude", "kind": "done"}"#).is_ok());
+        assert!(event(r#"{"provider": "vibe", "kind": "permission"}"#).is_ok());
     }
 
     #[test]

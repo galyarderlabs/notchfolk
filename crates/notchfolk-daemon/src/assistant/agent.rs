@@ -340,10 +340,11 @@ impl Ask for Brain {
         Brain::ask_with_images(self, prompt, images, Some(activity), Some(draft)).await
     }
 
-    /// Hermes and OMP route their native-tool approvals through the island's Allow / Deny, which
-    /// the user may answer slowly.
+    /// Hermes, OMP and Vibe route their native-tool approvals through the island's Allow / Deny,
+    /// which the user may answer slowly.
     fn asks_approvals(&self) -> bool {
-        matches!(self.provider(), super::brain::Provider::Hermes) || matches!(self, Brain::Omp(_))
+        matches!(self.provider(), super::brain::Provider::Hermes)
+            || matches!(self, Brain::Omp(_) | Brain::Vibe(_))
     }
 }
 

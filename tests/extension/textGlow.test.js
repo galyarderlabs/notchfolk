@@ -9,7 +9,14 @@ import {GLOW_BAND, Reveal, glowColor, glowMarkup, visibleLength} from '../../gno
 
 const COLORS = [[1, 0, 0], [0, 0, 1]];
 /** What a reader sees: the markup without its tags. */
-const plain = markup => markup.replace(/<[^>]*>/g, '');
+const plain = markup => {
+    let previous;
+    do {
+        previous = markup;
+        markup = markup.replace(/<[^>]*>/g, '');
+    } while (markup !== previous);
+    return markup;
+};
 
 test('tags are not counted and an entity is one character', () => {
     assert.equal(visibleLength('a<b>bc</b> &amp; d'), 7);

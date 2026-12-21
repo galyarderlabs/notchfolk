@@ -3,8 +3,8 @@
 // Copyright (C) 2026 Galyarder Labs
 
 //! Which models each AI's plan allows, by their own names, and the plan: Claude Code's cached catalog,
-//! Codex's `model/list`, `agy models`, `grok models`, `opencode models`. Looked at only when due (see `due`);
-//! kept in models.json.
+//! Codex's `model/list`, `agy models`, `grok models`, `opencode models`, Vibe's ACP session options.
+//! Looked at only when due (see `due`); kept in models.json.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,8 +28,8 @@ pub const CLAUDE_ALIASES: [&str; 3] = ["opus", "sonnet", "haiku"];
 const ASKED_EVERY: Duration = Duration::from_secs(60);
 /// A plan change seen in the usage: no sooner than this after the last look.
 const PLAN_EVERY: Duration = Duration::from_secs(10 * 60);
-/// As the assistant opens: agy's, Grok's and opencode's lists (they ask servers) at most this often, and
-/// Codex's only if never.
+/// As the assistant opens: agy's, Grok's, opencode's and Vibe's lists (they ask servers) at most this
+/// often, and Codex's only if never.
 const WARM_EVERY: Duration = Duration::from_secs(6 * 3600);
 /// How long a model the AI refused stays out of Settings' list.
 const REFUSED_FOR: i64 = 7 * 24 * 60 * 60 * 1000;
@@ -37,6 +37,7 @@ const CODEX_TIMEOUT: Duration = Duration::from_secs(30);
 const AGY_TIMEOUT: Duration = Duration::from_secs(20);
 const GROK_TIMEOUT: Duration = Duration::from_secs(30);
 const OPENCODE_TIMEOUT: Duration = Duration::from_secs(30);
+const VIBE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// One AI's plan and the models it allows.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -390,7 +391,7 @@ fn due(
             let old = catalog.is_none_or(|c| {
                 matches!(
                     provider,
-                    Provider::Agy | Provider::Grok | Provider::Opencode
+                    Provider::Agy | Provider::Grok | Provider::Opencode | Provider::Vibe
                 ) && now - c.checked_ms >= i64::try_from(WARM_EVERY.as_millis()).unwrap_or(0)
             });
             old && waited(WARM_EVERY)
@@ -494,6 +495,10 @@ async fn read(provider: Provider) -> Found {
                 )
             })
         }
+        Provider::Vibe => tokio::time::timeout(VIBE_TIMEOUT, super::vibe::Vibe::models(&program))
+            .await
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")))
+            .map(|listed| vibe_catalog(&listed)),
         Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => return Found::Gone,
     };
     match read {
@@ -776,6 +781,24 @@ pub fn agy_medium(id: &str) -> String {
     }
 }
 
+/// Vibe's ACP session model options, with the default its own configuration selected and no plan quota.
+fn vibe_catalog(listed: &super::vibe::Models) -> Catalog {
+    Catalog {
+        plan: String::new(),
+        default: listed.default.clone(),
+        default_name: listed.default_name.clone(),
+        models: listed
+            .models
+            .iter()
+            .map(|(id, name)| Model {
+                id: id.clone(),
+                name: name.clone(),
+            })
+            .collect(),
+        checked_ms: 0,
+    }
+}
+
 /// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read. Each model once, at medium
 /// (where agy has it, else as listed), named without the effort; the first, agy's own first, is the default.
 fn agy_catalog(listed: &str) -> Catalog {
@@ -997,6 +1020,27 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn vibe_catalog_preserves_its_models_and_default() {
+        let listed = crate::assistant::vibe::Models {
+            default: "mistral-large".into(),
+            default_name: "Mistral Large".into(),
+            models: vec![
+                ("mistral-large".into(), "Mistral Large".into()),
+                ("devstral".into(), "Devstral".into()),
+            ],
+        };
+        let catalog = vibe_catalog(&listed);
+        assert_eq!(catalog.plan, "");
+        assert_eq!(catalog.default, "mistral-large");
+        assert_eq!(catalog.default_name, "Mistral Large");
+        assert_eq!(
+            ids_and_names(&catalog),
+            [("mistral-large", "Mistral Large"), ("devstral", "Devstral")]
+        );
+        assert!(catalog.allows("devstral") && catalog.allows(""));
+    }
 
     #[test]
     fn grok_lists_with_any_bullet() {
