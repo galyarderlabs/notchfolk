@@ -2,7 +2,7 @@
 
 ![Notchfolk — a little world in your notch](docs/images/banner.png)
 
-Your desktop notch, alive — GNOME today, Windows and macOS next.
+A little world in your desktop notch.
 Hover it and it springs open: music, calls, timer, calendar, weather, and your AI agents through a built-in MCP server.
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
