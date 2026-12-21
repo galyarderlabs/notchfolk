@@ -34,55 +34,59 @@ tabs for each page; pin it open to keep it there while you work elsewhere.
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
+<img src="docs/images/hello.png" alt="The island saying hello in script lettering, its greeting on login" width="100%"><br>
+<b>Hello greeting.</b> Every login, relogin and lockscreen unlock.
+</td>
+<td width="50%" valign="top" align="center">
 <img src="docs/images/music.png" alt="Music page: Merry Christmas, Please Don't Call by Bleachers at 0:15, with Karaoke" width="100%"><br>
 <b>Music.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/lyrics.png" alt="Synced lyrics: the line being sung large and bright, Little Dark Age by MGMT" width="100%"><br>
 <b>Synced lyrics.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/call.png" alt="A Telegram voice call in the island: 0:08, with Mute and Open" width="100%"><br>
 <b>Calls.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/timer.png" alt="Timer page: the ring at 40:42, Work 60 and Break 15, with Pause" width="100%"><br>
 <b>Timer.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/reminders.png" alt="Reminders page: 1/1 tasks completed, with a checked task" width="100%"><br>
 <b>Reminders.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/command.png" alt="The install command running: sudo pacman -S --needed vlc, asking to proceed" width="100%"><br>
 <b>Installs and fixes things.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/weather.png" alt="Weather page: Bogor conditions, hourly temperature chart, five-day forecast and a recent earthquake" width="100%"><br>
 <b>Weather.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/calendar.png" alt="Calendar: November 2026 beside today's events, R&D OAA and Design GBots" width="100%"><br>
 <b>Calendar.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/notifications.png" alt="Notifications: a Telegram notification, with Clear" width="100%"><br>
 <b>Notifications.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/voice.png" alt="Voice assistant: the island asking “How can I help?”, with History" width="100%"><br>
 <b>Voice assistant.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/clipboard.png" alt="Shelf: clipboard history of images, with their sizes" width="100%"><br>
 Clipboard history<br>
@@ -94,6 +98,8 @@ Shelf on your phone<br>
 Devices<br>
 <b>Shelf.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/conversation.png" alt="Chatting with the AI: it remembers the unfinished filmcraft build after four hours" width="100%"><br>
 Conversation<br>
@@ -101,48 +107,46 @@ Conversation<br>
 Chat history<br>
 <b>Speak or type, and talk it through.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/bot-looks.png" alt="The bot in eight shapes and several colours, with matching glows" width="100%"><br>
 <b>A bot of your own.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/usage.png" alt="AI usage: Claude Max, 5 hours 42% (resets in 2h 18m), Week 18% (resets in 4d)" width="100%"><br>
 <b>AI usage.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/prayer-alert.png" alt="Prayer alert: Dzuhur, it's time to pray in Bogor, 11:36" width="100%"><br>
 <b>Alerts.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/approvals.png" alt="Notchfolk wants to run sudo pacman -S --needed vlc, with Deny and Run" width="100%"><br>
 <b>AI agents.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/apps.png" alt="App usage: Firefox 1h 36m today, then ChatGPT, Muse and Files" width="100%"><br>
 <b>App usage.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/glass.png" alt="App usage in the glass island: Ghostty 2h 54m today, the desktop behind it showing through, blurred" width="100%"><br>
 <b>Glass.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/vitals.png" alt="Vitals page: CPU load with its sparkline, temperature, cores, memory and disk bars, network and uptime" width="100%"><br>
 <b>Vitals.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/karaoke.png" alt="Karaoke in the closed island: the line being sung centred between the cover and the wave" width="100%"><br>
 <b>Karaoke.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/router.png" alt="Router: 7,349 requests, 643.8M / 4.8M tokens, $54.53 estimated cost, connected" width="100%"><br>
 Router<br>
@@ -150,6 +154,8 @@ Router<br>
 Router settings<br>
 <b>Router.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/calories.png" alt="Calories: today's intake 650 of 2,000 kcal, with a meal logged" width="100%"><br>
 Calories<br>
@@ -159,8 +165,6 @@ Water<br>
 Prayer<br>
 <b>Everyday tools.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/mcp-settings.png" alt="MCP settings: External AI agents, service running on 127.0.0.1:8765/mcp, client key folky with write scopes" width="100%"><br>
 MCP settings<br>
@@ -170,6 +174,8 @@ MCP access<br>
 The world<br>
 <b>MCP server.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/more-ais.png" alt="The AI picker: OpenAI-compatible API selected, with the provider list open — Automatic, Claude Code, Codex, Hermes Agent, Oh My Pi, opencode, Antigravity" width="100%"><br>
 The AI picker<br>
@@ -179,21 +185,15 @@ OpenAI-compatible API<br>
 Hermes Agent<br>
 <b>More AIs.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/terminal.png" alt="Terminal page: the shell running notchfolkd --doctor, reporting version 1.5.0, the service running, and the voice assistant runtimes" width="100%"><br>
 <b>Terminal.</b>
 </td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/camera.png" alt="Camera page: live preview in the island with photo and record buttons and the last shot thumbnail" width="100%"><br>
-<b>Camera.</b>
-</td>
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/hello.png" alt="The island saying hello in script lettering, its greeting on login" width="100%"><br>
-<b>Hello greeting.</b> Every login, relogin and lockscreen unlock.
+<img src="docs/images/camera.png" alt="Camera page: live preview in the island with photo and record buttons and the last shot thumbnail" width="100%"><br>
+<b>Camera.</b>
 </td>
 <td width="50%" valign="top" align="center">
 </td>
