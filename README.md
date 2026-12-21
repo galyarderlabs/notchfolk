@@ -185,6 +185,10 @@ Hermes Agent<br>
 <img src="docs/images/terminal.png" alt="Terminal page: the shell running notchfolkd --doctor, reporting version 1.5.0, the service running, and the voice assistant runtimes" width="100%"><br>
 <b>Terminal.</b>
 </td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/camera.png" alt="Camera page: live preview in the island with photo and record buttons and the last shot thumbnail" width="100%"><br>
+<b>Camera.</b>
+</td>
 </tr>
 </table>
 </td>
@@ -361,6 +365,10 @@ More AIs for the assistant.
 **[Terminal](docs/usage.md#terminal).**
 Run a command in the island, switch pages, and return to the same shell. Use
 **Open in external terminal** to give a running job its own window.
+
+**Camera.**
+Live preview in the island, with photo and record buttons and the last
+shot as a thumbnail.
 
 The full how-to for every page is in the [usage guide](docs/usage.md).
 
