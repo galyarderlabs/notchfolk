@@ -295,7 +295,7 @@ impl CalendarService {
                 // notchfolkd's own words: a repeating event, a calendar that only reads.
                 zbus::Error::Failure(words) => words,
                 err => {
-                    warn!("could not change event {uid} in calendar {source}: {err}");
+                    warn!("could not change event in calendar {source}: {err}");
                     "couldn't save · check the calendar's access".into()
                 }
             })
@@ -324,7 +324,7 @@ impl CalendarService {
                 }
                 zbus::Error::Failure(words) => words,
                 err => {
-                    warn!("could not remove event {uid} from calendar {source}: {err}");
+                    warn!("could not remove event from calendar {source}: {err}");
                     "couldn't delete · check the calendar's access".into()
                 }
             })
