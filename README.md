@@ -2,7 +2,8 @@
 
 ![Notchfolk — a little world in your notch](docs/images/banner.png)
 
-Your desktop notch, alive — GNOME today, Windows and macOS next. Music with synced lyrics and karaoke, calls, a focus timer, calendar, food and water tracking, prayer times, weather, system vitals, a file shelf, app usage, phone integration, and AI agents (Hermes, Claude Code, Grok, Codex, OMP) through a built-in MCP server — with AI router analytics and subscription usage quota tracking.
+Your desktop notch, alive — GNOME today, Windows and macOS next.
+Hover it and it springs open: music, calls, timer, calendar, weather, and your AI agents through a built-in MCP server.
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 ![GNOME Shell 46–51](https://img.shields.io/badge/GNOME%20Shell-46%E2%80%9351-4a86cf.svg)
@@ -10,11 +11,6 @@ Your desktop notch, alive — GNOME today, Windows and macOS next. Music with sy
 [![MCP Enabled](https://img.shields.io/badge/MCP-Enabled-8A2BE2.svg)](https://modelcontextprotocol.io)
 [![Voice](https://img.shields.io/badge/Voice-Cloud%20or%20Local%20Whisper-success.svg)](https://github.com/ggerganov/whisper.cpp)
 [![Sponsor](https://img.shields.io/badge/sponsor-support-ff69b4?logo=githubsponsors)](https://github.com/sponsors/galyarderlabs)
-
-Notchfolk turns the centre of the top bar into a black notch. At rest, the
-clock sits in the middle with what's running beside it — a song, a call, a
-timer. Rest the pointer on it and it springs open into a small panel with
-tabs for each page; pin it open to keep it there while you work elsewhere.
 
 <table>
 <tr>
