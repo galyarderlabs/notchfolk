@@ -1635,8 +1635,7 @@ fn sync_credentials_with_auth(
             let hand_back = auth_logout(program, user_data, false, integration, id)
                 .and_then(|()| auth_import(program, user_data, false, std::slice::from_ref(row)));
             if let Err(err) = hand_back {
-                let restored =
-                    auth_import(program, user_data, false, std::slice::from_ref(theirs));
+                let restored = auth_import(program, user_data, false, std::slice::from_ref(theirs));
                 forget_user_auth_rows();
                 return match restored {
                     Ok(()) => Err(err),
@@ -2486,14 +2485,20 @@ esac
         };
         std::fs::write(
             user.join("creds.json"),
-            json!([oauth("first", "old-first", 10), oauth("second", "old-second", 10)])
-                .to_string(),
+            json!([
+                oauth("first", "old-first", 10),
+                oauth("second", "old-second", 10)
+            ])
+            .to_string(),
         )
         .unwrap();
         std::fs::write(
             sandbox.join("creds.json"),
-            json!([oauth("first", "new-first", 20), oauth("second", "new-second", 20)])
-                .to_string(),
+            json!([
+                oauth("first", "new-first", 20),
+                oauth("second", "new-second", 20)
+            ])
+            .to_string(),
         )
         .unwrap();
         std::fs::write(user.join("fail-logout-second"), b"").unwrap();
@@ -2519,7 +2524,11 @@ esac
             json!({"id": "opencode", "integrationID": "opencode", "label": "Personal", "active": true,
                 "value": {"type": "oauth", "refresh": refresh, "access": refresh, "expires": expires}})
         };
-        std::fs::write(user.join("creds.json"), json!([oauth("old", 10)]).to_string()).unwrap();
+        std::fs::write(
+            user.join("creds.json"),
+            json!([oauth("old", 10)]).to_string(),
+        )
+        .unwrap();
         std::fs::write(
             sandbox.join("creds.json"),
             json!([oauth("renewed", 20)]).to_string(),

@@ -738,10 +738,8 @@ mod tests {
     async fn nvidia_smi_gives_up_on_a_hanging_process() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir = std::env::temp_dir().join(format!(
-            "notchfolk-vitals-nvidia-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("notchfolk-vitals-nvidia-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).unwrap();
         let program = dir.join("nvidia-smi");
@@ -770,8 +768,7 @@ mod tests {
             .unwrap();
         let mut alive = true;
         for _ in 0..100 {
-            let state =
-                std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+            let state = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
             alive = state.rsplit(')').next().is_some_and(|rest| {
                 let rest = rest.trim_start();
                 !rest.is_empty() && !rest.starts_with('Z')
