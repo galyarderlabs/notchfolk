@@ -6,12 +6,14 @@
 // over a list of cards, newest first. Click one to open it. See docs/product-spec.md.
 
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {VERTICAL, px} from '../compat.js';
+import {VERTICAL, iconSize, px} from '../compat.js';
 import * as Format from '../format.js';
+import {ROWS_AT_ONCE, listChanges, shownText} from '../notificationRules.js';
 import {notificationIcon, plainBody} from '../notifications.js';
 import {Lines, WrapLayout, icon, iconButton, isSymbolic, label, ownIcon, pillButton, setButtonIcon, soundOnClick, wrapLines} from '../widgets.js';
 import {Page} from './page.js';
@@ -22,13 +24,13 @@ const MAX_ACTIONS = 3;
 const BODY_LINES = 3;
 
 /** The app's icon, small beside its row: a colour one as is, a symbolic one on a grey rounded square. */
-function notificationBadge(gicon) {
+export function notificationBadge(gicon) {
     gicon = gicon ? ownIcon(gicon) : icon('dialog-information-symbolic');
     if (!isSymbolic(gicon))
-        return new St.Icon({gicon, icon_size: 20, y_align: Clutter.ActorAlign.CENTER});
+        return new St.Icon({gicon, icon_size: iconSize(20), y_align: Clutter.ActorAlign.CENTER});
     return new St.Bin({
         style_class: 'notchfolk-notification-glyph',
-        child: new St.Icon({gicon, icon_size: 12}),
+        child: new St.Icon({gicon, icon_size: iconSize(12)}),
         y_align: Clutter.ActorAlign.CENTER,
     });
 }
@@ -45,6 +47,8 @@ class NotificationsPage extends Page {
         });
         this.name = 'notifications';
         this._center = center;
+        // NotchFolk's expanded view owns the tall page's room and fit; snapping only sizes the list's viewport.
+        this._snapLater = 0;
 
         this.add_child(this._buildBar());
         this.add_child(this._buildDndNote());
@@ -59,8 +63,11 @@ class NotificationsPage extends Page {
             center.connect('seen-changed', () => this.emit('news-changed')),
             center.connect('dnd-changed', () => this._updateDnd()),
         ];
-        // Built when first warmed up or shown (see `warmUp`).
-        this._times = [];
+        // Built when first warmed up or shown (see `warmUp`): a card per notification, newest first.
+        this._rows = new Map();
+        this._rowsWanted = ROWS_AT_ONCE;
+        this._seenOnUpdate = true;
+        this._followEnd = false;
         this._stale = true;
         this._updateDnd();
         this.connect('destroy', () => this._onDestroy());
@@ -69,6 +76,11 @@ class NotificationsPage extends Page {
     /** Unseen notifications make it the page to open on. */
     get relevant() {
         return this._center.hasUnseen;
+    }
+
+    /** How many notifications there are to show: the taller page grows by them (see `tallPageHeight`). */
+    get cards() {
+        return this._center.notifications.length;
     }
 
     /** Unseen ones put a dot on the tab. */
@@ -95,7 +107,7 @@ class NotificationsPage extends Page {
     _buildDndNote() {
         this._dndNote = new St.BoxLayout({style_class: 'notchfolk-notifications-dnd-note', visible: false});
         // Dimmed as the line beside it: the moon is drawn white, so its colour can't be set.
-        this._dndNote.add_child(new St.Icon({gicon: icon('notchfolk-moon'), icon_size: 10, opacity: 130, y_align: Clutter.ActorAlign.CENTER}));
+        this._dndNote.add_child(new St.Icon({gicon: icon('notchfolk-moon'), icon_size: iconSize(10), opacity: 130, y_align: Clutter.ActorAlign.CENTER}));
         const text = label('Do Not Disturb: new ones wait here; urgent ones still show', 'notchfolk-notifications-dnd-text',
             {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         text.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -115,46 +127,188 @@ class NotificationsPage extends Page {
             y_expand: true,
         });
         this._scroll.set_child(this._list);
+        // Scrolled near the end of the cards built: the next ones are built.
+        this._scroll.vadjustment.connect('notify::value', () => this._buildMoreIfNear());
+        this._scroll.vadjustment.connect('notify::upper', () => this._keepAtEnd());
 
         this._empty = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-empty', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: true});
-        this._empty.add_child(new St.Icon({gicon: icon('notchfolk-bell'), icon_size: 24, style_class: 'notchfolk-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
+        this._empty.add_child(new St.Icon({gicon: icon('notchfolk-bell'), icon_size: iconSize(24), style_class: 'notchfolk-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
         this._empty.add_child(label('No notifications', 'notchfolk-empty-title', {x_align: Clutter.ActorAlign.CENTER}));
         this._empty.add_child(label('You’re all caught up', 'notchfolk-empty-hint', {x_align: Clutter.ActorAlign.CENTER}));
 
-        const column = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
+        const column = this._listArea = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
         column.add_child(this._scroll);
         column.add_child(this._empty);
+        // Another height (Size, Taller page): as many whole cards as fit it now.
+        column.connect('notify::height', () => this._snapToRows());
+        // Another width (the cards wrap to more lines, or fewer), once the new allocation is ready.
+        column.connect('notify::width', () => this._snapWhenLaidOut());
+        // Shown again: cards that came or went while it was hidden were never measured.
+        column.connect('notify::mapped', () => column.mapped && this._snapWhenLaidOut());
         return column;
     }
 
-    /** Rebuilds now if shown, or marks the list stale for the next showing. */
+    /** With more cards than fit, the list only as tall as the whole cards that fit: the last one shown is never cut.
+     * NotchFolk's expanded view still owns the page's tall-room/fit height; this only snaps the scroll viewport. */
+    _snapToRows() {
+        const room = this._listArea.height;
+        const rows = this._list.get_children().filter(row => row.visible);
+        if (!room || !rows.length || !this._scroll.get_stage()) {
+            this._fillRoom(-1);
+            return;
+        }
+        // Not laid out since it changed (shown again, a card just added): its `width` is only what it wants, and a
+        // long card measured at a wider width than it gets wraps to a line more and is cut. Snapped once laid out;
+        // out of sight, as it is next shown.
+        if (!this._listArea.has_allocation()) {
+            if (this._listArea.mapped)
+                this._snapWhenLaidOut();
+            return;
+        }
+        const scroll = this._scroll.get_theme_node();
+        // As the stylesheet has it, the same above and below: the whole cards that fit must not change with it.
+        const top = scroll.get_padding(St.Side.TOP);
+        const padding = 2 * top;
+        // As laid out: whole pixels (the stylesheet's may be a fraction, 4.8).
+        const spacing = this._list.layout_manager.spacing;
+        const width = this._listArea.allocation.get_width() - scroll.get_horizontal_padding();
+        let used = 0, whole = 0;
+        for (const row of rows) {
+            const next = used + (whole ? spacing : 0) + row.get_preferred_height(width)[1];
+            if (next + padding > room)
+                break;
+            used = next;
+            whole++;
+        }
+        const snapped = whole && whole < rows.length;
+        const height = !snapped ? -1 : Math.floor(used + padding + spacing);
+        this._fillRoom(height);
+    }
+
+    /** `_snapToRows` once this frame is laid out: before that (mid-layout, or a layout pending) the sizes read are
+     * those wanted, not those given. */
+    _snapWhenLaidOut() {
+        this._snapLater ||= GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._snapLater = 0;
+            this._snapToRows();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    /** The list `height` stage px tall from the top, or with -1 the whole room. */
+    _fillRoom(height) {
+        const set = this._scroll.natural_height_set;
+        if (height < 0 ? !set : set && this._scroll.natural_height === height)
+            return;
+        this._scroll.y_align = height < 0 ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.START;
+        this._scroll.height = height;
+    }
+
+    /** Updates the cards once the burst of changes it is part of is told (before the next frame) if shown, or marks
+     * them stale for the next showing. */
     _onListChanged({seen = true} = {}) {
-        if (this.active)
-            this._update({seen});
-        else
-            this._stale = true;
+        this._stale = true;
+        this._seenOnUpdate &&= seen;
+        // Kept as the page goes off screen: cards of notifications cleared as the island closed go too.
+        if (this.active) {
+            this.later('update', 0, () => {
+                if (this._stale)
+                    this._update({seen: this._seenOnUpdate});
+            }, {keep: true});
+        }
         this.markCold();
         this.emit('news-changed');
     }
 
-    /** Rebuilds every row; `seen` false leaves them unread even while shown. */
+    /** Brings the cards up to date, one made or removed for each notification that came or went (or changed); `seen`
+     * false leaves them unread even while shown. */
     _update({seen = true} = {}) {
         this._stale = false;
-        /** Each row's "5m ago", with when it came, to bring up to date without a rebuild. */
-        this._times = [];
+        this._seenOnUpdate = true;
         const notifications = this._center.notifications;
         this._clearButton.visible = notifications.length > 0;
 
-        // Newest first, one row each, as a list to scroll.
-        this._list.destroy_all_children();
-        for (const notification of notifications)
-            this._list.add_child(this._row(notification));
+        // Newest first, a card each, as a list to scroll; a card whose notification changed is made again.
+        if (notifications.length <= ROWS_AT_ONCE)
+            this._rowsWanted = ROWS_AT_ONCE;
+        const wanted = notifications.slice(0, this._rowsWanted);
+        for (const [notification, row] of this._rows) {
+            if (!this._shows(row, notification))
+                this._dropRow(notification);
+        }
+        const {remove, add} = listChanges([...this._rows.keys()], wanted);
+        remove.forEach(notification => this._dropRow(notification));
+        const made = new Set(add);
+        wanted.forEach((notification, index) => {
+            if (made.has(notification)) {
+                const row = this._row(notification);
+                this._rows.set(notification, row);
+                this._list.insert_child_at_index(row.actor, index);
+            } else if (this._list.get_child_at_index(index) !== this._rows.get(notification).actor) {
+                this._list.set_child_at_index(this._rows.get(notification).actor, index);
+            }
+        });
+        this._rows.forEach(({time, datetime}, notification) => {
+            if (!made.has(notification))
+                time.text = Format.ago(datetime);
+        });
         this._empty.visible = notifications.length === 0;
         this._scroll.visible = notifications.length > 0;
+        this._snapToRows();
 
         // Seen while open: no unread dot for something already on screen.
         if (this.active && seen)
             this._center.acknowledgeAll();
+    }
+
+    /** Removes `notification`'s card. */
+    _dropRow(notification) {
+        this._rows.get(notification).actor.destroy();
+        this._rows.delete(notification);
+    }
+
+    /** Within a page of the end of the cards built, while more notifications wait for theirs: builds the next ones. */
+    _buildMoreIfNear() {
+        const adjustment = this._scroll.vadjustment;
+        if (this._rows.size < this._rowsWanted || adjustment.page_size <= 0 ||
+            adjustment.value + 2 * adjustment.page_size < adjustment.upper ||
+            this._center.notifications.length <= this._rowsWanted)
+            return;
+        // Jumped to the very end (End, the scrollbar dragged down): it stays there as the cards come.
+        this._followEnd = adjustment.value + adjustment.page_size >= adjustment.upper - 1;
+        this._rowsWanted += ROWS_AT_ONCE;
+        this._update({seen: false});
+    }
+
+    /** Once the cards built for a jump to the end are laid out, the view goes to their end, building on while more
+     * wait (see `_buildMoreIfNear`). */
+    _keepAtEnd() {
+        if (!this._followEnd)
+            return;
+        this._followEnd = false;
+        const adjustment = this._scroll.vadjustment;
+        adjustment.value = adjustment.upper - adjustment.page_size;
+    }
+
+    /** What a card shows of `notification`, as `_row` makes it, to tell whether an update changed it. */
+    _shown(notification) {
+        const text = this._sharing ? '' : this._bodyText(notification);
+        return [
+            notification.title, notification.source?.title, text,
+            (notification.actions ?? []).map(action => action.label).join('\n'), notificationIcon(notification),
+            notification.datetime, this._sharing,
+        ];
+    }
+
+    /** Whether `row` still shows `notification` as it is now. */
+    _shows(row, notification) {
+        const now = this._shown(notification);
+        return row.shown.every((value, index) => value === now[index]);
+    }
+
+    /** The notification's text, cut to what a card can lay out; callers leave it out while the screen is shared. */
+    _bodyText(notification) {
+        return shownText(plainBody(notification).replace(/\s+/g, ' ').trim());
     }
 
     /** The bell turns into a checked moon, and the note shows, while Do Not Disturb is on. */
@@ -168,20 +322,22 @@ class NotificationsPage extends Page {
         this._dndNote.visible = on;
     }
 
-    /** A row: the app's icon, who, what under it on up to three lines, its buttons, and when; × under the pointer. */
+    /** A row: the app's icon, who, what under it on up to three lines, its buttons, and when; × under the pointer.
+     * Returns `{actor, time, datetime, shown}`. */
     _row(notification) {
         const content = new St.BoxLayout({style_class: 'notchfolk-notification', x_expand: true});
         const badge = notificationBadge(notificationIcon(notification));
         content.add_child(badge);
 
         // On one line: a title may hold line breaks too.
-        const title = label((notification.title || notification.source?.title || '').replace(/\s+/g, ' ').trim(), 'notchfolk-notification-title');
+        const title = label(shownText((notification.title || notification.source?.title || '').replace(/\s+/g, ' ').trim()),
+            'notchfolk-notification-title');
         title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const texts = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-notification-texts', x_expand: true,
             y_align: Clutter.ActorAlign.CENTER});
         texts.add_child(title);
         // While the screen is shared, only who wrote, not what.
-        const text = this._sharing ? '' : plainBody(notification).replace(/\s+/g, ' ').trim();
+        const text = this._sharing ? '' : this._bodyText(notification);
         if (text) {
             // Filling its lines' height: given only its own (one line), it would show one.
             const body = label(text, 'notchfolk-notification-body', {y_align: Clutter.ActorAlign.FILL});
@@ -212,7 +368,6 @@ class NotificationsPage extends Page {
         const corner = new St.Widget({layout_manager: new Clutter.BinLayout(),
             y_align: tall ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER});
         const time = label(Format.ago(notification.datetime), 'notchfolk-notification-time', {x_align: Clutter.ActorAlign.END});
-        this._times.push([time, notification.datetime]);
         corner.add_child(time);
         // Every one can be put away, a resident one too, as in GNOME's list.
         const tools = new St.BoxLayout({style_class: 'notchfolk-notification-tools', x_align: Clutter.ActorAlign.END, opacity: 0, visible: false});
@@ -234,7 +389,7 @@ class NotificationsPage extends Page {
                 onComplete: () => (tools.visible = row.hover)});
             time.ease({opacity: row.hover ? 0 : 255, duration: 120});
         });
-        return row;
+        return {actor: row, time, datetime: notification.datetime, shown: this._shown(notification)};
     }
 
     /** New cards are built ahead while another page is open too. */
@@ -267,11 +422,13 @@ class NotificationsPage extends Page {
         if (this._stale)
             this._update();
         else
-            this._times.forEach(([time, datetime]) => (time.text = Format.ago(datetime)));
+            this._rows.forEach(({time, datetime}) => (time.text = Format.ago(datetime)));
     }
 
     /** Lets go of the notification center's signals. */
     _onDestroy() {
+        if (this._snapLater)
+            GLib.source_remove(this._snapLater);
         this._centerHandlers.forEach(id => this._center.disconnect(id));
     }
 });

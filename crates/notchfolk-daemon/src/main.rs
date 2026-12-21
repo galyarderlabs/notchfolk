@@ -159,7 +159,7 @@ async fn run() -> anyhow::Result<()> {
 
     // One cover and one lyrics file per song: only the latest few hundred are kept.
     tokio::task::spawn_blocking(|| {
-        for kind in ["art", "lyrics"] {
+        for kind in ["art", "lyrics", "lyrics-netease"] {
             store::prune_newest(&store::cache_dir().join(kind), CACHED_SONGS);
         }
     });
@@ -241,6 +241,7 @@ async fn run() -> anyhow::Result<()> {
     tokio::spawn(todo::run(todo));
     tokio::spawn(app_usage::run(app_usage));
     tokio::spawn(assistant::run(assistant, own_data, assistant_commands));
+    tokio::spawn(assistant::watch_keyring(session.clone()));
 
     match zbus::Connection::system().await {
         Ok(bus) => system::spawn_watchers(bus, system.clone()),
@@ -329,6 +330,7 @@ async fn doctor() {
             "not running (systemctl --user restart notchfolkd)"
         }
     );
+    assistant::prepare_report().await;
     println!("Voice assistant:\n{}", assistant::report());
     let mcp = ProcessCommand::new("systemctl")
         .args(["--user", "is-active", "notchfolk-mcp.service"])

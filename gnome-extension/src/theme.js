@@ -19,6 +19,15 @@ const LOOKS = {
         edge: {color: [1, 1, 1], top: 0.38, bottom: 0.24},
         blur: {radius: 22, brightness: 1, small: 1.2, large: 1.45, lo: 0.08, span: 0.78, gamma: 1, deep: 0.30,
             knee: 0.35, sheen: 0.14, glow: 0.12, lens: 64, band: 32, spread: 1.0, rim: 0.85, rimWidth: 1.5}},
+    // Clear glass: a lighter, near-transparent take on the glass above, keeping Notchfolk's blur (radius 22) and
+    // light-catching edge under a faint veil of rgba(5, 6, 9) at 7% instead of the milky fill. More of what is
+    // behind shows through: its lightness held in a wider, brighter band (a white page comes through at full
+    // brightness), only bright highlights pulled down, and crisp edge refraction with little sheen or glow. One
+    // fixed look: the tint slider is Glass's alone.
+    clear: {fill: [0.02, 0.025, 0.035, 0.07], solid: [0.30, 0.33, 0.40],
+        edge: {color: [1, 1, 1], top: 0.38, bottom: 0.24},
+        blur: {radius: 22, brightness: 1, small: 1.2, large: 1.45, lo: 0.10, span: 0.90, gamma: 1, deep: 0.25,
+            knee: 0.55, sheen: 0.04, glow: 0.06, lens: 24, band: 26, spread: 0.8, rim: 0.55, rimWidth: 1.1}},
 };
 
 // Glass at its darkest (Settings' tint at 100): dark smoked glass, as GNOME's blurred menus look: what is behind
@@ -55,9 +64,9 @@ export function setTheme(name, tint = 0) {
 /** The look in use, glass with its tint. */
 const look = () => current === 'glass' ? tinted : LOOKS[current];
 
-/** Whether the island shows what is behind it (glass), with all on it made to match. */
+/** Whether the island shows what is behind it (glass or clear glass), with all on it made to match. */
 export function translucent() {
-    return current === 'glass';
+    return current === 'glass' || current === 'clear';
 }
 
 /** The island's colour as RGBA in 0..1; glass lets the blur behind show through. */

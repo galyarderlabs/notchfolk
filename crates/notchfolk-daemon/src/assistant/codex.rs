@@ -20,13 +20,6 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::answer::{Answer, SCHEMA};
 use super::child::{self, Events, Group};
 
-/// Fast answers for a voice assistant; the user's own Codex settings are not used.
-const EFFORT: &str = "low";
-
-/// How hard it thinks: `EFFORT`, unless the eval tries another (NOTCHFOLK_CODEX_EFFORT).
-fn effort() -> String {
-    std::env::var("NOTCHFOLK_CODEX_EFFORT").unwrap_or_else(|_| EFFORT.to_owned())
-}
 const STDERR_LINES: usize = 20;
 /// `model/list` comes in pages; a plan has a handful of models, so a few pages are plenty.
 const MODEL_PAGES: usize = 5;
@@ -232,8 +225,19 @@ impl Codex {
         activity: Option<&UnboundedSender<String>>,
         draft: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
+        self.ask_with_images(prompt, &[], activity, draft).await
+    }
+
+    /// One turn with PNG paths as Codex `localImage` inputs before its text input.
+    pub async fn ask_with_images(
+        &mut self,
+        prompt: &str,
+        images: &[PathBuf],
+        activity: Option<&UnboundedSender<String>>,
+        draft: Option<&UnboundedSender<String>>,
+    ) -> anyhow::Result<Answer> {
         self.stderr.lock().unwrap().clear();
-        let answer = self.turn(prompt, activity, draft).await;
+        let answer = self.turn(prompt, images, activity, draft).await;
         // A token it renewed meanwhile goes back to the user's own Codex.
         link_sign_in(&user_home(), &home());
         answer.map_err(|err| self.explained(err))
@@ -289,13 +293,14 @@ impl Codex {
     async fn turn(
         &mut self,
         prompt: &str,
+        images: &[PathBuf],
         activity: Option<&UnboundedSender<String>>,
         draft: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
         self.open().await?;
         let thread = self.conversation.clone().unwrap_or_default();
-        let params = json!({"threadId": thread, "input": [{"type": "text", "text": prompt}],
-            "outputSchema": self.schema, "effort": effort()});
+        let params = json!({"threadId": thread, "input": turn_input(prompt, images),
+            "outputSchema": self.schema, "effort": super::brain::EFFORT});
         let started = self.send("turn/start", params).await?;
         let mut turn = None;
         let mut answer = None;
@@ -431,6 +436,17 @@ impl Codex {
             .await
             .context("codex stopped")
     }
+}
+
+/// The input of one turn: each attached picture as a local image, then the request as text. With no pictures this is
+/// the original single text input; `view_image = false` still disables Codex's own image tool, not these user inputs.
+fn turn_input(prompt: &str, images: &[PathBuf]) -> Vec<Value> {
+    let mut input: Vec<Value> = images
+        .iter()
+        .map(|path| json!({"type": "localImage", "path": path}))
+        .collect();
+    input.push(json!({"type": "text", "text": prompt}));
+    input
 }
 
 /// Codex's reply to request `id`, if `message` is it: its result, or why it refused.
@@ -802,6 +818,28 @@ mod tests {
             item["properties"]["terms"]["type"],
             serde_json::json!(["array", "null"])
         );
+    }
+
+    #[test]
+    fn image_inputs_precede_the_text_and_empty_images_keep_the_old_shape() {
+        let images = [
+            PathBuf::from("/tmp/one image.png"),
+            PathBuf::from("/tmp/two.png"),
+        ];
+        assert_eq!(
+            turn_input("describe these", &images),
+            vec![
+                json!({"type": "localImage", "path": "/tmp/one image.png"}),
+                json!({"type": "localImage", "path": "/tmp/two.png"}),
+                json!({"type": "text", "text": "describe these"}),
+            ]
+        );
+        assert_eq!(
+            turn_input("hello", &[]),
+            vec![json!({"type": "text", "text": "hello"})]
+        );
+        assert!(CONFIG.contains("view_image = false"));
+        assert!(CONFIG.contains("shell_tool = false"));
     }
 
     #[test]

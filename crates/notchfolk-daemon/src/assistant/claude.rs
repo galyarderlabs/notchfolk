@@ -60,7 +60,9 @@ impl Claude {
             // None of the user's settings, hooks, CLAUDE.md or MCP servers: only its sign-in, and how they
             // sign in (an API key helper, Bedrock or Vertex in their settings' `env`).
             .args(["--setting-sources", "", "--strict-mcp-config"])
-            .args(["--system-prompt", instructions, "--json-schema", SCHEMA]);
+            .args(["--system-prompt", instructions, "--json-schema", SCHEMA])
+            // The user's own effort setting is not read (no setting sources): Notchfolk's, for every model.
+            .args(["--effort", super::brain::EFFORT]);
         // A file only the user can read: on the command line, any user could read an API key in it.
         let sign_in = crate::store::data_dir().join("claude-sign-in.json");
         match sign_in_settings() {
@@ -115,31 +117,42 @@ impl Claude {
         activity: Option<&UnboundedSender<String>>,
         draft: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
+        self.ask_with_images(prompt, &[], activity, draft).await
+    }
+
+    /// One turn with PNG images attached before the text in Claude Code's stream-JSON content array.
+    pub async fn ask_with_images(
+        &mut self,
+        prompt: &str,
+        images: &[PathBuf],
+        activity: Option<&UnboundedSender<String>>,
+        draft: Option<&UnboundedSender<String>>,
+    ) -> anyhow::Result<Answer> {
         self.stderr.lock().unwrap().clear();
-        self.turn(prompt, activity, draft).await.map_err(|err| {
-            let stderr = Vec::from(self.stderr.lock().unwrap().clone()).join(" | ");
-            if stderr.is_empty() {
-                err
-            } else {
-                err.context(stderr)
-            }
-        })
+        self.turn(prompt, images, activity, draft)
+            .await
+            .map_err(|err| {
+                let stderr = Vec::from(self.stderr.lock().unwrap().clone()).join(" | ");
+                if stderr.is_empty() {
+                    err
+                } else {
+                    err.context(stderr)
+                }
+            })
     }
 
     /// Sends the prompt and reads events until the result, passing on steps and the draft as they come.
     async fn turn(
         &mut self,
         prompt: &str,
+        images: &[PathBuf],
         activity: Option<&UnboundedSender<String>>,
         draft: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
-        let message =
-            serde_json::json!({"type": "user", "message": {"role": "user", "content": prompt}});
+        let payload =
+            message_with_images(prompt, images).context("could not read attached image")?;
         // Claude Code that quit at once (signed out) still left its reason on stdout: read it then.
-        let sent = self
-            .stdin
-            .write_all(format!("{message}\n").as_bytes())
-            .await;
+        let sent = self.stdin.write_all(payload.as_bytes()).await;
         // Its first event and its answer carry the conversation's id; tool results, the bulk, are skipped.
         // Its answer is written into the StructuredOutput tool: that JSON, as it comes, is the draft.
         let words: &[&str] = &[
@@ -184,6 +197,61 @@ impl Claude {
         sent.context("claude stopped")?;
         bail!("claude stopped")
     }
+}
+
+/// A request as Claude Code reads it on stdin: one line of JSON, with the original text-only shape.
+fn message(prompt: &str) -> String {
+    let message =
+        serde_json::json!({"type": "user", "message": {"role": "user", "content": prompt}});
+    format!("{message}\n")
+}
+
+/// A request with attached PNG images as Claude Code reads it on stdin: image parts, then the text part.
+fn message_with_images(prompt: &str, images: &[PathBuf]) -> std::io::Result<String> {
+    if images.is_empty() {
+        return Ok(message(prompt));
+    }
+    let mut content = Vec::with_capacity(images.len() + 1);
+    for path in images {
+        let bytes = std::fs::read(path)?;
+        content.push(serde_json::json!({
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": encode_base64(&bytes),
+            }
+        }));
+    }
+    content.push(serde_json::json!({"type": "text", "text": prompt}));
+    let message =
+        serde_json::json!({"type": "user", "message": {"role": "user", "content": content}});
+    Ok(format!("{message}\n"))
+}
+
+/// Standard base64, without pulling a second implementation into this small wire formatter.
+fn encode_base64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = chunk.get(1).copied().map_or(0, u32::from);
+        let b2 = chunk.get(2).copied().map_or(0, u32::from);
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((triple >> 18) & 0x3f) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3f) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((triple >> 6) & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(triple & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
 }
 
 /// What Claude starts doing in a message, for the island: its web searches and the pages it reads.
@@ -399,6 +467,42 @@ mod tests {
         let search = json!({"type": "assistant", "message": {"content": [{"type": "text", "text": "x"},
             {"type": "tool_use", "name": "WebSearch", "input": {"query": "cuaca jakarta"}}]}});
         assert_eq!(steps(&search), ["Searching the web for “cuaca jakarta”…"]);
+    }
+
+    #[test]
+    fn image_messages_carry_base64_png_parts_then_text() {
+        let dir =
+            std::env::temp_dir().join(format!("notchfolk-claude-image-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let first = dir.join("first.png");
+        let second = dir.join("second.png");
+        std::fs::write(&first, b"\x89PNG\r\n\x1a\n").unwrap();
+        std::fs::write(&second, [0, 1, 2, 253, 254, 255]).unwrap();
+
+        let line = message_with_images("what is this?", &[first, second]).unwrap();
+        assert!(line.ends_with('\n'));
+        let wire: Value = serde_json::from_str(line.trim_end()).unwrap();
+        let content = wire["message"]["content"].as_array().unwrap();
+        assert_eq!(content.len(), 3);
+        assert_eq!(content[0]["type"], "image");
+        assert_eq!(content[0]["source"]["media_type"], "image/png");
+        assert_eq!(content[0]["source"]["data"], "iVBORw0KGgo=");
+        assert_eq!(content[1]["source"]["data"], "AAEC/f7/");
+        assert_eq!(content[2], json!({"type": "text", "text": "what is this?"}));
+
+        // No images means byte-for-byte the old text-only request, not an array with one text part.
+        let plain = message_with_images("hello", &[]).unwrap();
+        assert_eq!(plain, message("hello"));
+        let plain: Value = serde_json::from_str(plain.trim_end()).unwrap();
+        assert_eq!(plain["message"]["content"], "hello");
+        assert_eq!(
+            encode_base64(b"any carnal pleasure."),
+            "YW55IGNhcm5hbCBwbGVhc3VyZS4="
+        );
+        assert_eq!(encode_base64(b"f"), "Zg==");
+        assert_eq!(encode_base64(b"fo"), "Zm8=");
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

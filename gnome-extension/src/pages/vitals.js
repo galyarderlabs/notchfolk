@@ -3,10 +3,14 @@
 
 // The Vitals page: the machine's own pulse, every vital on it at once. The page grows
 // for its content as the Weather page does (the base height every page gets is too
-// small for fourteen numbers); the daemon samples every 2 s and the page fills:
+// small for its numbers); the daemon samples every 2 s and the page fills:
 // the two that change what you do next (the load and the temperature) big with the
-// sparkline between them, the cores and the machine's own numbers, the storage that
-// fills slowly, the network, battery and uptime.
+// sparkline between them, the cores and the machine's own numbers (the GPU among
+// them, when the machine has one that reports), the storage that fills slowly, the
+// network as a minute's graph with its two rates, and the battery and uptime.
+// Each new sample eases the storage meters to it and slides the network graph left
+// by one point rather than teleporting; a row's figure stays bright with its detail
+// (an amount, an arrow) dimmer beside it. The rules live in vitalsScale.js.
 
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
@@ -17,29 +21,75 @@ import {VERTICAL, px} from '../compat.js';
 import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT} from '../expanded.js';
 import {Page} from './page.js';
 import {label} from '../widgets.js';
+import {
+    meterDuration, networkLevel, networkPeak, storageLevel,
+    temperatureBand, temperatureColor, temperatureLevel,
+} from '../vitalsScale.js';
 
 /** How many samples a sparkline keeps: a minute at the daemon's 2 s. */
 const SPARK_POINTS = 30;
 
-/** The temperature's colour: green, amber, red - the one vital that can hurt. */
-function tempColor(celsius) {
-    if (celsius >= 75)
-        return '#ff6961';
-    if (celsius >= 60)
-        return '#ffb748';
-    return '#7dd87d';
-}
+/** How many samples the network graph keeps: a minute at the daemon's 2 s, its busiest setting the scale. */
+const NET_POINTS = 30;
 
-/** The temperature's band, in words, so the colour is never the only signal. */
-function tempBand(celsius) {
-    if (celsius <= 0)
-        return 'No sensor';
-    if (celsius >= 75)
-        return 'Hot';
-    if (celsius >= 60)
-        return 'Warm';
-    return 'Cool';
-}
+/** How long (ms) the network graph slides left when a new sample arrives. */
+const NET_SLIDE_MS = 400;
+
+/** How much taller than the base the page is: the base height cut off the footer, and the network graph
+ * and the GPU row each need a row of their own on top of that. */
+const EXTRA_HEIGHT = 90;
+
+// A storage meter: the fill is the bar's share, amber from 75% and red from 90%. A new sample glides
+// the fill to it (widgets.js LevelBar's pattern) instead of teleporting: the width is eased while on
+// screen, set at once off screen or with animations off, and the warm/hot colour follows the travelling
+// bar, not the target it is heading for. The fill's width stays the percent, as the page has always
+// sized it; the levelling rule itself lives in vitalsScale.js.
+const StorageMeter = GObject.registerClass(
+class StorageMeter extends St.Widget {
+    _init() {
+        super._init({style_class: 'notchfolk-vitals-bar-track', x_expand: true});
+        this._fill = new St.Widget({style_class: 'notchfolk-vitals-bar-fill', width: 0});
+        this.add_child(this._fill);
+        this._level = 0;
+        this._load = null;
+        // The colour follows the bar as it glides across the thresholds, not the target it is heading for.
+        this._fill.connect('notify::width', () => this._syncLoad());
+    }
+
+    /** 0..1: glides there from wherever the fill is now. */
+    set level(value) {
+        const level = value || 0;
+        if (Math.abs(level - this._level) < 0.001)
+            return;
+        const from = this._displayed();
+        this._level = level;
+        const target = Math.round(level * 100);
+        this._fill.remove_transition('width');
+        if (!this.mapped || !St.Settings.get().enable_animations || target === this._fill.width) {
+            this._fill.width = target;
+            this._syncLoad();
+            return;
+        }
+        this._fill.ease({
+            width: target, duration: meterDuration(from, level), mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+        });
+        this._syncLoad();
+    }
+
+    /** The share on screen now: the easing fill's width as a share of its full hundred. */
+    _displayed() {
+        return this._fill.width / 100;
+    }
+
+    _syncLoad() {
+        const load = storageLevel(this._displayed());
+        if (load === this._load)
+            return;
+        this._load = load;
+        this._fill.style = load === 'hot' ? 'background-color: #ff6961;'
+            : load === 'warm' ? 'background-color: #ffb748;' : null;
+    }
+});
 
 /** A rate in bytes/s, as a human's own words. */
 function rate(bytesPerSecond) {
@@ -72,6 +122,116 @@ function uptimeText(seconds) {
     return `${days > 0 ? `${days}d ` : ''}${hours}h ${minutes}m`;
 }
 
+// The network graph: a minute of download (a filled area) and upload (a dimmer line), both scaled to
+// the window's busiest sample either way, newest at the right edge. Each new sample slides the line
+// left by one point (the `shift` property, eased) instead of stepping it. Painted with Cairo on
+// repaint, as the sparkline is; the scaling itself lives in vitalsScale.js.
+const NetGraph = GObject.registerClass({
+    Properties: {
+        // How far (in samples) the series sits right of rest, gliding back to 0 as a new sample arrives.
+        'shift': GObject.ParamSpec.double('shift', null, null, GObject.ParamFlags.READWRITE, 0, 1, 0),
+    },
+}, class NetGraph extends St.DrawingArea {
+    _init() {
+        super._init({
+            style_class: 'notchfolk-vitals-netgraph',
+            x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+        });
+        /** The plotted rates, oldest first; the paint scales both series to one shared peak. */
+        this._down = [];
+        this._up = [];
+        this._shift = 0;
+        this.connect('repaint', area => this._paint(area));
+    }
+
+    get shift() {
+        return this._shift;
+    }
+
+    set shift(value) {
+        this._shift = value;
+        this.notify('shift');
+        this.queue_repaint();
+    }
+
+    /** Plots new `down`/`up` samples, sliding them in from one sample to the right (at once when there
+     * is nothing yet, off screen, or animations are off). */
+    setSeries(down, up) {
+        const had = this._down.length > 0;
+        this._down = down.slice();
+        this._up = up.slice();
+        this.remove_transition('shift');
+        if (!had || !this.mapped || !St.Settings.get().enable_animations) {
+            this._shift = 0;
+            this.queue_repaint();
+            return;
+        }
+        this._shift = 1;
+        this.ease_property('shift', 0, {duration: NET_SLIDE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    _paint(area) {
+        const cr = area.get_context();
+        const [width, height] = area.get_surface_size();
+        if (width <= 0 || height <= 0) {
+            cr.$dispose();
+            return;
+        }
+        const down = this._down.slice(-NET_POINTS);
+        const up = this._up.slice(-NET_POINTS);
+        const base = height - px(2);
+        const top = px(2);
+        // The zero line, so idle traffic reads as a flat line along the bottom, not an empty graph.
+        cr.setSourceRGBA(1, 1, 1, 0.12);
+        cr.setLineWidth(px(1));
+        cr.moveTo(0, base - px(0.5));
+        cr.lineTo(width, base - px(0.5));
+        cr.stroke();
+        if (down.length < 2) {
+            cr.$dispose();
+            return;
+        }
+        // One scale for both directions: the busiest sample in the window, either way.
+        const peak = networkPeak([...down, ...up]);
+        const count = down.length;
+        const step = width / (NET_POINTS - 1);
+        const head = base - top;
+        // The shift slides the whole line in from one sample to the right, then eases it back to rest.
+        const x = i => width - (count - 1 - i) * step + this._shift * step;
+        const y = value => base - networkLevel(value, peak) * head;
+        const line = points => {
+            cr.moveTo(x(0), y(points[0]));
+            for (let i = 1; i < points.length; i++)
+                cr.lineTo(x(i), y(points[i]));
+        };
+        cr.setLineCap(1);
+        cr.setLineJoin(1);
+        cr.setLineWidth(px(1.5));
+        // Download: the area under its line, then the line itself, in the page's warm gold.
+        line(down);
+        cr.lineTo(x(count - 1), base);
+        cr.lineTo(x(0), base);
+        cr.closePath();
+        cr.setSourceRGBA(1, 0.81, 0.36, 0.18);
+        cr.fill();
+        line(down);
+        cr.setSourceRGBA(1, 0.81, 0.36, 0.9);
+        cr.stroke();
+        // Upload: a dimmer line only, so the two stay told apart where they overlap.
+        cr.setSourceRGBA(1, 1, 1, 0.5);
+        line(up);
+        cr.stroke();
+        // A dot on each series' newest point: where it is now.
+        cr.setSourceRGBA(1, 0.81, 0.36, 0.9);
+        cr.arc(x(count - 1), y(down[count - 1]), px(1.8), 0, Math.PI * 2);
+        cr.fill();
+        cr.setSourceRGBA(1, 1, 1, 0.5);
+        cr.arc(x(count - 1), y(up[count - 1]), px(1.8), 0, Math.PI * 2);
+        cr.fill();
+        cr.$dispose();
+    }
+});
+
 export const VitalsPage = GObject.registerClass({
 }, class VitalsPage extends Page {
     _init(daemon, settings, {height}) {
@@ -83,10 +243,11 @@ export const VitalsPage = GObject.registerClass({
         this.name = 'vitals';
         // The growth fires at build time too, not only when Large toggles.
         this.onPageHeight(height);
-        // A little taller than the base: the footer was cut off at the base height.
-        this.pageHeight = height + 40;
+        // Taller than the base: the footer was cut off at the base height.
+        this.pageHeight = height + EXTRA_HEIGHT;
         this._settings = settings;
         this._cpuHistory = [];
+        this._netHistory = {down: [], up: []};
         this._cores = [];
         this._coreSignature = '';
 
@@ -139,19 +300,44 @@ export const VitalsPage = GObject.registerClass({
         loadRow.add_child(this._procNote);
         column.add_child(loadRow);
 
+        // ── The GPU, only when the machine has one that reports its use ──
+        const gpuRow = new St.BoxLayout({style_class: 'notchfolk-vitals-info-row', x_expand: true});
+        gpuRow.add_child(label('GPU', 'notchfolk-vitals-info-name'));
+        this._gpuNote = label('', 'notchfolk-vitals-info-value', {
+            x_expand: true, x_align: Clutter.ActorAlign.END,
+        });
+        gpuRow.add_child(this._gpuNote);
+        this._gpuFreqNote = label('', 'notchfolk-vitals-info-proc');
+        gpuRow.add_child(this._gpuFreqNote);
+        this._gpuRow = gpuRow;
+        column.add_child(gpuRow);
+
         // ── The storage that fills slowly, a row each ──
         column.add_child(new St.Widget({style_class: 'notchfolk-vitals-hairline'}));
         this._memBar = this._storageRow('Memory', column);
         this._swapBar = this._storageRow('Swap', column);
         this._diskBar = this._storageRow('Disk', column);
 
-        // ── The footer: the network, the battery, the uptime ──
+        // ── The network: a minute's graph, the two rates beside it ──
         column.add_child(new St.Widget({style_class: 'notchfolk-vitals-hairline'}));
+        const netRow = new St.BoxLayout({style_class: 'notchfolk-vitals-info-row', x_expand: true});
+        netRow.add_child(label('Net', 'notchfolk-vitals-info-name'));
+        this._netGraph = new NetGraph();
+        netRow.add_child(this._netGraph);
+        // The rates as their own figures, the arrows a quieter detail beside them.
+        this._netDown = label('', 'notchfolk-vitals-rate');
+        this._netUp = label('', 'notchfolk-vitals-rate');
+        const netValues = new St.BoxLayout({
+            style_class: 'notchfolk-vitals-net-values', y_align: Clutter.ActorAlign.CENTER,
+        });
+        for (const actor of [label('\u2193', 'notchfolk-vitals-arrow'), this._netDown,
+            label('\u2191', 'notchfolk-vitals-arrow'), this._netUp])
+            netValues.add_child(actor);
+        netRow.add_child(netValues);
+        column.add_child(netRow);
+
+        // ── The footer: the battery, the uptime ──
         const footer = new St.BoxLayout({style_class: 'notchfolk-vitals-footer', x_expand: true});
-        this._netDown = label('', 'notchfolk-vitals-footer-value');
-        footer.add_child(this._netDown);
-        this._netUp = label('', 'notchfolk-vitals-footer-value');
-        footer.add_child(this._netUp);
         this._battery = label('', 'notchfolk-vitals-footer-value');
         footer.add_child(this._battery);
         this._uptime = label('', 'notchfolk-vitals-footer-value');
@@ -167,25 +353,32 @@ export const VitalsPage = GObject.registerClass({
         this.watch(['vitals', 'system'], () => this._refresh());
         this._refresh();
     }
-    /** The page grows a little above the base (the footer was cut off at it);
-     * only the base heights (150, 210) trigger the growth, so it never loops. */
+    /** The page grows above the base (the footer was cut off at it, and the network graph and the GPU row
+     * need their own room); only the base heights (150, 210) trigger the growth, so it never loops. */
     onPageHeight(height) {
         if (height !== PAGE_HEIGHT && height !== LARGE_PAGE_HEIGHT)
             return;
-        this.pageHeight = height + 40;
+        this.pageHeight = height + EXTRA_HEIGHT;
     }
 
     _storageRow(name, parent) {
         const box = new St.BoxLayout({style_class: 'notchfolk-vitals-storage', x_expand: true});
         box.add_child(label(name, 'notchfolk-vitals-storage-name'));
-        const fill = new St.Widget({style_class: 'notchfolk-vitals-bar-fill'});
-        const track = new St.Widget({style_class: 'notchfolk-vitals-bar-track', x_expand: true});
-        track.add_child(fill);
-        box.add_child(track);
-        const value = label('', 'notchfolk-vitals-storage-value', {x_align: Clutter.ActorAlign.END});
-        box.add_child(value);
+        const meter = new StorageMeter();
+        box.add_child(meter);
+        // The figure (the percent) split from its detail (the amounts), the detail dimmer beside it.
+        const value = label('', 'notchfolk-vitals-storage-value');
+        const detail = label('', 'notchfolk-vitals-detail');
+        detail.visible = false;
+        const values = new St.BoxLayout({
+            style_class: 'notchfolk-vitals-values',
+            x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER,
+        });
+        values.add_child(value);
+        values.add_child(detail);
+        box.add_child(values);
         parent.add_child(box);
-        return {value, fill, track, box};
+        return {value, detail, meter, box};
     }
 
     /** The sparkline: the last minute of CPU, a smooth line with a warm gradient under. */
@@ -264,10 +457,12 @@ export const VitalsPage = GObject.registerClass({
         const celsius = vitals.temperature_c;
         const unit = this._unit === 'F' ? 'F' : 'C';
         const shown = unit === 'F' ? celsius * 9 / 5 + 32 : celsius;
+        const level = temperatureLevel(celsius);
+        const color = celsius > 0 ? temperatureColor(level) : null;
         this._tempValue.text = celsius > 0 ? `${Math.round(shown)}\u00b0${unit}` : '\u2014';
-        this._tempValue.style = celsius > 0 ? `color: ${tempColor(celsius)};` : null;
-        this._tempNote.text = tempBand(celsius);
-        this._tempNote.style = celsius > 0 ? `color: ${tempColor(celsius)};` : null;
+        this._tempValue.style = color ? `color: ${color};` : null;
+        this._tempNote.text = temperatureBand(level);
+        this._tempNote.style = color ? `color: ${color};` : null;
 
         this._syncCores(vitals.cpu_cores ?? []);
         this._freqNote.text = vitals.cpu_frequency_mhz > 0
@@ -275,13 +470,33 @@ export const VitalsPage = GObject.registerClass({
         this._loadNote.text = `${(vitals.load_1 ?? 0).toFixed(2)} \u00b7 ${(vitals.load_5 ?? 0).toFixed(2)} \u00b7 ${(vitals.load_15 ?? 0).toFixed(2)}`;
                 this._procNote.text = ` \u00b7 ${vitals.process_count ?? 0} proc`;
 
+        // The GPU row only exists when the daemon found a card that reports its use; a daemon that does not
+        // know the fields yet (null or absent) leaves it hidden. The share and the frequency are shown
+        // independently, so a card that reports only one of them still shows it.
+        const gpuPercent = vitals.gpu_percent;
+        const gpuMhz = vitals.gpu_frequency_mhz;
+        const hasPercent = typeof gpuPercent === 'number';
+        const hasMhz = typeof gpuMhz === 'number' && gpuMhz > 0;
+        this._gpuRow.visible = hasPercent || hasMhz;
+        this._gpuNote.text = hasPercent ? `${Math.round(gpuPercent)}%` : '\u2014';
+        this._gpuFreqNote.text = hasMhz ? ` \u00b7 ${(gpuMhz / 1000).toFixed(2)} GHz` : '';
+
         this._setRow(this._memBar, vitals.memory_used_bytes, vitals.memory_total_bytes);
         this._setRow(this._swapBar, vitals.swap_used_bytes, vitals.swap_total_bytes);
         this._swapBar.box.visible = vitals.swap_total_bytes > 0;
         this._setRow(this._diskBar, vitals.disk_used_bytes, vitals.disk_total_bytes);
 
-        this._netDown.text = `\u2193 ${rate(vitals.network_down_bytes_per_s)}`;
-        this._netUp.text = `\u2191 ${rate(vitals.network_up_bytes_per_s)}`;
+        const netDown = vitals.network_down_bytes_per_s ?? 0;
+        const netUp = vitals.network_up_bytes_per_s ?? 0;
+        this._netHistory.down.push(netDown);
+        this._netHistory.up.push(netUp);
+        if (this._netHistory.down.length > NET_POINTS)
+            this._netHistory.down.shift();
+        if (this._netHistory.up.length > NET_POINTS)
+            this._netHistory.up.shift();
+        this._netGraph.setSeries(this._netHistory.down, this._netHistory.up);
+        this._netDown.text = rate(netDown);
+        this._netUp.text = rate(netUp);
         const battery = this.daemon.state?.system?.battery;
         this._battery.text = battery
             ? `${battery.charging ? '\u26a1 ' : ''}${battery.percent}%` : '';
@@ -289,11 +504,13 @@ export const VitalsPage = GObject.registerClass({
         this._uptime.text = `Up ${uptimeText(vitals.uptime_seconds ?? 0)}`;
     }
 
+    /** One storage row: the figure (the percent), its detail (the amounts), and the meter's glide to the
+     * share. The bar's warm/hot colour follows the fill as it travels (see StorageMeter). */
     _setRow(row, used, total) {
         const percent = share(used, total);
-        row.value.text = total > 0 ? `${percent}%  \u00b7  ${size(used)} / ${size(total)}` : '\u2014';
-        row.fill.width = Math.round(percent);
-        row.fill.style = percent >= 90 ? 'background-color: #ff6961;'
-            : percent >= 75 ? 'background-color: #ffb748;' : null;
+        row.meter.level = percent / 100;
+        row.value.text = total > 0 ? `${percent}%` : '\u2014';
+        row.detail.text = total > 0 ? `${size(used)} / ${size(total)}` : '';
+        row.detail.visible = total > 0;
     }
 });

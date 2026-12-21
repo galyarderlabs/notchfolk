@@ -8,7 +8,7 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {VERTICAL, onUiScale} from '../compat.js';
+import {VERTICAL, iconSize, onUiScale} from '../compat.js';
 import * as Format from '../format.js';
 import * as Palette from '../palette.js';
 import {Ring, icon, iconButton, label, soundOnClick} from '../widgets.js';
@@ -26,7 +26,12 @@ const RING_SIZE = 82;
 /** Reset and Start, at the right, in a slot as wide as both (CSS px): Reset appearing moves nothing. */
 const CONTROLS_WIDTH = 152;
 /** Shown until notchfolkd reports the timer: a fresh 25-minute focus session. */
-const DEFAULT_STATE = {phase: 'idle', running: false, remaining_ms: 25 * 60000, duration_ms: 25 * 60000, today_sessions: 0};
+export const DEFAULT_STATE = {phase: 'idle', running: false, remaining_ms: 25 * 60000, duration_ms: 25 * 60000, today_sessions: 0};
+
+/** The time left in `state`, in ms; counted locally from `ends_at_ms` while running. Shared with Home's timer card. */
+export function remainingMs(state) {
+    return state.running ? Math.max(0, state.ends_at_ms - Format.nowMs()) : state.remaining_ms;
+}
 /** The lengths the steppers keep to, in minutes (as Settings). */
 const STEPPERS = [
     {key: 'focus_minutes', label: 'Work', min: 1, max: 180},
@@ -46,7 +51,7 @@ class TimerPage extends Page {
         this.name = 'focus';
 
         // The coloured progress ring anchors the page; the larger countdown gets its own space.
-        const glyph = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: 29, style_class: 'notchfolk-timer-glyph'});
+        const glyph = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: iconSize(29), style_class: 'notchfolk-timer-glyph'});
         this._ring = new Ring({size: RING_SIZE, lineWidth: 5, trackOpacity: 0.22, child: glyph});
         this._ring.y_align = Clutter.ActorAlign.CENTER;
         this.add_child(this._ring);
@@ -72,7 +77,7 @@ class TimerPage extends Page {
         this._reset.y_align = Clutter.ActorAlign.CENTER;
         controls.add_child(this._reset);
         const pill = new St.BoxLayout({style_class: 'notchfolk-start-pill-box'});
-        this._playIcon = new St.Icon({gicon: icon('notchfolk-play-symbolic'), icon_size: 13, y_align: Clutter.ActorAlign.CENTER});
+        this._playIcon = new St.Icon({gicon: icon('notchfolk-play-symbolic'), icon_size: iconSize(13), y_align: Clutter.ActorAlign.CENTER});
         this._playLabel = label('Start', 'notchfolk-start-pill-label');
         pill.add_child(this._playIcon);
         pill.add_child(this._playLabel);
@@ -148,7 +153,7 @@ class TimerPage extends Page {
     _update() {
         const state = this.daemon.state.pomodoro ?? DEFAULT_STATE;
         const idle = state.phase === 'idle';
-        const remaining = this._remaining(state);
+        const remaining = remainingMs(state);
 
         const onBreak = state.phase === 'short_break' || state.phase === 'long_break';
         this._ring.color = onBreak ? Palette.GREEN : Palette.RED;
@@ -168,16 +173,11 @@ class TimerPage extends Page {
         this._scheduleTick(state);
     }
 
-    /** In ms; counted locally from `ends_at_ms` while running. */
-    _remaining(state) {
-        return state.running ? Math.max(0, state.ends_at_ms - Format.nowMs()) : state.remaining_ms;
-    }
-
     /** Re-renders just after the displayed second changes. */
     _scheduleTick(state) {
         if (!this.active || !state.running)
             return;
-        const remaining = this._remaining(state);
+        const remaining = remainingMs(state);
         // At zero, notchfolkd's PhaseFinished brings the next state.
         if (remaining <= 0)
             return;

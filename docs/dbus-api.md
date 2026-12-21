@@ -34,6 +34,7 @@ the pick. A player put away with `Dismiss` is left out until it plays again.
 | `Choose(s name)` | | Show and control the player `name` (from `Players`). |
 | `Dismiss()` | | Put the active player away until it plays again (the Music page's ×); another shows, or none. |
 | `SetLyrics(b enabled)` | | Look lyrics up online (LRCLIB), or not; off, `Lyrics` says `off`. The extension sends its setting whenever notchfolkd appears. |
+| `SetLyricsNetease(b enabled)` | | When LRCLIB has no lyrics for a song, ask NetEase Cloud Music (music.163.com) too, sending the song's title and artist; off until said. NetEase's answers are cached apart from LRCLIB's, and a failed NetEase lookup leaves LRCLIB's answer standing. Sent before `SetLyrics`, so the first lookup knows where it may ask; a notchfolkd from before this method refuses it and looks on LRCLIB alone. |
 | `SetWatching(b watching)` | | While on, read the active player at once and then every second it plays (every 0.35 s to confirm a read that fell behind or while it buffers, every 0.5 s after a read that was off or while a new speed is measured, every 10 s after a read failed). The extension turns it on only while the open island shows the position (the player or lyrics), and sends it again whenever notchfolkd appears; off, notchfolkd sets no timer at all. |
 | `NowPlaying` | `s` | `{available, identity, desktop_entry, status, title, artist, album, art_path, length_us, position_us, sampled_at_ms, rate, can_go_next, can_go_previous, can_play_pause, can_seek, resting}`; `resting`: a browser's media that is over (paused at its end, or paused for a minute), which the closed island leaves out |
 | `Lyrics` | `s` | `{track, status, lines: [{time_ms, text}]}`; `status` is `none`, `loading`, `synced`, `plain` (lines have `time_ms` -1), `instrumental`, `not_found`, `error` (LRCLIB could not be reached), `unavailable` (LRCLIB answered but is busy or failing) or `off` (turned off with `SetLyrics`); notchfolkd retries `error` and `unavailable` on its own. |
@@ -92,6 +93,10 @@ from GNOME Shell, not from here.)
 |---|---|---|
 | `Add(s date, s text) → t id` | | Adds an event on `date` (`YYYY-MM-DD`) from a line of text, taking its time from it: `Dinner 8:00 pm`, `Standup 9:00-9:15`, `Gym at 7pm`; without a time it lasts all day. A date that does not exist, or no title left, is refused with `InvalidArgs`. |
 | `AddTo(s calendar, s date, s text) → s` | | As `Add`, to a desktop calendar: a uid `Calendars` lists, or `"notchfolk"` for Notchfolk's own; `""`, or a uid no longer there, tries each account calendar in order (without waiting on which only read: one that does turns the event down). When none takes it (read only, offline, signed out) the event is kept in Notchfolk's own instead. A calendar out of reach (EDS offline, or its server not taking a TCP connection within 3 seconds; behind a proxy, EDS's word is taken) isn't written to, as EDS would only queue the event: the event waits in Notchfolk's own (its `send`) and notchfolkd tries it again every 30 seconds with the same iCalendar uid, so it never lands twice; once there it leaves Notchfolk's own. It stays in Notchfolk's own for good when its calendar goes, or turns it down 10 times running. One its server had, with no answer within 20 seconds, counts as added, so it never shows twice; one still on its way to the server by then waits in Notchfolk's own as above. Returns where it went: the calendar's uid, or `""` for Notchfolk's own. |
+| `AddDetails(s calendar, s date, s title, s start, s end) → s` | | As `AddTo`, with the title and times given apart (the Calendar page's Time row): `start` and `end` are `HH:MM` or `""` (no start: all day; no end: none given), and the title is kept whole, numbers and times in it too. Fails (`InvalidArgs`) on a time that is not `HH:MM`, an end not after the start, or no title. Natural-language `Add` and `AddTo` are unchanged. |
+| `Update(t id, s date, s title, s start, s end)` | | Changes one of Notchfolk's own events, keeping its id; arguments as `AddDetails`. Fails (`InvalidArgs`) when it is gone or waiting to be sent. |
+| `RemoveDesktop(s source_uid, s event_uid)` | | Deletes a non-repeating event from a writable desktop calendar through Evolution Data Server (`RemoveObjects`). Read-only calendars and recurring events return an error. |
+| `EditDesktop(s source_uid, s event_uid, s title, s date, s start, s end)` | | Changes a desktop calendar's event through Evolution Data Server (`ModifyObjects`): its title, and with a `date` its day and times (`""` keeps them). The uid, attendees, meeting links, reminders and anything else it holds stay as they were. A repeating event is refused (`Failed`: edit it in the calendar app), as is a calendar that only reads. The edit stamps `DTSTAMP` and `LAST-MODIFIED`, and new times raise `SEQUENCE`. |
 | `Calendars() → s` | | The desktop's calendars a new event can go to, `[{uid, name, account, color}]` by account (its own calendar first) and name: those of Online Accounts and other accounts in Evolution Data Server, without the ones that only read (birthdays, weather, web subscriptions, and any EDS reports as not `Writable`, such as a subscribed holiday calendar) nor EDS's own on this computer. `[]` without accounts; fails (Failed) while EDS can't be asked (not running yet), so that is never taken for no accounts. |
 | `Colors() → s` | | Every desktop calendar's colour, `{uid: "#rrggbb"}`, read only ones too: GNOME Shell's events name their calendar's uid on the first line of their id. `{}` without EDS. |
 | `Parse(s text) → s` | | How `Add` reads `text`, without adding it: `{title, start, end}`, times as `HH:MM` or null. Fails (InvalidArgs) when no title is left. |
@@ -111,6 +116,14 @@ opened reads as read only until it has reached its server) for its `Writable`
 property. Writable is remembered while notchfolkd runs; read only, for an hour, and
 only from a server that takes a connection (out of reach, EDS calls a calendar
 read only for now).
+
+`EditDesktop` and `RemoveDesktop` serialize each read-modify-write change:
+`Calendar.Open`, the `Writable` property and `GetObject(uid, "")`, then
+`ModifyObjects` or `RemoveObjects` for this occurrence only, asking the provider
+to fail on conflicts and send no invitations. Recurring events are refused.
+EDS 3.56 can return the event inside a `VCALENDAR`; only its `VEVENT` is sent
+back to `ModifyObjects`, which refuses the wrapper on CalDAV calendars such as
+Google's. A calendar that does not answer says so in the form.
 
 `MeetingLink` reads the event from Evolution Data Server
 (`org.gnome.evolution.dataserver.Calendar8`, else `Calendar7`:
@@ -291,7 +304,8 @@ load, processes and the CPU's frequency included — published as the weather is
 
 The voice assistant. notchfolkd records the microphone, turns speech into text
 (whisper.cpp, through `notchfolk-whisper`), asks the AI picked in Settings
-(Claude Code, Codex, Grok, opencode or agy, with the user's own sign-in), runs the look-up
+(Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi, opencode or agy,
+with the user's own sign-in), runs the look-up
 tools the AI asks for (finding files and apps, reading small text files), and
 publishes the answer; the extension runs its actions. It works step by step:
 desktop actions the AI takes mid-way go to the extension in the `acting`
@@ -315,15 +329,16 @@ starts it; notchfolkd follows the log to the end (its last line is
 | `Listen(s context)` | | Records a request until the user pauses, then answers it. `context` is JSON from the extension: `{apps, running, windows, actions, provider, agy_model, claude_model, codex_model, grok_model, opencode_model, whisper_model, language, keep_chat, selection, notifications}`; `keep_chat` is `day`, `idle-2h` or `idle-30m`; `actions` lists the action types it can run, and the AI is offered only those. |
 | `Warm(s context)` | | The island opened on the assistant: starts the AI so the request to come is answered sooner. Asks nothing. |
 | `Ask(s text, s context)` | | Answers a typed request, with the same context. |
+| `AskWithImages(s text, aay images, s context)` | | `Ask` with PNG pictures pasted into the field: up to 4, each at most 16 MiB and 40,000,000 pixels; more, an empty picture, or unreadable input is refused with `InvalidArgs` and says why. Decoding and scaling run off the runtime thread. Each picture is scaled to 2576 px on its longest side and targets at most 3.75 MB (5 MB once base64-encoded), and is saved with a thumbnail of 192×144 px at most in `~/.local/share/notchfolk/chat-images` only after the actual provider is known to accept images. `text` may be empty when pictures are present. Claude Code, Codex and opencode accept them; Hermes, OMP, OpenAI-compatible/custom API, Grok and Antigravity publish an assistant `error` ("&lt;AI&gt; can’t read pictures") before anything is saved or sent. GNOME Shell only. |
 | `Stop()` | | Stops recording and answers what was said so far. |
 | `End()` | | The island closed: listening stops, and the AI and the speech model quit. A request being answered carries on in the background and finishes as a `reply` or `error`. |
 | `Results(t step, s results)` | | What the actions handed out as `step` did: JSON `[{type, ok, detail}]`, one per action, in order. Unanswered within 20 s, they count as not done. |
 | `Cancel()` | | Stops the request being answered; the AI quits. |
-| `NewChat()` | | Starts a new conversation. The old one comes back with `UndoNewChat()` within 5 seconds; after that it is deleted, with the AI's copy. |
+| `NewChat()` | | Starts a new conversation. The old one comes back with `UndoNewChat()` within 5 seconds; after that it is kept under `chats/` for History, as one of at most ten archived conversations. |
 | `UndoNewChat()` | | Brings back the conversation `NewChat` put away. |
-| `ClearChat()` | | Deletes the conversation now, with the AI's copy. Any caller (Settings asks it). |
+| `ClearChat()` | | Ends the active conversation now and keeps it, with any Undo conversation, under `chats/` for History. Any caller (Settings asks it). |
 | `State` | `s` | `{phase, heard, reply, actions, error, hint, sign_in, provider, set_up, model, listen, heard_nothing, activity, turn, step}`. With `sign_in`, signing in to `provider` fixes the error; with `set_up`, running `notchfolk-setup-voice model` does. `phase` is `idle`, `listening`, `transcribing`, `thinking`, `acting`, `reply` or `error`. In `acting`, `actions` are to run now, once per `step`, and reported with `Results`; in `reply`, they are what the answer asks, run once per `turn`. `activity` says what the AI is doing while it thinks ("Searching ~/Downloads for “ttd”…"); `draft`, its answer so far as it writes it. `card` is the command it asked to run, or null: `{id, command, why, detail, risks, status, output, seconds, exit, stop}`, `risks` some of `root`, `internet`, `removes`, `status` `waiting`, `running`, `done`, `failed`, `denied` or `stopped`, `output` its last lines (secrets blanked), and `stop` the argv that stops it. |
-| `History` | `s` | The conversation: `[{role, text, spoken, command, status, at}]`, `role` `user`, `assistant` or `command` (with `command` and its `status`), the newest 50. |
+| `History` | `s` | The conversation: `[{role, text, spoken, images, thumbs, command, status, at}]`, `role` `user`, `assistant` or `command` (with `command` and its `status`), the newest 50. A request sent with pictures has `images`, the absolute paths of the PNGs as sent, and `thumbs`, their thumbnail paths in the same order, which the island draws. Both fields are omitted on text-only messages, whose shape is unchanged. |
 | `Models` | `s` | Each AI installed and signed in, its plan and the models the plan allows: `{claude, codex, grok, opencode, agy}`, each `{plan, default, default_name, models: [{id, name}], checked_ms}`. `plan` is as the account has it (`Team`, `Pro`, `Free`; empty for agy, whose plan cannot be read); `default` is what an empty model in the context answers with (empty: the CLI's own choice). Claude's models are its aliases (`opus`, `sonnet`, `haiku`, never Fable), named as the model each means now, from Claude Code's own cached catalog; Codex's from its app server's `model/list`; Grok's from `grok models`; opencode's from `opencode models` (no plan; its default is the model the user's own opencode uses); agy's from `agy models`. Kept in `models.json`. Any caller (Settings reads it). |
 | `RefreshModels()` | | Looks at `Models` again in the background and returns at once; each AI but Claude at most once a minute. Also looked at: Codex's and Claude's when the usage shows another plan, agy's, Grok's and opencode's every 6 hours as the assistant opens (and Codex's when it has none), and an AI's after it refused a model. Any caller. |
 | `ModelSwitched` (signal) | `ssss` | `(provider, plan, picked, used)`, by names: the AI answers with `used` because its plan lacks `picked` (or it refused it, and the request was asked again with `used`). Once per pick; the pick is kept and used again once the plan allows it. |
@@ -337,14 +352,22 @@ How much of the user's AI plans is used. Claude's numbers come from
 ten minutes, at most every two when refreshed; offline, again within a
 minute; backing off after the server fails; never refreshing the sign-in);
 ChatGPT's from `chatgpt.com/backend-api/wham/usage` with Codex's sign-in (as
-often as Claude's; when that fails, from Codex's own logs). Turned off,
-nothing runs.
+often as Claude's; when that fails, from Codex's own logs). Antigravity's
+come from the official `agy --print /usage` (agy 1.1.11 and newer, which
+spends no quota), only on `Refresh` and then at most every 30 minutes (5
+after a failed read, which is first tried again by itself 20 seconds, a
+minute and three minutes on); its last numbers are kept in `usage-agy.json`.
+OpenCode Go is read from OpenCode 2's Console or Go's API-key endpoint, and
+Qwen Code's token and coding plans from the Bailian CLI's OAuth Console
+sign-in; those two are asked every 5 minutes, at most every 2 when refreshed,
+and back off for 15 minutes after a failure. The new providers are off unless
+Settings turns them on. Turned off, nothing runs.
 
 | Member | Signature | |
 |---|---|---|
-| `SetConfig(s config)` | | `{enabled, claude, codex, grok, assistant, warn, critical}`, from Settings; off until set. `assistant` false: a plan seen here starts no AI to list its models. |
-| `Refresh()` | | Reads again now (Claude at most every two minutes). |
-| `Usage` | `s` | `{providers: [{id, name, plan, windows: [{label, percent, resets_at_ms}], updated_ms, note}]}`; a provider not signed in is left out. |
+| `SetConfig(s config)` | | `{enabled, claude, codex, grok, agy, opencode, qwen, assistant, warn, critical}`, from Settings; off until set. `agy`, `opencode` and `qwen` are off unless sent. `assistant` false: a plan seen here starts no AI to list its models, and Antigravity is not asked. |
+| `Refresh()` | | The page opened: reads again now (Claude and the OpenCode/Qwen readers at most every two minutes, Antigravity every 30). |
+| `Usage` | `s` | `{providers: [{id, name, plan, windows: [{label, percent, resets_at_ms}], updated_ms, note, empty?}]}`; a provider not signed in is left out. Antigravity is a card per pool agy lists: `agy` (Gemini), `agy-claude-gpt`, `agy-argon`, each with plan `Antigravity`; OpenCode Go uses `opencode`, and Qwen Code uses `qwen`. |
 | `Alert` (signal) | `ssdx` | `(provider, window, percent, resets_at_ms)`: a limit passed the warning or the critical share, once per window. |
 
 ## io.galyarderlabs.notchfolk.Router1

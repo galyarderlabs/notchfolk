@@ -23,8 +23,6 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::answer::{Answer, SCHEMA};
 use super::child::{self, Events};
 
-/// Fast answers for a voice assistant; the user's own Grok settings are not used.
-const EFFORT: &str = "low";
 const STDERR_LINES: usize = 20;
 /// Longest a first request waits for `grok models` to name the plan's default.
 const DEFAULT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -48,11 +46,6 @@ enabled = false
 [workflows]
 enabled = false
 ";
-
-/// How hard it thinks: `EFFORT`, unless the eval tries another (NOTCHFOLK_GROK_EFFORT).
-fn effort() -> String {
-    std::env::var("NOTCHFOLK_GROK_EFFORT").unwrap_or_else(|_| EFFORT.to_owned())
-}
 
 /// What each turn's `grok` run needs, and the conversation it resumes.
 pub struct Grok {
@@ -186,7 +179,12 @@ impl Grok {
             // Headless runs can't ask: the web tools are allowed by name, nothing else is.
             .args(["--allow", "WebFetch", "--allow", "WebSearch"])
             .args(["--no-plan", "--no-subagents", "--no-memory"])
-            .args(["--reasoning-effort", &effort(), "--max-turns", MAX_TURNS])
+            .args([
+                "--reasoning-effort",
+                super::brain::EFFORT,
+                "--max-turns",
+                MAX_TURNS,
+            ])
             .arg("--leader-socket")
             .arg(home().join("leader.sock"))
             .arg("--cwd")
@@ -561,10 +559,29 @@ pub fn sign_in() -> Option<SignIn> {
     sign_in_from(&value)
 }
 
-/// Picks from parsed `auth.json`; entries without a token or user id are skipped.
+/// Whether `origin` is on x.ai or grok.com: `auth.json` can hold third-party sessions (such as
+/// `cursor::session` with `oidc_issuer: "https://cursor.com"`) whose tokens Grok's billing proxy
+/// rejects with 401.
+fn is_xai_origin(origin: &str) -> bool {
+    let Some(rest) = origin.strip_prefix("https://") else {
+        return false;
+    };
+    let host = rest
+        .split(['/', ':', '?'])
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    host == "x.ai" || host.ends_with(".x.ai") || host == "grok.com" || host.ends_with(".grok.com")
+}
+
+/// Picks from parsed `auth.json`; non-xAI sessions and entries without a token or user id are skipped.
 fn sign_in_from(value: &Value) -> Option<SignIn> {
     let mut best: Option<SignIn> = None;
-    for entry in value.as_object()?.values() {
+    for (key, entry) in value.as_object()? {
+        let origin = entry["oidc_issuer"].as_str().unwrap_or(key);
+        if !is_xai_origin(origin) {
+            continue;
+        }
         let Some(token) = entry["key"].as_str().filter(|token| !token.is_empty()) else {
             continue;
         };
@@ -870,13 +887,18 @@ mod tests {
         let auth = json!({"https://auth.x.ai::one": {"key": "old", "user_id": "a",
             "expires_at": "2026-01-01T00:00:00Z"},
             "https://auth.x.ai::two": {"key": "new", "user_id": "b",
-            "expires_at": "2026-12-01T00:00:00Z"}});
+            "expires_at": "2026-12-01T00:00:00Z"},
+            "cursor::session": {"key": "cursor-tok", "user_id": "grok|user_1",
+            "oidc_issuer": "https://cursor.com", "expires_at": "2027-01-30T00:00:00Z"}});
         let sign_in = sign_in_from(&auth).unwrap();
         assert_eq!(
             (sign_in.token.as_str(), sign_in.user_id.as_str()),
             ("new", "b")
         );
         assert!(sign_in.expires_ms > 0);
+        let third_party_only = json!({"cursor::session": {"key": "cursor-tok", "user_id": "grok|user_1",
+            "oidc_issuer": "https://cursor.com", "expires_at": "2027-01-30T00:00:00Z"}});
+        assert!(sign_in_from(&third_party_only).is_none());
     }
 
     #[test]

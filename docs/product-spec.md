@@ -40,7 +40,7 @@ All sizes are logical pixels.
 | Peek (alert) | fits its content, up to 380 wide × (P + 56); 56 high off a black bar; 12 px round the badge on every side, and the value or button as far from the right edge | 28 | 13 | Badge · title/subtitle (a notification's words on up to two lines) · value, level bar or button, centred |
 | Peek with buttons | fits its words up to 440, its buttons whole up to 560; buttons that don't fit go on to a line below; 16 px round one lit along its edges | 28 | 13 | Badge · title/subtitle · code · small buttons under the words, from the left |
 | Hello (greeting) | 352 wide × (P + 142); the wordmark 320 wide, 16 px round it on every side, drawn a little shorter than the script's own proportion so it sits wide | 28 | 13 | "hello" in a flowing script, white, centred; each letter fades in and grows into its place, one after the other, left to right (480 ms a letter, 200 ms apart); the island's first scene at a login — the word is drawn as the island's very first shape, before any page is loaded, and the notch follows it, so a slow load cannot show the notch first or eat the greeting; its 3 s start when the build is over, not at the paint — and once per arrival at the desktop (a login, or a lock and unlock; looked for again for up to ten seconds if the island is busy at that moment), not again on a rebuild of the island; every decision is logged to `~/.cache/notchfolk/hello.log` (the letters take ~1.1 s of it), or until the island opens or an alert comes; Settings → Hello greeting has a Show button to see it again |
-| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
+| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its cards (20 + cards + 8 px gaps + 20), with further balanced rows only down to the display's middle. With Settings → Island → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, the type keeping its size | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
 
 Every width is even, so the island sits centred on its display to the pixel.
 
@@ -66,8 +66,8 @@ it) and see-through like glass, with no colour of its own. Settings → Appearan
 black while an app's window on the main display reaches it (its top within 5 px
 of the bar: maximized, tiled or moved up there), not in the overview; the bar
 eases between the two as GNOME's does, and the island stays where it is. The island has
-two looks, chosen in Settings → Appearance → Island ("Black, or clear glass
-that shows what is behind it, blurred"); Black is the default:
+three looks, chosen in Settings → Appearance → Island ("Black, glass, or clear
+glass that shows what is behind it, blurred"); Black is the default:
 
 - **Black**: a black notch hanging from the top edge of the screen with
   concave shoulders.
@@ -79,8 +79,16 @@ that shows what is behind it, blurred"); Black is the default:
   alerts, so small pills stay clean; more once open); under a thin cool smoke
   of rgba(15, 17, 23) at 45%, with a sheen, a soft glow inside the edge and a
   1 px white rim lit from 7% at the top to 24% at the bottom.
+- **Clear Glass**: a lighter, near-transparent glass keeping Glass's blur and
+  light-catching edge, under a faint veil of rgba(5, 6, 9) at 7% instead of
+  Glass's milky fill. More of what is behind shows through: its lightness held
+  in a wider, brighter band (`lo` 0.10, `span` 0.90, so a white page comes
+  through at full brightness) and only bright highlights pulled down (`knee`
+  0.55, `deep` 0.25), with crisp edge refraction (`lens` 24, `band` 26,
+  `spread` 0.80, `rim` 0.55) and little sheen or glow. It shares Glass's
+  translucent controls and accent styling, without the tint slider.
 
-A Glass slider beside it (Settings → Appearance) runs from that clear glass to
+For **Glass**, a Glass slider beside it (Settings → Appearance) runs from that glass to
 dark smoked glass, as GNOME Shell's own blurred menus: what is behind dimmed to
 about two fifths with its colour kept, under a thin dark smoke, no sheen or
 glow, a faint rim. Buttons, rows and fields follow it; on the dark end they
@@ -129,7 +137,10 @@ when Blur my Shell restyles the shell's.
 
 A slider takes the bar from glass to black; the island keeps its look. All
 the way to black, bar and island read as one shape: the shoulders then curve
-out of the bar's lower edge instead of the screen's top. The installer sets glass (and the slim
+out of the bar's lower edge instead of the screen's top. That band above the
+shoulders goes and comes back with the bar: under a full-screen app, or with
+the bar hidden by another extension, no black block stays above the island
+with no bar behind it. The installer sets glass (and the slim
 bar) on every install, turns off Blur my Shell's top bar blur (it darkens
 the bar), and turns off
 extensions that take the island's place. Notchfolk's colour is one declaration
@@ -176,6 +187,7 @@ place, dimmed, so the layout never jumps.
 |---|---|---|
 | Pointer rests 120 ms (Settings: 60–1000 ms, or click only) | Open on the default page | – |
 | Pointer on the hidden island (Settings: auto-hide) | Fades back in; then as the row above | – |
+| Pointer rests 100 ms on the small tab (Settings: auto-hide → Rest as) | Open in one move, never by way of the closed island; a pointer only passing by doesn't | – |
 | Pointer leaves | – | Close after 300 ms (not while typing or dragging a file) |
 | Click | Open now (an alert opens on its page) | Normal button clicks |
 | Middle-click | Play / pause | Play / pause |
@@ -185,22 +197,31 @@ place, dimmed, so the layout never jumps.
 | Super+V (GNOME's calendar shortcut) | Open the clipboard history, search ready, held open (Settings → Clipboard → Clipboard History may leave it to GNOME's calendar) | Close |
 | Super+I (Settings: any shortcut) | Ask the assistant; typing while it listens types the request instead | Speak again |
 | Click a tab | – | Go to that page |
+| Pointer rests on a tab (Settings → Island → Appearance: Switch tabs on hover, off by default) | – | Go to that page once the pointer has rested on it 150 ms; never in the first 400 ms after the island opened, and not again while the pointer stays still as the tabs slide |
+| Ctrl+Tab or Ctrl+PageDown/Up, Ctrl+1–9 (the open island holding the keyboard) | – | Turn the tabs (Shift goes back); pick the nth tab shown, in the order Settings gives |
 | Scroll, or swipe with two fingers, over the header (tabs and status) | – | Change page: down or right the next, up or left the one before; one page a swipe, one a wheel click (at most one every 0.2 s while it spins); stops at the first and last page |
 | Scroll, or swipe with two fingers, over a page | – | Lists, lyrics and the calendar's events scroll; the page never changes |
 | ← → Enter (search field) | – | Choose a clipboard card; Enter pastes it into the window in front |
 | Esc | – | Clear the search, stop typing or renaming; then close when opened with Super+V |
 
 **Default page on open**, first match wins: the page of the alert being
-shown → the page picked by hand (a tab, or the Shelf after a file
+shown → the page picked by hand (a tab, a Home card, or the Shelf after a file
 was dragged onto the island), remembered for 5 minutes and forgotten when a
-call starts → Call during a call → Notifications if some arrived unseen
-(during Do Not Disturb) → Music if something plays → Timer if the timer
-runs → Music.
+call starts → Call during a call → Notifications if some arrived unseen →
+Home, when its tab is available. With Home turned off, the previous fallback
+remains: Music with a current track → Timer once a session has started → the
+first available tab.
 
-Pages, in order: **Call** (only during a call) **· Music · Notifications ·
-Timer · Reminders · Shelf · Calendar · Apps · Usage** (Apps only with its switch
-on, Usage only with an AI plan found), one tab each in the header. Lists scroll
-with the wheel or touchpad and never show a scrollbar.
+Pages, in order: **Call** (only during a call) **· Home · Music · Notifications ·
+Timer · Reminders · Shelf · Terminal · Calendar · Calories · Water · Prayer ·
+Weather · Usage · Router · Apps · Phone · Devices · Vitals · Camera** (a page
+with its own switch — Apps, Weather, Usage, Router, Phone, Devices — only with
+it on; Usage only with an AI plan found, Phone and Devices only while one is
+connected), one tab each in the header. Settings → Island → Pages reorders them:
+its arrows move each tab and Reset Order puts Notchfolk's own back (`page-order`,
+empty for the order above, a page left out going after the one it follows
+there); the open island and Ctrl+1–9 follow at once, and the Call tab always
+comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
 
 ## 4. Closed island
 
@@ -217,11 +238,27 @@ with the wheel or touchpad and never show a scrollbar.
   extension) takes the pointer: pointing there brings it back without opening it (it opens once the
   pointer moves on it and rests again), and what is below takes clicks as if it weren't there; on X11
   (GNOME 49 and older) that holds in the top bar only, as a display without it keeps the island's
-  input region. Alerts, the open island and the assistant still show.
+  input region. Alerts, the open island and the assistant still show. How the hidden island rests
+  (Settings → Appearance → Rest as): **Out of sight**, drawn up as above, or **A small tab** — a flat
+  64 × 6 px tab hanging from the middle of the top edge in the island's look, its bottom corners round.
+  Resting the pointer on the tab a tenth of a second opens the island in one move (never by way of the
+  closed island); a pointer only passing along the top edge goes on by. Over a full-screen app it always
+  rests out of sight.
+- A top bar another extension shows over a full-screen app (Just Perfection, Hide Top Bar's reveal;
+  #83, #116) holds the island as on any desktop: the island shows in it, takes the pointer and alerts,
+  and auto-hide works as without the app; once the bar goes, so does the island, as below.
 - Over a full-screen app the island is GNOME's to hide, and alerts wait until the app leaves full
   screen; with Settings → Alerts → Over full-screen apps on, it stays there hidden instead and shows
-  only for alerts (and the open island or assistant asked for), never on pointing.
-- Centre: the clock (24- or 12-hour as Settings → Appearance → Clock says, by default as GNOME's clock; with 12 hours a smaller, dimmer AM or PM beside it), exactly centred; while the screen records,
+  only for alerts (and the open island or assistant asked for), never on pointing. With Settings →
+  Appearance → Reveal in full screen on (off by default), it stays there hidden too, out of sight,
+  and takes no pointer at the top edge: the app keeps it for its own toolbar (#128). A push brings
+  the island back until the pointer leaves, whatever auto-hide is set to: the pointer pressed up
+  against the top edge within the closed island's span, 100 px of motion within 1 s (a pressure
+  barrier, as GNOME's hot corner; none on a display with another directly above it). Brought back so,
+  it shows without opening until the pointer moves on it and rests. Copies on other displays do the
+  same, and alerts still wait there unless Over full-screen apps is on. On X11 (GNOME 49 and older)
+  the hidden island leaves the input region there too.
+- Centre: the clock (24- or 12-hour as Settings → Appearance → Clock says, by default as GNOME's clock; with 12 hours a smaller, dimmer AM or PM beside it, unless Settings → Appearance → Show AM/PM is off; times in lists keep AM or PM either way), exactly centred; while the screen records,
   how long it has been recording in its place. A call keeps the clock (its length is on the open
   island).
 - One island, one sign on each side of the clock. Left: the first activity that applies, in the order
@@ -270,7 +307,9 @@ The pin: the open island's header carries a pin that keeps it open when the poin
 leaves - for reading lyrics, watching a timer, dragging files to the shelf while working
 in another window. Pressed again it unpins, and the island closes as usual; a real close
 (Esc, the pages' own) still closes, and a pin lasts one opening only: the next time the
-island opens, it is unpinned.
+island opens, it is unpinned. The lyrics carry a second button for this same one pin,
+small at the right of the title (the Music page's lyrics view): it asks for the header's
+pin and lights with it, so reading the words hands-free needs no reach for the header.
 
 The karaoke compact: while the Music page's Karaoke switch is on, a song plays and its
 lyrics are synced, the closed island's centre becomes the line being sung - the cover left,
@@ -278,6 +317,20 @@ the wave right, the clock and the date waiting. The line fades between lines, el
 when one runs long, and keeps the assistant's own click: nothing the mode shows costs the
 assistant its home. Off, paused, or a song without synced lyrics, the closed island is
 exactly what it is without it.
+
+The song title compact (Settings → Island): while a song plays, its title and artist take
+the clock's and the date's place in the closed island, cut short past 200 px; paused or
+with the karaoke line on, the clock and the date come back.
+
+Split pills (Settings → Island → Split pills, off by default; the Pill shape only) keeps
+the first activity and the clock together in one pill and gives a second and a third
+activity (a call, the music, the timer, in that order after a recording) a round capsule
+each beside it, as wide as the pill is tall and 4 px apart, their sign in the middle (a
+cover there is the ring's size, round); the activity's chip leaves the sides, and a status
+switched off in Settings shows nowhere, capsule included. The capsules part once the island
+rests, joined at first as a drop pinching in two (320 ms); while it moves, and for the open
+island, the small tab and alerts, it keeps a single outline. The Notch shape keeps every
+activity in the island, and music alone stays one pill.
 
 
 Every page shares the header row inside the top bar. On
@@ -290,11 +343,87 @@ first tab's pill, the gear's icon and the pages' contents share the same 20 px e
 tall, 3 px from the band's top and bottom, the open one's name on the clock's line. When the tabs and
 the status together need more than 600, the island grows to fit them, by the same amount on both
 sides so it stays centred. The Call tab, its phone in green, only shows during a call. Scrolling or
-swiping over the header changes the page (see §3).
+swiping over the header changes the page (see §3). With Settings → Appearance → Icon-only tabs on, no
+tab says its page's name — the open one's pill rounds its icon alone and the header asks for less room
+(screen readers still read each tab's name). With Capture button on, a screenshot button sits beside the
+assistant's sparkle: the island closes, GNOME's screenshot tool opens, and the shot then shows in the
+island as an alert (its thumbnail hidden while the screen is shared).
 
 Pages sit 20 px in from the island's sides and from its bottom (cards' 12 px corners concentric with
 the island's 32); on each page rows and columns line up on shared edges, and buttons and switches
 come in one size each (text buttons 25 px tall, an alert's own included).
+
+**Home** (on by default; Settings → Island → Pages turns it off like any page) is the other pages at
+a glance. Settings → Island → Home picks its cards (`home-cards`; Notifications, Timer, Reminders and
+Calendar at first), in the fixed tab order whatever order the setting stores. A card appears only
+while its page has a tab, and Music's only with a current track; a pick remains saved while its page
+is unavailable. With none to show, one quiet line says "Pick cards for Home in Settings → Island →
+Home". Call, Home, Shelf, Terminal and Camera have no card. Opening the island lands here unless a
+call or unseen notifications come first (§3). A card's body opens its page; its own controls act in
+place (play and pause, the timer's Start, a reminder's tick).
+
+Each row is 144 px tall (204 on Large), with 12 px card corners, 8 px between cards and the page's
+20 px side and bottom insets. A regular card is 152–168 px wide, Calendar 164–176 and Music 224–256;
+on Large those are 168–188, 180–196 and 248–288. Cards grow from their least to their preferred
+width and then share all spare room, so even one or two fill the row inside the 20 px insets. The
+default four make the island 744 px wide (824 on Large), at least the header and 600 (720 on Large),
+even and centred, never past the display or the top-bar room in §2. Large changes this geometry, not
+the type size.
+
+Cards stay in one row while the display holds them at their least widths. On a narrower display they
+form as few balanced rows as fit, an earlier row taking the extra card; the island grows taller by a
+row and its 8 px gap. Only another row that would pass the display's middle leaves cards out, whole
+from the end of the order (their tabs stay). Nothing scrolls or shrinks below its least width
+(`homeRules.js`). Moving between Home and another page glides to the other width as for lyrics. Every
+card keeps its size before data arrives; with nothing to show it is quiet in the same way: the page's
+icon over one dim line. Every card but Music and Timer starts with a caption, the page's 14 px icon
+and name, dim, on one shared baseline. Wrapped content is measured and only whole rows that fit stay,
+with "+N more" where a list continues.
+
+- **Music** (wide): a cover large enough fills the card, cropped to fill (its 256 px copy enlarged at
+  most 2.25 times; a tall, tiny, logo or placeholder cover stays in its corner on a plain card), under
+  a thin 20% black shade with soft shadows on the words and controls. It shows the small cover, artist
+  and album, one-line title, seekbar and times, and previous · play/pause · next from the Music page.
+  With no current track the card leaves, without hiding the Music tab.
+- **Notifications**: unseen count on a red pill and the latest two as they fit (app icon, title and up
+  to two lines of text), or "No notifications". Message text stays hidden while the screen is shared
+  or recorded, as on the full page. Home showing a notification does not mark it seen.
+- **Timer**: no caption; the phase-coloured ring (70 px, 106 on Large) with the countdown at its
+  optical middle, and Pause (Resume, Start) and Stop as named round buttons below. Only Start shows
+  while idle. The stack is centred.
+- **Reminders**: as many open ones as fit, up to three, each on up to two lines, with the open count
+  in orange, "+N more", or "All done". Ticking works in place and draws a strike through each wrapped
+  line at its own measured width and display scale; a second tap within 0.9 s undoes it. Closing Home
+  settles a pending tick as done rather than leaving the list frozen.
+- **Calendar**: the current month titled as the full page titles it ("DECEMBER 2026", red month and
+  dim year), weekday initials in local order, today in red and a dot on days with desktop or
+  NotchFolk events, inside the day's circle (white on today's red). It is read-only: a click anywhere,
+  a date included, opens the unchanged Calendar page and its existing editors and backends.
+- **Calories**: today's meal count, kcal total, share of the daily goal, a meter, and kcal left,
+  reached or over.
+- **Water**: today's percentage, litres logged against the daily goal, a meter, and litres left or
+  "Goal reached".
+- **Prayer**: the next prayer's localized name, time, countdown (including "Tomorrow" where it applies)
+  and city, from the same schedule as the full page; loading, error, unset-city and no-upcoming-time
+  states stay quiet.
+- **Weather**: the current icon, temperature, summary and location. It does not show or start the full
+  page's earthquake watch; fetching and location-needed states explain themselves.
+- **AI Usage**: up to three plans in the Usage page's order, each with its most-used limit's percent,
+  bar and warning colours.
+- **Router**: gateway health plus requests, tokens in/out and estimated cost. Its polling watch is
+  shared with the Router page and closed-island chip, so closing one does not stop another.
+- **Apps**: today's total and most-used app with its icon and time once statistics arrive; "Nothing
+  timed today" when there are none.
+- **Phone**: up to three GSConnect-paired phones or tablets with battery or charging state, or "No
+  phone connected".
+- **Devices**: up to three Bluetooth and USB devices in the full page's order, with battery (red when
+  low) or device kind, or "No devices connected".
+- **Vitals**: CPU and memory meters with percentages and the temperature in the chosen unit, read from
+  the daemon's existing samples; Home adds no sampler of its own.
+
+In Black the cards are one step lighter than the island. In Glass and Clear Glass they are a second,
+lighter layer of the same glass with a 1 px hairline inside and no blur of their own, with the same
+brighter greys as the rest of the island.
 
 **Call**, with round controls. A call is the microphone held for over 2 s
 (sites open it briefly to ask for permission) by a call app (WhatsApp,
@@ -340,6 +469,10 @@ time, and previous · play/pause · next centred under them. An app's logo
 sent in place of a cover is shown whole, without the badge. Built for Spotify and YouTube in
 the browser; any MPRIS player works. With nothing playing: "Nothing
 playing" and "Play something in Spotify or on YouTube".
+With Settings' "Seekbar moves with the music" on (and cava installed), the
+played part of the scrubber waves as loud as the song while it plays on the
+open player or lyrics: cava listens on this computer, runs only then, and
+sends nothing anywhere; paused, closed or on another page, the line is plain.
 
 **Volume and output** (Music page, the output button at the bottom right).
 The volume with a mute button and percentage, then the outputs (speakers,
@@ -348,7 +481,8 @@ switch. The output button lights up and fills in while this is shown; it
 returns to the player when the island closes.
 
 **Lyrics** (Music page, toggled). The island widens to
-720, its contents gliding to their new place. Left, in a column: a 64 px cover, title, artist and the music bars
+720, its contents gliding to their new place. Left, in a column: a 64 px cover, title with the
+pin that keeps the island open on the words, artist and the music bars
 (dancing while it plays), the scrubber, then the lyrics toggle (lit),
 previous · play/pause · next and the output button. Right: synced lines;
 the one being sung is white and full size, the others a little smaller,
@@ -389,7 +523,14 @@ when there is more), how long ago on the right, and its buttons ("Reply",
 don't fit; under the pointer the card lights and × takes the time's place.
 Cards past the edge fade out as the list scrolls. Click a card to open
 it (the island closes). Opening the page marks them seen. Empty: a bell,
-"No notifications · You're all caught up".
+"No notifications · You're all caught up". With Settings → Alerts → Taller page (off by default, #94) the page
+is up to three cards taller than the others (327; 387 on Large), so it ends on as much of the next card as theirs, the
+island growing at its bottom as the page comes and back as another opens; never past the middle of its display,
+so on a small one it grows by fewer whole cards (two at 1280 × 720 with the notch in the bar), or none. Under it,
+Only as tall as needed (on by default) grows it only by the cards its notifications fill, as tall as the other pages
+with few; off, it is always at its tallest. Each page
+is laid out at its own height from the top as the pages slide: the one coming in (or going out) stays where it rests
+while only the island's shape grows or shrinks round it.
 
 **Timer** (its tab, its Settings page and its row in Settings → Pages say
 Timer): a 104 px ring on the left that fills clockwise as the phase
@@ -611,31 +752,43 @@ weekends dimmer); the days, today in a red circle, the chosen day in a grey
 one, a dot under days with events; the weeks share 105 px, 21 px each for
 five, while a six-week month takes 17 px rows and days so it fits the page. Right: the chosen day ("Today, 20
 October"; "Tomorrow", "Yesterday", or its weekday), a **Today** pill when
-away from it, a field to add an event in one line (the hint says "e.g.
-Dinner 8:00 pm"; also "Standup 9:00-9:15", "Gym at 7pm", "Dinner 1930" (four
-digits last, not a year such as 2015); without a time it is all day), then the
-day's events as grey rows with a dot of their calendar's colour: title, and
-"All day" or the time on the right ("9:00 – 10:00 AM" on a 12-hour clock). As
-a line is typed, the field shows, grey, before the chip, when it takes place as
-it will be read ("8:00 PM", "All day"; nothing for a time alone). Finished events recede. Enter clears the
-field at once and shows the event, faint, until its calendar lists it (or 30
-seconds at most), so a slow server never invites a second Enter. With the
-account's calendar out of reach (offline, its server down) the event is kept in
-Notchfolk with a ring of that calendar's colour for its dot, the field says
-"Offline · syncs once online" a moment, and `notchfolkd` sends it there once in
-reach (then the ring gives way to the calendar's own event). Events come
-from the desktop's calendars (Evolution, and accounts added in Settings →
-Online Accounts such as Google; in each calendar's own colour; to read, not to
-click) and Notchfolk's own (orange; × on hover to remove), kept by `notchfolkd` and
-forgotten after 400 days. New events go to an account's calendar: a chip in
-the add field (its colour, its name, ⌄) shows which; clicking it lists every
-calendar that takes events (not a subscribed one, such as holidays) in the
-field's place (the header says "New events go
-to", with Done), a row each with its account in grey, then Notchfolk on this
-computer, a tick on the one in use. Until one is picked, the first
-account's calendar; with no account, Notchfolk's own. The assistant adds to the
-same one. When the account can't be reached the event is kept in Notchfolk and
-the field says "Saved in Notchfolk instead" a moment.
+away from it, and a field to add an event (the hint says "e.g. Dinner 8:00 pm";
+also "Standup 9:00-9:15", "Gym at 7pm", "Dinner 1930" (four digits last, not
+a year such as 2015); without a time it is all day). The title wraps to two
+lines at most, a third is refused and a paste is cut to what fits. **Add** and
+**All day** stay dimmed until the field has a title. As a line is typed, the field
+shows, grey, before the chip, when it takes place as it will be read ("8:00
+PM", "All day"; nothing for a time alone), preserving Notchfolk's natural-language
+start, end and all-day parsing. **Time** opens a compact row with Start, End
+and an All day toggle, first filled with now and the next whole hour; a valid
+Start with no later End gets that next whole hour. An explicit time keeps the
+title whole and is sent separately from it. While the row or a second title
+line is open, the page widens and grows enough that nothing is cut, then returns
+to its usual size. The day's events are grey rows with a dot of their calendar's
+colour: title (up to two lines, "…" only at the end of the second, the row as
+tall as its lines), and "All day" or the time on the right ("9:00 – 10:00 AM"
+on a 12-hour clock). Finished events recede. Enter clears the field at once and
+shows the event, faint, until its calendar lists it (or 30 seconds at most), so
+a slow server never invites a second Enter. With the account's calendar out of
+reach (offline, its server down) the event is kept in Notchfolk with a ring of
+that calendar's colour for its dot, the field says "Offline · syncs once
+online" a moment, and `notchfolkd` sends it there once in reach (then the ring
+gives way to the calendar's own event). Events come from the desktop's calendars
+(Evolution, and accounts added in Settings → Online Accounts such as Google; in
+each calendar's own colour) and Notchfolk's own (orange), kept by `notchfolkd`
+and forgotten after 400 days. A pencil opens a form for Notchfolk events and
+non-repeating events on writable connected calendars; multi-day events have a
+title field, and save errors stay in the form. Notchfolk's own events keep their
+× on hover to remove them. A trash button on writable connected calendars asks
+before deleting a non-repeating event from its calendar. New events go to an
+account's calendar: a chip in the add field (its colour, its name, ⌄) shows
+which; clicking it lists every calendar that takes events (not a subscribed one,
+such as holidays) in the field's place (the header says "New events go to",
+with Done), a row each with its account in grey, then Notchfolk on this
+computer, a tick on the one in use. Until one is picked, the first account's
+calendar; with no account, Notchfolk's own. The assistant adds to the same one.
+When the account can't be reached the event is kept in Notchfolk and the field
+says "Saved in Notchfolk instead" a moment.
 
 **Apps** (title "App Usage"): where the time went. Off until its switch in
 Settings → Pages is on; off, nothing is timed and the page has no tab. On the
@@ -725,7 +878,7 @@ banner does. Right-clicking an alert puts it away without opening it.
 | New song (off by default) | cover | title / artist | – | 2.6 s |
 | Timer phase ends (+ chime) | timer | Focus session done… | Start break | 8 s |
 | Screen recording started | red record icon | Recording screen | Stop | 2.6 s |
-| Notification (GNOME's sound) | app icon, large | title / first line (only who it is from while the screen is shared) | its first button ("Mark as read") | 4 s; passing (a screenshot taken) 2.5 s; critical 20 s, instant and sticky |
+| Notification (GNOME's sound) | app icon, large | title / first line (only who it is from while the screen is shared) | its first button ("Mark as read") | 4 s (Settings → Alerts → Show for: 4–8 s); passing (a screenshot taken) 2.5 s; critical 20 s, instant and sticky |
 | Reminder (+ chime) | bell | the reminder | – | 8 s, sticky |
 | Assistant done in the background (resting the pointer holds it; it opens no page) | mic | the answer / Notchfolk Assistant (· Click to read more, when cut) | – | as long as it takes to read, at most 8 s |
 | Notchfolk's service stopped | warning | Notchfolk's service isn't running | Restart | 8 s |
@@ -735,7 +888,7 @@ banner does. Right-clicking an alert puts it away without opening it.
 | A Shelf file saved (↓) | ↓, green | Saved to Downloads / its name in Downloads | Show | 4 s |
 | Saving it failed | warning, red | Couldn't save to Downloads / why | – | 4 s |
 | Newer Notchfolk (once per version) | update | Notchfolk 0.x is out | How | 8 s |
-| AI plan nearly used up | the plan's logo in a ring of its colour (Claude coral, ChatGPT green; red when nearly gone) | Claude / Weekly limit · resets Sat 09:30 | 86% | 8 s |
+| AI plan nearly used up | the plan's logo in a ring of its colour (Claude coral, ChatGPT green, Grok white, Antigravity blue; red when nearly gone) | Claude / Weekly limit · resets Sat 09:30 | 86% | 8 s |
 | Event about to start (Settings: 1–60 min before, 5 by default) | video camera when it has a meeting link, else calendar | Weekly sync in 5 min / 17:30 – 18:00 · Google Meet | Join (blue), with a Meet, Zoom, Teams or Webex link | sticky |
 | Claude Code needs the user (off by default) | Claude's logo | Claude needs your OK / project · Allow Bash? (or "is waiting for you") | Show (its window) | sticky |
 | Claude Code or Codex is done (off by default) | its logo | Codex is done / project · the gist of its last message | Show | 8 s |
@@ -821,9 +974,10 @@ After 8 s on one step, "Still working · 0:12" shows under it. While the AI
 writes its answer, the answer shows as it comes (opencode and Antigravity give
 it once written).
 
-**The AIs.** Claude Code, Codex, Grok, opencode or Antigravity, whichever is
-picked in Settings → Assistant (Automatic: the first signed in, in that
-order), each with the user's own sign-in and kept to answering. opencode
+**The AIs.** Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi,
+opencode or Antigravity, whichever is picked in Settings → Assistant
+(Automatic: the first signed in, in that order), each with the user's own
+sign-in and kept to answering. opencode
 answers by default with the model the user's own opencode uses (its config's
 `model`, else the one used last). Settings names the OpenCode plan by the
 sign-ins (Free models, OpenCode Zen, OpenCode Go: Go Plus and Go Teams have
@@ -850,9 +1004,23 @@ the field, grows it (up to 420 px) into the conversation: "Conversation"
 with + and a chevron to close; a time between messages more than 5 minutes
 apart; your messages as right-aligned bubbles; answers on the left after a
 small bot; commands that ran as one-line terminals with how they went. The
-field stays at the bottom, with the mic in it until there are words, then
-Send. Text can be selected and is copied as the selection settles; a click
+field stays at the bottom, with the mic in it until there are words or
+pictures, then Send. Text can be selected and is copied as the selection settles; a click
 on a command copies it. + shows "Started a new chat · Undo" for 5 s.
+
+**Pasted pictures.** Ctrl+V in the field attaches a PNG from the clipboard:
+up to four, shown as 48 px thumbnails above the field, each with × to remove.
+A request can be images alone or images with text. A sent bubble shows the
+pasted bytes immediately, then the daemon's 96×72 conversation thumbnails
+(192×144 px at most, for 2× displays). Only the initial turn carries the
+pictures, to Claude Code, Codex or opencode; the selected model and installed
+CLI must also support vision. Each is scaled to 2576 px on its longest side
+and targets at most 3.75 MB (5 MB base64-encoded). Input is limited to 16 MiB
+and 40,000,000 pixels per picture, with decoding and scaling off the runtime
+thread. Hermes, Oh My Pi, OpenAI-compatible/custom API, Grok and Antigravity
+refuse pictures before anything is saved or sent; Automatic is checked against
+the provider actually picked. A refusal explains why under the field: the
+provider cannot read pictures, a fifth picture, or one over 16 MB.
 
 Closed while it works, the request and its command carry on: the bot shows
 in the closed island and the answer comes as an alert. Resting the pointer on
@@ -876,7 +1044,17 @@ hovering opens the Notifications page.
   live in `~/.local/share/notchfolk/*.json`,
   written atomically and flushed to disk (file and folder), so they survive
   reboots and power cuts. A corrupt file is set aside, never lost silently.
-- Lyrics and cover art are cached in `~/.cache/notchfolk`.
+- Pasted chat pictures and their thumbnails live in
+  `~/.local/share/notchfolk/chat-images` (folder mode 0700, files 0600), named
+  by the sent PNG's content hash. They stay while the current chat, its Undo
+  chat, or any of the ten archived chats refers to them, and are pruned when
+  the last reference is replaced or evicted; failed and cancelled requests
+  prune their unreferenced files too. If a chat or archive cannot be read,
+  pruning waits rather than risking a picture it may still reference.
+- Lyrics and cover art are cached in `~/.cache/notchfolk`. Lyrics come from
+  LRCLIB; with Settings' "Lyrics from NetEase too" on, a song LRCLIB has none
+  for is asked on NetEase Cloud Music as well (its title and artist are sent
+  there), and NetEase's answers are cached apart from LRCLIB's.
 - `notchfolkd` restarts on failure (systemd); the extension reconnects on its own.
 
 ## 8. Performance budget
@@ -891,8 +1069,18 @@ hovering opens the Notifications page.
   of their own that is killed whole; transcribing uses at most half the cores. A command the user ran
   is followed by reading its log 2.5 times a second, only while it runs. An agent's hook waiting for
   an answer sleeps on D-Bus. The files tray's helper quits 20 seconds after the tray closes.
+- Pasted PNG decoding, send-size scaling and thumbnail generation run on a
+  blocking thread, not the daemon's runtime thread; the field shows the pasted
+  bytes while that work and the request are under way.
 - The bot in the closed island is drawn once and moves only while the assistant works.
 - Animations run on the display's frame clock only while a spring moves.
+- Home adds no polling while closed. Its cards read the last state for layout, but their watches and
+  ticking timers run only while Home shows them: Music's seekbar moves 4×/s and the daemon reads the
+  player as for the Music page; Timer ticks once a second while running; Prayer's countdown changes once
+  a minute; Apps asks for totals on entry and then once a minute; Usage and Router refresh on entry;
+  Weather keeps its conditions watch, not its earthquake watch; and Calendar adds the current month to
+  its existing alert range. Router's watch is shared with its page and chip, and Vitals uses the daemon's existing
+  samples rather than starting another sampler. Leaving Home or removing a card stops that card's watch.
 - The open island ticks only the visible page (scrubber 4×/s, timer 1×/s); the closed island's timer
   time left ticks once a second, and its ring every 5 s, only while on screen.
 - MPRIS reports no progress, so `notchfolkd` reads the player's position only while the open island shows

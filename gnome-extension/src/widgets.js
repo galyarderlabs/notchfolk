@@ -11,9 +11,14 @@ import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import Graphene from 'gi://Graphene';
 import Pango from 'gi://Pango';
+import PangoCairo from 'gi://PangoCairo';
 import St from 'gi://St';
 
-import {onUiScale, px, uiScale} from './compat.js';
+import {BATTERY_COLORS, BATTERY_OUTLINE, batteryGeometry, batteryName, batteryState, boltWidth, drawBolt, shownPercent}
+    from './batteryRules.js';
+import {loudestOf, waveLevel} from './cavaCore.js';
+import {cssLength, iconSize, onUiScale, px, uiScale} from './compat.js';
+import {cutAtWord} from './linesRules.js';
 import * as Theme from './theme.js';
 import {islandSound} from './sounds.js';
 
@@ -105,8 +110,9 @@ export function deviceIcon(name) {
     return hasOwnIcon(name) ? name : 'notchfolk-bluetooth-symbolic';
 }
 
-/** At or under this percentage a battery is low: its ring turns red. */
-export const LOW_BATTERY = 20;
+/** At or under this percentage a battery is low: its ring turns red. Kept here for NotchFolk's existing alert and
+ * Home imports; the drawing rules live in batteryRules.js. */
+export {LOW_BATTERY} from './batteryRules.js';
 
 /** `gicon` in Notchfolk's own style when Notchfolk draws it (GNOME's OSD and device icons), else as it is. */
 export function ownIcon(gicon) {
@@ -138,28 +144,71 @@ class Lines extends St.Bin {
     _init(child, lines, props = {}) {
         super._init({child, x_expand: true, ...props});
         this._lines = lines;
+        /** The text as given, and what is shown of it (see `_endAtWord`). */
+        this._whole = child.text;
+        this._cut = null;
+        this._cutSource = null;
+        this.connect('destroy', () => {
+            if (this._cutSource)
+                GLib.source_remove(this._cutSource);
+        });
     }
 
     /** As many of its lines as there are, up to `lines`: counted here, as an ellipsizing label measures one
      * (GNOME 50 and later). Never less: a scrolled list gives its rows their least height. One pixel spare. */
     vfunc_get_preferred_height(forWidth) {
         const [line] = super.vfunc_get_preferred_height(forWidth);
-        const text = this.child.clutter_text;
-        const layout = text.create_pango_layout(text.text);
-        // From its name: the text's own description is not ours to hold.
-        layout.set_font_description(Pango.font_description_from_string(text.font_name));
-        layout.set_wrap(Pango.WrapMode.WORD_CHAR);
         // Asked with no width (a centring bin on GNOME 51): the label's own.
         const width = forWidth >= 0 ? forWidth : this.child.get_preferred_width(-1)[1];
-        layout.set_width(Math.floor(width * Pango.SCALE));
-        const height = Math.ceil(line * Math.min(layout.get_line_count(), this._lines)) + 1;
+        const height = Math.ceil(line * Math.min(this._lineCount(this.child.text, width), this._lines)) + 1;
         return [height, height];
+    }
+
+    /** How many lines `words` take at `width` stage px, wrapped as the label wraps them. */
+    _lineCount(words, width) {
+        const text = this.child.clutter_text;
+        // A copy of its own layout: its type and attributes at the display's scale, as the label lays it out (one made
+        // from the font's name at scale 1 could wrap a line that fits only just).
+        const layout = text.get_layout().copy();
+        layout.set_text(words, -1);
+        layout.set_ellipsize(Pango.EllipsizeMode.NONE);
+        layout.set_height(-1);
+        layout.set_wrap(Pango.WrapMode.WORD_CHAR);
+        layout.set_width(Math.floor(width * text.get_resource_scale() * Pango.SCALE));
+        return layout.get_line_count();
     }
 
     /** The label gets all of it: given that height, it wraps and ellipsizes to fill it. */
     vfunc_allocate(box) {
         this.set_allocation(box);
-        this.child?.allocate(this.get_theme_node().get_content_box(box));
+        const content = this.get_theme_node().get_content_box(box);
+        this.child?.allocate(content);
+        this._endAtWord(Math.floor(content.get_width()));
+    }
+
+    /** Past its lines, the text ends in "…" after a whole word, where Pango would cut one: the words that fit with
+     * it found once per width (a few layouts, halving the count each time), never per frame. */
+    _endAtWord(width) {
+        const label = this.child;
+        if (!label || width <= 0)
+            return;
+        // Set from outside since: the whole text again.
+        if (label.text !== this._cut)
+            this._whole = label.text;
+        if (width === this._cutWidth && label.text === this._cut)
+            return;
+        this._cutWidth = width;
+        const cut = cutAtWord(this._whole, this._lines, (words, atWidth) => this._lineCount(words, atWidth), width);
+        this._cut = cut;
+        if (cut === label.text)
+            return;
+        // Not while being laid out: the label takes it before the next frame.
+        this._cutSource ??= GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
+            this._cutSource = null;
+            if (this.child === label && this._cut !== null)
+                label.text = this._cut;
+            return GLib.SOURCE_REMOVE;
+        });
     }
 });
 
@@ -208,7 +257,7 @@ export function fence(box) {
 export function iconButton(iconName, styleClass, onClick, {size = 16, accessibleName = '', sound = 'click'} = {}) {
     const button = new St.Button({
         style_class: `notchfolk-button ${styleClass}`,
-        child: new St.Icon({gicon: icon(iconName), icon_size: size}),
+        child: new St.Icon({gicon: icon(iconName), icon_size: iconSize(size)}),
         can_focus: true,
         accessible_name: accessibleName,
         y_align: Clutter.ActorAlign.CENTER,
@@ -241,6 +290,25 @@ export function revealClose(button, shown) {
 /** The music bars move about this often (ms), whatever the display. A timer, not a timeline: a running
  * timeline has the shell draw every frame of the display (144 a second on some), six times the CPU. */
 const BARS_STEP_MS = 1000 / 60;
+/** Every set of bars bouncing now (the header's and the lyrics' show together), moved by one timer between them: two
+ * timers of their own ticked apart, each asking for its own redraw. */
+const bouncingBars = new Set();
+let barsTimer = 0;
+
+/** Moves every set of bars that bounces, once a tick; the timer runs only while one does. */
+function syncBarsTimer() {
+    if (bouncingBars.size && !barsTimer) {
+        barsTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.round(BARS_STEP_MS), () => {
+            const now = GLib.get_monotonic_time();
+            for (const bars of bouncingBars)
+                bars._step(now);
+            return GLib.SOURCE_CONTINUE;
+        });
+    } else if (!bouncingBars.size && barsTimer) {
+        GLib.source_remove(barsTimer);
+        barsTimer = 0;
+    }
+}
 /** The recording dot's fade steps this often (ms), on a timer for the same reason. */
 const DOT_STEP_MS = 1000 / 30;
 /** Its fade: from full to this opacity and back, each way this long (ms). */
@@ -534,6 +602,146 @@ export const Ring = GObject.registerClass({
     }
 });
 
+/** A rounded rectangle's outline as the current path. */
+function roundedRect(cr, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    cr.newSubPath();
+    cr.arc(x + width - r, y + r, r, -Math.PI / 2, 0);
+    cr.arc(x + width - r, y + height - r, r, 0, Math.PI / 2);
+    cr.arc(x + r, y + height - r, r, Math.PI / 2, Math.PI);
+    cr.arc(x + r, y + r, r, Math.PI, 3 * Math.PI / 2);
+    cr.closePath();
+}
+
+/** A battery on its side with its percentage inside, the level filling it from the left (batteryRules.js); a bolt
+ * beside the number while charging. Drawn again only when what it shows or its size changes. */
+export const BatteryPill = GObject.registerClass(
+class BatteryPill extends St.DrawingArea {
+    /** `size`: the body's [width, height] in CSS px (BATTERY_SIZES). */
+    _init([width, height]) {
+        super._init({y_align: Clutter.ActorAlign.CENTER});
+        this._width = width;
+        this._height = height;
+        this._percent = null;
+        this._charging = false;
+        onUiScale(this, scale => this.set_size(Math.ceil(batteryGeometry(width, height, 0).total * scale), height * scale));
+    }
+
+    /** Shows `value` (a reported level, rounded), charging or not; null hides it. */
+    setLevel(value, charging = false) {
+        const percent = shownPercent(value);
+        this.visible = percent !== null;
+        if (percent === this._percent && charging === this._charging)
+            return;
+        this._percent = percent;
+        this._charging = charging;
+        this.accessible_name = percent === null ? '' : batteryName(percent, charging);
+        this.queue_repaint();
+    }
+
+    vfunc_repaint() {
+        const cr = this.get_context();
+        // Off the stage it has no font yet; St draws it again once it is styled there.
+        if (this._percent !== null && this.get_stage())
+            this.drawOn(cr, this.get_surface_size()[1]);
+        cr.$dispose();
+    }
+
+    /** Draws it on `cr`, `surfaceHeight` px tall (on its own surface, or one a test reads back). */
+    drawOn(cr, surfaceHeight) {
+        // Drawn in CSS px, whatever the display's scale.
+        cr.scale(surfaceHeight / this._height, surfaceHeight / this._height);
+        const g = batteryGeometry(this._width, this._height, this._percent);
+        const color = BATTERY_COLORS[batteryState(this._percent, this._charging)];
+
+        if (g.full) {
+            cr.setSourceRGBA(...color);
+            roundedRect(cr, 0, 0, this._width, this._height, g.radius);
+            cr.fill();
+        } else {
+            cr.setSourceRGBA(...BATTERY_OUTLINE);
+            cr.setLineWidth(g.line);
+            roundedRect(cr, g.line / 2, g.line / 2, this._width - g.line, this._height - g.line, g.radius - g.line / 2);
+            cr.stroke();
+            if (g.fill > 0) {
+                cr.save();
+                roundedRect(cr, g.inner.x, g.inner.y, g.inner.width, g.inner.height, g.inner.radius);
+                cr.clip();
+                cr.setSourceRGBA(...color);
+                cr.rectangle(g.inner.x, g.inner.y, g.fill, g.inner.height);
+                cr.fill();
+                cr.restore();
+            }
+        }
+        // The cap, square against the body and round at its end.
+        const {cap} = g;
+        const round = Math.min(cap.width, cap.height / 2);
+        cr.setSourceRGBA(...(g.full ? color : BATTERY_OUTLINE));
+        cr.moveTo(cap.x, cap.y);
+        cr.arc(cap.x + cap.width - round, cap.y + round, round, -Math.PI / 2, 0);
+        cr.arc(cap.x + cap.width - round, cap.y + cap.height - round, round, 0, Math.PI / 2);
+        cr.lineTo(cap.x, cap.y + cap.height);
+        cr.closePath();
+        cr.fill();
+
+        const glyphs = this._glyphs(cr, g);
+        // The number and bolt in white over the empty part, in the island's own dark over the fill, so they read
+        // at any level and in any colour.
+        const edge = g.full ? this._width : g.inner.x + g.fill;
+        cr.save();
+        cr.rectangle(edge, 0, this._width - edge, this._height);
+        cr.clip();
+        glyphs();
+        cr.setSourceRGBA(1, 1, 1, 1);
+        cr.fill();
+        cr.restore();
+        cr.save();
+        cr.rectangle(0, 0, edge, this._height);
+        cr.clip();
+        glyphs();
+        cr.setSourceRGBA(...Theme.solid(), 1);
+        cr.fill();
+        cr.restore();
+    }
+
+    /** Lays out the number (and bolt) centred in the body, smaller if it would not fit; returns what adds them to
+     * the path. */
+    _glyphs(cr, g) {
+        const layout = PangoCairo.create_layout(cr);
+        const font = this.get_theme_node().get_font().copy();
+        font.set_weight(Pango.Weight.BOLD);
+        const attributes = new Pango.AttrList();
+        attributes.insert(Pango.attr_font_features_new('tnum'));
+        layout.set_attributes(attributes);
+        layout.set_text(String(this._percent), -1);
+        const measure = size => {
+            font.set_absolute_size(size * Pango.SCALE);
+            layout.set_font_description(font);
+            const [ink] = layout.get_extents();
+            const scale = Pango.SCALE;
+            const text = {x: ink.x / scale, y: ink.y / scale, width: ink.width / scale, height: ink.height / scale};
+            const gap = this._charging ? 0.08 * this._height : 0;
+            const bolt = this._charging ? boltWidth(text.height * 1.05) : 0;
+            return {text, gap, bolt, width: text.width + gap + bolt};
+        };
+        let fit = measure(g.fontSize);
+        const room = g.inner.width - 2;
+        if (fit.width > room)
+            fit = measure(g.fontSize * room / fit.width);
+        const {text, gap, bolt} = fit;
+        const left = (this._width - fit.width) / 2;
+        const top = (this._height - text.height) / 2;
+        return () => {
+            cr.moveTo(left - text.x, top - text.y);
+            PangoCairo.layout_path(cr, layout);
+            if (!bolt)
+                return;
+            const height = text.height * 1.05;
+            drawBolt(cr, left + text.width + gap, (this._height - height) / 2, height);
+        };
+    }
+});
+
 /** One equaliser bar. It tells Clutter it draws across its whole row, so the bars' redraws make one rectangle a
  * frame: four small ones apart cost the shell half as much again to paint. */
 const Bar = GObject.registerClass(
@@ -571,8 +779,8 @@ class Bars extends St.BoxLayout {
             this._bounces.push({on: false, from: 0, to: 0, start: -1, duration: 0});
             this.add_child(bar);
         }
-        // One clock moves every bar: an ease per bounce made garbage many times a second.
-        this._timer = 0;
+        // One clock moves every bar (an ease per bounce made garbage many times a second), shared with every other
+        // set of bars on show (see `bouncingBars`).
         this._now = 0;
         this._last = 0;
         this.connect('destroy', () => this._onDestroy());
@@ -624,22 +832,19 @@ class Bars extends St.BoxLayout {
             bounce.start = -1;
             // Slowed down as ease() is.
             bounce.duration = (180 + Math.random() * 220) * settings.slow_down_factor;
-            if (!this._timer) {
+            if (!bouncingBars.has(this)) {
                 this._now = 0;
                 this._last = GLib.get_monotonic_time();
-                this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.round(BARS_STEP_MS), () => {
-                    this._step();
-                    return GLib.SOURCE_CONTINUE;
-                });
+                bouncingBars.add(this);
+                syncBarsTimer();
             }
         } else if (!this._bounces.some(other => other.on)) {
             this._stopClock();
         }
     }
 
-    /** One tick of the shared clock: each bouncing bar moves along its curve. */
-    _step() {
-        const now = GLib.get_monotonic_time();
+    /** One tick of the shared clock (at `now`, µs): each bouncing bar moves along its curve. */
+    _step(now = GLib.get_monotonic_time()) {
         this._now += (now - this._last) / 1000;
         this._last = now;
         for (let i = 0; i < this._bounces.length; i++) {
@@ -668,9 +873,8 @@ class Bars extends St.BoxLayout {
     }
 
     _stopClock() {
-        if (this._timer)
-            GLib.source_remove(this._timer);
-        this._timer = 0;
+        if (bouncingBars.delete(this))
+            syncBarsTimer();
     }
 
     /** Leaves no clock running. */
@@ -886,7 +1090,7 @@ export const Art = GObject.registerClass({
         this._showsIcon = false;
         this._placeholder = new St.Icon({
             gicon: icon('notchfolk-music'),
-            icon_size: Math.round(size * 0.42),
+            icon_size: iconSize(Math.round(size * 0.42)),
             style_class: 'notchfolk-art-placeholder',
         });
         this.setPath('');
@@ -903,7 +1107,7 @@ export const Art = GObject.registerClass({
     resize(size, radius) {
         this._size = size;
         this.set_size(px(size), px(size));
-        this._placeholder.icon_size = Math.round(size * 0.42);
+        this._placeholder.icon_size = iconSize(Math.round(size * 0.42));
         this._radius = radius;
         this._key = null;
         this.setPath(this._path);
@@ -928,7 +1132,7 @@ export const Art = GObject.registerClass({
 
     /** The image at `path` as the background, or the placeholder for none; then emits `shown`. */
     _show(path) {
-        const base = `border-radius: ${this._radius}px;`;
+        const base = `border-radius: ${cssLength(this._radius)};`;
         if (path) {
             const uri = GLib.filename_to_uri(path, null).replace(/"/g, '%22');
             // An app's logo instead of a cover (Chrome sends its own when the
@@ -1089,7 +1293,7 @@ class VolumeGlyph extends St.Widget {
     /** The speaker, its slashed form and three waves, stacked; `size` in CSS pixels. */
     _init({size = 16} = {}) {
         super._init({layout_manager: new Clutter.BinLayout(), x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
-        const part = name => new St.Icon({gicon: icon(name), icon_size: size});
+        const part = name => new St.Icon({gicon: icon(name), icon_size: iconSize(size)});
         this._body = part('notchfolk-speaker-0-symbolic');
         this._off = part('notchfolk-speaker-off-symbolic');
         this._off.opacity = 0;
@@ -1255,6 +1459,15 @@ class LevelBar extends St.Widget {
 });
 
 /** A horizontal slider. Emits `value-changed` while it moves and `released` with the final value. */
+/** The seekbar's wave: the length of one swell, and how far from each end it sinks to nothing, in CSS pixels. */
+const WAVELENGTH = 96;
+const WAVE_ENDS = 28;
+/** How much of the way to cava's newest levels the wave goes each frame. */
+const WAVE_EASE = 0.25;
+/** How far the swells drift along with each frame of the music, in radians (60 a second: a swell's length in
+ * about three seconds). */
+const WAVE_STEP = 0.035;
+
 export const Slider = GObject.registerClass({
     Signals: {
         'value-changed': {param_types: [GObject.TYPE_DOUBLE]},
@@ -1273,6 +1486,10 @@ export const Slider = GObject.registerClass({
         this._scrollStep = scrollStep;
         this._track = new St.Widget({style_class: 'notchfolk-slider-track'});
         this._fill = new St.Widget({style_class: 'notchfolk-slider-fill'});
+        // The played part as a wave moving with the music (see `levels`), made only when first wanted.
+        this._wave = null;
+        this._levels = null;
+        this._phase = 0;
         this._knob = new St.Widget({style_class: 'notchfolk-slider-knob', opacity: 0});
         this.add_child(this._track);
         this.add_child(this._fill);
@@ -1310,9 +1527,83 @@ export const Slider = GObject.registerClass({
             this.queue_relayout();
     }
 
+    /** The music's levels (0..1 each, from cava) to draw the played part as a wave with, or null for the plain
+     * line. Each new set moves the wave on a step. */
+    set levels(levels) {
+        if (!levels && !this._levels)
+            return;
+        // Eased towards each new frame, so the swells glide rather than jump.
+        this._levels = levels && this._levels?.length === levels.length
+            ? levels.map((level, i) => this._levels[i] + (level - this._levels[i]) * WAVE_EASE)
+            : levels;
+        if (levels && !this._wave) {
+            this._wave = new St.DrawingArea({style_class: 'notchfolk-slider-wave'});
+            this._wave.connect('repaint', area => this._drawWave(area));
+            this.insert_child_above(this._wave, this._fill);
+            this.queue_relayout();
+        }
+        this._fill.visible = !levels;
+        if (!this._wave)
+            return;
+        this._wave.visible = Boolean(levels);
+        if (this._waving !== Boolean(levels)) {
+            this._waving = Boolean(levels);
+            this._syncKnob();
+        }
+        if (levels) {
+            this._phase = (this._phase + WAVE_STEP) % (2 * Math.PI);
+            this._wave.queue_repaint();
+        }
+    }
+
+    /** The played part, from the left to the knob: the plain line, its lower edge still, its upper edge rising in
+     * soft swells as loud as the music is, which drift along and sink to nothing at both ends, so it meets the start
+     * and the knob as the plain line does. Silent, it is the plain line. */
+    _drawWave(area) {
+        const cr = area.get_context();
+        const [width, height] = area.get_surface_size();
+        const played = Math.round(width * this._value);
+        const line = px(4);
+        if (played > 0 && this._levels) {
+            const color = area.get_theme_node().get_foreground_color();
+            cr.setSourceRGBA(color.red / 255, color.green / 255, color.blue / 255, color.alpha / 255);
+            const middle = height / 2;
+            // The line itself, as the plain fill draws it.
+            cr.setLineWidth(line);
+            cr.setLineCap(1); // round
+            cr.moveTo(Math.min(line / 2, played / 2), middle);
+            cr.lineTo(Math.max(played - line / 2, played / 2), middle);
+            cr.stroke();
+            // The swells on top of it, up to the slider's own top.
+            const top = middle - line / 2;
+            const most = Math.max(0, top - px(1));
+            const wavelength = px(WAVELENGTH);
+            const ends = px(WAVE_ENDS);
+            const step = Math.max(1, px(1));
+            // Between the line's round ends, which stay as they are.
+            const from = line / 2, span = Math.max(0, played - line);
+            const loudest = loudestOf(this._levels);
+            cr.moveTo(from, top + 1);
+            for (let x = 0; ; x = Math.min(span, x + step)) {
+                // Eased to nothing at the ends, not cut.
+                const near = Math.min(1, x / ends, (span - x) / ends);
+                const taper = near * near * near * (near * (near * 6 - 15) + 10);
+                const swell = 0.55 + 0.45 * Math.sin((2 * Math.PI * x) / wavelength - this._phase);
+                cr.lineTo(from + x, top - most * taper * swell * waveLevel(this._levels, span > 0 ? x / span : 0, loudest));
+                if (x >= span)
+                    break;
+            }
+            cr.lineTo(from + span, top + 1);
+            cr.closePath();
+            cr.fill();
+        }
+        cr.$dispose();
+    }
+
     /** The knob shows while hovered or dragged. */
     _syncKnob() {
-        this._knob.ease({opacity: this.hover || this._grab ? 255 : 0, duration: 120});
+        // Also while the wave moves: it ends at the knob.
+        this._knob.ease({opacity: this.hover || this._grab || this._waving ? 255 : 0, duration: 120});
     }
 
     /** Track, fill and knob laid out by hand, the knob centred on the value. */
@@ -1325,6 +1616,10 @@ export const Slider = GObject.registerClass({
         this._filled = Math.round(width * this._value);
         allocateAt(this._track, 0, y, width, trackHeight);
         allocateAt(this._fill, 0, y, this._filled, trackHeight);
+        if (this._wave) {
+            allocateAt(this._wave, 0, 0, width, height);
+            this._wave.queue_repaint();
+        }
         const knob = px(12);
         allocateAt(this._knob, Math.round(width * this._value - knob / 2), Math.round((height - knob) / 2), knob, knob);
     }

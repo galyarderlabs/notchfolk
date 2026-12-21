@@ -18,7 +18,7 @@ use tokio::sync::mpsc;
 use zbus::object_server::InterfaceRef;
 
 use super::AssistantService;
-use super::brain::Provider;
+use super::brain::{EFFORT, Provider};
 use crate::clock::now_ms;
 use crate::store::Store;
 
@@ -31,6 +31,8 @@ const PLAN_EVERY: Duration = Duration::from_secs(10 * 60);
 /// As the assistant opens: agy's, Grok's and opencode's lists (they ask servers) at most this often, and
 /// Codex's only if never.
 const WARM_EVERY: Duration = Duration::from_secs(6 * 3600);
+/// How long a model the AI refused stays out of Settings' list.
+const REFUSED_FOR: i64 = 7 * 24 * 60 * 60 * 1000;
 const CODEX_TIMEOUT: Duration = Duration::from_secs(30);
 const AGY_TIMEOUT: Duration = Duration::from_secs(20);
 const GROK_TIMEOUT: Duration = Duration::from_secs(30);
@@ -105,6 +107,55 @@ struct Saved {
     names: BTreeMap<String, String>,
     /// Per provider, the pick last told as stood in for (see `tell`).
     switched: BTreeMap<String, String>,
+    /// Per provider, the models it refused and when (ms): left out of its list for [`REFUSED_FOR`], then
+    /// offered again (a plan may have changed meanwhile).
+    refused: BTreeMap<String, BTreeMap<String, i64>>,
+}
+
+impl Saved {
+    /// `provider` refused `model` at `now` (ms): left out of its list for a while (see [`Saved::refused`]).
+    fn refuse(&mut self, provider: Provider, model: &str, now: i64) {
+        if model.is_empty() {
+            return;
+        }
+        self.refused
+            .entry(provider.id().to_owned())
+            .or_default()
+            .insert(model.to_owned(), now);
+    }
+
+    /// Takes in what was found for `provider` at `now` (ms); whether its catalog changed.
+    fn take(&mut self, provider: Provider, found: Found, now: i64) -> bool {
+        let id = provider.id();
+        let before = self.catalogs.get(id).cloned();
+        match found {
+            Found::Failed => return false,
+            Found::Gone => {
+                self.catalogs.remove(id);
+            }
+            Found::Catalog(mut catalog) => {
+                // What it refused lately is not offered (its default stays: it answers when nothing else does).
+                if let Some(refused) = self.refused.get_mut(id) {
+                    refused.retain(|_, at| now - *at < REFUSED_FOR);
+                    catalog
+                        .models
+                        .retain(|m| m.id == catalog.default || !refused.contains_key(&m.id));
+                }
+                // Claude's is read whenever asked: unchanged, it is not news.
+                if let Some(before) = before.as_ref().filter(|_| provider == Provider::Claude)
+                    && before.signature() == catalog.signature()
+                {
+                    catalog.checked_ms = before.checked_ms;
+                }
+                for model in &catalog.models {
+                    let key = format!("{id}/{}", model.id);
+                    self.names.insert(key, model.name.clone());
+                }
+                self.catalogs.insert(id.to_owned(), catalog);
+            }
+        }
+        self.catalogs.get(id) != before.as_ref()
+    }
 }
 
 /// The catalogs and the plan looks in progress, behind one lock.
@@ -133,6 +184,18 @@ static REQUESTS: OnceLock<mpsc::UnboundedSender<(Provider, Why)>> = OnceLock::ne
 /// Locks the shared state, carrying on past a panic that poisoned it.
 fn shared() -> MutexGuard<'static, Shared> {
     SHARED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// `provider` refused `model`: left out of its list for a while (see [`Saved::refused`]); its list is looked
+/// at again by the caller.
+pub fn refused(provider: Provider, model: &str) {
+    // Unit tests refuse models too: they must not write the user's own models.json.
+    if model.is_empty() || cfg!(test) {
+        return;
+    }
+    let mut shared = shared();
+    shared.saved.refuse(provider, model, now_ms());
+    shared.store.save(&shared.saved);
 }
 
 /// Every catalog as last found.
@@ -347,28 +410,7 @@ enum Found {
 impl Shared {
     /// Takes in what was found for `provider`; whether `Models` changed.
     fn update(&mut self, provider: Provider, found: Found) -> bool {
-        let id = provider.id();
-        let before = self.saved.catalogs.get(id).cloned();
-        match found {
-            Found::Failed => return false,
-            Found::Gone => {
-                self.saved.catalogs.remove(id);
-            }
-            Found::Catalog(mut catalog) => {
-                // Claude's is read whenever asked: unchanged, it is not news.
-                if let Some(before) = before.as_ref().filter(|_| provider == Provider::Claude)
-                    && before.signature() == catalog.signature()
-                {
-                    catalog.checked_ms = before.checked_ms;
-                }
-                for model in &catalog.models {
-                    let key = format!("{id}/{}", model.id);
-                    self.saved.names.insert(key, model.name.clone());
-                }
-                self.saved.catalogs.insert(id.to_owned(), catalog);
-            }
-        }
-        let changed = self.saved.catalogs.get(id) != before.as_ref();
+        let changed = self.saved.take(provider, found, now_ms());
         if changed {
             self.store.save(&self.saved);
         }
@@ -386,7 +428,7 @@ async fn read(provider: Provider) -> Found {
         return Found::Gone;
     }
     // opencode answers with OpenCode's free models signed in or not.
-    let usable = provider.signed_in() || provider == Provider::Opencode;
+    let usable = provider == Provider::Opencode || provider.signed_in();
     let Some(program) = provider.program().filter(|_| usable) else {
         return Found::Gone;
     };
@@ -398,28 +440,58 @@ async fn read(provider: Provider) -> Found {
             tokio::time::timeout(CODEX_TIMEOUT, super::codex::Codex::models(&program))
                 .await
                 .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")))
-                .map(|(account, pages)| codex_catalog(&account, &pages))
+                .map(|(account, pages)| {
+                    let mut catalog = codex_catalog(&account, &pages);
+                    prefer(&mut catalog, super::codex::user_model().as_deref());
+                    catalog
+                })
         }
         Provider::Agy => tokio::time::timeout(AGY_TIMEOUT, super::agy::models(&program))
             .await
             .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")))
-            .map(|listed| agy_catalog(&listed)),
+            .map(|listed| {
+                let mut catalog = agy_catalog(&listed);
+                prefer(&mut catalog, super::agy::user_model().as_deref());
+                catalog
+            }),
         Provider::Grok => tokio::time::timeout(GROK_TIMEOUT, super::grok::models(&program))
             .await
             .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")))
-            .map(|(listed, cache, settings)| grok_catalog(&listed, &cache, &settings)),
+            .map(|(listed, cache, settings)| {
+                let mut catalog = grok_catalog(&listed, &cache, &settings);
+                prefer(&mut catalog, super::grok::user_model().as_deref());
+                catalog
+            }),
         Provider::Opencode => {
             let listed = tokio::time::timeout(OPENCODE_TIMEOUT, super::opencode::models(&program))
                 .await
                 .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")));
-            let plan = super::opencode::plan();
+            let plan = tokio::task::spawn_blocking(super::opencode::plan)
+                .await
+                .unwrap_or("Free models");
             // Go's own list, for a Go plan only: a model Go dropped is not offered though opencode lists it.
             let go = match (&listed, plan) {
                 (Ok(_), "OpenCode Go") => super::opencode::go_models().await,
                 _ => None,
             };
+            // Signed in to OpenAI with ChatGPT, opencode can use only what Codex lists for that account.
+            // The 2.x-aware read can start `opencode auth export`, so it belongs on a blocking thread.
+            let chatgpt = tokio::task::spawn_blocking(super::opencode::chatgpt_sign_in)
+                .await
+                .unwrap_or(false);
+            let codex: Option<Vec<String>> = chatgpt
+                .then(|| current().remove(Provider::Codex.id()))
+                .flatten()
+                .map(|codex| codex.models.into_iter().map(|m| m.id).collect())
+                .filter(|ids: &Vec<String>| !ids.is_empty());
             listed.map(|listed| {
-                opencode_catalog(&listed, &super::opencode::preferred(), plan, go.as_deref())
+                opencode_catalog(
+                    &listed,
+                    &super::opencode::preferred(),
+                    plan,
+                    go.as_deref(),
+                    codex.as_deref(),
+                )
             })
         }
         Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => return Found::Gone,
@@ -627,6 +699,29 @@ pub fn codex_plan(plan: &str) -> String {
     }
 }
 
+/// Makes `wanted`, the model the user's own CLI uses (its config, or agy's settings by name), the catalog's
+/// default when the catalog lists it, so Settings' "Default (…)" names the model a turn really uses.
+pub fn prefer(catalog: &mut Catalog, wanted: Option<&str>) {
+    let Some(wanted) = wanted.map(str::trim).filter(|w| !w.is_empty()) else {
+        return;
+    };
+    // agy keeps one model per effort; Notchfolk lists each at medium, named without the effort.
+    let medium = agy_medium(wanted);
+    let named = wanted
+        .trim_end_matches(" (Medium)")
+        .trim_end_matches(" (medium)");
+    let found = catalog.models.iter().find(|m| m.id == wanted).or_else(|| {
+        catalog
+            .models
+            .iter()
+            .find(|m| m.id == medium || m.name == wanted || m.name == named)
+    });
+    if let Some(model) = found {
+        catalog.default.clone_from(&model.id);
+        catalog.default_name.clone_from(&model.name);
+    }
+}
+
 /// Codex's catalog from `account/read` and the pages of `model/list`: the models it shows, by name.
 fn codex_catalog(account: &Value, pages: &[Value]) -> Catalog {
     let account = &account["account"];
@@ -662,9 +757,29 @@ fn codex_catalog(account: &Value, pages: &[Value]) -> Catalog {
     catalog
 }
 
-/// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read, and it marks no default.
+/// The efforts agy puts at the end of a model's id ("gemini-4-argon-high"), each a model of its own.
+const AGY_EFFORTS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+/// An agy model's id without its effort, and the effort: ("gemini-4-argon", "high").
+fn agy_effort(id: &str) -> (&str, &str) {
+    AGY_EFFORTS
+        .iter()
+        .find_map(|effort| Some((id.strip_suffix(effort)?.strip_suffix('-')?, *effort)))
+        .unwrap_or((id, ""))
+}
+
+/// The medium of an agy model picked at another effort (a pick from before Notchfolk offered medium only).
+pub fn agy_medium(id: &str) -> String {
+    match agy_effort(id) {
+        (base, effort) if !effort.is_empty() => format!("{base}-{EFFORT}"),
+        _ => id.to_owned(),
+    }
+}
+
+/// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read. Each model once, at medium
+/// (where agy has it, else as listed), named without the effort; the first, agy's own first, is the default.
 fn agy_catalog(listed: &str) -> Catalog {
-    let models = listed
+    let listed: Vec<Model> = listed
         .lines()
         .filter_map(|line| {
             let (id, name) = line.split_once('\t')?;
@@ -675,7 +790,36 @@ fn agy_catalog(listed: &str) -> Catalog {
             })
         })
         .collect();
+    let mut models: Vec<Model> = Vec::new();
+    for model in &listed {
+        let (base, effort) = agy_effort(&model.id);
+        let medium = format!("{base}-{EFFORT}");
+        let has_medium = listed.iter().any(|m| m.id == medium);
+        if !effort.is_empty() && has_medium && effort != EFFORT {
+            continue;
+        }
+        // "Gemini 4 Argon (Medium)": the effort is the same for all, so it goes.
+        let name = if effort == EFFORT {
+            model
+                .name
+                .trim_end_matches(" (Medium)")
+                .trim_end_matches(" (medium)")
+                .to_owned()
+        } else {
+            model.name.clone()
+        };
+        models.push(Model {
+            id: model.id.clone(),
+            name,
+        });
+    }
+    let (default, default_name) = models
+        .first()
+        .map(|m| (m.id.clone(), m.name.clone()))
+        .unwrap_or_default();
     Catalog {
+        default,
+        default_name,
         models,
         ..Catalog::default()
     }
@@ -686,7 +830,12 @@ fn agy_catalog(listed: &str) -> Catalog {
 fn grok_catalog(listed: &str, cache: &Value, settings: &Value) -> Catalog {
     let mut catalog = Catalog::default();
     for line in listed.lines().map(str::trim) {
-        let Some(rest) = line.strip_prefix("* ").or_else(|| line.strip_prefix("- ")) else {
+        // "* grok-4.7 (default)", "- grok-4.6", or another bullet a newer Grok may use.
+        let Some(rest) = ['*', '-', '•']
+            .iter()
+            .find_map(|bullet| line.strip_prefix(*bullet))
+            .map(str::trim_start)
+        else {
             continue;
         };
         let (id, default) = match rest.strip_suffix(" (default)") {
@@ -718,14 +867,20 @@ const OPENCODE_RECENT: usize = 8;
 
 /// `opencode models`, kept to what the user uses: the models they used last in opencode, OpenCode's free
 /// ones, and their plan's (Zen's; Go's as OpenCode Go lists them now, `go`, when known). Never a model opencode
-/// doesn't list now. The default is their own pick.
+/// doesn't list now. The default is their own pick. With a ChatGPT sign-in (`chatgpt`: what Codex lists for
+/// the account), an OpenAI model Codex does not list is refused when asked, so it is not offered.
 fn opencode_catalog(
     listed: &str,
     preferred: &[String],
     plan: &str,
     go: Option<&[String]>,
+    chatgpt: Option<&[String]>,
 ) -> Catalog {
-    let listed = super::opencode::listed_models(listed);
+    let mut listed = super::opencode::listed_models(listed);
+    // With a ChatGPT sign-in, an OpenAI model Codex does not list for the account is refused when asked.
+    if let Some(allowed) = chatgpt {
+        listed.retain(|m| m.provider != "openai" || allowed.contains(&m.base));
+    }
     // Free: OpenCode's own free models. A plan's (ChatGPT's) lists at no cost too, but is not free.
     let label = |model: &super::opencode::Listed| {
         if model.free && model.provider == "opencode" {
@@ -842,6 +997,81 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn grok_lists_with_any_bullet() {
+        let catalog = grok_catalog(
+            "Available models:\n* grok-4.7 (default)\n•grok-4.6\n-  grok-code\n",
+            &Value::Null,
+            &Value::Null,
+        );
+        let ids: Vec<&str> = catalog.models.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, ["grok-4.7", "grok-4.6", "grok-code"]);
+        assert_eq!(catalog.default, "grok-4.7");
+    }
+
+    #[test]
+    fn the_default_is_the_model_the_users_own_cli_uses() {
+        let model = |id: &str, name: &str| Model {
+            id: id.into(),
+            name: name.into(),
+        };
+        let catalog = || Catalog {
+            default: "gemini-4-neon-medium".into(),
+            default_name: "Gemini 4 Neon".into(),
+            models: vec![
+                model("gemini-4-neon-medium", "Gemini 4 Neon"),
+                model("gemini-4-argon-medium", "Gemini 4 Argon"),
+                model("gemini-pro-orchestrator-g1-pro", "Orchestrator (Argon)"),
+            ],
+            ..Catalog::default()
+        };
+        // By name, as agy keeps it.
+        let mut by_name = catalog();
+        prefer(&mut by_name, Some("Orchestrator (Argon)"));
+        assert_eq!(by_name.default, "gemini-pro-orchestrator-g1-pro");
+        // By id at another effort: its medium.
+        let mut by_effort = catalog();
+        prefer(&mut by_effort, Some("gemini-4-argon-high"));
+        assert_eq!(
+            (by_effort.default.as_str(), by_effort.default_name.as_str()),
+            ("gemini-4-argon-medium", "Gemini 4 Argon")
+        );
+        // Not on the account, or none: the CLI's own default stays.
+        let mut missing = catalog();
+        prefer(&mut missing, Some("gpt-5.3-codex-spark"));
+        prefer(&mut missing, None);
+        assert_eq!(missing.default, "gemini-4-neon-medium");
+    }
+
+    #[test]
+    fn offers_a_chatgpt_sign_in_only_the_models_codex_lists() {
+        let listed = "openai/gpt-6.1-sol\n{\"name\": \"GPT-6.1 Sol\", \"api\": {\"id\": \"gpt-6.1-sol\"}}\n\
+                      openai/gpt-6.1-sol-fast\n{\"name\": \"GPT-6.1 Sol Fast\", \"api\": {\"id\": \"gpt-6.1-sol\"}}\n\
+                      openai/gpt-5.5\n{\"name\": \"GPT-5.5\", \"api\": {\"id\": \"gpt-5.5\"}}\n\
+                      opencode/big-pickle\n{\"name\": \"Big Pickle\", \"cost\": {\"input\": 0, \"output\": 0}}\n";
+        let ids = |catalog: Catalog| catalog.models.into_iter().map(|m| m.id).collect::<Vec<_>>();
+        let codex = ["gpt-6.1-sol".to_owned(), "gpt-6-astra".to_owned()];
+        assert_eq!(
+            ids(opencode_catalog(
+                listed,
+                &[],
+                "Free models",
+                None,
+                Some(&codex)
+            )),
+            [
+                "openai/gpt-6.1-sol",
+                "openai/gpt-6.1-sol-fast",
+                "opencode/big-pickle"
+            ]
+        );
+        // An API key, or no Codex to ask: all of them.
+        assert_eq!(
+            ids(opencode_catalog(listed, &[], "Free models", None, None)).len(),
+            4
+        );
+    }
 
     /// Claude Code's cached catalog for a Team account, as on 2026-10-26 (trimmed).
     fn claude_cached(default: &str) -> Value {
@@ -1011,6 +1241,7 @@ mod tests {
                       Fetching available models...\n\
                       gpt-oss-120b-medium\t\n";
         let catalog = agy_catalog(listed);
+        // A model with no medium stays at each effort it has; the first listed is the default.
         assert_eq!(
             ids_and_names(&catalog),
             [
@@ -1020,7 +1251,76 @@ mod tests {
                 ("gpt-oss-120b-medium", "gpt-oss-120b-medium")
             ]
         );
-        assert_eq!((catalog.plan.as_str(), catalog.default.as_str()), ("", ""));
+        assert_eq!(
+            (catalog.plan.as_str(), catalog.default.as_str()),
+            ("", "gemini-3.8-flash-high")
+        );
+    }
+
+    #[test]
+    fn offers_each_agy_model_once_at_medium() {
+        let listed = "gemini-4-argon-medium\tGemini 4 Argon (Medium)\n\
+                      gemini-4-argon-high\tGemini 4 Argon (High)\n\
+                      gemini-4-argon-low\tGemini 4 Argon (Low)\n\
+                      claude-opus-5-5-low\tClaude Opus 5.5 (Low)\n\
+                      claude-opus-5-5-medium\tClaude Opus 5.5 (Medium)\n\
+                      claude-opus-5-5-high\tClaude Opus 5.5 (High)\n\
+                      gpt-oss-120b-medium\tGPT-OSS 120B (Medium)\n";
+        let catalog = agy_catalog(listed);
+        assert_eq!(
+            ids_and_names(&catalog),
+            [
+                ("gemini-4-argon-medium", "Gemini 4 Argon"),
+                ("claude-opus-5-5-medium", "Claude Opus 5.5"),
+                ("gpt-oss-120b-medium", "GPT-OSS 120B")
+            ]
+        );
+        assert_eq!(
+            (catalog.default.as_str(), catalog.default_name.as_str()),
+            ("gemini-4-argon-medium", "Gemini 4 Argon")
+        );
+        // A pick from before, at another effort: its medium.
+        assert_eq!(agy_medium("gemini-4-argon-high"), "gemini-4-argon-medium");
+        assert_eq!(agy_medium("claude-opus-5-5-low"), "claude-opus-5-5-medium");
+        assert_eq!(agy_medium("claude-sonnet-4-6"), "claude-sonnet-4-6");
+    }
+
+    #[test]
+    fn a_refused_model_is_left_out_for_a_week() {
+        let mut saved = Saved::default();
+        let listed = Catalog {
+            plan: "Plus".into(),
+            default: "gpt-6.1-sol".into(),
+            default_name: "GPT-6.1-Sol".into(),
+            models: vec![Model {
+                id: "gpt-6.1-sol".into(),
+                name: "GPT-6.1-Sol".into(),
+            }],
+            checked_ms: 1,
+        };
+        assert!(saved.take(Provider::Codex, Found::Catalog(listed.clone()), 5));
+        // Refused though listed: left out a while, never its default.
+        saved.refuse(Provider::Codex, "gpt-6.1-sol", 10);
+        saved.refuse(Provider::Codex, "gpt-5.6-luna", 10);
+        let more = Catalog {
+            models: vec![
+                listed.models[0].clone(),
+                Model {
+                    id: "gpt-5.6-luna".into(),
+                    name: "GPT-5.6-Luna".into(),
+                },
+            ],
+            ..listed
+        };
+        // The one it refused is left out: the list is as it was.
+        assert!(!saved.take(Provider::Codex, Found::Catalog(more.clone()), 20));
+        assert_eq!(saved.catalogs["codex"].models.len(), 1);
+        // A week on, offered again.
+        assert!(saved.take(Provider::Codex, Found::Catalog(more), 20 + REFUSED_FOR));
+        assert_eq!(saved.catalogs["codex"].models.len(), 2);
+        // An empty model is never recorded.
+        saved.refuse(Provider::Codex, "", 30);
+        assert!(!saved.refused["codex"].contains_key(""));
     }
 
     #[test]
@@ -1108,7 +1408,7 @@ mod tests {
         .iter()
         .map(|id| format!("openai/{id}\n{{\n  \"name\": \"{id}\"\n}}\n"))
         .collect();
-        let names: Vec<String> = opencode_catalog(&listed, &[], "Free models", None)
+        let names: Vec<String> = opencode_catalog(&listed, &[], "Free models", None, None)
             .models
             .into_iter()
             .map(|m| m.name)
@@ -1144,7 +1444,7 @@ mod tests {
             "anthropic/claude-sonnet-5".to_owned(),
             "opencode/mimo-free".to_owned(),
         ];
-        let catalog = opencode_catalog(&listed, &preferred, "OpenCode Go", None);
+        let catalog = opencode_catalog(&listed, &preferred, "OpenCode Go", None, None);
         assert_eq!(
             ids_and_names(&catalog),
             [
@@ -1164,17 +1464,17 @@ mod tests {
         );
         assert_eq!(catalog.plan, "OpenCode Go");
         assert_eq!(
-            opencode_catalog(&listed, &[], "Free models", None).default,
+            opencode_catalog(&listed, &[], "Free models", None, None).default,
             ""
         );
         // Nothing listed, nothing offered: never a made-up model.
         assert!(
-            opencode_catalog("", &preferred, "Free models", None)
+            opencode_catalog("", &preferred, "Free models", None, None)
                 .models
                 .is_empty()
         );
         let names = |plan, go| -> Vec<String> {
-            let catalog = opencode_catalog(&listed, &[], plan, go);
+            let catalog = opencode_catalog(&listed, &[], plan, go, None);
             catalog.models.into_iter().map(|m| m.name).collect()
         };
         // Go's own list now: a model it dropped goes, though opencode still lists it.

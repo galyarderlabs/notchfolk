@@ -7,19 +7,30 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
+import {clockSecondsShown} from './clockRules.js';
+
 let interfaceSettings = null;
 // Notchfolk's own choice (Settings → Appearance → Clock): 'system', '24h' or '12h'.
 let clockFormat = 'system';
+// Settings → Show AM/PM: off, a 12-hour clock shows "8:40" alone.
+let showMeridiem = true;
+// Settings → Clock → Seconds: 'system' (as GNOME's clock), 'show' or 'hide'.
+let clockSeconds = 'system';
 
 /** Lets go of GNOME's settings once Notchfolk is turned off; they are read again when needed. */
 export function release() {
     interfaceSettings = null;
     clockFormat = 'system';
+    showMeridiem = true;
+    clockSeconds = 'system';
 }
 
-/** Notchfolk's clock setting, as controller.js reads it. */
-export function setClockFormat(format) {
+/** Notchfolk's clock settings, as controller.js reads them: the format, whether a 12-hour clock shows AM or PM, and
+ * whether the clocks show seconds (`clock-seconds`). */
+export function setClockFormat(format, meridiem = true, seconds = 'system') {
     clockFormat = format;
+    showMeridiem = meridiem;
+    clockSeconds = seconds;
 }
 
 /** Whether times show with a 12-hour clock: as Notchfolk's setting says, else as GNOME's. */
@@ -30,12 +41,35 @@ export function uses12Hour() {
     return interfaceSettings.get_string('clock-format') === '12h';
 }
 
+/** Whether the clocks show seconds: as Notchfolk's setting says, else as GNOME's (`gnomeShowsSeconds`, read only
+ * for 'system'). */
+export function showsSeconds() {
+    if (clockSeconds !== 'system')
+        return clockSecondsShown(clockSeconds);
+    return clockSecondsShown(clockSeconds, gnomeShowsSeconds());
+}
+
+/** GNOME's own setting (Settings → System → Date & Time): with it on, GNOME's clock (wallClock.js) calls each second. */
+export function gnomeShowsSeconds() {
+    interfaceSettings ??= new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    return interfaceSettings.get_boolean('clock-show-seconds');
+}
+
 /** The clock's two parts: {time: "14:05"} or, with a 12-hour clock, {time: "2:05", meridiem: "PM"} (none where the
- * language has no such word). Two labels show them, the second smaller and dimmer (see stylesheet.css). */
-export function clockParts(dateTime = GLib.DateTime.new_now_local(), twelveHour = uses12Hour()) {
-    const time = dateTime.format(twelveHour ? '%l:%M' : '%H:%M').trim();
-    const meridiem = twelveHour ? dateTime.format('%p').trim() : '';
+ * language has no such word, or with Show AM/PM off). The open island shows them as two labels, the second smaller
+ * and dimmer, and the closed island joins them in its one label (see compact.js). Times in lists keep AM or PM
+ * (`timeOfDay`): "8:00" alone there could be either. With seconds on (`showsSeconds`, #114), "14:05:09", the clocks
+ * called each second (wallClock.js). */
+export function clockParts(dateTime = GLib.DateTime.new_now_local(), twelveHour = uses12Hour(), seconds = showsSeconds()) {
+    const time = dateTime.format(`${twelveHour ? '%l:%M' : '%H:%M'}${seconds ? ':%S' : ''}`).trim();
+    const meridiem = twelveHour && showMeridiem ? dateTime.format('%p').trim() : '';
     return {time, meridiem};
+}
+
+/** A Date as a GLib.DateTime, to format it the locale's way. */
+export function localDateTime(date) {
+    return GLib.DateTime.new_local(date.getFullYear(), date.getMonth() + 1, date.getDate(),
+        date.getHours(), date.getMinutes(), date.getSeconds());
 }
 
 /** "14:05", or "2:05 PM" with a 12-hour clock: a time of day that stands alone. */
@@ -82,6 +116,13 @@ export function duration(ms) {
     return hours > 0
         ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
         : `${minutes}:${seconds}`;
+}
+
+/** A song's elapsed and remaining times as players show them: whole seconds gone ("0:59" until 1:00 is reached),
+ * and whole seconds left ("−0:00" only at the end); no time left without a length. */
+export function songTimes(positionMs, lengthMs) {
+    const elapsed = duration(Math.floor(positionMs / 1000) * 1000);
+    return [elapsed, lengthMs > 0 ? `\u2212${duration(Math.ceil((lengthMs - positionMs) / 1000) * 1000)}` : ''];
 }
 
 /** How long ago a GLib.DateTime was: "now", "5m", "2h", or "Mon". */

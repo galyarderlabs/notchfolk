@@ -10,9 +10,8 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {VERTICAL, px} from '../compat.js';
+import {VERTICAL, iconSize, px} from '../compat.js';
 import {icon, label, soundOnClick} from '../widgets.js';
-import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT} from '../expanded.js';
 import {Page} from './page.js';
 
 /** The periods the header offers, in order; Settings' own words. */
@@ -23,6 +22,8 @@ const PERIOD_LABELS = {today: 'Today', '24h': '24h', '7d': '7d'};
 const RECENT_REQUESTS = 10;
 /** A small graph repaint only while this page is visible. */
 const ACTIVITY_TICK_MS = 40;
+/** The recent list needs this much room above the Size setting's base height. */
+const EXTRA_HEIGHT = 60;
 
 /** Compact token counts: 1.2M, 845K, 900. */
 function tokens(count) {
@@ -65,10 +66,11 @@ class RouterPage extends Page {
             reactive: true,
         });
         this.name = 'router';
-        // The growth fires at build time too, not only when Large toggles (the
-        // expanded view only sets pageHeight on the Large toggle).
-        this.onPageHeight(height);
+        // The growth fires at build time too, not only when Large toggles. extraHeight lets the expanded view
+        // distinguish Standard's 210 from Large's base 210, then grow to 270 instead of recursing or doing nothing.
+        this.pageHeight = height + this.extraHeight;
         this._settings = settings;
+        this._homeShown = false;
         this._activityPhase = 0;
         this._activitySamples = [];
 
@@ -76,7 +78,7 @@ class RouterPage extends Page {
             x_expand: true, y_expand: true});
 
         const heading = new St.BoxLayout({style_class: 'notchfolk-router-heading'});
-        heading.add_child(new St.Icon({gicon: icon('notchfolk-router'), icon_size: 16}));
+        heading.add_child(new St.Icon({gicon: icon('notchfolk-router'), icon_size: iconSize(16)}));
         heading.add_child(label('Router', 'notchfolk-router-title'));
         const status = new St.BoxLayout({style_class: 'notchfolk-router-status-pill'});
         this._statusDot = new St.Widget({style_class: 'notchfolk-router-status-dot waiting'});
@@ -181,17 +183,33 @@ class RouterPage extends Page {
         return this._settings.get_boolean('router-enabled');
     }
 
-    /** Has notchfolkd poll while the page is on screen. */
+    /** Whether Home shows this page's card; its watch joins the full page's and the notch chip's. */
+    set homeShown(shown) {
+        shown = Boolean(shown);
+        if (shown === this._homeShown)
+            return;
+        this._homeShown = shown;
+        this._syncWatching();
+    }
+
+    /** One watch decision for the chip, the full page and Home, so closing one never stops another's polling. */
+    _syncWatching() {
+        const watching = this._settings.get_boolean('router-enabled') &&
+            (this._settings.get_boolean('router-notch') || this.active || this._homeShown);
+        this.daemon.attemptQuietly('router', 'SetWatching', watching);
+    }
+
+    /** Has notchfolkd poll while the page or its Home card is on screen. */
     onActivate() {
-        this.daemon.attemptQuietly('router', 'SetWatching', true);
+        this._syncWatching();
         this.daemon.attemptQuietly('router', 'Refresh');
         this._animateActivity();
     }
 
     onDeactivate() {
-        // The chip keeps its own watch; the page's ends with it.
+        // The chip and Home keep their own watch; the full page's ends with it.
         this.cancel('router-activity');
-        this.daemon.attemptQuietly('router', 'SetWatching', this._settings.get_boolean('router-notch'));
+        this._syncWatching();
     }
 
     /** Lays the numbers out again from the daemon's last reading, at most once a second. */
@@ -268,11 +286,10 @@ class RouterPage extends Page {
     }
 
     /** The header's period toggle changes both the page and the notch chip. */
-    /** The page grows a little above the base: the recent list was cut off at it. */
-    onPageHeight(height) {
-        if (height !== PAGE_HEIGHT && height !== LARGE_PAGE_HEIGHT)
-            return;
-        this.pageHeight = height + 60;
+    /** The recent list's room above Size's base, added by expanded.js before assigning pageHeight. Keeping it here
+     * rather than assigning height + 60 inside onPageHeight avoids Standard 210 colliding with Large's base 210. */
+    get extraHeight() {
+        return EXTRA_HEIGHT;
     }
 
     _setPeriod(period) {

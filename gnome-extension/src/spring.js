@@ -8,7 +8,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 
 /** The island's size spring: ~3.5% overshoot, peaking at ~0.37 s and at rest by ~0.57 s. */
-const ISLAND = {stiffness: 155, damping: 18};
+export const ISLAND = {stiffness: 155, damping: 18};
 /** Same speed without overshoot, for corner and shoulder radii. */
 export const GENTLE = {stiffness: 155, damping: 25};
 
@@ -111,5 +111,38 @@ export class SpringDriver {
         this._timeline.stop();
         this._timeline.run_dispose();
         this._timeline = null;
+    }
+}
+
+/** A burst of light: it rises fast to the strength it was kicked with, then sinks slowly. Stepped by its owner's
+ * frame clock; at rest it is 0 and costs nothing. */
+export class Surge {
+    /** `attack` and `release`: how fast (per second) it rises and sinks. */
+    constructor({attack = 16, release = 2.6} = {}) {
+        this._attack = attack;
+        this._release = release;
+        this._kick = 0;
+        this.value = 0;
+    }
+
+    /** Starts a burst `strength` (0..1) high, never lower than one still rising. */
+    kick(strength = 1) {
+        this._kick = Math.max(this._kick, Math.min(1, Math.max(0, strength)));
+    }
+
+    /** Puts it out at once. */
+    reset() {
+        this._kick = 0;
+        this.value = 0;
+    }
+
+    /** Advances by `dt` seconds; returns its value (0..1). */
+    step(dt) {
+        const seconds = Math.min(Math.max(dt, 0), MAX_FRAME);
+        this.value += (this._kick - this.value) * (1 - Math.exp(-seconds * this._attack));
+        this._kick *= Math.exp(-seconds * this._release);
+        if (this._kick < 0.002 && this.value < 0.002)
+            this.reset();
+        return this.value;
     }
 }

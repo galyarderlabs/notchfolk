@@ -6,29 +6,61 @@
 // With lyrics on, a wider island with synced lyrics on the right. See docs/product-spec.md, section 5.
 
 import Clutter from 'gi://Clutter';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {CavaSource, cavaInstalled} from '../cava.js';
 import {vividColorOfFile} from '../colors.js';
-import {VERTICAL, onUiScale, px} from '../compat.js';
+import {VERTICAL, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import {EXPANDED_WIDTH, LARGE_WIDTH, PAGE_HEIGHT} from '../expanded.js';
 import * as Format from '../format.js';
+import {PAGE_TOP, SIZES, cardWidths} from '../homeRules.js';
 import * as Playback from '../playback.js';
-import {Art, Bars, Slider, fence, icon, iconButton, label, ownIcon, pillButton, restsAt, setButtonIcon, setEnabled, smallCover, coverKey, soundOnClick} from '../widgets.js';
+import {Art, Bars, Slider, fence, icon, iconButton, label, memoByFile, ownIcon, pillButton, restsAt, setButtonIcon, setEnabled, smallCover, coverKey, soundOnClick} from '../widgets.js';
 import {LyricsPane} from './lyrics.js';
 import {Page} from './page.js';
 
 /** The cover beside the player: as tall as its column. Sizes in CSS pixels (see `px`). */
 const ART_SIZE = 104;
 /** The island widens to this while lyrics are shown. */
-const LYRICS_WIDTH = 720;
+export const LYRICS_WIDTH = 720;
 /** The lyrics fade in over the last this many px the island widens to them (see `uncover`). */
 const UNCOVER_FADE = 24;
 /** How often the elapsed time and scrubber move while playing. */
 const PROGRESS_REFRESH_MS = 250;
 /** The music bars' opacity while the song is paused, as on the closed island. */
 const PAUSED_BARS_OPACITY = 110;
+/** A cover on Home's banner is enlarged at most this far from the 256 px copy. */
+const BANNER_ZOOM = 2.25;
+
+/** A cover's size, read from its file's header: `[width, height]`, or null. */
+const coverSize = memoByFile(path => {
+    const [format, width, height] = GdkPixbuf.Pixbuf.get_file_info(path);
+    return format && width && height ? [width, height] : null;
+});
+
+/** Whether the cover at `path` fills Home's music card (`large` on Settings' Large) cleanly: its copy enlarged at
+ * most BANNER_ZOOM to cover the card (cropped to fill, as Art draws it). A tall or tiny cover would not. */
+function fillsCard(path, large) {
+    const size = path ? coverSize(path) : null;
+    if (!size)
+        return false;
+    const [width, height] = size;
+    // The copy keeps within 256 px a side, never larger than the cover.
+    const fit = Math.min(1, 256 / Math.max(width, height));
+    const {page} = large ? SIZES.large : SIZES.standard;
+    const [, music] = cardWidths('music', large);
+    const scale = uiScale();
+    return Math.max(music * scale / (width * fit), (page - PAGE_TOP) * scale / (height * fit)) <= BANNER_ZOOM;
+}
+
+/** Whether `art` currently shows a cover, not its placeholder or an app's logo. NotchFolk's Art predates upstream's
+ * `showsCover` getter, so read the same public state here rather than changing every existing user of Art. */
+function showsCover(art) {
+    return !art.showsIcon && art.style?.includes('background-size: cover');
+}
 
 /** Lays its child out as wide as with the lyrics shown, also while laid out ahead behind the narrower
  * player (see `warmUp`): the lines wrap there once, not again in the first frame they show. */
@@ -52,8 +84,12 @@ class LyricsWidthLayout extends Clutter.LayoutManager {
 });
 
 /** The music page: the player, with lyrics or volume and outputs as its other modes. */
-export const MediaPage = GObject.registerClass(
-class MediaPage extends Page {
+export const MediaPage = GObject.registerClass({
+    Signals: {
+        // The lyrics' pin asked for (true) or let go (false): the island's one pin, set by the controller.
+        'pin-requested': {param_types: [GObject.TYPE_BOOLEAN]},
+    },
+}, class MediaPage extends Page {
     /** Builds all three layouts up front; only the mode's is shown. */
     _init(daemon, audio, settings, {height}) {
         super._init(daemon, {
@@ -64,8 +100,16 @@ class MediaPage extends Page {
         this.name = 'music';
         this._audio = audio;
         this._settings = settings;
+        // The seekbar's wave: cava's levels to every scrubber; null puts back the plain line.
+        this._cava = new CavaSource(levels => this._scrubbers.forEach(scrubber => (scrubber.levels = levels)));
+        this._waveSetting = settings.connect('changed::seekbar-wave', () => {
+            this._syncWaveLook();
+            this._syncWave();
+        });
         /** 'player', 'lyrics' or 'audio' (volume and outputs). */
         this._mode = 'player';
+        /** The island's pin as the lyrics show it (the header's pin, asked for from here too); see `showPin`. */
+        this._pinOn = false;
         this._tint = null;
         this._tintPath = null;
         // Each layout has its own copy of these; they update together.
@@ -78,6 +122,9 @@ class MediaPage extends Page {
         this._scrubbers = [];
         this._playButtons = [];
         this._transports = [];
+        /** The Home page's music card, once asked for (see `homeCard`), and whether Home shows it now. */
+        this._card = null;
+        this._homeShown = false;
 
         this._player = this._buildPlayer();
         this._lyricsLayout = this._buildLyricsLayout();
@@ -86,6 +133,7 @@ class MediaPage extends Page {
         for (const child of [this._player, this._lyricsLayout, this._audioLayout, this._empty])
             this.add_child(child);
         fence(this);
+        this._syncWaveLook();
 
         this.watch(['nowPlaying', 'lyrics'], () => this._update());
         // Left out of the island, it follows the songs again once it is back.
@@ -150,7 +198,7 @@ class MediaPage extends Page {
         });
         this._arts.push(art);
 
-        const badgeIcon = new St.Icon({icon_size: Math.min(22, Math.round(size * 0.3))});
+        const badgeIcon = new St.Icon({icon_size: iconSize(Math.min(22, Math.round(size * 0.3)))});
         const badge = new St.Bin({
             style_class: 'notchfolk-app-badge',
             child: badgeIcon,
@@ -262,7 +310,7 @@ class MediaPage extends Page {
         this._karaoke.connect('destroy', () => this._settings.disconnect(this._karaokeSettingsId));
         syncKaraoke();
         // With more than one player running: switch to the next, shown by its app's icon.
-        this._playerIcon = new St.Icon({icon_size: 16});
+        this._playerIcon = new St.Icon({icon_size: iconSize(16)});
         this._playerSwitch = new St.Button({style_class: 'notchfolk-button notchfolk-button-flat notchfolk-player-switch', child: this._playerIcon,
             can_focus: true, visible: false});
         soundOnClick(this._playerSwitch, () => {
@@ -302,6 +350,19 @@ class MediaPage extends Page {
         this._lyricsBars.x_align = Clutter.ActorAlign.START;
         this._lyricsBars.add_style_class_name('notchfolk-side-bars');
         texts.add_child(this._lyricsBars);
+        // The lyrics' pin, right of the title, small so the title keeps most of the line (it is cut short only just
+        // before it). It is the island's own pin - the header's - asked for from here (see `showPin`): one pin,
+        // not a second system beside it.
+        this._pin = iconButton('notchfolk-pin', 'notchfolk-button-flat notchfolk-mode-toggle notchfolk-lyrics-pin',
+            () => this.emit('pin-requested', !this._pinOn), {size: 13, accessibleName: 'Keep the lyrics open'});
+        this._pin.set({x_expand: false, y_align: Clutter.ActorAlign.CENTER});
+        const title = this._titles[this._titles.length - 1];
+        texts.remove_child(title);
+        title.x_expand = true;
+        const titleLine = new St.BoxLayout({style_class: 'notchfolk-lyrics-title-line'});
+        titleLine.add_child(title);
+        titleLine.add_child(this._pin);
+        texts.insert_child_at_index(titleLine, 0);
         top.add_child(texts);
         side.add_child(top);
         side.add_child(this._progress());
@@ -364,7 +425,7 @@ class MediaPage extends Page {
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
-        box.add_child(new St.Icon({gicon: icon('notchfolk-music'), icon_size: 28, style_class: 'notchfolk-empty-icon'}));
+        box.add_child(new St.Icon({gicon: icon('notchfolk-music'), icon_size: iconSize(28), style_class: 'notchfolk-empty-icon'}));
         box.add_child(label('Nothing playing', 'notchfolk-empty-title', {x_align: Clutter.ActorAlign.CENTER}));
         box.add_child(label('Play something in Spotify or on YouTube', 'notchfolk-empty-hint', {x_align: Clutter.ActorAlign.CENTER}));
         return box;
@@ -374,6 +435,20 @@ class MediaPage extends Page {
     uncover(past) {
         const covered = past - this.get_theme_node().get_padding(St.Side.RIGHT);
         this._lyricsPane.opacity = Math.round(255 * Math.min(1, Math.max(0, 1 - covered / px(UNCOVER_FADE))));
+    }
+
+    /** The island's pin as it shows on the lyrics' own button: lit while the island is pinned open. The
+     * controller keeps this in step with the header's pin (its presses come back as `pin-requested`). */
+    showPin(on) {
+        if (this._destroyed || Boolean(on) === this._pinOn)
+            return;
+        this._pinOn = Boolean(on);
+        setButtonIcon(this._pin, this._pinOn ? 'notchfolk-pin-fill' : 'notchfolk-pin');
+        if (this._pinOn)
+            this._pin.add_style_class_name('on');
+        else
+            this._pin.remove_style_class_name('on');
+        this._pin.accessible_name = this._pinOn ? 'Let the lyrics close' : 'Keep the lyrics open';
     }
 
     /** Opens `mode`, or goes back to the player if it is open already. */
@@ -414,8 +489,13 @@ class MediaPage extends Page {
         if (this.hidden)
             return;
         const {nowPlaying} = this.daemon.state;
-        if (!this._syncMode())
+        const hasTrack = this._syncMode();
+        this._syncCard();
+        if (!hasTrack) {
+            // The page can stay open after its player quits: do not leave cava running for a vanished track.
+            this._syncWave();
             return;
+        }
         // A new song changes the layouts not shown too: they are laid out ahead (see `Page.markCold`).
         const track = [nowPlaying.title, nowPlaying.artist, nowPlaying.album, nowPlaying.identity, nowPlaying.art_path].join('\u001f');
         if (track !== this._track) {
@@ -494,14 +574,14 @@ class MediaPage extends Page {
         this._outputList.destroy_all_children();
         for (const output of outputs) {
             const row = new St.BoxLayout({style_class: 'notchfolk-output-row', x_expand: true, x_align: Clutter.ActorAlign.FILL});
-            row.add_child(new St.Icon({gicon: output.gicon ? ownIcon(output.gicon) : icon('audio-speakers-symbolic'), fallback_icon_name: 'audio-speakers-symbolic', icon_size: 18, y_align: Clutter.ActorAlign.CENTER}));
+            row.add_child(new St.Icon({gicon: output.gicon ? ownIcon(output.gicon) : icon('audio-speakers-symbolic'), fallback_icon_name: 'audio-speakers-symbolic', icon_size: iconSize(18), y_align: Clutter.ActorAlign.CENTER}));
             const texts = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
             texts.add_child(label(output.name, 'notchfolk-output-name'));
             if (output.detail)
                 texts.add_child(label(output.detail, 'notchfolk-output-detail'));
             row.add_child(texts);
             // The current output is marked with a check.
-            const check = new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: 14, opacity: output.active ? 255 : 0, y_align: Clutter.ActorAlign.CENTER});
+            const check = new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: iconSize(14), opacity: output.active ? 255 : 0, y_align: Clutter.ActorAlign.CENTER});
             row.add_child(check);
 
             const button = new St.Button({
@@ -542,16 +622,117 @@ class MediaPage extends Page {
             return;
         const position = Playback.positionMs(nowPlaying);
         const length = Playback.lengthMs(nowPlaying);
-        const elapsed = Format.duration(position);
-        // A minus sign, not a hyphen.
-        const remaining = length > 0 ? `\u2212${Format.duration(length - position)}` : '';
+        const [elapsed, remaining] = Format.songTimes(position, length);
         this._elapsed.forEach(text => (text.text = elapsed));
         this._remaining.forEach(text => (text.text = remaining));
         for (const scrubber of this._scrubbers)
             scrubber.value = length > 0 ? position / length : 0;
 
-        if (this.active && Playback.isPlaying(nowPlaying))
-            this.later('progress', PROGRESS_REFRESH_MS, () => this._tickProgress());
+        // Just after the shown second turns, if that comes before the scrubber's next step: the player's second.
+        if ((this.active || this._homeShown) && Playback.isPlaying(nowPlaying)) {
+            const turn = Playback.msUntilSecondTurns(nowPlaying) ?? Infinity;
+            this.later('progress', Math.min(PROGRESS_REFRESH_MS, Math.ceil(turn) + 2), () => this._tickProgress());
+        }
+    }
+
+    // The Home page's card: the cover as a banner under a thin shade, the small cover with the artist and album, the
+    // title over the seekbar, and the controls; its parts are this page's (`_progress`, `_transport`), kept with the rest.
+
+    /** The music card (built the first time it is asked for). */
+    homeCard() {
+        if (this._card)
+            return this._card.frame;
+        const frame = new St.Widget({layout_manager: new Clutter.BinLayout(), style_class: 'notchfolk-home-music',
+            x_expand: true, y_expand: true});
+        // As large as the card, whatever its size asks: a banner cropped to fill it.
+        const banner = new Art({size: 24, radius: 12});
+        banner.set({x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.FILL});
+        banner.connect('shown', () => this._syncCard());
+        this._arts.push(banner);
+
+        const shade = new St.Widget({style_class: 'notchfolk-home-music-shade', x_expand: true, y_expand: true});
+        const player = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-home-music-player', x_expand: true, y_expand: true});
+        const head = new St.BoxLayout({style_class: 'notchfolk-home-music-caption'});
+        const small = new Art({size: 28, radius: 7});
+        small.connect('shown', () => this._syncCard());
+        small.y_align = Clutter.ActorAlign.START;
+        this._arts.push(small);
+        head.add_child(small);
+        const fallback = new St.Icon({icon_size: iconSize(24), y_align: Clutter.ActorAlign.CENTER});
+        head.add_child(fallback);
+        const names = new St.BoxLayout({...VERTICAL, x_expand: true, style_class: 'notchfolk-home-music-names'});
+        const artist = label('', 'notchfolk-home-music-artist');
+        const album = label('', 'notchfolk-home-music-album');
+        for (const text of [artist, album]) {
+            text.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            names.add_child(text);
+        }
+        head.add_child(names);
+        player.add_child(head);
+        player.add_child(new St.Widget({y_expand: true}));
+        const title = label('', 'notchfolk-home-music-title');
+        title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        player.add_child(title);
+        player.add_child(this._progress());
+        player.add_child(new St.Widget({y_expand: true}));
+        const transport = this._transport();
+        transport.x_align = Clutter.ActorAlign.CENTER;
+        transport.add_style_class_name('notchfolk-home-music-transport');
+        player.add_child(transport);
+
+        for (const child of [banner, shade, player])
+            frame.add_child(child);
+        this._card = {frame, banner, small, fallback, shade, artist, album, title};
+        // Home goes first as NotchFolk stops: what the card held is no longer updated.
+        frame.connect('destroy', () => {
+            for (const list of [this._arts, this._elapsed, this._remaining, this._scrubbers, this._playButtons])
+                list.splice(0, list.length, ...list.filter(actor => !frame.contains(actor)));
+            this._transports = this._transports.filter(({play}) => !frame.contains(play));
+            this._card = null;
+        });
+        this._update();
+        this._syncCard();
+        return frame;
+    }
+
+    /** Whether Home shows the card: the seekbar moves and notchfolkd reads the player's position meanwhile, as for
+     * this page (see `_syncWatching`); never both at once, as only one page shows. */
+    set homeShown(shown) {
+        if (shown === Boolean(this._homeShown))
+            return;
+        this._homeShown = shown;
+        this._syncWatching();
+        if (shown)
+            this._update();
+        else if (!this.active)
+            this.cancel('progress');
+    }
+
+    /** Home leaves the entire card out when there is no song. */
+    _syncCard() {
+        const card = this._card;
+        if (!card)
+            return;
+        const nowPlaying = this.daemon.state.nowPlaying;
+        const hasTrack = Playback.hasTrack(nowPlaying);
+        if (hasTrack) {
+            card.title.text = nowPlaying.title;
+            card.artist.text = nowPlaying.artist || nowPlaying.identity;
+            card.album.text = nowPlaying.album || (nowPlaying.artist ? nowPlaying.identity : '');
+            card.album.visible = card.album.text !== '';
+            card.small.visible = showsCover(card.small) || card.small.showsIcon;
+            card.fallback.visible = !card.small.visible;
+            if (card.fallback.visible)
+                card.fallback.gicon = Playback.playerApp(nowPlaying)?.get_icon() ?? icon('notchfolk-music');
+        }
+        // A cover fills the card only when it is large enough to fill it cleanly; a small one, a logo, the placeholder
+        // or none leaves it plain, the cover in its corner.
+        const cover = hasTrack && showsCover(card.banner) && fillsCard(nowPlaying.art_path, this.pageHeight > PAGE_HEIGHT);
+        card.banner.visible = card.shade.visible = cover;
+        if (cover)
+            card.frame.add_style_class_name('cover');
+        else
+            card.frame.remove_style_class_name('cover');
     }
 
     /** The bars by the title dance while the song plays and the page is open. */
@@ -561,6 +742,30 @@ class MediaPage extends Page {
         const opacity = playing ? 255 : PAUSED_BARS_OPACITY;
         if (!restsAt(this._lyricsBars, 'opacity', opacity))
             this._lyricsBars.ease({opacity, duration: 200});
+        this._syncWave();
+    }
+
+    /** With the wave on (and cava there to move it), the seekbar is white throughout, as the wave is: also before
+     * cava's first frame and while paused, when it is the plain line, which otherwise takes the accent colour. */
+    _syncWaveLook() {
+        const white = this._settings.get_boolean('seekbar-wave') && cavaInstalled();
+        for (const scrubber of this._scrubbers) {
+            if (white)
+                scrubber.add_style_class_name('notchfolk-slider-white');
+            else
+                scrubber.remove_style_class_name('notchfolk-slider-white');
+        }
+    }
+
+    /** Cava runs for the seekbar's wave only while Settings want it, the page is open on the player or the lyrics,
+     * and a song plays: paused, closed or on another page, it is stopped and the line is plain. */
+    _syncWave() {
+        const wanted = this._settings.get_boolean('seekbar-wave') && this.active && this._mode !== 'audio' &&
+            !this._destroyed && Playback.isPlaying(this.daemon.state.nowPlaying);
+        if (wanted)
+            this._cava.start();
+        else
+            this._cava.stop();
     }
 
     /** Starts the bars, the clock and the lyrics' scrolling. */
@@ -583,7 +788,8 @@ class MediaPage extends Page {
     /** Has notchfolkd read the player every second while the position shows (see Media1.SetWatching); never
      * while closed, so a closed island costs nothing. `again` tells notchfolkd even if unchanged. */
     _syncWatching({again = false} = {}) {
-        const watching = this.active && this._mode !== 'audio' && !this._destroyed;
+        this._syncWave();
+        const watching = ((this.active && this._mode !== 'audio') || this._homeShown) && !this._destroyed;
         if (watching === Boolean(this._watching) && !again)
             return;
         this._watching = watching;
@@ -593,6 +799,8 @@ class MediaPage extends Page {
 
     /** Stops listening to the audio outputs, and notchfolkd reading the player. */
     _onDestroy() {
+        this._settings.disconnect(this._waveSetting);
+        this._cava.destroy();
         this._audioIds.forEach(id => this._audio.disconnect(id));
         if (this._watching)
             this.daemon.attemptQuietly('media', 'SetWatching', false);

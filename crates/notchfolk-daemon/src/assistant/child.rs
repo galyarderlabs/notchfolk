@@ -6,8 +6,9 @@
 //! group at a lower priority, so the desktop stays smooth and nothing they start outlives them.
 
 use std::ops::{Deref, DerefMut};
+use std::time::Duration;
 
-use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader};
 use tokio::process::{Child, Command};
 
 /// How much they give way to the desktop (see nice(1)).
@@ -46,6 +47,30 @@ pub fn spawn(command: &mut Command) -> std::io::Result<Group> {
         unsafe { libc::setpriority(libc::PRIO_PGRP, pid, NICENESS) };
     }
     Ok(Group(child))
+}
+
+/// Runs `command` (in a group of its own, as `spawn`) to its end and returns its output, or `None` when it did
+/// not end within `limit`: then its whole group is killed.
+pub async fn output(
+    command: &mut Command,
+    limit: Duration,
+) -> std::io::Result<Option<std::process::Output>> {
+    command.stdout(std::process::Stdio::piped());
+    let mut group = spawn(command)?;
+    let Some(mut stdout) = group.stdout.take() else {
+        return Ok(None);
+    };
+    let run = async {
+        let mut bytes = Vec::new();
+        stdout.read_to_end(&mut bytes).await.ok()?;
+        let status = group.wait().await.ok()?;
+        Some(std::process::Output {
+            status,
+            stdout: bytes,
+            stderr: Vec::new(),
+        })
+    };
+    Ok(tokio::time::timeout(limit, run).await.ok().flatten())
 }
 
 /// Whether `program`, or the Node it would run on, is a snap's.

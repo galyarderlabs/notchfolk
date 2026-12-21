@@ -13,7 +13,7 @@ import Gio from 'gi://Gio';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {VERTICAL, onUiScale, px, uiScale} from '../compat.js';
+import {VERTICAL, cssLength, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import {isShelfCopy} from '../downloads.js';
 import {Lines, icon, iconButton, label, scrollSideways, soundOnClick} from '../widgets.js';
 
@@ -149,7 +149,7 @@ export const FilesView = GObject.registerClass({
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._empty.add_child(new St.Icon({gicon: icon('notchfolk-shelf'), icon_size: 24, style_class: 'notchfolk-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
+        this._empty.add_child(new St.Icon({gicon: icon('notchfolk-shelf'), icon_size: iconSize(24), style_class: 'notchfolk-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
         this._emptyTitle = label('', 'notchfolk-empty-title', {x_align: Clutter.ActorAlign.CENTER});
         this._emptyHint = label('', 'notchfolk-empty-hint', {x_align: Clutter.ActorAlign.CENTER});
         this._empty.add_child(this._emptyTitle);
@@ -354,7 +354,7 @@ export const FilesView = GObject.registerClass({
         if (pad === this._rowPad)
             return;
         this._rowPad = pad;
-        this._tiles.style = pad ? `padding-left: ${pad}px; padding-right: ${pad}px;` : null;
+        this._tiles.style = pad ? `padding-left: ${cssLength(pad / uiScale())}; padding-right: ${cssLength(pad / uiScale())};` : null;
     }
 
     /** A tile per file, newest first, in one row, centred while it fits and sideways scrollable past that; a
@@ -406,14 +406,14 @@ export const FilesView = GObject.registerClass({
         const preview = new St.Bin({style_class: 'notchfolk-shelf-preview', width: px(PREVIEW_SIZE), height: px(PREVIEW_SIZE)});
         // A plain file icon until the file's own one is known (or for good,
         // if the file is gone).
-        preview.child = new St.Icon({gicon: icon('notchfolk-file'), icon_size: ICON_SIZE * 0.6, opacity: 160});
+        preview.child = new St.Icon({gicon: icon('notchfolk-file'), icon_size: iconSize(ICON_SIZE * 0.6), opacity: 160});
 
         const copied = new St.Bin({
             style_class: 'notchfolk-shelf-copied',
             width: px(PREVIEW_SIZE),
             height: px(PREVIEW_SIZE),
             opacity: 0,
-            child: new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: 18}),
+            child: new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: iconSize(18)}),
         });
         const remove = iconButton('notchfolk-close-symbolic', 'notchfolk-shelf-remove',
             () => this._daemon.call('shelf', 'Remove', item.uri), {size: 10, accessibleName: 'Remove from the shelf'});
@@ -449,7 +449,7 @@ export const FilesView = GObject.registerClass({
                 preview.style = `background-image: url("${GLib.filename_to_uri(shown.image, null).replace(/"/g, '%22')}");`;
                 preview.child = null;
             } else if (shown.gicon) {
-                preview.child = new St.Icon({gicon: shown.gicon, icon_size: ICON_SIZE});
+                preview.child = new St.Icon({gicon: shown.gicon, icon_size: iconSize(ICON_SIZE)});
             }
         });
         return tile;

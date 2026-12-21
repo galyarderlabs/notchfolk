@@ -5,17 +5,20 @@
 // Turns events into alerts for the peek view (see peek.js for the format).
 
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 
 import * as Format from './format.js';
 import * as Playback from './playback.js';
 import {notificationIcon, plainBody} from './notifications.js';
+import {usageProvider} from './pageOrder.js';
 import * as Theme from './theme.js';
 import {LOW_BATTERY, deviceIcon} from './widgets.js';
 
 const OSD_DURATION = 1500;
 const STATUS_DURATION = 2600;
 const REMINDER_DURATION = 8000;
-/** As long as GNOME's own banner; a passing one (a screenshot taken) less. The pointer on it holds it. */
+/** As long as GNOME's own banner: Notchfolk's own news, and an app's notification by default (Settings → Alerts →
+ * Show for, `notification-seconds`); a passing one (a screenshot taken) less. The pointer on it holds it. */
 const NOTIFICATION_DURATION = 4000;
 const TRANSIENT_NOTIFICATION_DURATION = 2500;
 /** Buttons that turn something down, never shown as the one to press. */
@@ -302,9 +305,10 @@ function bannersOn(item) {
     return item.source?.policy?.showBanners ?? true;
 }
 
-/** A GNOME notification, in place of GNOME's own banner; `onShown` once on screen, `onSeen` once someone is there to
- * see it, `onWithdrawn(key)` once its app takes it back. While the screen is `shared`, only who it is from shows. */
-export function notification(item, urgent, {onShown, onSeen, onWithdrawn}, shared = false) {
+/** A GNOME notification, in place of GNOME's own banner, for `seconds` unless critical or passing; `onShown` once on
+ * screen, `onSeen` once someone is there to see it, `onWithdrawn(key)` once its app takes it back. While the screen
+ * is `shared`, only who it is from shows. */
+export function notification(item, urgent, seconds, {onShown, onSeen, onWithdrawn}, shared = false) {
     if (!numbers.has(item))
         numbers.set(item, ++lastNumber);
     const key = `notification:${numbers.get(item)}`;
@@ -358,7 +362,7 @@ export function notification(item, urgent, {onShown, onSeen, onWithdrawn}, share
         // A critical one stands out in red.
         tone: urgent ? 'bad' : 'neutral',
         priority: urgent ? 'instant' : undefined,
-        duration: urgent ? CRITICAL_DURATION : item.isTransient ? TRANSIENT_NOTIFICATION_DURATION : NOTIFICATION_DURATION,
+        duration: urgent ? CRITICAL_DURATION : item.isTransient ? TRANSIENT_NOTIFICATION_DURATION : seconds * 1000,
         page: 'notifications',
         onActivate: () => {
             if (!withdrawn.has(item))
@@ -371,7 +375,7 @@ export function notification(item, urgent, {onShown, onSeen, onWithdrawn}, share
             // Do Not Disturb turned on while it waited: it stays unread in the list, never popping up.
             if (withdrawn.has(item) || (!alert.shown && (item.acknowledged || (!urgent && !bannersOn(item)))))
                 return null;
-            const redone = notification(item, urgent, {onShown, onSeen, onWithdrawn}, sharedNow);
+            const redone = notification(item, urgent, seconds, {onShown, onSeen, onWithdrawn}, sharedNow);
             const labels = a => [a.action, ...a.actions ?? []].map(button => button?.label).join();
             if (redone.title === alert.title && redone.subtitle === alert.subtitle &&
                 labels(redone) === labels(alert) && redone.gicon === alert.gicon)
@@ -397,21 +401,18 @@ export function usage(provider, window, percent, resetsAt, critical) {
     const at = GLib.DateTime.new_from_unix_local(Math.floor(resetsAt / 1000));
     // Within the next 20 hours (later today or tomorrow morning), the time alone; later, with the day.
     const when = resetsAt - Date.now() < 20 * 3600e3 ? Format.timeOfDay(at) : `${at.format('%a')} ${Format.timeOfDay(at)}`;
-    const name = provider.toLowerCase();
+    const id = usageProvider(provider);
+    const icons = {agy: 'notchfolk-agy', opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen',
+        claude: 'notchfolk-claude', grok: 'notchfolk-grok', codex: 'notchfolk-openai'};
     return {
         key: `usage:${provider}:${window}`,
-        icon: name.includes('claude') ? 'notchfolk-claude'
-            : name.includes('grok') ? 'notchfolk-grok'
-            : name.includes('gpt') || name.includes('codex') ? 'notchfolk-openai' : 'notchfolk-gauge',
+        icon: icons[id] ?? 'notchfolk-gauge',
         ring: Math.min(1, percent / 100),
         title: provider,
         subtitle: resetsAt > 0 ? `${limitName(window)} · resets ${when}` : limitName(window),
         value: percentText(percent),
         // In the plan's own colour, as on the Usage page; red once nearly used up.
-        tone: Math.round(percent) >= critical ? 'bad'
-            : name.includes('claude') ? 'claude'
-            : name.includes('grok') ? 'grok'
-            : name.includes('gpt') || name.includes('codex') ? 'codex' : 'neutral',
+        tone: Math.round(percent) >= critical ? 'bad' : id ?? 'neutral',
         duration: REMINDER_DURATION,
         page: 'usage',
     };
@@ -493,7 +494,7 @@ function meetingService(link) {
 export function meeting(event, link, join, onShown) {
     const start = new Date(event.start_ms);
     const minutes = Math.max(0, Math.round((event.start_ms - Date.now()) / 60000));
-    const at = date => Format.timeOfDay(GLib.DateTime.new_from_unix_local(Math.floor(date.getTime() / 1000)));
+    const at = date => Format.timeOfDay(Format.localDateTime(date));
     const span = event.end_ms ? `${at(start)} – ${at(new Date(event.end_ms))}` : at(start);
     const service = link ? meetingService(link) : null;
     const alert = {
@@ -591,6 +592,49 @@ export function saveFailed(why) {
         subtitle: why,
         tone: 'bad',
         duration: NOTIFICATION_DURATION,
+    };
+}
+
+/** A screenshot taken, `file` the shot: shown while the screen is not shared (`sharing`), what others see staying
+ * out of the island; `fresh` rebuilds it as sharing comes and goes. */
+export function captureTaken(file, sharing = false) {
+    // `fresh` is asked on every privacy change (the controller's `_syncSharing`): the same object while sharing is
+    // unchanged, so a change that did not affect it (camera, microphone) does not restart its timer; a new one as
+    // sharing comes or goes, so the thumbnail leaves and returns (as the other alerts do).
+    let shown = sharing;
+    let alert = null;
+    const fresh = sharedNow => {
+        if (alert && sharedNow === shown)
+            return alert;
+        shown = sharedNow;
+        alert = {
+            key: 'capture',
+            priority: 'instant',
+            transient: true,
+            icon: 'notchfolk-capture',
+            motion: 'rise',
+            gicon: sharedNow ? null : new Gio.FileIcon({file}),
+            title: 'Screenshot copied',
+            subtitle: 'Paste with Ctrl+V',
+            tone: 'neutral',
+            duration: 4500,
+            fresh,
+        };
+        return alert;
+    };
+    return fresh(sharing);
+}
+
+/** GNOME's screenshot tool did not open. */
+export function captureFailed() {
+    return {
+        key: 'capture',
+        icon: 'notchfolk-capture',
+        motion: 'shake',
+        title: 'Couldn’t take a screenshot',
+        subtitle: 'Close other dialogs, then try again',
+        tone: 'bad',
+        duration: STATUS_DURATION,
     };
 }
 
@@ -807,8 +851,9 @@ export function serviceDown(restart) {
     };
 }
 
-/** Several notifications (a Set) that came while the island could not show them, summed up. */
-export function notificationsSummary(items) {
+/** Several notifications (a Set) that came while the island could not show them, summed up, for as many `seconds`
+ * as one of them. */
+export function notificationsSummary(items, seconds) {
     const count = items.size;
     const alert = {
         key: 'notifications-summary',
@@ -818,14 +863,14 @@ export function notificationsSummary(items) {
         title: count === 1 ? '1 new notification' : `${count} new notifications`,
         subtitle: count === 1 ? 'Open the island to read it' : 'Open the island to read them',
         tone: 'neutral',
-        duration: NOTIFICATION_DURATION,
+        duration: seconds * 1000,
         page: 'notifications',
         // One sound for them all (the newest's), as they stay unread; never shown, none plays.
         onShown: () => [...items].filter(unseen).at(-1)?.playSound?.(),
         // Those read or withdrawn meanwhile no longer count.
         fresh: () => {
             const left = new Set([...items].filter(item => unseen(item) && bannersOn(item)));
-            return left.size === count ? alert : left.size ? notificationsSummary(left) : null;
+            return left.size === count ? alert : left.size ? notificationsSummary(left, seconds) : null;
         },
     };
     return alert;

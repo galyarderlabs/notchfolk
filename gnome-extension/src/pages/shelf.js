@@ -2,7 +2,7 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// The Shelf page: Clipboard (copy history; Super+V to search, ← → Enter to paste),
+// The Shelf page: Clipboard (copy history; Super+V to search, ← → ↑ ↓ to choose, Enter to paste),
 // Files (dropped files to drag or copy into any app) and, while sharing, Phone (a QR code to scan).
 
 import Clutter from 'gi://Clutter';
@@ -10,9 +10,11 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {VERTICAL, onUiScale} from '../compat.js';
+import {HIDE_WHILE_SHARING, clipsVisibility} from '../clipRules.js';
+import {VERTICAL, iconSize, onUiScale} from '../compat.js';
 import {isShelfCopy} from '../downloads.js';
 import {DropLight} from '../dropLight.js';
+import {PAGE_HEIGHT} from '../expanded.js';
 import {Thumbnails} from '../thumbnails.js';
 import {icon, iconButton, label, pillButton, setEnabled, soundOnClick} from '../widgets.js';
 import {ClipsView} from './clips.js';
@@ -90,8 +92,8 @@ export const ShelfPage = GObject.registerClass({
             if (this._light.colors)
                 this._files.glowColors = this._light.colors;
         });
-        this._light.connect('frame', (_light, time, level) => {
-            this.emit('tint-motion', time, level);
+        this._light.connect('frame', (_light, time, level, bloom) => {
+            this.emit('tint-motion', time, level, bloom);
             this._files.light = level;
         });
 
@@ -145,7 +147,8 @@ export const ShelfPage = GObject.registerClass({
                 this._syncRefusal();
         });
         this.watch(['share'], () => this._syncShare());
-        this._settingsChanged = settings.connect('changed::clipboard-history', () => this._refresh('clips'));
+        this._settingsChanged = ['clipboard-history', HIDE_WHILE_SHARING]
+            .map(key => settings.connect(`changed::${key}`, () => this._refresh('clips')));
         this._capacityChanged = settings.connect('changed::shelf-capacity', () => {
             this._syncRefusal();
             this._updateFilesHint();
@@ -153,7 +156,7 @@ export const ShelfPage = GObject.registerClass({
         });
         this.connect('destroy', () => {
             this._destroyed = true;
-            settings.disconnect(this._settingsChanged);
+            this._settingsChanged.forEach(id => settings.disconnect(id));
             settings.disconnect(this._capacityChanged);
             this._thumbnails.destroy();
             this._light.destroy();
@@ -188,7 +191,7 @@ export const ShelfPage = GObject.registerClass({
         for (const filter of FILTERS) {
             const button = new St.Button({
                 style_class: 'notchfolk-segment',
-                child: new St.Icon({gicon: icon(filter.icon), icon_size: 13}),
+                child: new St.Icon({gicon: icon(filter.icon), icon_size: iconSize(13)}),
                 accessible_name: `Only ${filter.name.toLowerCase()}`,
                 can_focus: true,
             });
@@ -199,14 +202,16 @@ export const ShelfPage = GObject.registerClass({
         this._clipboardControls.add_child(filters);
 
         this._search = new St.Entry({style_class: 'notchfolk-entry notchfolk-shelf-field', hint_text: 'Search', can_focus: true, x_expand: true});
-        this._search.set_primary_icon(new St.Icon({gicon: icon('notchfolk-search'), icon_size: 12, style_class: 'notchfolk-shelf-field-icon'}));
+        this._search.set_primary_icon(new St.Icon({gicon: icon('notchfolk-search'), icon_size: iconSize(12), style_class: 'notchfolk-shelf-field-icon'}));
         const text = this._search.clutter_text;
         text.connect('text-changed', () => {
             if (!this._clearingSearch)
                 this._clips.query = this._search.text;
         });
         text.connect('activate', () => this._clips.activateSelected());
-        text.connect('key-press-event', (_text, event) => this._onSearchKey(event));
+        // The text field takes ←/→ for its cursor before its own key handler sees them: catch the keys on the way down.
+        this._search.connect('captured-event', (_entry, event) =>
+            event.type() === Clutter.EventType.KEY_PRESS ? this._onSearchKey(event) : Clutter.EVENT_PROPAGATE);
         // The selection outline only means something while typing.
         text.connect('key-focus-in', () => (this._clips.keyboard = true));
         text.connect('key-focus-out', () => {
@@ -245,7 +250,7 @@ export const ShelfPage = GObject.registerClass({
         });
         bar.add_child(this._filesHint);
         const phone = new St.BoxLayout({style_class: 'notchfolk-shelf-phone-box'});
-        phone.add_child(new St.Icon({gicon: icon('notchfolk-smartphone-symbolic'), icon_size: 13, y_align: Clutter.ActorAlign.CENTER}));
+        phone.add_child(new St.Icon({gicon: icon('notchfolk-smartphone-symbolic'), icon_size: iconSize(13), y_align: Clutter.ActorAlign.CENTER}));
         phone.add_child(label('Phone', 'notchfolk-shelf-phone-label'));
         this._phoneStart = new St.Button({
             style_class: 'notchfolk-pill notchfolk-pill-small notchfolk-shelf-phone',
@@ -278,7 +283,8 @@ export const ShelfPage = GObject.registerClass({
         this._searchButton.hide();
         this._search.show();
         this.emit('request-keyboard', true);
-        this._search.grab_key_focus();
+        // Focus the inner text: that is where the key handler is.
+        this._search.clutter_text.grab_key_focus();
     }
 
     /** Puts the search button back in place of the field. */
@@ -629,7 +635,7 @@ export const ShelfPage = GObject.registerClass({
         this._updateFilesHint();
     }
 
-    /** While the screen is shared or recorded, the clipboard history stays out of sight. */
+    /** While the screen is shared or recorded, the clipboard history stays out of sight unless Settings lets it show. */
     set sharing(sharing) {
         if (sharing === Boolean(this._sharing))
             return;
@@ -638,10 +644,13 @@ export const ShelfPage = GObject.registerClass({
         this.markCold();
     }
 
-    /** Redraws the cards: none while history is off or the screen is shared. */
+    /** Redraws the cards: none while history is off, or while sharing and hiding it is on. */
     _updateClips() {
-        const off = !this._settings.get_boolean('clipboard-history');
-        this._clips.update({off, hidden: Boolean(this._sharing)});
+        this._clips.update(clipsVisibility({
+            history: this._settings.get_boolean('clipboard-history'),
+            sharing: Boolean(this._sharing),
+            hideWhileSharing: this._settings.get_boolean(HIDE_WHILE_SHARING),
+        }));
         const unpinned = (this.daemon.state.clipboard ?? []).some(item => !item.pinned);
         setEnabled(this._clear, unpinned);
     }
@@ -662,13 +671,20 @@ export const ShelfPage = GObject.registerClass({
         this._clips.kind = kind;
     }
 
-    /** ← → move between cards; Esc empties the search before it can close the island. */
+    /** ← → ↑ ↓ move between the cards shown, searched or not; Esc empties the search before it can close the island. */
     _onSearchKey(event) {
         switch (event.get_key_symbol()) {
+        // The keypad's arrows too: Num Lock on, they are not the plain ones.
         case Clutter.KEY_Left:
+        case Clutter.KEY_KP_Left:
+        case Clutter.KEY_Up:
+        case Clutter.KEY_KP_Up:
             this._clips.moveSelection(-1);
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Right:
+        case Clutter.KEY_KP_Right:
+        case Clutter.KEY_Down:
+        case Clutter.KEY_KP_Down:
             this._clips.moveSelection(1);
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Escape:
@@ -717,6 +733,17 @@ export const ShelfPage = GObject.registerClass({
     }
 
     // Page
+
+    /** Large's taller page: its cards are drawn for it. */
+    onPageHeight(height) {
+        this._clips.large = height > PAGE_HEIGHT;
+        // The stylesheet's Large rule sizes the cards themselves (`.notchfolk-shelf-large .notchfolk-clip`).
+        if (height > PAGE_HEIGHT)
+            this.add_style_class_name('notchfolk-shelf-large');
+        else
+            this.remove_style_class_name('notchfolk-shelf-large');
+        this._refresh('clips');
+    }
 
     /** Redraws the views that changed while closed. */
     _flushStale() {

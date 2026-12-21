@@ -6,7 +6,7 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {VERTICAL} from '../compat.js';
+import {VERTICAL, iconSize} from '../compat.js';
 import {islandSound} from '../sounds.js';
 import {Ring, icon, iconButton, label} from '../widgets.js';
 import {Page} from './page.js';
@@ -38,7 +38,7 @@ class CaloriesPage extends Page {
         const insideRing = new St.BoxLayout({...VERTICAL, y_align: Clutter.ActorAlign.CENTER});
         const flameIcon = new St.Icon({
             gicon: icon('notchfolk-flame'),
-            icon_size: 14,
+            icon_size: iconSize(14),
             style_class: 'notchfolk-calorie-flame-icon',
             x_align: Clutter.ActorAlign.CENTER,
         });

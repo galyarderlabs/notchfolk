@@ -19,6 +19,8 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {DesktopAppInfo} from './src/appInfo.js';
 import {Bot, COLORS, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
+import {CARD_PAGES} from './src/homeRules.js';
+import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
 import * as WorldClocks from './src/worldClocks.js';
 
@@ -111,13 +113,13 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     // AI plan usage: only the providers signed in on this computer are listed.
     _usagePage(settings, window) {
         const page = new Adw.PreferencesPage({title: 'AI Usage', icon_name: 'power-profile-performance-symbolic'});
-        const found = usageProviders();
+        const found = usageProviders(settings);
         const group = new Adw.PreferencesGroup({
             title: 'AI Usage',
             description: found.length
                 ? 'How much of your plans\' limits is used, on a Usage page in the open island, with a warning ' +
                   'as one nears its end. Found from the apps you are signed in to; nothing else to set up.'
-                : 'Sign in to Claude Code, Codex or Grok and your plan shows up here.',
+                : 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code and your plan shows up here.',
         });
         const enabled = switchRow(settings, 'usage-enabled', 'Show AI usage', 'The Usage page and its warnings');
         group.add(enabled);
@@ -145,6 +147,25 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         }
         enabled.sensitive = found.length > 0;
         page.add(group);
+
+        // How the plans show: one at a time, or all on the page at once (Settings → AI Usage → Layout).
+        if (found.length) {
+            const layoutGroup = new Adw.PreferencesGroup({title: 'Layout'});
+            layoutGroup.add(choiceRow(settings, 'usage-layout', 'Show', 'With more than one plan', [
+                ['single', 'One at a time'],
+                ['rows', 'All, in rows'],
+                ['columns', 'All, side by side'],
+            ]));
+            settings.bind('usage-enabled', layoutGroup, 'sensitive', Gio.SettingsBindFlags.GET);
+            page.add(layoutGroup);
+        }
+
+        // With more than one plan there is an order to choose (Settings → AI Usage → Order).
+        if (found.length > 1) {
+            const orderGroup = usageOrderGroup(settings, window, found);
+            settings.bind('usage-enabled', orderGroup, 'sensitive', Gio.SettingsBindFlags.GET);
+            page.add(orderGroup);
+        }
 
         // Only the AIs found on this computer; none, and the group is not there at all.
         const agents = agentsFound();
@@ -763,7 +784,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             modelId.title = current.id === 'oh-my-pi' ? 'Optional provider/model id' : 'OpenAI-compatible model id';
             if (customModel && modelId.text !== settings.get_string(modelKey))
                 modelId.text = settings.get_string(modelKey);
-            const value = settings.get_string(modelKey);
+            let value = settings.get_string(modelKey);
             // Only what the plan allows; until notchfolkd has asked, just the AI's own default.
             const def = entry?.default_name ? `Default (${entry.default_name})` : `${current.name}’s default`;
             const fromCatalog = [['', def], ...(entry?.models ?? []).map(({id, name}) => [id, name])];
@@ -795,6 +816,11 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                         modelChoices.push([value, value]);
                 }
             }
+            // agy's efforts are models of their own, and Notchfolk offers each at medium only: a pick from before
+            // at another effort shows as its medium, which notchfolkd already answers with. Only a pick writes it.
+            const medium = current.id === 'agy' ? value.replace(/-(none|minimal|low|high|xhigh|max)$/, '-medium') : value;
+            if (medium !== value && modelChoices.some(([id]) => id === medium))
+                value = medium;
             // A pick the plan no longer allows stays (it comes back once allowed), marked as not used now.
             if (!modelChoices.some(([id]) => id === value)) {
                 const known = entry?.models?.length > 0;
@@ -1188,17 +1214,21 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const keep = switchRow(settings, 'clipboard-history', 'Keep clipboard history',
             'Text, links, images and files you copy. Passwords from password managers are never kept.');
         history.add(keep);
+        const hiding = switchRow(settings, 'clipboard-hide-while-sharing', 'Hide clipboard history while sharing',
+            'While you share or record your screen, nothing copied shows in the island. Off, it stays visible; anyone watching can see it.');
+        history.add(hiding);
         // Its shortcut is set with the others' (Island → Shortcuts), so a page never has two: said here.
         const describe = () => {
             const off = settings.get_strv('hidden-pages').includes('shelf');
             keep.sensitive = !off;
+            hiding.sensitive = !off && settings.get_boolean('clipboard-history');
             const shortcut = superVPage(settings) === 'shelf' && !settings.get_strv('shortcut-shelf').length ? 'Super+V'
                 : settings.get_strv('shortcut-shelf')[0] ? Gtk.accelerator_get_label(...parsedAccelerator(settings.get_strv('shortcut-shelf')[0]))
                     : null;
             history.description = off ? 'Off while the Shelf page is off (Island → Pages).'
                 : `${shortcut ? `${shortcut} opens it` : 'No shortcut opens it'} (Island → Shortcuts). Everything stays on this computer.`;
         };
-        const described = ['hidden-pages', 'super-v', 'shortcut-shelf'].map(key => settings.connect(`changed::${key}`, describe));
+        const described = ['hidden-pages', 'super-v', 'shortcut-shelf', 'clipboard-history'].map(key => settings.connect(`changed::${key}`, describe));
         window.connect('close-request', () => {
             described.forEach(id => settings.disconnect(id));
             return false;
@@ -1250,15 +1280,18 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({title: 'Island', icon_name: 'preferences-desktop-appearance-symbolic'});
 
         const look = new Adw.PreferencesGroup({title: 'Appearance'});
-        look.add(choiceRow(settings, 'island-theme', 'Island', 'Black, or clear glass that shows what is behind it, blurred', [
+        look.add(choiceRow(settings, 'island-theme', 'Island', 'Black, glass, or clear glass that shows what is behind it, blurred', [
             ['black', 'Black'],
             ['glass', 'Glass'],
+            ['clear', 'Clear Glass'],
         ]));
         look.add(glassRow(settings, window));
         look.add(choiceRow(settings, 'island-shape', 'Shape', 'Joined to the top of the screen, or floating free', [
             ['notch', 'Notch'],
             ['pill', 'Pill'],
         ]));
+        look.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
+            'Turn off to let your theme or another extension style the bar'));
         look.add(topBarRow(settings, window));
         look.add(blackBesideWindowsRow(settings, window));
         look.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
@@ -1270,11 +1303,16 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const gap = switchRow(settings, 'notch-gap', 'Space below the island',
             'A little room between the closed island and the windows below');
         look.add(gap);
+        // Split pills only shape the pill; the notch keeps every activity in the island.
+        const split = switchRow(settings, 'split-pills', 'Split pills',
+            'Show a second activity in its own pill');
+        look.add(split);
         const byShape = () => {
             const notch = settings.get_string('island-shape') === 'notch';
             const inBar = settings.get_boolean('island-in-top-bar');
             depth.visible = notch && !inBar;
             gap.visible = notch && inBar;
+            split.visible = !notch;
         };
         const shapeChanged = ['island-shape', 'island-in-top-bar'].map(key => settings.connect(`changed::${key}`, byShape));
         window.connect('close-request', () => {
@@ -1282,15 +1320,35 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             return false;
         });
         byShape();
-        look.add(choiceRow(settings, 'clock-format', 'Clock', 'The time in the island and its pages', [
+        // Every clock row together: the format, then the island's clock, then the top bar's.
+        look.add(choiceRow(settings, 'clock-format', 'Time format', '12- or 24-hour, wherever Notchfolk shows the time', [
             ['system', 'As GNOME'],
             ['24h', '24-hour (20:40)'],
             ['12h', '12-hour (8:40 PM)'],
         ]));
+        look.add(choiceRow(settings, 'clock-seconds', 'Seconds', 'Whether the clock shows seconds', [
+            ['system', 'As system'],
+            ['show', 'Show'],
+            ['hide', 'Hide'],
+        ]));
+        look.add(meridiemRow(settings));
+        look.add(switchRow(settings, 'island-clock', 'Clock in the island',
+            'Turn off for an empty island; the open island still shows the time'));
+        look.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
+            'An extra clock at the left or right end of the bar. Click it to open the calendar', [
+                ['off', 'Off'],
+                ['left', 'Left'],
+                ['right', 'Right'],
+            ]));
+        look.add(barClockShowsRow(settings));
         look.add(choiceRow(settings, 'open-size', 'Size', 'The open island, every page', [
             ['standard', 'Standard'],
             ['large', 'Large'],
         ]));
+        look.add(switchRow(settings, 'icon-only-tabs', 'Icon-only tabs',
+            'Tabs show their icons only, for a clean, simple island'));
+        look.add(switchRow(settings, 'capture-button', 'Capture button',
+            'A screenshot button in the open island, beside the AI sparkle'));
         look.add(terminalFontRow(settings, window));
         look.add(externalTerminalRow(settings, window));
         look.add(switchRow(settings, 'privacy-indicators', 'Privacy indicators', 'Dots when the camera, microphone or screen sharing is in use'));
@@ -1313,6 +1371,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         delay.connect('destroy', () => settings.disconnect(openOnChanged));
         byHover();
         look.add(delay);
+        look.add(switchRow(settings, 'hover-tabs', 'Switch tabs on hover',
+            'Rest the pointer on a tab to turn to its page'));
         look.add(choiceRow(settings, 'auto-hide', 'Auto-hide', 'Hide the closed island; alerts still show, and pointing at its place brings it back', [
             ['off', 'Off'],
             ['always', 'Always'],
@@ -1326,9 +1386,22 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         hideDelay.connect('destroy', () => settings.disconnect(waitsChanged));
         waits();
         look.add(hideDelay);
+        // How Auto-hide's hidden island rests; over a full-screen app it is always out of sight (no tab over the app).
+        const rest = choiceRow(settings, 'auto-hide-rest', 'Rest as', 'Where the hidden island waits for the pointer', [
+            ['hidden', 'Out of sight'],
+            ['tab', 'A small tab'],
+        ]);
+        const rests = () => (rest.sensitive = settings.get_string('auto-hide') !== 'off');
+        const restsChanged = settings.connect('changed::auto-hide', rests);
+        rest.connect('destroy', () => settings.disconnect(restsChanged));
+        rests();
+        look.add(rest);
+        look.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
+            'Push the pointer up against the top of a full-screen app to show the island'));
         page.add(look);
         page.add(vitalsGroup(settings));
         page.add(pagesGroup(settings, window));
+        page.add(homeCardsGroup(settings, window));
         page.add(compactGroup(settings));
         page.add(shortcutsGroup(settings));
         page.add(appUsageGroup(settings, window));
@@ -1342,9 +1415,21 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             subtitle: 'Apps’ notifications in the island, with their buttons, as GNOME shows them'});
         settings.bind('gnome-banners', notifications, 'active', Gio.SettingsBindFlags.INVERT_BOOLEAN);
         alerts.add(notifications);
+        const showFor = choiceRow(settings, 'notification-seconds', 'Show for',
+            'How long an app’s notification stays in the island; the pointer on it holds it',
+            [4, 5, 6, 7, 8].map(seconds => [seconds, `${seconds} seconds`]));
+        settings.bind('gnome-banners', showFor, 'sensitive',
+            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+        alerts.add(showFor);
         alerts.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
         alerts.add(switchRow(settings, 'alerts-over-fullscreen', 'Over full-screen apps',
             'Alerts show over a video or game, then hide again; off, they wait until it leaves full screen'));
+        alerts.add(switchRow(settings, 'tall-notifications', 'Taller page',
+            'The Notifications page opens taller than the others, by up to three notifications'));
+        const fit = switchRow(settings, 'tall-notifications-fit', 'Only as tall as needed',
+            'The taller page grows with the notifications there are; off, it is always at its tallest');
+        settings.bind('tall-notifications', fit, 'sensitive', Gio.SettingsBindFlags.GET);
+        alerts.add(fit);
         alerts.add(switchRow(settings, 'alert-power', 'Charging and battery', 'Plugged in, unplugged, full and low'));
         alerts.add(switchRow(settings, 'alert-network', 'Network', 'When the connection drops'));
         alerts.add(switchRow(settings, 'alert-bluetooth', 'Bluetooth', 'Devices connecting, with their battery'));
@@ -1358,6 +1443,11 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         alerts.add(eventMinutes);
         alerts.add(switchRow(settings, 'track-peek', 'New song', 'Briefly show the song when the track changes'));
         alerts.add(switchRow(settings, 'lyrics-online', 'Lyrics', 'Look up the playing song’s lyrics on LRCLIB'));
+        const netease = switchRow(settings, 'lyrics-netease', 'Lyrics from NetEase too',
+            'When LRCLIB has none; sends the song’s title and artist to music.163.com');
+        settings.bind('lyrics-online', netease, 'sensitive', Gio.SettingsBindFlags.GET);
+        alerts.add(netease);
+        alerts.add(seekbarWaveRow(settings));
         alerts.add(switchRow(settings, 'island-sounds', 'Island sounds', 'Soft sounds for island actions, water logs and meals - one switch for all of them'));
         alerts.add(switchRow(settings, 'chimes', 'Sounds', 'Chime when a focus session or break ends, and for reminders'));
         page.add(alerts);
@@ -1717,6 +1807,24 @@ function switchRow(settings, key, title, subtitle) {
     return row;
 }
 
+/** Greys out `row`'s switch alone (`locked`), so it can't be turned, its arrows still working. */
+function lockSwitch(row, locked) {
+    row.activatable_widget.sensitive = !locked;
+    row.activatable = !locked;
+}
+
+/** The seekbar's wave, from cava: greyed out, saying so, while cava isn't installed (looked for each time
+ * Settings open). */
+function seekbarWaveRow(settings) {
+    const row = switchRow(settings, 'seekbar-wave', 'Seekbar moves with the music',
+        'The played part swells as loud as the song, from cava, only while the player is open');
+    if (GLib.find_program_in_path('cava') === null) {
+        lockSwitch(row, true);
+        row.subtitle = 'Needs cava: install it from your distribution’s packages (for example, sudo apt install cava)';
+    }
+    return row;
+}
+
 /** The greeting's switch, with a Show button beside it: the island says hello once a session, so a second look has to
  * be asked for (the button writes the time into `hello-preview`, and the island greets on the change). */
 function helloRow(settings) {
@@ -1961,13 +2069,43 @@ function topBarRow(settings, window) {
             syncing = false;
         }
         describe(current());
+        // Notchfolk's colour only: left to others, the slider has nothing to set.
+        row.sensitive = settings.get_boolean('top-bar-color');
     };
-    const changed = ['top-bar-opacity', 'top-bar-style'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;
     });
     sync();
+    return row;
+}
+
+/** What Notchfolk's clock in the top bar shows, each choice with an example of now in the chosen time format; shown
+ * only while that clock is on. */
+function barClockShowsRow(settings) {
+    const examples = () => {
+        const now = GLib.DateTime.new_now_local();
+        const twelve = useTwelveHour(settings);
+        const time = now.format(!twelve ? '%H:%M' : settings.get_boolean('clock-meridiem') ? '%l:%M %p' : '%l:%M').trim();
+        return [['time', 'Time', time], ['day', 'Day and time', `${now.format('%a')} ${time}`],
+            ['date', 'Date and time', `${now.format('%a %-d %b')} ${time}`],
+            ['date-only', 'Date only', now.format('%a %-d %b')]];
+    };
+    const row = choiceRow(settings, 'top-bar-clock-shows', 'Top bar clock shows',
+        'It hides by itself while the bar is too full',
+        examples().map(([value, name, example]) => [value, `${name} · ${example}`]));
+    // The examples follow the time format; the choice stays.
+    const relabel = () => {
+        const selected = row.selected;
+        row.model = Gtk.StringList.new(examples().map(([, name, example]) => `${name} · ${example}`));
+        row.selected = selected;
+    };
+    const byClock = () => (row.visible = settings.get_string('top-bar-clock') !== 'off');
+    const changed = [settings.connect('changed::top-bar-clock', byClock), settings.connect('changed::clock-format', relabel),
+        settings.connect('changed::clock-meridiem', relabel)];
+    row.connect('destroy', () => changed.forEach(id => settings.disconnect(id)));
+    byClock();
     return row;
 }
 
@@ -1979,9 +2117,9 @@ function blackBesideWindowsRow(settings, window) {
     const sync = () => {
         const opacity = settings.get_user_value('top-bar-opacity') ? settings.get_int('top-bar-opacity')
             : settings.get_string('top-bar-style') === 'black' ? 100 : 0;
-        row.sensitive = opacity < 100;
+        row.sensitive = opacity < 100 && settings.get_boolean('top-bar-color');
     };
-    const changed = ['top-bar-opacity', 'top-bar-style'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;
@@ -1992,6 +2130,7 @@ function blackBesideWindowsRow(settings, window) {
 
 /** The open island's pages that can be left out, in tab order, with what goes with each. */
 const PAGES = [
+    ['home', 'Home', 'go-home-symbolic', 'Your picked cards; Call and unseen Notifications still open first'],
     ['music', 'Music', 'audio-x-generic-symbolic', 'The player and lyrics, and the song in the closed island'],
     ['notifications', 'Notifications', 'preferences-system-notifications-symbolic', 'The list to look back at, and its unread dot; alerts show either way'],
     ['focus', 'Timer', 'alarm-symbolic', 'Pomodoro focus sessions and breaks'],
@@ -2007,10 +2146,16 @@ const PAGES = [
 ];
 
 /** The pages a shortcut of their own may open from anywhere, as the controller's SHORTCUT_PAGES, with their names. */
-const SHORTCUT_PAGES = [...PAGES.map(([name, title, iconName]) => [name, title, iconName]),
+const SHORTCUT_PAGES = [...PAGES.filter(([name]) => name !== 'home').map(([name, title, iconName]) => [name, title, iconName]),
     ['phone', 'Phone', 'phone-symbolic'], ['apps', 'Apps', 'view-app-grid-symbolic'],
     ['devices', 'Devices', 'bluetooth-active-symbolic'], ['usage', 'AI Usage', 'power-profile-performance-symbolic'],
     ['weather', 'Weather', 'weather-clear-symbolic'], ['vitals', 'Vitals', 'utilities-system-monitor-symbolic']];
+
+/** Titles and icons for Home's rows, whose order comes from CARD_PAGES rather than this shortcut list. Router has
+ * no shortcut, so its existing page details are supplied here rather than adding a shortcut row and key. */
+const CARD_PAGE_DETAILS = [['router', 'Router', 'network-transmit-receive-symbolic']];
+const PAGE_TITLES = new Map([...PAGES, ...SHORTCUT_PAGES, ...CARD_PAGE_DETAILS].map(([name, title]) => [name, title]));
+const PAGE_ICONS = new Map([...PAGES, ...SHORTCUT_PAGES, ...CARD_PAGE_DETAILS].map(([name, , iconName]) => [name, iconName]));
 
 /** Per-page shortcuts; all can be cleared or changed with the same recorder. */
 function shortcutsGroup(settings) {
@@ -2122,6 +2267,8 @@ function compactGroup(settings) {
         const row = switchRow(settings, `compact-${kind}`, title, subtitle);
         group.add(row);
     }
+    group.add(switchRow(settings, 'compact-song-title', 'Song title in the island',
+        'The title and artist take the clock’s place while music plays'));
     return group;
 }
 
@@ -2149,8 +2296,11 @@ function vitalsGroup(settings) {
     return group;
 }
 
+/** A switch per page, in tab order, with arrows to move each tab; the last one on can't be turned off, so the island
+ * always has a page. */
 function pagesGroup(settings, window) {
-    const group = new Adw.PreferencesGroup({title: 'Pages', description: 'The tabs of the open island. Turn off the ones you don\u2019t use.'});
+    const group = new Adw.PreferencesGroup({title: 'Pages',
+        description: 'The open island’s tabs, top here is left there. Use the arrows to reorder them and the switches to hide the ones you don’t use.'});
     const rows = PAGES.map(([name, title, iconName, subtitle]) => {
         const row = new Adw.SwitchRow({title, subtitle});
         row.add_prefix(new Gtk.Image({icon_name: iconName}));
@@ -2161,53 +2311,133 @@ function pagesGroup(settings, window) {
             if (hidden.join() !== settings.get_strv('hidden-pages').join())
                 settings.set_strv('hidden-pages', hidden);
         });
-        group.add(row);
         return [name, row];
     });
-    // The Apps, Devices and Usage pages' own switches, here too, so every tab is in one place.
+    // The Apps, Devices, Phone, Weather, Usage and Router pages' own switches, here too, so every tab is in one place.
     const apps = switchRow(settings, 'app-usage', 'Apps', 'Time spent in each app, kept on this computer for 30 days');
     apps.add_prefix(new Gtk.Image({icon_name: 'view-app-grid-symbolic'}));
-    group.add(apps);
     const devices = switchRow(settings, 'devices-page', 'Devices',
         'Connected Bluetooth devices and their battery; its tab shows while one is connected');
     devices.add_prefix(new Gtk.Image({icon_name: 'bluetooth-active-symbolic'}));
-    group.add(devices);
     const phone = switchRow(settings, 'phone-page', 'Phone',
         'A phone or tablet paired through GSConnect: its battery, a ring to find it, and the clipboard sent over. Its tab shows while one is connected');
     phone.add_prefix(new Gtk.Image({icon_name: 'phone-symbolic'}));
-    group.add(phone);
     const weather = switchRow(settings, 'weather-enabled', 'Weather',
         'Current conditions, humidity, wind, sunrise and sunset, hourly forecast, five-day forecast, and nearby earthquakes');
     weather.add_prefix(new Gtk.Image({icon_name: 'weather-clear-symbolic'}));
-    group.add(weather);
     const usage = switchRow(settings, 'usage-enabled', 'AI Usage', 'Your AI plans’ limits, and warnings as one nears its end');
     usage.add_prefix(new Gtk.Image({icon_name: 'power-profile-performance-symbolic'}));
-    if (!usageProviders().length) {
-        usage.sensitive = false;
-        usage.subtitle = 'Sign in to Claude Code, Codex or Grok to see your plan';
+    // Only its switch goes grey: its tab can still be moved meanwhile.
+    if (!usageProviders(settings).length) {
+        lockSwitch(usage, true);
+        usage.subtitle = 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code to see your plan';
     }
-    group.add(usage);
     const router = switchRow(settings, 'router-enabled', 'Router',
         'Gateway usage; configure the connection on the Router settings page');
     router.add_prefix(new Gtk.Image({icon_name: 'network-transmit-receive-symbolic'}));
-    group.add(router);
     // Not a page but the ✦ beside the tabs: turning it off is how to use Notchfolk without any AI.
     const assistant = switchRow(settings, 'voice-assistant', 'AI Assistant', 'The ✦ in the open island and its shortcut');
     assistant.add_prefix(new Gtk.Image({icon_name: 'audio-input-microphone-symbolic'}));
-    group.add(assistant);
+
+    // Every page's row by name, each with arrows to move its tab; laid out in the tabs' order, the assistant last.
+    const byName = new Map([...rows, ['apps', apps], ['devices', devices], ['phone', phone], ['weather', weather],
+        ['usage', usage], ['router', router]]);
+    const order = () => pageOrder(settings.get_strv('page-order'));
+    const arrows = new Map();
+    for (const [name, row] of byName) {
+        const move = (step, iconName, tooltip) => {
+            const button = new Gtk.Button({icon_name: iconName, css_classes: ['flat', 'circular'], tooltip_text: tooltip,
+                valign: Gtk.Align.CENTER});
+            button.connect('clicked', () => settings.set_strv('page-order', storedOrder(movePage(order(), name, step))));
+            row.add_suffix(button);
+            return button;
+        };
+        const earlier = move(-1, 'go-up-symbolic', 'Move up: the tab goes left');
+        const later = move(1, 'go-down-symbolic', 'Move down: the tab goes right');
+        // The arrows before its switch, which stays last, as in every other row.
+        const toggle = row.activatable_widget;
+        const box = toggle?.get_parent();
+        if (box && box.get_last_child() !== toggle)
+            toggle.insert_after(box, box.get_last_child());
+        arrows.set(name, {earlier, later});
+    }
+    const reset = new Gtk.Button({label: 'Reset Order', css_classes: ['flat'], valign: Gtk.Align.CENTER,
+        tooltip_text: 'Put the tabs back in Notchfolk’s own order'});
+    reset.connect('clicked', () => settings.reset('page-order'));
+    group.header_suffix = reset;
+    const laidOut = [];
+    const layOut = () => {
+        const wanted = [...order().map(name => byName.get(name)), assistant];
+        if (wanted.every((row, at) => laidOut[at] === row))
+            return;
+        laidOut.forEach(row => group.remove(row));
+        wanted.forEach(row => group.add(row));
+        laidOut.splice(0, laidOut.length, ...wanted);
+    };
+    const syncOrder = () => {
+        const current = order();
+        current.forEach((name, at) => {
+            const {earlier, later} = arrows.get(name);
+            earlier.sensitive = at > 0;
+            later.sensitive = at < current.length - 1;
+        });
+        reset.visible = settings.get_strv('page-order').length > 0;
+        layOut();
+    };
+    syncOrder();
+    const orderChanged = settings.connect('changed::page-order', syncOrder);
     const sync = () => {
         const hidden = settings.get_strv('hidden-pages');
         const shown = rows.filter(([name]) => !hidden.includes(name));
         for (const [name, row] of rows) {
             row.active = !hidden.includes(name);
             const last = shown.length === 1 && row.active;
-            row.sensitive = !last;
+            lockSwitch(row, last);
             row.subtitle = last ? 'The island keeps at least one page' : PAGES.find(([page]) => page === name)[3];
         }
     };
     const changed = settings.connect('changed::hidden-pages', sync);
     window.connect('close-request', () => {
         settings.disconnect(changed);
+        settings.disconnect(orderChanged);
+        return false;
+    });
+    sync();
+    return group;
+}
+
+/** The pages whose tab has a switch of its own, by the key that turns it on; the others use `hidden-pages`. */
+const CARD_PAGE_KEYS = {apps: 'app-usage', devices: 'devices-page', phone: 'phone-page', weather: 'weather-enabled',
+    usage: 'usage-enabled', router: 'router-enabled'};
+
+/** A switch per page that can have a card on Home, in the real tab order and grey while that page has no tab. */
+function homeCardsGroup(settings, window) {
+    const group = new Adw.PreferencesGroup({title: 'Home',
+        description: 'What Home shows. A card appears while its page has a tab; Music also needs a track. Pick fewer for a cleaner island.'});
+    const rows = CARD_PAGES.map(name => {
+        const row = new Adw.SwitchRow({title: PAGE_TITLES.get(name) ?? name});
+        row.add_prefix(new Gtk.Image({icon_name: PAGE_ICONS.get(name) ?? 'view-grid-symbolic'}));
+        row.connect('notify::active', () => {
+            const cards = settings.get_strv('home-cards');
+            if (cards.includes(name) !== row.active)
+                settings.set_strv('home-cards', row.active ? [...cards, name] : cards.filter(key => key !== name));
+        });
+        group.add(row);
+        return [name, row];
+    });
+    const sync = () => {
+        const cards = settings.get_strv('home-cards');
+        const hidden = settings.get_strv('hidden-pages');
+        for (const [name, row] of rows) {
+            row.active = cards.includes(name);
+            const key = CARD_PAGE_KEYS[name];
+            row.sensitive = key ? settings.get_boolean(key) : !hidden.includes(name);
+        }
+    };
+    const changed = ['home-cards', 'hidden-pages', ...Object.values(CARD_PAGE_KEYS)]
+        .map(key => settings.connect(`changed::${key}`, sync));
+    window.connect('close-request', () => {
+        changed.forEach(id => settings.disconnect(id));
         return false;
     });
     sync();
@@ -2363,12 +2593,24 @@ function weatherGroup(settings, window) {
     return group;
 }
 
+/** Show AM/PM, there only while the clock is 12-hour: Notchfolk's choice, or GNOME's with As GNOME. */
+function meridiemRow(settings) {
+    const row = switchRow(settings, 'clock-meridiem', 'Show AM/PM', 'Beside the 12-hour clock in the island and the top bar');
+    const gnome = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    const sync = () => (row.visible = useTwelveHour(settings, gnome));
+    const changed = [[settings, settings.connect('changed::clock-format', sync)],
+        [gnome, gnome.connect('changed::clock-format', sync)]];
+    row.connect('destroy', () => changed.forEach(([source, id]) => source.disconnect(id)));
+    sync();
+    return row;
+}
+
 /** Whether times show with a 12-hour clock: as Notchfolk's Clock setting says, else as GNOME's clock. */
-function useTwelveHour(settings) {
+function useTwelveHour(settings, gnome = null) {
     const format = settings.get_string('clock-format');
     if (format !== 'system')
         return format === '12h';
-    return new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}).get_string('clock-format') === '12h';
+    return (gnome ?? new Gio.Settings({schema_id: 'org.gnome.desktop.interface'})).get_string('clock-format') === '12h';
 }
 
 /** A dialog to search GNOME's list of cities; `onPick` gets the one chosen. */
@@ -2558,6 +2800,26 @@ function grokHome() {
     return GLib.getenv('GROK_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.grok']);
 }
 
+/** Whether the user signed in to agy, as notchfolkd tells (assistant/agy.rs, keyring.rs): a file before agy 1.5
+ * (before 1.4, and since), the desktop's keyring from 1.5 on. Only whether its item is there is asked, by its
+ * attributes, locked items included — the secret is never read. */
+function agySignedIn() {
+    const home = GLib.get_home_dir();
+    if (['.gemini/antigravity-cli/antigravity-oauth-token', '.gemini/jetski-standalone-oauth-token']
+        .some(login => GLib.file_test(GLib.build_filenamev([home, login]), GLib.FileTest.EXISTS)))
+        return true;
+    try {
+        const [unlocked, locked] = Gio.DBus.session.call_sync('org.freedesktop.secrets', '/org/freedesktop/secrets',
+            'org.freedesktop.Secret.Service', 'SearchItems',
+            new GLib.Variant('(a{ss})', [{service: 'gemini', username: 'antigravity'}]),
+            new GLib.VariantType('(aoao)'), Gio.DBusCallFlags.NONE, 2000, null).deepUnpack();
+        return unlocked.length + locked.length > 0;
+    } catch {
+        // No keyring on this desktop.
+        return false;
+    }
+}
+
 /** Whether AI `id` has a sign-in, checked as notchfolkd does (brain.rs `signed_in`). */
 function signedIn(id) {
     const exists = (...parts) => GLib.file_test(GLib.build_filenamev(parts), GLib.FileTest.EXISTS);
@@ -2607,8 +2869,7 @@ function signedIn(id) {
         return (env('NOTCHFOLK_OPENAI_API_KEY') && env('NOTCHFOLK_OPENAI_BASE_URL')) ||
             Boolean(aiEnvValue('NOTCHFOLK_OPENAI_API_KEY') && aiEnvValue('NOTCHFOLK_OPENAI_BASE_URL'));
     case 'agy':
-        return exists(GLib.get_home_dir(), '.gemini/antigravity-cli/antigravity-oauth-token') ||
-            exists(GLib.get_home_dir(), '.gemini/jetski-standalone-oauth-token');
+        return agySignedIn();
     case 'oh-my-pi':
         return Boolean(findProgram('omp'));
     case 'opencode': {
@@ -2669,20 +2930,102 @@ function nvmBins(home) {
     return versions.map(name => GLib.build_filenamev([root, name, 'bin']));
 }
 
-/** The AI providers signed in here, as rows to switch: Claude Code's sign-in, Codex's (or its logs), and Grok's. */
-// Where notchfolkd reads them (usage.rs): Claude Code's config dir, the user's Codex home and Notchfolk's own.
-function usageProviders() {
+/** The AI providers signed in here, as rows to switch: Claude Code's sign-in, Codex's (or its logs), Grok's,
+ * Antigravity's, OpenCode's and Qwen Code's; and one turned on that is signed out now, saying so. */
+// Where notchfolkd reads them (usage.rs, usage/opencode.rs, usage/qwen.rs): Claude Code's config dir, the user's
+// Codex home and Notchfolk's own, agy's keyring item or file, OpenCode's data dir, Qwen Code's home.
+function usageProviders(settings) {
     const providers = [];
+    // A switch the user turned on themselves stays listed, saying it is signed out, so the choice never looks
+    // undone; one never touched (Claude's, Codex's and Grok's are on by default) simply is not listed.
+    const signedOut = (key, title, app) => {
+        if (settings.get_user_value(key)?.unpack() === true)
+            providers.push({key, title, subtitle: `Not signed in now: sign in with ${app} and its limits show again`});
+    };
     // The plan's name is notchfolkd's (Settings → Assistant, the Usage page), as the apps name it.
     if (GLib.file_test(GLib.build_filenamev([claudeConfigDir(), '.credentials.json']), GLib.FileTest.EXISTS))
         providers.push({key: 'usage-claude', title: 'Claude', subtitle: 'Signed in with Claude Code'});
-    const signedIn = GLib.file_test(GLib.build_filenamev([codexHome(), 'auth.json']), GLib.FileTest.EXISTS);
+    else
+        signedOut('usage-claude', 'Claude', 'Claude Code');
+    const codexSignedIn = GLib.file_test(GLib.build_filenamev([codexHome(), 'auth.json']), GLib.FileTest.EXISTS);
     const sessions = [[codexHome(), 'sessions'], [GLib.get_user_data_dir(), 'notchfolk', 'codex', 'sessions']];
-    if (signedIn || sessions.some(dir => GLib.file_test(GLib.build_filenamev(dir), GLib.FileTest.IS_DIR)))
+    if (codexSignedIn || sessions.some(dir => GLib.file_test(GLib.build_filenamev(dir), GLib.FileTest.IS_DIR)))
         providers.push({key: 'usage-codex', title: 'ChatGPT', subtitle: 'Signed in with Codex'});
+    else
+        signedOut('usage-codex', 'ChatGPT', 'Codex');
     if (GLib.file_test(GLib.build_filenamev([grokHome(), 'auth.json']), GLib.FileTest.EXISTS))
         providers.push({key: 'usage-grok', title: 'Grok', subtitle: 'Signed in with Grok'});
+    else
+        signedOut('usage-grok', 'Grok', 'Grok');
+    if (agySignedIn())
+        providers.push({key: 'usage-agy', title: 'Antigravity',
+            subtitle: 'Its Gemini, Claude and GPT, and Argon limits, read with agy when the Usage page opens, at most every 30 minutes'});
+    else
+        signedOut('usage-agy', 'Antigravity', 'Antigravity (agy)');
+    // Found as notchfolkd looks; whether a plan with a quota is behind the sign-in, notchfolkd says.
+    const found = (dir, files) => files.some(file => GLib.file_test(GLib.build_filenamev([dir, file]), GLib.FileTest.EXISTS));
+    if (found(GLib.build_filenamev([GLib.get_user_data_dir(), 'opencode']), ['auth.json', 'opencode.db']))
+        providers.push({key: 'usage-opencode', title: 'OpenCode',
+            subtitle: 'Shows once opencode is signed in to an OpenCode Go plan: its 5-hour, weekly and monthly limits'});
+    else
+        signedOut('usage-opencode', 'OpenCode', 'OpenCode');
+    const qwenHome = GLib.getenv('QWEN_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.qwen']);
+    if (found(qwenHome, ['settings.json', 'subscription_credentials.json']))
+        providers.push({key: 'usage-qwen', title: 'Qwen Code',
+            subtitle: 'Shows once Qwen Code uses an Alibaba Cloud Token or Coding Plan, read with the Bailian CLI (bl)'});
+    else
+        signedOut('usage-qwen', 'Qwen Code', 'Qwen Code');
     return providers;
+}
+
+/** The plans found, in the Usage page's order, with arrows to move each; top here shows first there. */
+function usageOrderGroup(settings, window, found) {
+    const group = new Adw.PreferencesGroup({title: 'Order',
+        description: 'Which plan comes first on the Usage page.'});
+    const ids = found.map(({key}) => key.replace('usage-', ''));
+    const order = () => pageOrder(settings.get_strv('usage-order'), PROVIDER_ORDER);
+    const rows = new Map();
+    for (const {key, title} of found) {
+        const id = key.replace('usage-', '');
+        const row = new Adw.ActionRow({title});
+        const move = (step, iconName, tooltip) => {
+            const button = new Gtk.Button({icon_name: iconName, css_classes: ['flat', 'circular'], tooltip_text: tooltip,
+                valign: Gtk.Align.CENTER});
+            button.connect('clicked', () => {
+                // Among the plans listed here; one not signed in now keeps its place.
+                settings.set_strv('usage-order', storedOrder(moveAmong(order(), ids, id, step), PROVIDER_ORDER));
+            });
+            row.add_suffix(button);
+            return button;
+        };
+        rows.set(id, {row, earlier: move(-1, 'go-up-symbolic', 'Move up'), later: move(1, 'go-down-symbolic', 'Move down')});
+    }
+    const reset = new Gtk.Button({label: 'Reset Order', css_classes: ['flat'], valign: Gtk.Align.CENTER,
+        tooltip_text: 'Put the plans back in Notchfolk’s own order'});
+    reset.connect('clicked', () => settings.reset('usage-order'));
+    group.header_suffix = reset;
+    const laidOut = [];
+    const sync = () => {
+        const shown = order().filter(id => rows.has(id));
+        shown.forEach((id, at) => {
+            rows.get(id).earlier.sensitive = at > 0;
+            rows.get(id).later.sensitive = at < shown.length - 1;
+        });
+        reset.visible = settings.get_strv('usage-order').length > 0;
+        const wanted = shown.map(id => rows.get(id).row);
+        if (wanted.every((row, at) => laidOut[at] === row))
+            return;
+        laidOut.forEach(row => group.remove(row));
+        wanted.forEach(row => group.add(row));
+        laidOut.splice(0, laidOut.length, ...wanted);
+    };
+    sync();
+    const changed = settings.connect('changed::usage-order', sync);
+    window.connect('close-request', () => {
+        settings.disconnect(changed);
+        return false;
+    });
+    return group;
 }
 
 /** Items of a drop-down's list that wrap a long name rather than cutting it. */
@@ -2708,7 +3051,6 @@ function valueItem() {
     return factory;
 }
 
-/** A drop-down for a string key with `choices`: [[value, label], …]. */
 /** The value of `name` in ~/.config/notchfolk/ai.env, the private file notchfolkd reads for API endpoints and keys. */
 function aiEnvValue(name) {
     try {
@@ -2771,7 +3113,9 @@ function saveAiEnvValue(name, value) {
     Gio.File.new_for_path(path).set_attributes_from_info(info, Gio.FileQueryInfoFlags.NONE, null);
 }
 
+/** A drop-down for a string or int key with `choices`: [[value, label], …]. */
 function choiceRow(settings, key, title, subtitle, choices) {
+    const current = () => settings.get_value(key).unpack();
     const row = new Adw.ComboRow({
         title,
         subtitle,
@@ -2779,16 +3123,20 @@ function choiceRow(settings, key, title, subtitle, choices) {
         factory: valueItem(),
         list_factory: wrappingItems(),
     });
+    // A value not in the list (from an older Notchfolk, say) shows as the first choice, and stays until one is picked.
+    let syncing = false;
     const sync = () => {
-        const index = choices.findIndex(([value]) => value === settings.get_string(key));
+        const index = choices.findIndex(([value]) => value === current());
+        syncing = true;
         row.selected = Math.max(0, index);
+        syncing = false;
     };
     sync();
     const changed = settings.connect(`changed::${key}`, sync);
     row.connect('notify::selected', () => {
         const value = choices[row.selected]?.[0];
-        if (value !== undefined && value !== settings.get_string(key))
-            settings.set_string(key, value);
+        if (!syncing && value !== undefined && value !== current())
+            settings.set_value(key, new GLib.Variant(settings.get_value(key).get_type_string(), value));
     });
     row.connect('destroy', () => settings.disconnect(changed));
     return row;

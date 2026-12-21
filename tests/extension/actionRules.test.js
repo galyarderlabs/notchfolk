@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {ROOT_WRAPPER, RUN_WRAPPER, describeActions, failed, namesProject, outcomeOf, runnable, slotsFor, stoppable, terminalLine} from '../../gnome-extension/src/actionRules.js';
+import {MAX_IMAGE_BYTES, MAX_IMAGES, ROOT_WRAPPER, RUN_WRAPPER, describeActions, failed, namesProject, outcomeOf, pictureRefusal, runnable, slotsFor, stoppable, terminalLine} from '../../gnome-extension/src/actionRules.js';
 
 test('an action says what it did, or why it could not', () => {
     assert.deepEqual(outcomeOf(undefined), {ok: true, detail: ''});
@@ -121,4 +121,28 @@ test('a window names the agent\'s project only as a word of its own', () => {
     assert.equal(namesProject('my-app (main) — Terminal', 'my-app'), true);
     assert.equal(namesProject('c++ notes', 'c++'), true);
     assert.equal(namesProject('anything', ''), false);
+});
+
+test('picture attachments are limited to four PNGs of at most 16 MiB each', () => {
+    assert.equal(MAX_IMAGES, 4);
+    assert.equal(MAX_IMAGE_BYTES, 16 * 1024 * 1024);
+    assert.equal(pictureRefusal('claude', 0), null);
+    assert.equal(pictureRefusal('codex', 3, MAX_IMAGE_BYTES), null);
+    assert.equal(pictureRefusal('opencode', MAX_IMAGES), `Up to ${MAX_IMAGES} pictures go with one request. Remove one to add another.`);
+    assert.equal(pictureRefusal('auto', 0, MAX_IMAGE_BYTES + 1), 'That picture is over 16 MB. Copy a smaller one, or a part of it.');
+});
+
+test('providers without an image path refuse pictures before the clipboard is read', () => {
+    for (const [provider, name] of Object.entries({
+        agy: 'Antigravity',
+        grok: 'Grok',
+        hermes: 'Hermes',
+        'openai-compatible': 'OpenAI-compatible API',
+        'oh-my-pi': 'Oh My Pi',
+    })) {
+        assert.equal(pictureRefusal(provider, 0), `${name} can’t read pictures. Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.`);
+    }
+    // Automatic and an empty/older setting are resolved against the actual provider by notchfolkd.
+    assert.equal(pictureRefusal('auto', 0), null);
+    assert.equal(pictureRefusal('', 0), null);
 });
