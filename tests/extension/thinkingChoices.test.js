@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {thinkingChoices} from '../../gnome-extension/src/thinking.js';
+import {catalogModels, thinkingChoices} from '../../gnome-extension/src/thinking.js';
 
 test('unknown or malformed capabilities produce no thinking choices', () => {
     for (const model of [null, {}, {thinking_levels: []}, {thinking_levels: 'high'}])
@@ -43,6 +43,14 @@ test('an unavailable saved level falls back visually without being added or rewr
     assert.equal(result.selected, '');
     assert.equal(result.fallback, true);
     assert.deepEqual(result.choices.map(([id]) => id), ['', 'low', 'medium', 'high']);
+});
+
+test('OMP keeps its manual model picker while other providers show their catalogs', () => {
+    const models = [{id: 'openai/gpt-6'}, {id: 'anthropic/claude'}];
+    assert.deepEqual(catalogModels('oh-my-pi', models, 'anthropic/claude'), [models[1]]);
+    assert.deepEqual(catalogModels('oh-my-pi', models, ''), []);
+    assert.deepEqual(catalogModels('oh-my-pi', null, ''), []);
+    assert.deepEqual(catalogModels('agy', models, ''), models);
 });
 
 test('malformed level entries are ignored and duplicates are offered once', () => {

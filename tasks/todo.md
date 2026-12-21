@@ -167,14 +167,17 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Add OMP thinking capabilities and pass verified levels through `omp --thinking`, without relying on nearest-level snapping for unknown support.
 
 **Acceptance criteria:**
-- [ ] Only verified/advertised OMP levels are offered.
-- [ ] Provider default omits the flag and preserves OMP's own default.
-- [ ] Unsupported or unknown levels do not get passed to OMP.
-- [ ] Existing OMP launch and model tests pass.
+- [x] Only verified/advertised OMP levels are offered.
+- [x] Provider default omits the flag and preserves OMP's own default.
+- [x] Unsupported or unknown levels do not get passed to OMP.
+- [x] Existing OMP launch and model tests pass.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::omp` passes.
-- [ ] `cargo clippy -p notchfolk-daemon --all-targets -- -D warnings` passes.
+- [x] `cargo test -p notchfolk-daemon assistant::omp`: 6 passed, 0 failed; current-default, manual-id, and saved-choice regressions pass.
+- [x] `cargo clippy -p notchfolk-daemon --all-targets -- -D warnings`, rustfmt, ESLint, and schema checks pass.
+- [x] Full daemon suite: 479 passed, 0 failed, 9 ignored; extension suite: 371 passed, 0 failed.
+- [x] Official v18.12.5 RPC/thinking fields and the current effort enum were verified; arbitrary and `unverified` levels are rejected.
+- [x] Inverting the resume guard makes the focused launch test fail; the original file was restored afterward.
 
 **Dependencies:** Checkpoint 1 approval
 
@@ -187,8 +190,8 @@ Branch: `vibe/thinking-level-289acc`
 
 ## Checkpoint 2: After Tasks 5-7
 
-- [ ] agy, opencode, and OMP mappings have red-green regression tests.
-- [ ] Unsupported levels fall back without rewriting saved choices.
+- [x] agy, opencode, and OMP mappings have red-green regression tests.
+- [x] Unsupported levels fall back without rewriting saved choices.
 - [ ] Human reviews the dynamic-catalog slice before static/API mappings.
 
 ## Task 8: Implement verified Claude Code effort mapping

@@ -73,7 +73,7 @@ test('provider metadata connects each AI to its thinking setting', () => {
 });
 
 test('Settings has one capability-driven Thinking level row directly below Model', () => {
-    assert.match(prefs, /import \{thinkingChoices\} from '\.\/src\/thinking\.js';/);
+    assert.match(prefs, /import \{catalogModels, thinkingChoices\} from '\.\/src\/thinking\.js';/);
     assert.match(prefs, /const thinking = new Adw\.ComboRow\(\{title: 'Thinking level'/);
     assert.match(prefs, /const options = \[provider, model, thinking, modelId/);
     assert.match(prefs, /entry\?\.models\?\.find/);
@@ -99,6 +99,11 @@ test('agy saved variants resolve to the canonical catalog model', () => {
     assert.match(prefs, /current\.id === 'agy' && !modelChoices\.some/);
     assert.match(prefs, /value = entry\.default/);
     assert.doesNotMatch(prefs, /offers each at medium only/);
+});
+
+test('OMP manual ids are not mislabeled as plan restrictions', () => {
+    assert.match(prefs, /const known = current\.id !== 'oh-my-pi' && entry\?\.models\?\.length > 0/);
+    assert.match(prefs, /catalogModels\(current\.id, entry\?\.models, value\)/);
 });
 
 test('picking a different model rebuilds the thinking capabilities', () => {

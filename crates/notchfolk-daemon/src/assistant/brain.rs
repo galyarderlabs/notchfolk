@@ -367,7 +367,16 @@ impl Brain {
         })?;
         if provider == Provider::OhMyPi {
             return Ok(Brain::Omp(
-                Omp::start(&program, model, resume, workspace, instructions).await?,
+                Omp::start(
+                    &program,
+                    model,
+                    &thinking,
+                    capabilities.as_ref(),
+                    resume,
+                    workspace,
+                    instructions,
+                )
+                .await?,
             ));
         }
         Ok(match provider {

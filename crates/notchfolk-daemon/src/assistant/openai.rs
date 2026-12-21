@@ -476,15 +476,9 @@ fn discover_omp_models() -> anyhow::Result<Vec<String>> {
         .build()
         .context("could not start a runtime for OMP model discovery")?;
     runtime.block_on(async move {
-        let workspace = crate::store::data_dir().join("assistant");
-        let mut omp = super::omp::Omp::start(&program, "", None, &workspace, "").await?;
-        let models = omp.models().await;
-        let dir = omp.conversation();
-        drop(omp);
-        if let Some(dir) = dir {
-            super::omp::Omp::forget(&dir);
-        }
-        models
+        super::omp::Omp::discover(&program)
+            .await
+            .map(|models| models.into_iter().map(|model| model.id).collect())
     })
 }
 

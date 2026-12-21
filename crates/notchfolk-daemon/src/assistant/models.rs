@@ -37,6 +37,7 @@ const CODEX_TIMEOUT: Duration = Duration::from_secs(30);
 const AGY_TIMEOUT: Duration = Duration::from_secs(20);
 const GROK_TIMEOUT: Duration = Duration::from_secs(30);
 const OPENCODE_TIMEOUT: Duration = Duration::from_secs(30);
+const OMP_TIMEOUT: Duration = Duration::from_secs(60);
 const VIBE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// One AI's plan and the models it allows.
@@ -425,7 +426,11 @@ fn due(
             let old = catalog.is_none_or(|c| {
                 matches!(
                     provider,
-                    Provider::Agy | Provider::Grok | Provider::Opencode | Provider::Vibe
+                    Provider::Agy
+                        | Provider::Grok
+                        | Provider::OhMyPi
+                        | Provider::Opencode
+                        | Provider::Vibe
                 ) && now - c.checked_ms >= i64::try_from(WARM_EVERY.as_millis()).unwrap_or(0)
             });
             old && waited(WARM_EVERY)
@@ -456,10 +461,7 @@ impl Shared {
 /// `provider`'s plan and models now.
 async fn read(provider: Provider) -> Found {
     // These providers expose their own model lists through `ListModels`; they have no account-plan catalog.
-    if matches!(
-        provider,
-        Provider::Hermes | Provider::OpenAi | Provider::OhMyPi
-    ) {
+    if matches!(provider, Provider::Hermes | Provider::OpenAi) {
         return Found::Gone;
     }
     // opencode answers with OpenCode's free models signed in or not.
@@ -529,11 +531,15 @@ async fn read(provider: Provider) -> Found {
                 )
             })
         }
+        Provider::OhMyPi => tokio::time::timeout(OMP_TIMEOUT, super::omp::Omp::discover(&program))
+            .await
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")))
+            .map(|listed| omp_catalog(&listed)),
         Provider::Vibe => tokio::time::timeout(VIBE_TIMEOUT, super::vibe::Vibe::models(&program))
             .await
             .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")))
             .map(|listed| vibe_catalog(&listed)),
-        Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => return Found::Gone,
+        Provider::Hermes | Provider::OpenAi => return Found::Gone,
     };
     match read {
         Ok(catalog) if !catalog.models.is_empty() => Found::Catalog(Catalog {
@@ -958,6 +964,26 @@ fn grok_catalog(listed: &str, cache: &Value, settings: &Value) -> Catalog {
         });
     }
     catalog.plan = super::grok::plan_in(settings);
+    catalog
+}
+
+fn omp_catalog(listed: &[super::omp::Listed]) -> Catalog {
+    let mut catalog = Catalog::default();
+    for model in listed
+        .iter()
+        .filter(|model| model.current || !model.thinking_levels.is_empty())
+    {
+        if model.current {
+            catalog.default = model.id.clone();
+            catalog.default_name = model.name.clone();
+        }
+        catalog.models.push(Model {
+            id: model.id.clone(),
+            name: model.name.clone(),
+            thinking_levels: model.thinking_levels.clone(),
+            thinking_default: model.thinking_default.clone(),
+        });
+    }
     catalog
 }
 
@@ -1687,6 +1713,47 @@ mod tests {
             .unwrap();
         assert!(gpt5.thinking_levels.is_empty());
         assert!(gpt5.thinking_default.is_empty());
+    }
+
+    #[test]
+    fn omp_catalog_preserves_verified_thinking_and_the_current_default() {
+        let listed = vec![
+            super::super::omp::Listed {
+                id: "openai/gpt-6".into(),
+                name: "GPT-6".into(),
+                thinking_levels: vec!["low".into(), "high".into()],
+                thinking_default: "high".into(),
+                current: false,
+            },
+            super::super::omp::Listed {
+                id: "anthropic/claude-sonnet".into(),
+                name: "Claude Sonnet".into(),
+                thinking_levels: vec!["medium".into()],
+                thinking_default: "medium".into(),
+                current: true,
+            },
+            super::super::omp::Listed {
+                id: "openai/gpt-plain".into(),
+                name: "GPT Plain".into(),
+                thinking_levels: Vec::new(),
+                thinking_default: String::new(),
+                current: false,
+            },
+        ];
+        let catalog = omp_catalog(&listed);
+        assert_eq!(catalog.default, "anthropic/claude-sonnet");
+        assert_eq!(catalog.default_name, "Claude Sonnet");
+        assert!(catalog.plan.is_empty());
+        assert_eq!(catalog.models.len(), 2);
+        assert!(
+            !catalog
+                .models
+                .iter()
+                .any(|model| model.id == "openai/gpt-plain")
+        );
+        assert_eq!(catalog.models[0].thinking_levels, ["low", "high"]);
+        assert_eq!(catalog.models[0].thinking_default, "high");
+        assert_eq!(catalog.models[1].thinking_levels, ["medium"]);
     }
 
     #[test]

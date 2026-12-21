@@ -22,7 +22,7 @@ import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
-import {thinkingChoices} from './src/thinking.js';
+import {catalogModels, thinkingChoices} from './src/thinking.js';
 import * as WorldClocks from './src/worldClocks.js';
 
 const DAEMON = 'io.galyarderlabs.notchfolk.Daemon';
@@ -797,7 +797,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             let value = settings.get_string(modelKey);
             // Only what the plan allows; until notchfolkd has asked, just the AI's own default.
             const def = entry?.default_name ? `Default (${entry.default_name})` : `${current.name}’s default`;
-            const fromCatalog = [['', def], ...(entry?.models ?? []).map(({id, name}) => [id, name])];
+            const fromCatalog = [['', def], ...catalogModels(current.id, entry?.models, value).map(({id, name}) => [id, name])];
             modelChoices = fromCatalog;
             // A provider that lists its models over D-Bus answers later: the row fills in then,
             // with those models, not just the default. The answer is dropped if the row was rebuilt
@@ -837,7 +837,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             }
             // A pick the plan no longer allows stays (it comes back once allowed), marked as not used now.
             if (!modelChoices.some(([id]) => id === value)) {
-                const known = entry?.models?.length > 0;
+                const known = current.id !== 'oh-my-pi' && entry?.models?.length > 0;
                 // opencode's ids are "provider/model", as opencode spells them.
                 const shown = current.noPlan ? value : value[0].toUpperCase() + value.slice(1);
                 // opencode has no plan: a model its providers no longer list is just not there now.

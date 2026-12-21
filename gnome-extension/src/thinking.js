@@ -16,6 +16,11 @@ function label(level) {
     return LABELS.get(level) ?? level[0].toUpperCase() + level.slice(1);
 }
 
+export function catalogModels(provider, models, selected) {
+    const listed = Array.isArray(models) ? models : [];
+    return provider === 'oh-my-pi' ? listed.filter(model => model?.id === selected) : listed;
+}
+
 export function thinkingChoices(model, saved = 'medium') {
     const advertised = Array.isArray(model?.thinking_levels) ? model.thinking_levels : [];
     const levels = [...new Set(advertised.filter(level =>

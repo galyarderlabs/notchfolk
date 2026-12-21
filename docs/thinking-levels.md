@@ -27,7 +27,7 @@ Success is a user being able to choose, for example, Low for a quick answer or H
 | Antigravity (`agy`) | `agy models` publishes model variants; official headless documentation also accepts `--effort low/medium/high/xhigh/max`, depending on model | Group the catalog's variants by base model and offer only its published levels |
 | opencode | Models publish variants, commonly reasoning efforts; selection uses `model#variant` or `--variant` | Read variants from the existing model API and offer only those belonging to the selected model |
 | Mistral Vibe | ACP model options advertise `_meta.thinking_levels`; the `thinking` option has category `thought_level`; `session/set_config_option` changes it session-only | Parse the advertised levels and set `thinking` through ACP after opening/selecting the model; never write Vibe's saved configuration |
-| Oh My Pi (`omp`) | Official documentation supports `omp --thinking <level>` with model-dependent levels | Pass `--thinking` only for verified levels; do not rely on OMP's nearest-level snapping when Notchfolk cannot verify support |
+| Oh My Pi (`omp`) | `get_available_models` publishes `Model.thinking.efforts/defaultLevel`; `get_state` identifies the current model; official documentation supports `omp --thinking <level>` | Offer only verified enum levels, ignoring `thinking.unverified`; pass `--thinking` only for an advertised level on a new conversation, never relying on nearest-level snapping |
 | Hermes | Hermes supports `reasoning_effort`, but its gateway/provider transports and supported ranges differ | Add the field to the existing local API request only after the gateway/model capability is verified; otherwise preserve the current request |
 | OpenAI-compatible API | There is no uniform reasoning-effort contract across compatible endpoints | Keep the row hidden unless the endpoint/model advertises a verified capability; never inject a guessed `reasoning_effort` field |
 
@@ -177,5 +177,8 @@ Use the existing Rust and `node:test` suites, with a red-green-refactor test for
 - Mistral Vibe ACP agent implementation: https://github.com/mistralai/mistral-vibe/blob/main/vibe/acp/agent.py
 - Oh My Pi models and roles: https://omp.sh/docs/roles
 - Oh My Pi model transport capabilities: https://github.com/can1357/oh-my-pi/blob/main/docs/models.md
+- Oh My Pi RPC model/state contracts: https://github.com/can1357/oh-my-pi/blob/main/docs/rpc.md
+- Oh My Pi per-model thinking configuration: https://github.com/can1357/oh-my-pi/blob/main/packages/catalog/src/types.ts
+- Oh My Pi effort enum: https://github.com/can1357/oh-my-pi/blob/main/packages/catalog/src/effort.ts
 - Hermes configuration: https://hermesagent.com/docs/user-guide/configuration
 - Hermes providers: https://hermesagent.com/docs/integrations/providers

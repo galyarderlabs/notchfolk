@@ -707,9 +707,15 @@ impl Session {
         provider: Provider,
         model: &str,
     ) -> Option<brain::ThinkingCapabilities> {
-        self.catalogs
-            .get(provider.id())
-            .and_then(|catalog| catalog.thinking(model))
+        let catalog = self.catalogs.get(provider.id());
+        let model = if model.is_empty() && provider == Provider::OhMyPi {
+            catalog
+                .map(|catalog| catalog.default.as_str())
+                .unwrap_or(model)
+        } else {
+            model
+        };
+        catalog.and_then(|catalog| catalog.thinking(model))
     }
 
     fn thinking(&self, provider: Provider, model: &str) -> brain::Thinking {
@@ -764,7 +770,7 @@ impl Session {
                 *by == provider && refused == model && *then == signature
             });
             !(provider == Provider::Claude && models::is_fable(model))
-                && catalog.is_none_or(|c| c.allows(model))
+                && (provider == Provider::OhMyPi || catalog.is_none_or(|c| c.allows(model)))
                 && !refused
         };
         if usable(&wanted) {
@@ -2870,6 +2876,49 @@ mod tests {
             brain::Thinking::Level("medium".into())
         );
         assert_eq!(session.context.opencode_thinking.as_deref(), Some("max"));
+    }
+
+    #[test]
+    fn omp_thinking_uses_the_current_default_without_rewriting_saved_choices() {
+        let mut session = Session::default();
+        session.context.omp_thinking = Some("high".into());
+        let mut catalog = catalog("", &["openai/gpt-6"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "high".into()];
+        catalog.models[0].thinking_default = "high".into();
+        session.catalogs.insert("oh-my-pi".into(), catalog);
+        assert_eq!(
+            session
+                .thinking_capabilities(Provider::OhMyPi, "")
+                .unwrap()
+                .levels,
+            ["low", "high"]
+        );
+        assert_eq!(
+            session.thinking(Provider::OhMyPi, ""),
+            brain::Thinking::Level("high".into())
+        );
+        session.context.omp_thinking = Some("max".into());
+        assert_eq!(
+            session.thinking(Provider::OhMyPi, ""),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.omp_thinking.as_deref(), Some("max"));
+        session.context.omp_thinking = None;
+        assert_eq!(
+            session.thinking(Provider::OhMyPi, ""),
+            brain::Thinking::ProviderDefault
+        );
+    }
+
+    #[test]
+    fn omp_keeps_its_default_and_manual_model_ids_outside_the_catalog() {
+        let mut session = Session::default();
+        session
+            .catalogs
+            .insert("oh-my-pi".into(), catalog("", &["openai/gpt-6"]));
+        assert_eq!(session.model(Provider::OhMyPi), "");
+        session.context.omp_model = "manual/model".into();
+        assert_eq!(session.model(Provider::OhMyPi), "manual/model");
     }
 
     #[test]
