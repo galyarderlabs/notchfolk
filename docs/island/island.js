@@ -569,6 +569,19 @@
       const host=root.parentElement; if(host&&host.classList.contains('nfk-slot')) fit(host);},
   };
 
+
+  // on a phone the chips sit below the mockup, so opening a page there left the island
+  // off-screen and a tap looked like nothing happened: bring it back into view
+  const revealIsland=(host)=>{
+    const el=(host&&host.querySelector&&host.querySelector('.nfk-i'))||host;
+    if(!el||!el.getBoundingClientRect) return;
+    const r=el.getBoundingClientRect();
+    const vh=window.innerHeight||0;
+    if(r.top>=80 && r.top<=vh*0.55) return;
+    const y=Math.max(0, r.top+window.scrollY-96);
+    window.scrollTo({top:y,behavior:'smooth'});
+  };
+
   // pages section: site tablist drives the live island
   const PAGES=[['music','music'],['synced lyrics','lyrics'],['assistant','agents'],['notifications','notifications'],['focus','timer'],['reminders','tasks'],['calendar','calendar'],['clipboard','shelf'],['files tray','shelf'],['devices','devices'],['ai usage','usage'],['screen time','vitals']];
   document.addEventListener('click',(e)=>{
@@ -585,6 +598,7 @@
     big.dataset.page=hit[1];
     const inner=big.querySelector('.nfk-i');
     if(inner) window.NotchfolkIsland.setPage(inner,hit[1]);
+    revealIsland(big);
     const cap=document.querySelector('.page-in');
     if(cap&&desc) cap.innerHTML='<span class="font-semibold text-white">'+label+'.</span> '+desc;
   },true);
@@ -602,6 +616,7 @@
     slot.dataset.page=hit[1];
     const inner=slot.querySelector('.nfk-i');
     if(inner) window.NotchfolkIsland.setPage(inner,hit[1]);
+    revealIsland(slot);
   },true);
 
   // screenshots stage: its tab row drives the stage island
@@ -617,6 +632,7 @@
     if(hit[1]===null){ stage.dataset.open='0'; }
     else { stage.dataset.open='1'; stage.dataset.page=hit[1]; }
     window.NotchfolkIsland.apply(stage,{page:hit[1]||stage.dataset.page,open:hit[1]!==null});
+    if(hit[1]!==null) revealIsland(stage);
   },true);
   if(document.readyState!=='loading') mountAll(); else document.addEventListener('DOMContentLoaded',mountAll);
 })();
