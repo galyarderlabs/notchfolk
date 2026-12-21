@@ -33,9 +33,63 @@ pub enum Provider {
     Vibe,
 }
 
-/// How hard every AI thinks: medium, for each the same, and not a setting. Where a model has no medium (or
-/// its CLI no such choice), it thinks as the model does by default.
+/// The legacy shared effort kept for unknown capabilities and older extension contexts. Where a model has
+/// no medium (or its CLI has no such choice), it thinks as the model does by default.
 pub const EFFORT: &str = "medium";
+
+/// The thinking levels a provider advertises for one model, and the model's own default when known.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ThinkingCapabilities {
+    pub levels: Vec<String>,
+    pub default: String,
+}
+
+/// The thinking behavior a provider should use for a new conversation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Thinking {
+    ProviderDefault,
+    Level(String),
+}
+
+/// Resolves an optional extension choice against a model's advertised capabilities. Absent fields and
+/// unknown capabilities preserve the provider's legacy behavior; an empty choice means Provider default.
+pub fn resolve_thinking(
+    provider: Provider,
+    requested: Option<&str>,
+    capabilities: Option<&ThinkingCapabilities>,
+) -> Thinking {
+    match requested {
+        None => legacy_thinking(provider),
+        Some("") => Thinking::ProviderDefault,
+        Some(level) => match capabilities {
+            Some(capabilities) if !capabilities.levels.is_empty() => {
+                if capabilities
+                    .levels
+                    .iter()
+                    .any(|candidate| candidate == level)
+                {
+                    Thinking::Level(level.to_owned())
+                } else {
+                    Thinking::ProviderDefault
+                }
+            }
+            _ => legacy_thinking(provider),
+        },
+    }
+}
+
+fn legacy_thinking(provider: Provider) -> Thinking {
+    match provider {
+        Provider::Agy
+        | Provider::Claude
+        | Provider::Codex
+        | Provider::Grok
+        | Provider::Opencode => Thinking::Level(EFFORT.to_owned()),
+        Provider::Hermes | Provider::OpenAi | Provider::OhMyPi | Provider::Vibe => {
+            Thinking::ProviderDefault
+        }
+    }
+}
 
 /// Tried in this order when the user picked "auto", signed-in ones first. agy comes last: its terms bar
 /// third-party tools, so it answers only when it is all there is, or picked.
@@ -815,6 +869,89 @@ mod tests {
                     provider,
                     Provider::Claude | Provider::Codex | Provider::Opencode | Provider::Vibe
                 ),
+                "{}",
+                provider.id()
+            );
+        }
+    }
+
+    #[test]
+    fn thinking_resolution_distinguishes_legacy_default_and_advertised_levels() {
+        let capabilities = ThinkingCapabilities {
+            levels: vec!["low".into(), "medium".into(), "high".into(), "turbo".into()],
+            default: "high".into(),
+        };
+        assert_eq!(
+            resolve_thinking(Provider::Claude, None, Some(&capabilities)),
+            Thinking::Level("medium".into())
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Vibe, None, Some(&capabilities)),
+            Thinking::ProviderDefault
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Vibe, Some(""), None),
+            Thinking::ProviderDefault
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Claude, Some("low"), Some(&capabilities)),
+            Thinking::Level("low".into())
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Claude, Some("turbo"), Some(&capabilities)),
+            Thinking::Level("turbo".into())
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Claude, Some("max"), Some(&capabilities)),
+            Thinking::ProviderDefault
+        );
+    }
+
+    #[test]
+    fn unknown_thinking_capabilities_keep_legacy_behavior() {
+        for provider in [
+            Provider::Agy,
+            Provider::Claude,
+            Provider::Codex,
+            Provider::Grok,
+            Provider::Opencode,
+        ] {
+            assert_eq!(
+                resolve_thinking(provider, Some("high"), None),
+                Thinking::Level("medium".into()),
+                "{}",
+                provider.id()
+            );
+            assert_eq!(
+                resolve_thinking(
+                    provider,
+                    Some("high"),
+                    Some(&ThinkingCapabilities::default())
+                ),
+                Thinking::Level("medium".into()),
+                "{}",
+                provider.id()
+            );
+        }
+        for provider in [
+            Provider::Hermes,
+            Provider::OpenAi,
+            Provider::OhMyPi,
+            Provider::Vibe,
+        ] {
+            assert_eq!(
+                resolve_thinking(provider, Some("high"), None),
+                Thinking::ProviderDefault,
+                "{}",
+                provider.id()
+            );
+            assert_eq!(
+                resolve_thinking(
+                    provider,
+                    Some("high"),
+                    Some(&ThinkingCapabilities::default())
+                ),
+                Thinking::ProviderDefault,
                 "{}",
                 provider.id()
             );

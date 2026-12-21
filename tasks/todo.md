@@ -9,14 +9,14 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Add additive per-model capability data and optional per-provider thinking fields to the daemon contract. Define one resolver that distinguishes absent legacy input, explicit Provider default, advertised levels, known unsupported levels, and unknown capabilities.
 
 **Acceptance criteria:**
-- [ ] Model/catalog JSON accepts optional thinking capabilities without breaking existing saved catalogs.
-- [ ] Optional context fields distinguish absent from empty and nonempty values.
-- [ ] Resolution tests cover legacy behavior, Medium default, Provider default, known unsupported levels, and unknown capabilities.
-- [ ] Tests are written and fail before the implementation.
+- [x] Model/catalog JSON accepts optional thinking capabilities without breaking existing saved catalogs.
+- [x] Optional context fields distinguish absent from empty and nonempty values.
+- [x] Resolution tests cover legacy behavior, Medium default, Provider default, known unsupported levels, and unknown capabilities.
+- [x] Tests are written and fail before the implementation.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::models assistant::brain` passes.
-- [ ] `cargo fmt --all -- --check` passes.
+- [x] `cargo test -p notchfolk-daemon` passes: 460 passed, 0 failed, 9 ignored.
+- [x] `cargo fmt --all -- --check` passes with the isolated Rust toolchain.
 
 **Dependencies:** None
 

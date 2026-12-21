@@ -58,6 +58,10 @@ pub struct Catalog {
 pub struct Model {
     pub id: String,
     pub name: String,
+    /// Thinking levels the provider advertises for this model; empty when they are unknown.
+    pub thinking_levels: Vec<String>,
+    /// The model's own thinking default, or empty when the provider chooses it.
+    pub thinking_default: String,
 }
 
 /// By provider id ("claude", "codex", "agy"): only those installed and signed in.
@@ -650,6 +654,7 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
             .map(|alias| Model {
                 id: (*alias).into(),
                 name: title_case(alias),
+                ..Model::default()
             })
             .collect()
     } else {
@@ -658,6 +663,7 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
             .map(|(alias, m)| Model {
                 id: (*alias).into(),
                 name: name_of(m),
+                ..Model::default()
             })
             .collect()
     };
@@ -757,6 +763,7 @@ fn codex_catalog(account: &Value, pages: &[Value]) -> Catalog {
         catalog.models.push(Model {
             id: id.to_owned(),
             name: name.to_owned(),
+            ..Model::default()
         });
     }
     catalog
@@ -793,6 +800,7 @@ fn vibe_catalog(listed: &super::vibe::Models) -> Catalog {
             .map(|(id, name)| Model {
                 id: id.clone(),
                 name: name.clone(),
+                ..Model::default()
             })
             .collect(),
         checked_ms: 0,
@@ -810,6 +818,7 @@ fn agy_catalog(listed: &str) -> Catalog {
             (!id.is_empty() && !id.contains(char::is_whitespace)).then(|| Model {
                 id: id.to_owned(),
                 name: if name.is_empty() { id } else { name }.to_owned(),
+                ..Model::default()
             })
         })
         .collect();
@@ -834,6 +843,7 @@ fn agy_catalog(listed: &str) -> Catalog {
         models.push(Model {
             id: model.id.clone(),
             name,
+            ..Model::default()
         });
     }
     let (default, default_name) = models
@@ -879,6 +889,7 @@ fn grok_catalog(listed: &str, cache: &Value, settings: &Value) -> Catalog {
         catalog.models.push(Model {
             id: id.to_owned(),
             name,
+            ..Model::default()
         });
     }
     catalog.plan = super::grok::plan_in(settings);
@@ -918,6 +929,7 @@ fn opencode_catalog(
             models.push(Model {
                 id: id.to_owned(),
                 name,
+                ..Model::default()
             });
         }
     };
@@ -1043,6 +1055,27 @@ mod tests {
     }
 
     #[test]
+    fn model_thinking_capabilities_are_additive() {
+        let legacy: Model = serde_json::from_value(json!({"id": "m", "name": "Model"})).unwrap();
+        assert!(legacy.thinking_levels.is_empty());
+        assert_eq!(legacy.thinking_default, "");
+
+        let capable: Model = serde_json::from_value(json!({
+            "id": "m",
+            "name": "Model",
+            "thinking_levels": ["low", "high"],
+            "thinking_default": "high"
+        }))
+        .unwrap();
+        assert_eq!(capable.thinking_levels, ["low", "high"]);
+        assert_eq!(capable.thinking_default, "high");
+        assert_eq!(
+            serde_json::to_value(capable).unwrap()["thinking_levels"],
+            json!(["low", "high"])
+        );
+    }
+
+    #[test]
     fn grok_lists_with_any_bullet() {
         let catalog = grok_catalog(
             "Available models:\n* grok-4.7 (default)\n•grok-4.6\n-  grok-code\n",
@@ -1059,6 +1092,7 @@ mod tests {
         let model = |id: &str, name: &str| Model {
             id: id.into(),
             name: name.into(),
+            ..Model::default()
         };
         let catalog = || Catalog {
             default: "gemini-4-neon-medium".into(),
@@ -1339,6 +1373,7 @@ mod tests {
             models: vec![Model {
                 id: "gpt-6.1-sol".into(),
                 name: "GPT-6.1-Sol".into(),
+                ..Model::default()
             }],
             checked_ms: 1,
         };
@@ -1352,6 +1387,7 @@ mod tests {
                 Model {
                     id: "gpt-5.6-luna".into(),
                     name: "GPT-5.6-Luna".into(),
+                    ..Model::default()
                 },
             ],
             ..listed

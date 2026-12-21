@@ -183,6 +183,15 @@ pub struct Context {
     omp_model: String,
     opencode_model: String,
     vibe_model: String,
+    agy_thinking: Option<String>,
+    claude_thinking: Option<String>,
+    codex_thinking: Option<String>,
+    grok_thinking: Option<String>,
+    hermes_thinking: Option<String>,
+    openai_thinking: Option<String>,
+    omp_thinking: Option<String>,
+    opencode_thinking: Option<String>,
+    vibe_thinking: Option<String>,
     custom_instructions: String,
     whisper_model: String,
     /// Which speech recognition answers: "cloud" (an OpenAI-compatible router) or "local" (whisper.cpp).
@@ -211,6 +220,23 @@ pub struct Context {
     windows: Vec<Window>,
     /// The latest notifications, newest first; `None` unless the user lets the AI read them.
     notifications: Option<Vec<Notification>>,
+}
+
+impl Context {
+    /// The provider's thinking choice; `None` when an older extension omitted the additive field.
+    fn thinking(&self, provider: Provider) -> Option<&str> {
+        match provider {
+            Provider::Agy => self.agy_thinking.as_deref(),
+            Provider::Claude => self.claude_thinking.as_deref(),
+            Provider::Codex => self.codex_thinking.as_deref(),
+            Provider::Grok => self.grok_thinking.as_deref(),
+            Provider::Hermes => self.hermes_thinking.as_deref(),
+            Provider::OpenAi => self.openai_thinking.as_deref(),
+            Provider::OhMyPi => self.omp_thinking.as_deref(),
+            Provider::Opencode => self.opencode_thinking.as_deref(),
+            Provider::Vibe => self.vibe_thinking.as_deref(),
+        }
+    }
 }
 
 /// An open window as the extension sends it.
@@ -2704,6 +2730,21 @@ mod tests {
     }
 
     #[test]
+    fn thinking_context_distinguishes_absent_empty_and_selected_levels() {
+        let absent: Context = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.thinking(Provider::Vibe), None);
+
+        let default: Context = serde_json::from_str(r#"{"vibe_thinking":""}"#).unwrap();
+        assert_eq!(default.thinking(Provider::Vibe), Some(""));
+
+        let selected: Context =
+            serde_json::from_str(r#"{"vibe_thinking":"high","claude_thinking":"low"}"#).unwrap();
+        assert_eq!(selected.thinking(Provider::Vibe), Some("high"));
+        assert_eq!(selected.thinking(Provider::Claude), Some("low"));
+        assert_eq!(selected.thinking(Provider::Codex), None);
+    }
+
+    #[test]
     fn a_refused_model_gives_way_to_the_default() {
         let mut session = Session::default();
         session.context.codex_model = "gpt-9".into();
@@ -2728,6 +2769,7 @@ mod tests {
                 .map(|id| models::Model {
                     id: (*id).into(),
                     name: (*id).into(),
+                    ..models::Model::default()
                 })
                 .collect(),
             checked_ms: 1,
