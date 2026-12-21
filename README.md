@@ -190,6 +190,14 @@ Hermes Agent<br>
 <b>Camera.</b>
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/hello.png" alt="The island saying hello in script lettering, its greeting on login" width="100%"><br>
+<b>Hello greeting.</b> Every login, relogin and lockscreen unlock.
+</td>
+<td width="50%" valign="top" align="center">
+</td>
+</tr>
 </table>
 </td>
 </tr>
@@ -369,6 +377,10 @@ Run a command in the island, switch pages, and return to the same shell. Use
 **Camera.**
 Live preview in the island, with photo and record buttons and the last
 shot as a thumbnail.
+
+**Hello greeting.**
+The island says hello as its first shape on every login and relogin, and
+again after the lockscreen is unlocked.
 
 The full how-to for every page is in the [usage guide](docs/usage.md).
 
