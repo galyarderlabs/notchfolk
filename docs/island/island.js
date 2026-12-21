@@ -600,7 +600,12 @@
     if(inner) window.NotchfolkIsland.setPage(inner,hit[1]);
     revealIsland(big);
     const cap=document.querySelector('.page-in');
-    if(cap&&desc) cap.innerHTML='<span class="font-semibold text-white">'+label+'.</span> '+desc;
+    if(cap&&desc){
+      const strong=document.createElement('span');
+      strong.className='font-semibold text-white';
+      strong.textContent=label+'.';
+      cap.replaceChildren(strong,document.createTextNode(' '+desc));
+    }
   },true);
 
   // demo section: the chip row drives the demo island
