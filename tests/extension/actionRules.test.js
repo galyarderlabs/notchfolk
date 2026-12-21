@@ -128,6 +128,7 @@ test('picture attachments are limited to four PNGs of at most 16 MiB each', () =
     assert.equal(MAX_IMAGE_BYTES, 16 * 1024 * 1024);
     assert.equal(pictureRefusal('claude', 0), null);
     assert.equal(pictureRefusal('codex', 3, MAX_IMAGE_BYTES), null);
+    assert.equal(pictureRefusal('vibe', 0), null);
     assert.equal(pictureRefusal('opencode', MAX_IMAGES), `Up to ${MAX_IMAGES} pictures go with one request. Remove one to add another.`);
     assert.equal(pictureRefusal('auto', 0, MAX_IMAGE_BYTES + 1), 'That picture is over 16 MB. Copy a smaller one, or a part of it.');
 });
@@ -140,7 +141,7 @@ test('providers without an image path refuse pictures before the clipboard is re
         'openai-compatible': 'OpenAI-compatible API',
         'oh-my-pi': 'Oh My Pi',
     })) {
-        assert.equal(pictureRefusal(provider, 0), `${name} can’t read pictures. Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.`);
+        assert.equal(pictureRefusal(provider, 0), `${name} can’t read pictures. Ask in words, or pick Claude Code, Codex, opencode or Mistral Vibe in Settings → Assistant.`);
     }
     // Automatic and an empty/older setting are resolved against the actual provider by notchfolkd.
     assert.equal(pictureRefusal('auto', 0), null);

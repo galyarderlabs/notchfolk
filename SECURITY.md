@@ -52,12 +52,13 @@ connects to the network only for these:
 | Antigravity plan usage | Through the local `agy` CLI (`agy --print /usage`), which reaches Google's servers under your own Antigravity sign-in | A read-only usage request when the Usage page opens, at most every 30 minutes; the keyring item's existence is asked, its secret never read. Off when AI usage, or Antigravity in it, is turned off |
 | OpenCode Go quota | `opencode.ai/inference/go/v1/usage` with your OpenCode Go key, or opencode 2's own Console API through the local `opencode` CLI | A read-only quota request, with the key read from your own opencode sign-in (`auth.json` on 1.x, `opencode auth export` on 2.x); Notchfolk never signs in or refreshes it. Off when AI usage, or OpenCode in it, is turned off |
 | Qwen Code quota | Through the local Bailian CLI (`bl usage …`), which reaches Alibaba Cloud's plan endpoints (`*.maas.aliyuncs.com`, `*.dashscope.aliyuncs.com`) under your own Console sign-in | A read-only quota request for your Token or Coding Plan, found from Qwen Code's own configuration. Off when AI usage, or Qwen Code in it, is turned off |
-| Voice assistant | The AI provider you picked (Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi, opencode or Antigravity), through its own CLI or API under your plan or key | The text of your request (speech is turned into text on this computer), the context it needs (time, open apps and windows, reminders and events, which Linux and package managers this is), the output of the checks and commands it runs for you (with keys, tokens and passwords blanked), the conversation so far and, only if you allow it, the selected text or your notifications; for a pasted-image request, the scaled PNG images go only to Claude Code, Codex or opencode (the gate is the provider, not the model). Hermes, OMP, OpenAI-compatible/custom API, Grok and Antigravity refuse them before anything is saved or sent |
+| Voice assistant | The AI provider you picked (Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi, opencode, Mistral Vibe or Antigravity), through its own CLI or API under your plan or key | The text of your request (speech is turned into text on this computer), the context it needs (time, open apps and windows, reminders and events, which Linux and package managers this is), the output of the checks and commands it runs for you (with keys, tokens and passwords blanked), the conversation so far and, only if you allow it, the selected text or your notifications; for a pasted-image request, the scaled PNG images go only to Claude Code, Codex, opencode or Mistral Vibe (the gate is the provider, not the model; Vibe must also advertise ACP image input). Hermes, OMP, OpenAI-compatible/custom API, Grok and Antigravity refuse them before anything is saved or sent |
 | Web search by the assistant | Whatever the AI's own web search and page reading reach; opencode searches with [Exa](https://exa.ai) (`mcp.exa.ai`), as opencode does for its own models, and reads no pages itself | Search words and page addresses the AI chooses for your request |
 | Package checks by the assistant | Your package managers' own servers (npm's registry, Snap and Flatpak stores, dnf's mirrors) | Package names it looks up, when a check like `npm view codex` or `snap find vlc` asks them |
 | Song check | `open.spotify.com/oembed` | A Spotify link the AI suggested, to check it exists before playing it |
 | OpenCode Go's models | `opencode.ai/zen/go/v1/models` (OpenCode's public model list) | A plain request, no key, only with an OpenCode Go sign-in, when Settings or the assistant looks at opencode's models (at most every 6 hours) |
 | OpenCode's model list | Through the local `opencode` CLI in Notchfolk's sandbox (`opencode models` on 1.x, 2.x's own API `opencode api GET /api/model`), which may reach provider servers under the sign-ins shared into the sandbox; the 1.x catalog (models.dev's) is fetched again when a day old | Model names and prices only, never request content |
+| Mistral Vibe's model list | Through the local `vibe-acp` 3.2.1+ ACP session options, which may reach the providers in your own Vibe configuration under your sign-in | Model names and configuration only, never request content; when Settings asks (at most once a minute) and as the assistant opens (at most every 6 hours). Telemetry, OpenTelemetry and Vibe update checks are off for this child process |
 | New versions | `api.github.com` (Notchfolk's latest release) | A plain request, at most once a day; off when New versions is turned off in Settings |
 | Speech model | `huggingface.co` (the official whisper.cpp and Silero files) | A plain download, only when you run `notchfolk-setup-voice` (or press Set up); each file's SHA-256 is checked |
 | Shelf files you share with your phone | Your phone, over the local network, only while sharing (see below) | The names, sizes and contents of the Shelf's files, to a phone you allowed; nothing goes through the internet |
@@ -88,6 +89,7 @@ Codex's own logs on this computer, with no network at all.
   (`~/.local/share/notchfolk/opencode/shared.json`) records only the ids of the
   sign-ins copied from yours — which provider integrations are signed in, no
   keys or tokens — in a folder mode 0700 and a file mode 0600.
+- Mistral Vibe's sign-in and configuration stay in Vibe's own storage; Notchfolk does not copy them. Its ACP sessions use Notchfolk's private assistant workspace. A session the same connection just created there can be deleted before Vibe lists it; every other delete and every prune requires a session-list entry whose canonical `cwd` is that workspace, so Vibe sessions elsewhere are left alone.
 - Pasted chat pictures, as sent (scaled to 2576 px on the longest side and
   targeting 3.75 MB), and their thumbnails (192×144 px at most), live in
   `~/.local/share/notchfolk/chat-images` (folder mode 0700, files 0600), named
@@ -105,8 +107,8 @@ Codex's own logs on this computer, with no network at all.
 - What your login shell sets for your AI tools: once at start, notchfolkd runs
   your shell as a login shell to read its environment, and keeps only
   `PATH` and the variables those tools read (`CLAUDE_CONFIG_DIR`,
-  `CODEX_HOME`, `ANTHROPIC_*`, `CLAUDE_CODE_*`, `OPENAI_*`, `AWS_*`, proxy
-  and certificate settings, where Node managers live). They stay in
+  `CODEX_HOME`, `MISTRAL_API_KEY`, `VIBE_*`, `ANTHROPIC_*`, `CLAUDE_CODE_*`,
+  `OPENAI_*`, `AWS_*`, proxy and certificate settings, where Node managers live). They stay in
   notchfolkd's memory and go only to the AI tools it starts.
 - Your voice: speech is recognised by whisper.cpp (notchfolk-whisper) on this computer, and
   the recording is never stored or sent.
@@ -246,11 +248,13 @@ tcp`), until a phone gets through. Notchfolk never changes the firewall itself.
 
 ## The voice assistant's safety model
 
-- The AI only answers. It cannot run commands or change files itself: Notchfolk
-  runs its actions, and only those it knows (music, apps and windows, files,
-  reminders and events, a few system settings, writing text where your
-  cursor is).
-- Each AI is started with only web search and reading pages: Claude Code with
+- For Claude Code, Codex, Grok, agy and opencode, the AI only answers. It cannot
+  run commands or change files itself: Notchfolk runs its actions, and only
+  those it knows (music, apps and windows, files, reminders and events, a few
+  system settings, writing text where your cursor is). Hermes, OMP and Vibe can
+  also use their native tools; those are separate from Notchfolk's desktop
+  actions and their approval rules.
+- Those restricted providers are started with only web search and reading pages: Claude Code with
   just its web tools, Codex with its shell, file, browser and computer-use
   tools off, agy in its own home folder behind a hook that refuses anything
   else, Grok in its own home folder (sharing only your sign-in) with its
@@ -299,6 +303,18 @@ tcp`), until a phone gets through. Notchfolk never changes the firewall itself.
   sign-ins for the same provider, the 1.x-shaped view keeps one entry per
   provider, while the database-to-database sync itself matches sign-ins by
   their own ids.
+- Mistral Vibe 3.2.1 or newer runs through `vibe-acp` with the default agent,
+  `ask` approval, outside-workspace access denied, and tool-permission bypass
+  off; a session that does not confirm `ask` mode is refused. Native-tool asks
+  go to the island: Allow maps to `allow_once`, Always to the first
+  session-scoped `allow_always` option, and Deny, a missing answer, or input
+  the island cannot show whole to `reject_once`. Option ids containing
+  `permanent` are excluded even when Vibe offers one first; Notchfolk never
+  chooses a permanent approval. **ACP is not an OS sandbox**: the workspace rule is a
+  Vibe policy boundary, not confinement against a malicious Vibe binary or a
+  command that escapes its own tooling. Cancellation sends `session/cancel`
+  and cancels pending permission requests before the child process group is
+  cleaned up.
 - Files: Notchfolk searches by name for it, within your home folder and removable
   drives, and reads only small plain-text files you ask about. It skips
   hidden folders, never searches those that hold keys or passwords (`.ssh`,

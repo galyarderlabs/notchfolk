@@ -2689,6 +2689,8 @@ const AI_PROVIDERS = [
     // Its plan is named whole ("OpenCode Go", "Free models"); its list: recent, free and plan models.
     {id: 'opencode', name: 'opencode', planName: '', command: 'opencode', modelKey: 'voice-opencode-model',
         about: 'your recent opencode models, your providers’, the free ones and your plan’s', noPlan: true},
+    {id: 'vibe', name: 'Mistral Vibe', planName: '', command: 'vibe-acp', modelKey: 'voice-vibe-model',
+        about: 'the models your Vibe configuration offers', noPlan: true},
     {id: 'agy', name: 'Antigravity', planName: 'Antigravity', command: 'agy', modelKey: 'voice-agy-model',
         about: 'what Antigravity answers with'},
 ];
@@ -2882,6 +2884,8 @@ function signedIn(id) {
             return false;
         }
     }
+    case 'vibe':
+        return Boolean(findProgram('vibe-acp'));
     default:
         return false;
     }

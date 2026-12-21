@@ -17,6 +17,7 @@ use super::grok::Grok;
 use super::omp::Omp;
 use super::openai::Client as ApiClient;
 use super::opencode::Opencode;
+use super::vibe::Vibe;
 
 /// An AI CLI the assistant can run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +30,7 @@ pub enum Provider {
     OpenAi,
     OhMyPi,
     Opencode,
+    Vibe,
 }
 
 /// How hard every AI thinks: medium, for each the same, and not a setting. Where a model has no medium (or
@@ -37,7 +39,7 @@ pub const EFFORT: &str = "medium";
 
 /// Tried in this order when the user picked "auto", signed-in ones first. agy comes last: its terms bar
 /// third-party tools, so it answers only when it is all there is, or picked.
-const AUTO: [Provider; 8] = [
+const AUTO: [Provider; 9] = [
     Provider::Claude,
     Provider::Codex,
     Provider::Grok,
@@ -45,6 +47,7 @@ const AUTO: [Provider; 8] = [
     Provider::OpenAi,
     Provider::OhMyPi,
     Provider::Opencode,
+    Provider::Vibe,
     Provider::Agy,
 ];
 
@@ -60,6 +63,7 @@ impl Provider {
             Provider::OpenAi => "openai-compatible",
             Provider::OhMyPi => "oh-my-pi",
             Provider::Opencode => "opencode",
+            Provider::Vibe => "vibe",
         }
     }
 
@@ -74,6 +78,7 @@ impl Provider {
             Provider::OpenAi => "OpenAI-compatible API",
             Provider::OhMyPi => "Oh My Pi",
             Provider::Opencode => "opencode",
+            Provider::Vibe => "Mistral Vibe",
         }
     }
 
@@ -87,6 +92,7 @@ impl Provider {
             Provider::Hermes | Provider::OpenAi => "",
             Provider::OhMyPi => "omp",
             Provider::Opencode => "opencode",
+            Provider::Vibe => "vibe-acp",
         }
     }
 
@@ -115,9 +121,9 @@ impl Provider {
             Provider::Grok => super::grok::signed_in(),
             Provider::Hermes => super::openai::Client::hermes_configured(),
             Provider::OpenAi => super::openai::byok_configured(),
-            // OMP can use many provider-specific credentials in its own config. Notchfolk checks that
-            // the CLI exists, then lets OMP report whether its chosen provider is configured.
-            Provider::OhMyPi => self.program().is_some(),
+            // OMP and Vibe manage their own provider credentials. Notchfolk checks that the CLI exists;
+            // the session reports whether its setup is complete.
+            Provider::OhMyPi | Provider::Vibe => self.program().is_some(),
             Provider::Opencode => super::opencode::signed_in(),
         }
     }
@@ -133,6 +139,7 @@ impl Provider {
             Provider::OpenAi => "set the base URL and chat API key in Settings → Assistant",
             Provider::OhMyPi => "omp",
             Provider::Opencode => "opencode auth login",
+            Provider::Vibe => "vibe-acp --setup",
         }
     }
 
@@ -142,23 +149,24 @@ impl Provider {
     }
 
     /// Whether it takes Notchfolk's job as its own instructions (a system prompt), once per conversation;
-    /// agy gets it with the conversation's first request instead.
+    /// agy and Vibe get it with the conversation's first request instead.
     pub fn takes_instructions(self) -> bool {
-        self != Provider::Agy
+        !matches!(self, Provider::Agy | Provider::Vibe)
     }
 
     /// Whether Notchfolk has an image input path for this AI: Claude Code (stream-json), Codex
-    /// (`localImage`) and opencode (`--file`). Hermes, OMP and OpenAI-compatible/custom providers keep their
-    /// existing text-only implementations and refuse pictures rather than silently dropping them.
+    /// (`localImage`), opencode (`--file`) and Vibe (ACP image blocks). Hermes, OMP and
+    /// OpenAI-compatible/custom providers keep their existing text-only implementations and refuse
+    /// pictures rather than silently dropping them.
     pub fn takes_images(self) -> bool {
         matches!(
             self,
-            Provider::Claude | Provider::Codex | Provider::Opencode
+            Provider::Claude | Provider::Codex | Provider::Opencode | Provider::Vibe
         )
     }
 
     /// Every provider, in "auto" order.
-    pub fn all() -> [Provider; 8] {
+    pub fn all() -> [Provider; 9] {
         AUTO
     }
 
@@ -277,6 +285,7 @@ pub enum Brain {
     Api(Provider, ApiClient),
     Omp(Omp),
     Opencode(Opencode),
+    Vibe(Vibe),
 }
 
 impl Brain {
@@ -323,6 +332,7 @@ impl Brain {
             Provider::Opencode => Brain::Opencode(
                 Opencode::start(&program, model, resume, workspace, instructions).await?,
             ),
+            Provider::Vibe => Brain::Vibe(Vibe::start(&program, model, resume, workspace).await?),
             Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => {
                 unreachable!("providers handled above")
             }
@@ -335,7 +345,7 @@ impl Brain {
             Brain::Codex(codex) => codex.warm().await,
             Brain::Agy(_) | Brain::Claude(_) | Brain::Grok(_) | Brain::Api(_, _) => Ok(()),
             Brain::Omp(omp) => omp.warm().await,
-            Brain::Opencode(_) => Ok(()),
+            Brain::Opencode(_) | Brain::Vibe(_) => Ok(()),
         }
     }
 
@@ -349,6 +359,7 @@ impl Brain {
             Brain::Api(provider, _) => *provider,
             Brain::Omp(_) => Provider::OhMyPi,
             Brain::Opencode(_) => Provider::Opencode,
+            Brain::Vibe(_) => Provider::Vibe,
         }
     }
 
@@ -368,6 +379,7 @@ impl Brain {
             Brain::Api(_, client) => client.ask(prompt, activity, draft).await,
             Brain::Omp(omp) => omp.ask(prompt, activity, draft).await,
             Brain::Opencode(opencode) => opencode.ask(prompt, activity).await,
+            Brain::Vibe(vibe) => vibe.ask(prompt, activity, draft).await,
         }
     }
 
@@ -392,7 +404,21 @@ impl Brain {
             }
             Brain::Codex(codex) => codex.ask_with_images(prompt, images, activity, draft).await,
             Brain::Opencode(opencode) => opencode.ask_with_images(prompt, images, activity).await,
+            Brain::Vibe(vibe) => vibe.ask_with_images(prompt, images, activity, draft).await,
             _ => anyhow::bail!("{} can’t read pictures", provider.name()),
+        }
+    }
+
+    pub fn takes_images(&self) -> bool {
+        match self {
+            Brain::Vibe(vibe) => vibe.takes_images(),
+            _ => self.provider().takes_images(),
+        }
+    }
+
+    pub async fn cancel(&mut self) {
+        if let Brain::Vibe(vibe) = self {
+            vibe.cancel().await.ok();
         }
     }
 
@@ -406,6 +432,7 @@ impl Brain {
             Brain::Api(_, _) => None,
             Brain::Omp(omp) => omp.conversation(),
             Brain::Opencode(opencode) => opencode.conversation.clone(),
+            Brain::Vibe(vibe) => vibe.conversation(),
         }
     }
 
@@ -419,6 +446,11 @@ impl Brain {
             Provider::Hermes | Provider::OpenAi => {}
             Provider::OhMyPi => Omp::forget(id),
             Provider::Opencode => super::opencode::forget(id),
+            Provider::Vibe => {
+                if let Some(program) = provider.program() {
+                    Vibe::forget(&program, id);
+                }
+            }
         }
     }
 
@@ -429,6 +461,9 @@ impl Brain {
         super::codex::prune(today);
         super::grok::prune(today);
         super::opencode::prune(today);
+        if let Some(program) = Provider::Vibe.program() {
+            Vibe::prune(&program, today);
+        }
     }
 }
 
@@ -759,13 +794,26 @@ mod tests {
     }
 
     #[test]
+    fn vibe_uses_its_acp_command_and_first_turn_instructions() {
+        assert_eq!(Provider::Vibe.id(), "vibe");
+        assert_eq!(Provider::Vibe.name(), "Mistral Vibe");
+        assert_eq!(Provider::Vibe.command(), "vibe-acp");
+        assert_eq!(Provider::Vibe.sign_in_command(), "vibe-acp --setup");
+        assert!(!Provider::Vibe.takes_instructions());
+        assert!(Provider::Vibe.takes_images());
+        assert_eq!(AUTO.len(), 9);
+        assert_eq!(AUTO[AUTO.len() - 2], Provider::Vibe);
+        assert_eq!(AUTO[AUTO.len() - 1], Provider::Agy);
+    }
+
+    #[test]
     fn only_providers_with_a_wire_format_take_images() {
         for provider in AUTO {
             assert_eq!(
                 provider.takes_images(),
                 matches!(
                     provider,
-                    Provider::Claude | Provider::Codex | Provider::Opencode
+                    Provider::Claude | Provider::Codex | Provider::Opencode | Provider::Vibe
                 ),
                 "{}",
                 provider.id()

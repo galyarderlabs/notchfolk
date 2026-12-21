@@ -230,7 +230,7 @@ fn message_with_images(prompt: &str, images: &[PathBuf]) -> std::io::Result<Stri
 }
 
 /// Standard base64, without pulling a second implementation into this small wire formatter.
-fn encode_base64(bytes: &[u8]) -> String {
+pub(super) fn encode_base64(bytes: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {

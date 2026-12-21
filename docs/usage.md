@@ -124,7 +124,7 @@ Press Super+I and ask, in English or Indonesian.
 |---|---|
 | Press Super+I again | Finish speaking, or after an answer, ask more |
 | Ask for something with several steps | It is done one step after another, each step checked |
-| Pick the AI in Settings | Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode or Antigravity answers |
+| Pick the AI in Settings | Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode, Mistral Vibe or Antigravity answers |
 
 **Shelf.**
 Clipboard, files and your phone, in the island.

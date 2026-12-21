@@ -222,7 +222,7 @@ const READS_NO_PICTURES = {
 export function pictureRefusal(provider, count, bytes = 0) {
     const name = READS_NO_PICTURES[provider];
     if (name)
-        return `${name} can’t read pictures. Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.`;
+        return `${name} can’t read pictures. Ask in words, or pick Claude Code, Codex, opencode or Mistral Vibe in Settings → Assistant.`;
     if (count >= MAX_IMAGES)
         return `Up to ${MAX_IMAGES} pictures go with one request. Remove one to add another.`;
     if (bytes > MAX_IMAGE_BYTES)

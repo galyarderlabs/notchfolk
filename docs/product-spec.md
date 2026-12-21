@@ -975,17 +975,28 @@ writes its answer, the answer shows as it comes (opencode and Antigravity give
 it once written).
 
 **The AIs.** Claude Code, Codex, Grok, Hermes, OpenAI-compatible API, Oh My Pi,
-opencode or Antigravity, whichever is picked in Settings → Assistant
-(Automatic: the first signed in, in that order), each with the user's own
-sign-in and kept to answering. opencode
-answers by default with the model the user's own opencode uses (its config's
-`model`, else the one used last). Settings names the OpenCode plan by the
-sign-ins (Free models, OpenCode Zen, OpenCode Go: Go Plus and Go Teams have
-Go's models and differ in limits only, which no API tells) and offers: up to
-8 models used last in opencode ("Recent · …"), OpenCode's free ones ("Free ·
-…", no sign-in needed), Zen's with a Zen key and Go's with a Go sign-in, as
-`opencode.ai/zen/go/v1/models` lists them now ("Go · …"). Only models
-`opencode models` lists are offered. No usage page.
+opencode, Mistral Vibe or Antigravity, whichever is picked in Settings →
+Assistant (Automatic: the first signed in, in that order), each with the
+user's own sign-in; Notchfolk's desktop actions still run through its own
+approval cards. opencode answers by default with the model the user's own
+opencode uses (its config's `model`, else the one used last). Settings names
+the OpenCode plan by the sign-ins (Free models, OpenCode Zen, OpenCode Go: Go
+Plus and Go Teams have Go's models and differ in limits only, which no API
+tells) and offers: up to 8 models used last in opencode ("Recent · …"),
+OpenCode's free ones ("Free · …", no sign-in needed), Zen's with a Zen key and
+Go's with a Go sign-in, as `opencode.ai/zen/go/v1/models` lists them now ("Go ·
+…"). Only models `opencode models` lists are offered. No usage page.
+
+Mistral Vibe 3.2.1 or newer connects through `vibe-acp`, reusing Vibe's own
+authentication, configuration, models and sessions. Notchfolk supplies its
+instructions in the first turn, streams answers and tool activity, and sends
+PNG input when ACP advertises image support. Vibe runs in `ask` mode with
+outside-workspace access denied; telemetry, OpenTelemetry and update checks
+are off for Notchfolk's child process. Native-tool permissions use the same
+approval card, and Always lasts only for that Vibe session. ACP is not an OS
+sandbox. Ended-session deletion and pruning touch only Notchfolk's own
+workspace; a session this connection just created can be deleted before it
+appears in Vibe's session list.
 
 **The command card.** A command the AI wants run shows in the pill as a
 small terminal: its purpose (bold) and a line on it, then `$ command` in
@@ -1013,8 +1024,9 @@ up to four, shown as 48 px thumbnails above the field, each with × to remove.
 A request can be images alone or images with text. A sent bubble shows the
 pasted bytes immediately, then the daemon's 96×72 conversation thumbnails
 (192×144 px at most, for 2× displays). Only the initial turn carries the
-pictures, to Claude Code, Codex or opencode; the selected model and installed
-CLI must also support vision. Each is scaled to 2576 px on its longest side
+pictures, to Claude Code, Codex, opencode or Mistral Vibe; the selected model
+and installed CLI must also support vision, and Vibe must advertise ACP image
+input. Each is scaled to 2576 px on its longest side
 and targets at most 3.75 MB (5 MB base64-encoded). Input is limited to 16 MiB
 and 40,000,000 pixels per picture, with decoding and scaling off the runtime
 thread. Hermes, Oh My Pi, OpenAI-compatible/custom API, Grok and Antigravity

@@ -23,6 +23,7 @@ const MARK: &str = "NOTCHFOLK-ENV-1f2e";
 const KEPT: &[&str] = &[
     "CLAUDE_CONFIG_DIR",
     "CODEX_HOME",
+    "MISTRAL_API_KEY",
     "OPENAI_API_KEY",
     "OPENAI_BASE_URL",
     "GEMINI_API_KEY",
@@ -42,8 +43,14 @@ const KEPT: &[&str] = &[
     "N_PREFIX",
     "NPM_CONFIG_PREFIX",
 ];
-const KEPT_PREFIXES: &[&str] = &["ANTHROPIC_", "CLAUDE_CODE_", "AWS_", "VERTEX_"];
+const KEPT_PREFIXES: &[&str] = &["ANTHROPIC_", "CLAUDE_CODE_", "AWS_", "VERTEX_", "VIBE_"];
 const PROXIES: &[&str] = &["http_proxy", "https_proxy", "no_proxy", "all_proxy"];
+
+fn wanted(name: &str) -> bool {
+    KEPT.contains(&name)
+        || KEPT_PREFIXES.iter().any(|prefix| name.starts_with(prefix))
+        || PROXIES.contains(&name.to_lowercase().as_str())
+}
 
 /// Takes over what the login shell sets. Call it before any other thread runs.
 pub fn import() {
@@ -63,10 +70,7 @@ pub fn import() {
             }
             continue;
         }
-        let wanted = KEPT.contains(&name.as_str())
-            || KEPT_PREFIXES.iter().any(|prefix| name.starts_with(prefix))
-            || PROXIES.contains(&name.to_lowercase().as_str());
-        if wanted && std::env::var_os(&name).is_none() {
+        if wanted(&name) && std::env::var_os(&name).is_none() {
             // SAFETY: as above.
             unsafe { std::env::set_var(&name, &value) };
             taken += 1;
@@ -208,6 +212,20 @@ mod tests {
         assert_eq!(env[0], ("PATH".into(), "/a:/b".into()));
         assert_eq!(env[1], ("CODEX_HOME".into(), "/x/codex".into()));
         assert!(parse(b"no mark here").is_empty());
+    }
+
+    #[test]
+    fn keeps_vibes_authentication_and_configuration() {
+        for name in [
+            "MISTRAL_API_KEY",
+            "VIBE_HOME",
+            "VIBE_AUTH_MECHANISM",
+            "VIBE_CLI_OIDC_FLOW",
+        ] {
+            assert!(wanted(name), "{name} would be lost from the login shell");
+        }
+        assert!(!wanted("MISTRAL_API_KEY_EXTRA"));
+        assert!(!wanted("UNRELATED_SETTING"));
     }
 
     #[test]
