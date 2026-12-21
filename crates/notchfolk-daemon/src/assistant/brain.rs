@@ -348,6 +348,7 @@ impl Brain {
     pub async fn start(
         provider: Provider,
         model: &str,
+        thinking: Thinking,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
@@ -386,7 +387,9 @@ impl Brain {
             Provider::Opencode => Brain::Opencode(
                 Opencode::start(&program, model, resume, workspace, instructions).await?,
             ),
-            Provider::Vibe => Brain::Vibe(Vibe::start(&program, model, resume, workspace).await?),
+            Provider::Vibe => {
+                Brain::Vibe(Vibe::start(&program, model, thinking, resume, workspace).await?)
+            }
             Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => {
                 unreachable!("providers handled above")
             }

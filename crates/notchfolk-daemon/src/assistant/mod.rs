@@ -702,6 +702,18 @@ impl Session {
         self.choice(provider).0
     }
 
+    fn thinking(&self, provider: Provider, model: &str) -> brain::Thinking {
+        let capabilities = self
+            .catalogs
+            .get(provider.id())
+            .and_then(|catalog| catalog.thinking(model));
+        brain::resolve_thinking(
+            provider,
+            self.context.thinking(provider),
+            capabilities.as_ref(),
+        )
+    }
+
     /// The model picked in Settings for `provider` (or its default), unless its plan lacks it or it
     /// refused it: then the default, and the pick it stands in for. The pick is never changed.
     fn choice(&self, provider: Provider) -> (String, Option<String>) {
@@ -2166,10 +2178,12 @@ async fn start_brain(
     let workspace = data_dir().join("assistant");
     session.catalogs = models::current();
     let (model, instead_of) = session.choice(provider);
+    let thinking = session.thinking(provider, &model);
     let instructions = session.instructions();
     let started = Brain::start(
         provider,
         &model,
+        thinking,
         session.conversation.as_deref(),
         &workspace,
         &instructions,
@@ -2742,6 +2756,48 @@ mod tests {
         assert_eq!(selected.thinking(Provider::Vibe), Some("high"));
         assert_eq!(selected.thinking(Provider::Claude), Some("low"));
         assert_eq!(selected.thinking(Provider::Codex), None);
+    }
+
+    #[test]
+    fn vibe_thinking_uses_the_selected_models_advertised_capabilities() {
+        let mut session = Session::default();
+        session.context.vibe_model = "model-a".into();
+        session.context.vibe_thinking = Some("high".into());
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::ProviderDefault
+        );
+
+        let mut catalog = catalog("", &["model-a", "model-b"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        catalog.models[0].thinking_default = "medium".into();
+        catalog.models[1].thinking_levels = vec!["off".into(), "max".into()];
+        catalog.models[1].thinking_default = "off".into();
+        session.catalogs.insert("vibe".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::Level("high".into())
+        );
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-b"),
+            brain::Thinking::ProviderDefault
+        );
+
+        session.context.vibe_thinking = Some("max".into());
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-b"),
+            brain::Thinking::Level("max".into())
+        );
+        assert_eq!(session.context.vibe_thinking.as_deref(), Some("max"));
+        session.context.vibe_thinking = Some("medium".into());
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::Level("medium".into())
+        );
     }
 
     #[test]

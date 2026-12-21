@@ -18,7 +18,7 @@ use tokio::sync::mpsc;
 use zbus::object_server::InterfaceRef;
 
 use super::AssistantService;
-use super::brain::{EFFORT, Provider};
+use super::brain::{EFFORT, Provider, ThinkingCapabilities};
 use crate::clock::now_ms;
 use crate::store::Store;
 
@@ -77,6 +77,17 @@ impl Catalog {
     pub fn signature(&self) -> String {
         let ids: Vec<&str> = self.models.iter().map(|m| m.id.as_str()).collect();
         format!("{}|{}|{}", self.plan, self.default, ids.join(","))
+    }
+
+    /// The thinking levels this catalog advertised for `model`, when known.
+    pub fn thinking(&self, model: &str) -> Option<ThinkingCapabilities> {
+        self.models
+            .iter()
+            .find(|candidate| candidate.id == model)
+            .map(|model| ThinkingCapabilities {
+                levels: model.thinking_levels.clone(),
+                default: model.thinking_default.clone(),
+            })
     }
 
     /// A listed model's name, or the default's.
@@ -797,10 +808,14 @@ fn vibe_catalog(listed: &super::vibe::Models) -> Catalog {
         models: listed
             .models
             .iter()
-            .map(|(id, name)| Model {
-                id: id.clone(),
-                name: name.clone(),
-                ..Model::default()
+            .map(|(id, name)| {
+                let thinking = listed.thinking.get(id).cloned().unwrap_or_default();
+                Model {
+                    id: id.clone(),
+                    name: name.clone(),
+                    thinking_levels: thinking.levels,
+                    thinking_default: thinking.default,
+                }
             })
             .collect(),
         checked_ms: 0,
@@ -1042,11 +1057,21 @@ mod tests {
                 ("mistral-large".into(), "Mistral Large".into()),
                 ("devstral".into(), "Devstral".into()),
             ],
+            thinking: BTreeMap::from([(
+                "mistral-large".into(),
+                crate::assistant::brain::ThinkingCapabilities {
+                    levels: vec!["low".into(), "medium".into(), "high".into()],
+                    default: "medium".into(),
+                },
+            )]),
         };
         let catalog = vibe_catalog(&listed);
         assert_eq!(catalog.plan, "");
         assert_eq!(catalog.default, "mistral-large");
         assert_eq!(catalog.default_name, "Mistral Large");
+        assert_eq!(catalog.models[0].thinking_levels, ["low", "medium", "high"]);
+        assert_eq!(catalog.models[0].thinking_default, "medium");
+        assert!(catalog.models[1].thinking_levels.is_empty());
         assert_eq!(
             ids_and_names(&catalog),
             [("mistral-large", "Mistral Large"), ("devstral", "Devstral")]

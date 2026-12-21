@@ -58,14 +58,16 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Parse Vibe model `_meta.thinking_levels` and the `thinking`/`thought_level` config option, then apply the resolved level with `session/set_config_option` after model selection.
 
 **Acceptance criteria:**
-- [ ] Fake-ACP tests cover advertised levels, default/current value, model switching, unsupported values, and malformed options.
-- [ ] The selected level is verified in the ACP response before a prompt.
-- [ ] Vibe's saved configuration and other sessions are not modified.
-- [ ] Older Vibe responses without the option preserve legacy behavior.
+- [x] Fake-ACP tests cover advertised levels, default/current value, model switching, unsupported values, and malformed options.
+- [x] The selected level is verified in the ACP response before a prompt.
+- [x] Vibe's saved configuration and other sessions are not modified.
+- [x] Older Vibe responses without the option preserve legacy behavior.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::vibe` passes.
-- [ ] `cargo clippy -p notchfolk-daemon --all-targets -- -D warnings` passes.
+- [x] `cargo test -p notchfolk-daemon assistant::vibe` passes: 24 passed, 0 failed.
+- [x] `cargo clippy -p notchfolk-daemon --all-targets -- -D warnings` passes.
+- [x] `cargo test -p notchfolk-daemon` passes: 466 passed, 0 failed, 9 ignored.
+- [x] `cargo fmt --all -- --check` passes; a mutation disabling the new-session call was caught by the fake-ACP test.
 
 **Dependencies:** Tasks 1-2
 

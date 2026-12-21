@@ -11,7 +11,7 @@ use serde_json::Value;
 use tokio::sync::Semaphore;
 
 use super::answer::Answer;
-use super::brain::{Brain, Provider};
+use super::brain::{Brain, Provider, resolve_thinking};
 use super::{Context, Notification, Session, Window, agent, music, system};
 use crate::store::data_dir;
 
@@ -1319,6 +1319,7 @@ async fn run(case: &Case) -> Result<Vec<Answer>, String> {
     let mut agy = Brain::start(
         provider,
         &model,
+        resolve_thinking(provider, None, None),
         None,
         &data_dir().join("assistant"),
         &session.instructions(),
@@ -1554,6 +1555,7 @@ async fn latency() {
     let mut brain = Brain::start(
         provider,
         &model,
+        resolve_thinking(provider, None, None),
         None,
         &data_dir().join("assistant"),
         &session.instructions(),
