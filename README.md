@@ -64,12 +64,12 @@ tabs for each page; pin it open to keep it there while you work elsewhere.
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/command.png" alt="The install command running: sudo pacman -S --needed vlc, asking to proceed" width="100%"><br>
-<b>Installs and fixes things.</b>
-</td>
-<td width="50%" valign="top" align="center">
 <img src="docs/images/weather.png" alt="Weather page: Bogor conditions, hourly temperature chart, five-day forecast and a recent earthquake" width="100%"><br>
 <b>Weather.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/router.png" alt="Router: 7,349 requests, 643.8M / 4.8M tokens, $54.53 estimated cost, connected" width="100%"><br>
+<b>Router.</b>
 </td>
 </tr>
 <tr>
@@ -84,106 +84,8 @@ tabs for each page; pin it open to keep it there while you work elsewhere.
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/voice.png" alt="Voice assistant: the island asking “How can I help?”, with History" width="100%"><br>
-<b>Voice assistant.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/clipboard.png" alt="Shelf: clipboard history of images, with their sizes" width="100%"><br>
-Clipboard history<br>
-<img src="docs/images/files.png" alt="The files tray: 13 of 14 files, click to copy or drag into any app" width="100%"><br>
-Files tray<br>
-<img src="docs/images/phone.png" alt="Shelf on your phone: scan the QR code to access the shelf files" width="100%"><br>
-Shelf on your phone<br>
-<img src="docs/images/devices.png" alt="Devices: galyarder connected via GSConnect, battery 50%, not charging, with Ring phone and Send clipboard" width="100%"><br>
-Devices<br>
-<b>Shelf.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/conversation.png" alt="Chatting with the AI: it remembers the unfinished filmcraft build after four hours" width="100%"><br>
-Conversation<br>
-<img src="docs/images/chat-history.png" alt="Chat history: past conversations with their message counts, New chat and Conversation" width="100%"><br>
-Chat history<br>
-<b>Speak or type, and talk it through.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/bot-looks.png" alt="The bot in eight shapes and several colours, with matching glows" width="100%"><br>
-<b>A bot of your own.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/usage.png" alt="AI usage: Claude Max, 5 hours 42% (resets in 2h 18m), Week 18% (resets in 4d)" width="100%"><br>
-<b>AI usage.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/prayer-alert.png" alt="Prayer alert: Dzuhur, it's time to pray in Bogor, 11:36" width="100%"><br>
-<b>Alerts.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/approvals.png" alt="Notchfolk wants to run sudo pacman -S --needed vlc, with Deny and Run" width="100%"><br>
-<b>AI agents.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/apps.png" alt="App usage: Firefox 1h 36m today, then ChatGPT, Muse and Files" width="100%"><br>
-<b>App usage.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/glass.png" alt="App usage in the glass island: Ghostty 2h 54m today, the desktop behind it showing through, blurred" width="100%"><br>
-<b>Glass.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/vitals.png" alt="Vitals page: CPU load with its sparkline, temperature, cores, memory and disk bars, network and uptime" width="100%"><br>
-<b>Vitals.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/karaoke.png" alt="Karaoke in the closed island: the line being sung centred between the cover and the wave" width="100%"><br>
-<b>Karaoke.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/router.png" alt="Router: 7,349 requests, 643.8M / 4.8M tokens, $54.53 estimated cost, connected" width="100%"><br>
-Router<br>
-<img src="docs/images/router-settings.png" alt="Router settings: Remote connection to router.niyatna.com, Compatible proxy API key saved in GNOME Keyring, Last 7 days period, Show on the notch on, connected" width="100%"><br>
-Router settings<br>
-<b>Router.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/calories.png" alt="Calories: today's intake 650 of 2,000 kcal, with a meal logged" width="100%"><br>
-Calories<br>
-<img src="docs/images/water.png" alt="Water: 0.8 of 2.0 L today, with the intake chart" width="100%"><br>
-Water<br>
-<img src="docs/images/prayer.png" alt="Prayer: Isya next at 19:04 in 42 minutes, with the day's prayer times on a sun arc" width="100%"><br>
-Prayer<br>
-<b>Everyday tools.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/mcp-settings.png" alt="MCP settings: External AI agents, service running on 127.0.0.1:8765/mcp, client key folky with write scopes" width="100%"><br>
-MCP settings<br>
-<img src="docs/images/mcp-access-remote.png" alt="MCP settings: Access scopes with Read access and Write actions off, Remote access via Cloudflare Tunnel with public hostname" width="100%"><br>
-MCP access<br>
-<img src="docs/images/mcp-world.png" alt="The world: camofox browser backend, CDP port 9222, Hindsight endpoint, skill trees, OfficeCLI path" width="100%"><br>
-The world<br>
-<b>MCP server.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/more-ais.png" alt="The AI picker: OpenAI-compatible API selected, with the provider list open — Automatic, Claude Code, Codex, Hermes Agent, Oh My Pi, opencode, Antigravity" width="100%"><br>
-The AI picker<br>
-<img src="docs/images/more-ais-compatible.png" alt="OpenAI-compatible API selected, with model claude-mythos-5" width="100%"><br>
-OpenAI-compatible API<br>
-<img src="docs/images/more-ais-hermes.png" alt="Hermes Agent selected, with its endpoint at 100.85.83.76:8642/v1" width="100%"><br>
-Hermes Agent<br>
-<b>More AIs.</b>
+<img src="docs/images/command.png" alt="The install command running: sudo pacman -S --needed vlc, asking to proceed" width="100%"><br>
+<b>Installs and fixes things.</b>
 </td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/terminal.png" alt="Terminal page: the shell running notchfolkd --doctor, reporting version 1.5.0, the service running, and the voice assistant runtimes" width="100%"><br>
@@ -192,13 +94,132 @@ Hermes Agent<br>
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
+<img src="docs/images/voice.png" alt="Voice assistant: the island asking “How can I help?”, with History" width="100%"><br>
+<b>Voice assistant.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/vitals.png" alt="Vitals page: CPU load with its sparkline, temperature, cores, memory and disk bars, network and uptime" width="100%"><br>
+<b>Vitals.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/clipboard.png" alt="Shelf: clipboard history of images, with their sizes" width="100%"><br>
+<b>Shelf.</b><br>Clipboard history
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/files.png" alt="The files tray: 13 of 14 files, click to copy or drag into any app" width="100%"><br>
+<b>Files tray.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/phone.png" alt="Shelf on your phone: scan the QR code to access the shelf files" width="100%"><br>
+<b>Shelf on your phone.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/devices.png" alt="Devices: galyarder connected via GSConnect, battery 50%, not charging, with Ring phone and Send clipboard" width="100%"><br>
+<b>Devices.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/usage.png" alt="AI usage: Claude Max, 5 hours 42% (resets in 2h 18m), Week 18% (resets in 4d)" width="100%"><br>
+<b>AI usage.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/approvals.png" alt="Notchfolk wants to run sudo pacman -S --needed vlc, with Deny and Run" width="100%"><br>
+<b>AI agents.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/apps.png" alt="App usage: Firefox 1h 36m today, then ChatGPT, Muse and Files" width="100%"><br>
+<b>App usage.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/glass.png" alt="App usage in the glass island: Ghostty 2h 54m today, the desktop behind it showing through, blurred" width="100%"><br>
+<b>Glass.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/water.png" alt="Water: 0.8 of 2.0 L today, with the intake chart" width="100%"><br>
+<b>Water.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/prayer.png" alt="Prayer: Isya next at 19:04 in 42 minutes, with the day's prayer times on a sun arc" width="100%"><br>
+<b>Prayer.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/calories.png" alt="Calories: today's intake 650 of 2,000 kcal, with a meal logged" width="100%"><br>
+<b>Everyday tools.</b><br>Calories
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/bot-looks.png" alt="The bot in eight shapes and several colours, with matching glows" width="100%"><br>
+<b>A bot of your own.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/prayer-alert.png" alt="Prayer alert: Dzuhur, it's time to pray in Bogor, 11:36" width="100%"><br>
+<b>Alerts.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/karaoke.png" alt="Karaoke in the closed island: the line being sung centred between the cover and the wave" width="100%"><br>
+<b>Karaoke.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/conversation.png" alt="Chatting with the AI: it remembers the unfinished filmcraft build after four hours" width="100%"><br>
+<b>Speak or type, and talk it through.</b><br>Conversation
+</td>
+<td width="50%" valign="top" align="center">
 <img src="docs/images/camera.png" alt="Camera page: live preview in the island with photo and record buttons and the last shot thumbnail" width="100%"><br>
 <b>Camera.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
+<img src="docs/images/more-ais-hermes.png" alt="Hermes Agent selected, with its endpoint at 100.85.83.76:8642/v1" width="100%"><br>
+<b>More AIs.</b><br>Hermes Agent
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/chat-history.png" alt="Chat history: past conversations with their message counts, New chat and Conversation" width="100%"><br>
+<b>Chat history.</b>
 </td>
 </tr>
-</table>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/mcp-world.png" alt="The world: camofox browser backend, CDP port 9222, Hindsight endpoint, skill trees, OfficeCLI path" width="100%"><br>
+<b>MCP server.</b><br>The world
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/more-ais.png" alt="The AI picker: OpenAI-compatible API selected, with the provider list open — Automatic, Claude Code, Codex, Hermes Agent, Oh My Pi, opencode, Antigravity" width="100%"><br>
+<b>The AI picker.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/more-ais-compatible.png" alt="OpenAI-compatible API selected, with model claude-mythos-5" width="100%"><br>
+<b>OpenAI-compatible API.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/router-settings.png" alt="Router settings: Remote connection to router.niyatna.com, Compatible proxy API key saved in GNOME Keyring, Last 7 days period, Show on the notch on, connected" width="100%"><br>
+<b>Router settings.</b>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/mcp-settings.png" alt="MCP settings: External AI agents, service running on 127.0.0.1:8765/mcp, client key folky with write scopes" width="100%"><br>
+<b>MCP settings.</b>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/images/mcp-access-remote.png" alt="MCP settings: Access scopes with Read access and Write actions off, Remote access via Cloudflare Tunnel with public hostname" width="100%"><br>
+<b>MCP access.</b>
 </td>
 </tr>
 </table>
