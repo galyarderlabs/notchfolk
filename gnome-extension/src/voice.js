@@ -1379,6 +1379,15 @@ export function aiSettings(settings) {
         custom_instructions: settings.get_string('voice-custom-instructions'),
         opencode_model: settings.get_string('voice-opencode-model'),
         vibe_model: settings.get_string('voice-vibe-model'),
+        agy_thinking: settings.get_string('voice-agy-thinking'),
+        claude_thinking: settings.get_string('voice-claude-thinking'),
+        codex_thinking: settings.get_string('voice-codex-thinking'),
+        grok_thinking: settings.get_string('voice-grok-thinking'),
+        hermes_thinking: settings.get_string('voice-hermes-thinking'),
+        openai_thinking: settings.get_string('voice-openai-thinking'),
+        omp_thinking: settings.get_string('voice-omp-thinking'),
+        opencode_thinking: settings.get_string('voice-opencode-thinking'),
+        vibe_thinking: settings.get_string('voice-vibe-thinking'),
     };
 }
 

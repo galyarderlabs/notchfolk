@@ -32,15 +32,15 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Add independent thinking settings and include them in `aiSettings`, with provider metadata that lets the generic UI discover each provider's setting key.
 
 **Acceptance criteria:**
-- [ ] Schema defaults are `medium`; empty string represents Provider default.
-- [ ] `aiSettings` emits additive `<provider>_thinking` fields.
-- [ ] Existing model/provider behavior is unchanged when the new UI is not yet present.
-- [ ] Extension contract tests fail before implementation and pass afterward.
+- [x] Schema defaults are `medium`; empty string represents Provider default.
+- [x] `aiSettings` emits additive `<provider>_thinking` fields.
+- [x] Existing model/provider behavior is unchanged when the new UI is not yet present.
+- [x] Extension contract tests fail before implementation and pass afterward.
 
 **Verification:**
-- [ ] `node --test tests/extension/*.test.js` passes.
-- [ ] `glib-compile-schemas --strict --dry-run gnome-extension/schemas` passes.
-- [ ] `npx eslint` passes.
+- [x] `node --test tests/extension/*.test.js` passes: 360 passed, 0 failed.
+- [x] `glib-compile-schemas --strict --dry-run gnome-extension/schemas` passes with the isolated GLib tool.
+- [x] `npx eslint` passes.
 
 **Dependencies:** Task 1
 

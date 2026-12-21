@@ -658,6 +658,51 @@
       <summary>Model the voice assistant asks</summary>
       <description>A model id from “agy models”; empty for agy's default.</description>
     </key>
+    <key name="voice-agy-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level Antigravity uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
+    <key name="voice-claude-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level Claude Code uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
+    <key name="voice-codex-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level Codex uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
+    <key name="voice-grok-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level Grok uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
+    <key name="voice-hermes-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level Hermes uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
+    <key name="voice-openai-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level the OpenAI-compatible model uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
+    <key name="voice-omp-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level Oh My Pi uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
+    <key name="voice-opencode-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level opencode uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
+    <key name="voice-vibe-thinking" type="s">
+      <default>'medium'</default>
+      <summary>Thinking level Mistral Vibe uses</summary>
+      <description>An advertised thinking level; empty means Provider default. Applies to new conversations.</description>
+    </key>
     <key name="voice-custom-instructions" type="s">
       <default>''</default>
       <summary>Extra instructions for coding-agent backends</summary>

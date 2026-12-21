@@ -2667,32 +2667,35 @@ const modelList = id => {
 
 const AI_PROVIDERS = [
     {id: 'claude', name: 'Claude Code', planName: 'Claude', command: 'claude', modelKey: 'voice-claude-model',
-        about: 'what Claude answers with'},
+        thinkingKey: 'voice-claude-thinking', about: 'what Claude answers with'},
     {id: 'codex', name: 'Codex (ChatGPT)', planName: 'ChatGPT', command: 'codex', modelKey: 'voice-codex-model',
-        about: 'what ChatGPT answers with, quickly'},
+        thinkingKey: 'voice-codex-thinking', about: 'what ChatGPT answers with, quickly'},
     {id: 'grok', name: 'Grok', planName: 'Grok', command: 'grok', modelKey: 'voice-grok-model',
-        about: 'what Grok answers with, quickly'},
+        thinkingKey: 'voice-grok-thinking', about: 'what Grok answers with, quickly'},
     {id: 'hermes', name: 'Hermes Agent', command: '', modelKey: 'voice-hermes-model',
-        available: () => signedIn('hermes'),
+        thinkingKey: 'voice-hermes-thinking', available: () => signedIn('hermes'),
         about: 'Hermes keeps its own personality and memory; Notchfolk adds its desktop instructions. A Hermes elsewhere: its endpoint and key below',
         models: async () => [['', 'Hermes default'], ...await modelList('hermes')]},
     {id: 'openai-compatible', name: 'OpenAI-compatible API', command: '', modelKey: 'voice-openai-model',
+        thinkingKey: 'voice-openai-thinking',
         // Always offered: its endpoint and key are set up in the rows below, which write
         // ai.env — gating on signed-in hid it from anyone who had not set it up yet (#120).
         available: () => true, about: 'The endpoint base URL and its API key, set in the rows below',
         models: () => modelList('openai-compatible')},
     {id: 'oh-my-pi', name: 'Oh My Pi', command: 'omp', modelKey: 'voice-omp-model',
+        thinkingKey: 'voice-omp-thinking',
         about: 'Oh My Pi coding agent, with its own provider settings and Notchfolk desktop actions',
         // OMP discovers a large provider catalog in its own CLI. Fetching that from Settings
         // synchronously can block this window for seconds; use OMP's default or a manual id.
         models: async () => [['', 'Oh My Pi default']]},
     // Its plan is named whole ("OpenCode Go", "Free models"); its list: recent, free and plan models.
     {id: 'opencode', name: 'opencode', planName: '', command: 'opencode', modelKey: 'voice-opencode-model',
+        thinkingKey: 'voice-opencode-thinking',
         about: 'your recent opencode models, your providers’, the free ones and your plan’s', noPlan: true},
     {id: 'vibe', name: 'Mistral Vibe', planName: '', command: 'vibe-acp', modelKey: 'voice-vibe-model',
-        about: 'the models your Vibe configuration offers', noPlan: true},
+        thinkingKey: 'voice-vibe-thinking', about: 'the models your Vibe configuration offers', noPlan: true},
     {id: 'agy', name: 'Antigravity', planName: 'Antigravity', command: 'agy', modelKey: 'voice-agy-model',
-        about: 'what Antigravity answers with'},
+        thinkingKey: 'voice-agy-thinking', about: 'what Antigravity answers with'},
 ];
 
 /** Model ids from API-backed providers. OMP uses its configured default or an optional manual model id. */
