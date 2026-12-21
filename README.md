@@ -35,7 +35,7 @@ tabs for each page; pin it open to keep it there while you work elsewhere.
 <tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/hello.png" alt="The island saying hello in script lettering, its greeting on login" width="100%"><br>
-<b>Hello greeting.</b> Every login, relogin and lockscreen unlock.
+<b>Hello greeting.</b>
 </td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/music.png" alt="Music page: Merry Christmas, Please Don't Call by Bleachers at 0:15, with Karaoke" width="100%"><br>
