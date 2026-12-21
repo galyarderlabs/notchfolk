@@ -54,6 +54,8 @@ test('aiSettings emits every thinking choice without changing existing AI settin
     assert.equal(result.custom_instructions, 'Be concise');
     for (const [id, , field] of providers)
         assert.equal(result[field], id === 'vibe' ? '' : `level-${id}`, `${field} was not emitted accurately`);
+    values.set('voice-vibe-thinking', 'high');
+    assert.equal(aiSettings(settings).vibe_thinking, 'high');
 });
 
 test('provider metadata connects each AI to its thinking setting', () => {
@@ -68,4 +70,35 @@ test('provider metadata connects each AI to its thinking setting', () => {
         const entry = metadata.slice(entryStart, next < 0 ? metadata.length : next);
         assert.match(entry, new RegExp(`thinkingKey: '${key}'`), `${id} has no thinkingKey`);
     }
+});
+
+test('Settings has one capability-driven Thinking level row directly below Model', () => {
+    assert.match(prefs, /import \{thinkingChoices\} from '\.\/src\/thinking\.js';/);
+    assert.match(prefs, /const thinking = new Adw\.ComboRow\(\{title: 'Thinking level'/);
+    assert.match(prefs, /const options = \[provider, model, thinking, modelId/);
+    assert.match(prefs, /entry\?\.models\?\.find/);
+    assert.match(prefs, /thinking\.visible = thinkingOptions\.length > 0/);
+    assert.match(prefs, /catalog\.connect\(syncModel\)/);
+    assert.match(prefs, /Provider default is being used; your saved level is unavailable for this model/);
+    assert.match(prefs, /Applies to new conversations/);
+    assert.match(prefs, /if \(thinkingOptions\.length\) \{\s*thinking\.model/);
+});
+
+test('rebuilding the Thinking level row cannot accidentally write its setting', () => {
+    const start = prefs.indexOf("thinking.connect('notify::selected'");
+    const end = prefs.indexOf('\n        });', start);
+    assert.ok(start >= 0 && end > start, 'the Thinking level handler is missing');
+    const handler = prefs.slice(start, end);
+    assert.match(handler, /if \(syncing\)\s*return;/);
+    assert.match(handler, /settings\.set_string\(thinkingKey, value\)/);
+    assert.match(prefs, /const syncModel = async \(\) => \{\s*syncing = true;/);
+    assert.match(prefs, /changed::\$\{p\.thinkingKey\}/);
+});
+
+test('picking a different model rebuilds the thinking capabilities', () => {
+    const start = prefs.indexOf('const followModel = key => {');
+    const end = prefs.indexOf('\n        };', start);
+    assert.ok(start >= 0 && end > start, 'the model follower is missing');
+    const follower = prefs.slice(start, end);
+    assert.match(follower, /if \(key === modelKey\)\s*syncModel\(\);/);
 });

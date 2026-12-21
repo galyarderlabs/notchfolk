@@ -17,16 +17,16 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 ## Task List
 
 ### Phase 1: Contract and Vibe vertical slice
-- [ ] Task 1: Add daemon capability types and legacy-aware thinking resolution.
-- [ ] Task 2: Add extension settings/context fields and provider metadata.
-- [ ] Task 3: Parse and apply Vibe ACP thinking capabilities session-only.
-- [ ] Task 4: Add the generic Settings row and prove the Vibe end-to-end path.
+- [x] Task 1: Add daemon capability types and legacy-aware thinking resolution.
+- [x] Task 2: Add extension settings/context fields and provider metadata.
+- [x] Task 3: Parse and apply Vibe ACP thinking capabilities session-only.
+- [x] Task 4: Add the generic Settings row and prove the Vibe end-to-end path.
 
 ### Checkpoint 1: After Tasks 1-4
-- [ ] Focused Rust and extension tests pass; schema compiles.
-- [ ] A fake ACP session advertises and changes thinking without writing Vibe config.
-- [ ] Settings shows only Vibe's advertised levels and sends the additive context.
-- [ ] Review with the human before provider expansion.
+- [x] Focused Rust and extension tests pass; schema compiles.
+- [x] A fake ACP session advertises and changes thinking without writing Vibe config.
+- [x] Settings shows only Vibe's advertised levels and sends the additive context.
+- [ ] Review with the human before provider expansion; the actual GNOME UI check is also pending.
 
 ### Phase 2: Dynamic model catalogs
 - [ ] Task 5: Group agy model variants into per-model thinking capabilities.

@@ -22,6 +22,7 @@ import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
+import {thinkingChoices} from './src/thinking.js';
 import * as WorldClocks from './src/worldClocks.js';
 
 const DAEMON = 'io.galyarderlabs.notchfolk.Daemon';
@@ -738,6 +739,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         // Long provider names wrap, and long model lists can be searched.
         const model = new Adw.ComboRow({title: 'Model', factory: valueItem(), list_factory: wrappingItems(),
             expression: new Gtk.PropertyExpression(Gtk.StringObject, null, 'string')});
+        const thinking = new Adw.ComboRow({title: 'Thinking level', visible: false,
+            subtitle: 'Applies to new conversations'});
+        let thinkingOptions = [];
+        let thinkingKey = null;
         const modelId = new Adw.EntryRow({title: 'OpenAI-compatible model id'});
         modelId.visible = false;
         modelId.text = settings.get_string('voice-openai-model');
@@ -769,9 +774,14 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             const wanted = settings.get_string('voice-provider');
             const current = installed.find(p => p.id === wanted) ?? automatic;
             model.visible = Boolean(current);
-            if (!current)
+            thinking.visible = false;
+            thinkingOptions = [];
+            if (!current) {
+                thinkingKey = null;
                 return;
+            }
             modelKey = current.modelKey;
+            thinkingKey = current.thinkingKey;
             const entry = catalog.of(current.id);
             const customModel = ['openai-compatible', 'oh-my-pi'].includes(current.id);
             modelId.visible = customModel;
@@ -837,13 +847,25 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             const checking = current.noPlan ? 'Finding your providers’ models…' : 'Checking which models your plan includes…';
             model.subtitle = current.models && !entry ? current.about
                 : entry || catalog.loaded ? about : checking;
-            // The row is rebuilt only when it is not on screen: swapping a combo's model while its
+            // The rows are rebuilt only when neither is on screen: swapping a combo's model while its
             // popup is open leaves GTK holding a row it has already freed.
-            if (model.popup_shown)
+            if (model.popup_shown || thinking.popup_shown)
                 return;
             model.enable_search = modelChoices.length > 12;
             model.model = Gtk.StringList.new(modelChoices.map(([, label]) => label));
             model.selected = Math.max(0, modelChoices.findIndex(([id]) => id === value));
+            const selectedModel = value || entry?.default || '';
+            const capabilities = entry?.models?.find(({id}) => id === selectedModel);
+            const choices = thinkingChoices(capabilities, settings.get_string(thinkingKey));
+            thinkingOptions = choices.choices;
+            thinking.visible = thinkingOptions.length > 0;
+            thinking.subtitle = choices.fallback
+                ? 'Provider default is being used; your saved level is unavailable for this model. Applies to new conversations'
+                : 'Applies to new conversations';
+            if (thinkingOptions.length) {
+                thinking.model = Gtk.StringList.new(thinkingOptions.map(([, label]) => label));
+                thinking.selected = Math.max(0, thinkingOptions.findIndex(([id]) => id === choices.selected));
+            }
         };
         model.connect('notify::selected', () => {
             if (syncing)
@@ -855,13 +877,25 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                     modelId.text = value;
             }
         });
+        thinking.connect('notify::selected', () => {
+            if (syncing)
+                return;
+            const value = thinkingOptions[thinking.selected]?.[0];
+            if (thinkingKey && value !== undefined && value !== settings.get_string(thinkingKey))
+                settings.set_string(thinkingKey, value);
+        });
         // The AI, or its model set elsewhere (the assistant itself, Reset all settings): the row follows.
         const followModel = key => {
-            if (key === modelKey && modelChoices[model.selected]?.[0] !== settings.get_string(key))
+            if (key === modelKey)
+                syncModel();
+        };
+        const followThinking = key => {
+            if (key === thinkingKey && thinkingOptions[thinking.selected]?.[0] !== settings.get_string(key))
                 syncModel();
         };
         const changed = [settings.connect('changed::voice-provider', syncModel),
-            ...AI_PROVIDERS.map(p => settings.connect(`changed::${p.modelKey}`, (_settings, key) => followModel(key)))];
+            ...AI_PROVIDERS.map(p => settings.connect(`changed::${p.modelKey}`, (_settings, key) => followModel(key))),
+            ...AI_PROVIDERS.map(p => settings.connect(`changed::${p.thinkingKey}`, (_settings, key) => followThinking(key)))];
         catalog.connect(syncModel);
         // Closed, not just destroyed: the settings' handler would keep the row (and this) alive.
         window.connect('close-request', () => {
@@ -1063,7 +1097,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         settings.connect('changed::voice-provider', syncChatKey);
         syncChatKey();
 
-        const options = [provider, model, modelId, hermesUrl, hermesKey, customInstructions];
+        const options = [provider, model, thinking, modelId, hermesUrl, hermesKey, customInstructions];
         options.push(routerUrl, chatKey, apiKey);
         options.push(choiceRow(settings, 'voice-speech-engine', 'Speech recognition',
             'The router over the network; local Whisper works offline and takes over when the router cannot be reached', [

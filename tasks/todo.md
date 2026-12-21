@@ -83,16 +83,17 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Add one reusable Thinking level row below Model, driven by provider metadata and catalog capabilities, and verify the complete Vibe Settings → context → daemon path.
 
 **Acceptance criteria:**
-- [ ] The row is hidden for unknown capabilities and shows only advertised levels otherwise.
-- [ ] Medium is selected initially when advertised; Provider default is explicit.
-- [ ] Provider/model changes do not accidentally write settings or apply stale catalog answers.
-- [ ] The UI states that changes apply to new conversations.
-- [ ] Vibe context includes the chosen level and existing Vibe tests still pass.
+- [x] The row is hidden for unknown capabilities and shows only advertised levels otherwise.
+- [x] Medium is selected initially when advertised; Provider default is explicit.
+- [x] Provider/model changes do not accidentally write settings or apply stale catalog answers.
+- [x] The UI states that changes apply to new conversations.
+- [x] Vibe context includes the chosen level and existing Vibe tests still pass.
 
 **Verification:**
-- [ ] `node --test tests/extension/*.test.js` passes.
-- [ ] `npx eslint` and schema compilation pass.
-- [ ] Manual UI check is performed if a nested GNOME Shell is available; otherwise it is explicitly left for CI/human review.
+- [x] `node --test tests/extension/*.test.js` passes: 368 passed, 0 failed.
+- [x] `npx eslint`, JavaScript syntax checks, and schema compilation pass.
+- [x] Manual UI check is explicitly left for CI/human review: this sandbox has no `gjs`, GNOME Shell, or display.
+- [x] Regression tests cover model switching, rebuilds without settings writes, and an empty GTK model.
 
 **Dependencies:** Tasks 1-3
 
@@ -105,10 +106,10 @@ Branch: `vibe/thinking-level-289acc`
 
 ## Checkpoint 1: After Tasks 1-4
 
-- [ ] Focused Rust and extension tests pass; schema compiles.
-- [ ] Fake ACP proves session-only thinking selection.
-- [ ] Vibe works end-to-end through Settings and D-Bus context.
-- [ ] Human reviews the vertical slice before provider expansion.
+- [x] Focused Rust and extension tests pass; schema compiles.
+- [x] Fake ACP proves session-only thinking selection.
+- [x] Vibe works end-to-end through Settings and D-Bus context in the automated contract path.
+- [ ] Human reviews the vertical slice before provider expansion; the actual GNOME UI check is also pending.
 
 ## Task 5: Group agy model variants into per-model thinking capabilities
 
