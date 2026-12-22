@@ -63,7 +63,7 @@ test('the light-bar class yields to overview transitions and ineligible looks', 
         SEE_THROUGH_BELOW: 50,
         setStyleClasses: (panel, classes) => (panel.classes = classes),
     });
-    const bar = {_color: 0, _backdrop: {light: true}, _atTop: true};
+    const bar = {_color: 0, _backdrop: {light: true}, _atTop: true, _lightTone: false};
     const light = () => {
         sync.call(bar);
         return main.panel.classes['notchfolk-light-bar'];
@@ -99,4 +99,74 @@ test('dark top-bar text follows wallpaper and overview changes and is removed on
     const css = read('stylesheet.css');
     assert.ok(css.includes('#panel.notchfolk-light-bar .panel-button { color: #1d1d1f; }'));
     assert.ok(!css.includes('#panel.notchfolk-glass-bar .panel-button'));
+});
+
+test('a light top-bar tone uses white and dark text from 35 percent, without changing the island look', () => {
+    const source = read('src/shell.js');
+    const method = signature => {
+        const start = source.indexOf(`    ${signature} {`);
+        assert.ok(start >= 0, `${signature} is missing`);
+        const end = source.indexOf('\n    }', start);
+        assert.ok(end > start);
+        return source.slice(start, end + '\n    }'.length);
+    };
+    const rule = runInNewContext(`({${method('_barRule(opacity)')}})._barRule`, {});
+    const bar = {_lightTone: false};
+    assert.equal(rule.call(bar, 100), 'background-color: #000000');
+    bar._lightTone = true;
+    assert.equal(rule.call(bar, 100), 'background-color: rgba(255, 255, 255, 1)');
+    assert.equal(rule.call(bar, 35), 'background-color: rgba(255, 255, 255, 0.35)');
+    assert.equal(rule.call(bar, 0), 'background-color: transparent');
+
+    const main = {overview: {visible: false, animationInProgress: false}, panel: {}};
+    const sync = runInNewContext(`({${method('_syncLight()')}})._syncLight`, {
+        Main: main,
+        Theme: {followedPale: () => false},
+        LIGHT_BAR_CLASS: 'notchfolk-light-bar',
+        SEE_THROUGH_BELOW: 50,
+        LIGHT_TEXT_FROM: 35,
+        setStyleClasses: (panel, classes) => (panel.classes = classes),
+    });
+    const tone = {_color: 35, _backdrop: null, _atTop: true, _lightTone: true};
+    sync.call(tone);
+    assert.equal(main.panel.classes['notchfolk-light-bar'], true);
+    tone._color = 34;
+    sync.call(tone);
+    assert.equal(main.panel.classes['notchfolk-light-bar'], false);
+    tone._color = 100;
+    tone._lightTone = false;
+    sync.call(tone);
+    assert.equal(main.panel.classes['notchfolk-light-bar'], false);
+});
+
+test('light tone below 35 percent reads the wallpaper without requiring the separate dark-text switch', () => {
+    const source = read('src/shell.js');
+    const start = source.indexOf('    _syncBackdrop() {');
+    assert.ok(start >= 0);
+    const end = source.indexOf('\n    }', start);
+    assert.ok(end > start);
+    const method = source.slice(start, end + '\n    }'.length);
+    let readers = 0;
+    let destroyed = 0;
+    class Backdrop {
+        constructor() { readers++; }
+        destroy() { destroyed++; }
+    }
+    const values = {'top-bar-dark-text': false, 'top-bar-tone': 'light'};
+    const settings = {
+        get_boolean: key => values[key],
+        get_string: key => values[key],
+    };
+    const main = {overview: {connect: () => 1, disconnect: () => {}}};
+    const sync = runInNewContext(`({${method}})._syncBackdrop`, {
+        BarBackdrop: Backdrop,
+        Main: main,
+        LIGHT_TEXT_FROM: 35,
+    });
+    const bar = {_settings: settings, opacity: 34, _backdrop: null, _overviewIds: null, _syncLight() {}};
+    sync.call(bar);
+    assert.equal(readers, 1, 'the light tone reads the wallpaper below 35%');
+    bar.opacity = 35;
+    sync.call(bar);
+    assert.equal(destroyed, 1, 'the reader is released when dark text no longer depends on the wallpaper');
 });

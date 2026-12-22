@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Galyarder Labs
+
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {runInNewContext} from 'node:vm';
+
+const read = path => readFileSync(new URL(`../../gnome-extension/${path}`, import.meta.url), 'utf8');
+const exists = path => existsSync(new URL(`../../gnome-extension/${path}`, import.meta.url));
+const schema = read('schemas/org.gnome.shell.extensions.notchfolk.gschema.xml');
+const prefs = read('prefs.js');
+const shell = read('src/shell.js');
+const controller = read('src/controller.js');
+
+function key(name) {
+    const match = schema.match(new RegExp(`<key name="${name}"[\\s\\S]*?<\/key>`));
+    assert.ok(match, `${name} is in the schema`);
+    return match[0];
+}
+
+test('Task 7 settings are additive and the new-item master is off', () => {
+    assert.match(key('top-bar-items'), /<default>false<\/default>/);
+    for (const name of ['top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces', 'top-bar-assistant',
+        'island-clock-with-bar'])
+        assert.match(key(name), /<default>true<\/default>/);
+    assert.match(key('top-bar-tone'), /<choice value="dark"\/>/);
+    assert.match(key('top-bar-tone'), /<choice value="light"\/>/);
+    assert.match(key('top-bar-tone'), /<default>'dark'<\/default>/);
+});
+
+test('every new setting has one reviewed row and the item switches follow their master', () => {
+    for (const name of ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces',
+        'top-bar-assistant', 'island-clock-with-bar'])
+        assert.ok(prefs.includes(`switchRow(settings, '${name}'`), `${name} has a Settings row`);
+    assert.ok(prefs.includes("choiceRow(settings, 'top-bar-tone'"));
+    assert.ok(prefs.includes("settings.bind('top-bar-items', row, 'sensitive', Gio.SettingsBindFlags.GET)"));
+    assert.ok(prefs.includes("choiceRow(settings, 'top-bar-clock'"));
+    assert.ok(prefs.includes("switchRow(settings, 'top-bar-color'"));
+    assert.ok(prefs.includes("full.label = light() ? 'White' : 'Black'"));
+    assert.ok(prefs.includes("'top-bar-color', 'top-bar-tone'"));
+});
+
+test('bar items implement the native menus, overflow, and Notchfolk identifiers', () => {
+    assert.ok(exists('src/barItems.js'), 'src/barItems.js exists');
+    const source = read('src/barItems.js');
+    assert.ok(source.includes('export class BarItems'));
+    assert.ok(source.includes('SystemActions'));
+    assert.ok(source.includes('PopupSubMenuMenuItem'));
+    assert.ok(source.includes('fitCount') && source.includes('overflowRange'));
+    assert.ok(source.includes('MenuGlass'));
+    assert.ok(source.includes('refresh()'));
+    assert.ok(source.includes('this._skins.forEach(skin => skin.refresh())'));
+    assert.ok(!source.includes('isle-'), 'upstream identifiers are adapted to Notchfolk');
+    for (const label of ['Settings', 'Lock', 'Suspend', 'Restart', 'Power Off', 'Minimize', 'Maximize',
+        'Tile Left', 'Tile Right', 'Move to Workspace', 'Close', 'New Window', 'Quit'])
+        assert.ok(source.includes(label), `${label} is available`);
+});
+
+test('the controller and top bar wire items, tone, clock suppression, and cleanup', () => {
+    assert.ok(controller.includes("import {BarItems} from './barItems.js'"));
+    assert.ok(controller.includes('new BarItems(this._settings, this._topBar, this)'));
+    assert.ok(controller.includes("this._barItems.connect('settings-requested'"));
+    assert.ok(controller.includes("this._barItems.connect('assistant-requested'"));
+    assert.ok(controller.includes("this._topBar.connect('clock-changed'"));
+    assert.ok(controller.includes("'island-clock-with-bar'"));
+    assert.ok(controller.includes('this._topBar.barClockShown'));
+    assert.ok(controller.includes('this._barItems?.refresh()'));
+    assert.ok(controller.includes('this._barItems.destroy()'));
+    assert.ok(shell.includes("'top-bar-tone'"));
+    assert.ok(shell.includes('LIGHT_TEXT_FROM = 35'));
+    assert.ok(shell.includes('get reserved()'));
+    assert.ok(shell.includes('get barClockShown()'));
+    assert.ok(shell.includes("this.emit('reserved-changed')"));
+    assert.ok(shell.includes("this.emit('clock-changed')"));
+    assert.ok(shell.includes('get _lightTone()'));
+});
+
+test('bar items and their menus have local styling', () => {
+    const css = read('stylesheet.css');
+    for (const selector of ['.notchfolk-bar-item', '.notchfolk-bar-pill', '.notchfolk-bar-app',
+        '.notchfolk-bar-window', '.notchfolk-bar-more', '.notchfolk-bar-dots', '.notchfolk-bar-dot',
+        '.notchfolk-bar-line', '.notchfolk-bar-menu'])
+        assert.ok(css.includes(selector), `${selector} is styled`);
+});
+
+test('partial construction cleanup does not disconnect an unassigned reservation signal', () => {
+    const source = read('src/barItems.js');
+    const start = source.indexOf('    _clear() {');
+    assert.ok(start >= 0);
+    const end = source.indexOf('\n    }', start);
+    assert.ok(end > start);
+    const method = source.slice(start, end + '\n    }'.length);
+    const clear = runInNewContext(`({${method}})._clear`, {GLib: {source_remove: () => {}}});
+    const bar = {
+        _built: true,
+        _laters: {},
+        _watch: [],
+        _topBar: {disconnect: id => {
+            assert.notEqual(id, undefined, 'no unassigned signal is disconnected');
+        }},
+        _skins: [],
+        _items: {},
+        _tucked: new Set(),
+        emit: () => {},
+    };
+    assert.doesNotThrow(() => clear.call(bar));
+    assert.equal(bar._built, false);
+});

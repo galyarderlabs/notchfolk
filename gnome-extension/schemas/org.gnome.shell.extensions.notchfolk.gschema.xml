@@ -126,12 +126,56 @@
       <range min="0" max="100"/>
       <default>0</default>
       <summary>Top bar opacity</summary>
-      <description>How black the top bar beside the island is, in %: 0 is glass, 100 is black and the island blends into it. Unset, top-bar-style decides.</description>
+      <description>How opaque the top bar beside the island is, in %: 0 is glass, 100 uses the full top-bar-tone colour (black lets the island blend into it). Unset, top-bar-style decides.</description>
     </key>
     <key name="top-bar-color" type="b">
       <default>true</default>
       <summary>Notchfolk colours the top bar</summary>
-      <description>On: the bar is as top-bar-opacity says (top-bar-style when that is unset), from glass to black, its text white. Off: Notchfolk leaves its colour, transparency and text to the theme or another extension, and only sizes it round the island; the island then hangs below the bar as a notch.</description>
+      <description>On: the bar is as top-bar-opacity and top-bar-tone say (top-bar-style when opacity is unset), from glass to black or white, with contrasting text. Off: Notchfolk leaves its colour, transparency and text to the theme or another extension, and only sizes it round the island; the island then hangs below the bar as a notch.</description>
+    </key>
+    <key name="top-bar-tone" type="s">
+      <choices>
+        <choice value="dark"/>
+        <choice value="light"/>
+      </choices>
+      <default>'dark'</default>
+      <summary>Whether the top bar is black or white at its opacity</summary>
+      <description>Dark means a black bar with white text. Light means a white bar with dark text from 35% opacity upward and wallpaper-dependent text below it. The island keeps its own look; overview and black-beside-window exceptions still apply.</description>
+    </key>
+    <key name="top-bar-items" type="b">
+      <default>false</default>
+      <summary>Notchfolk's items in the top bar</summary>
+      <description>Adds the Notchfolk menu, focused app, Window menu, workspace dots, and assistant sparkle. Each item has its own switch below this master. Existing clock and colour settings are independent.</description>
+    </key>
+    <key name="top-bar-menu" type="b">
+      <default>true</default>
+      <summary>Notchfolk menu in the top bar</summary>
+      <description>Settings, Lock, Suspend, Restart, and Power Off.</description>
+    </key>
+    <key name="top-bar-app" type="b">
+      <default>true</default>
+      <summary>Focused app in the top bar</summary>
+      <description>The focused app's name, with New Window and Quit actions.</description>
+    </key>
+    <key name="top-bar-window" type="b">
+      <default>true</default>
+      <summary>Window menu in the top bar</summary>
+      <description>Minimize, Maximize, Tile, Move to Workspace, and Close for the focused window.</description>
+    </key>
+    <key name="top-bar-workspaces" type="b">
+      <default>true</default>
+      <summary>Workspace dots in the top bar</summary>
+      <description>Click or scroll through workspaces. GNOME's workspace button is hidden only while these dots replace it.</description>
+    </key>
+    <key name="top-bar-assistant" type="b">
+      <default>true</default>
+      <summary>Assistant sparkle in the top bar</summary>
+      <description>Opens Notchfolk's assistant from the top bar.</description>
+    </key>
+    <key name="island-clock-with-bar" type="b">
+      <default>true</default>
+      <summary>The island's clock beside the top bar's</summary>
+      <description>Off, the closed island suppresses its duplicate clock while Notchfolk's bar clock is visible. The island clock returns whenever the bar clock is absent.</description>
     </key>
     <key name="top-bar-black-with-windows" type="b">
       <default>false</default>

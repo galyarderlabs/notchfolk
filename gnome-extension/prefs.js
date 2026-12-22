@@ -1494,10 +1494,32 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         bar.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
         bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
             'Let windows use the full display and open GNOME Quick Settings from the island'));
+        bar.add(switchRow(settings, 'top-bar-items', 'Notchfolk items',
+            'Add the menu, focused app, Window menu, workspace dots, and assistant sparkle'));
         page.add(bar);
+        const items = new Adw.PreferencesGroup({title: 'Top Bar Items',
+            description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
+        const rows = [
+            switchRow(settings, 'top-bar-menu', 'Notchfolk menu', 'Settings, Lock, Suspend, Restart, and Power Off'),
+            switchRow(settings, 'top-bar-app', 'Focused app', 'The app in use, with New Window and Quit'),
+            switchRow(settings, 'top-bar-window', 'Window menu', 'Minimize, Maximize, Tile, Move to Workspace, and Close'),
+            switchRow(settings, 'top-bar-workspaces', 'Workspace dots', 'Click or scroll to switch workspaces'),
+            switchRow(settings, 'top-bar-assistant', 'Assistant sparkle', 'Open Notchfolk’s assistant from the bar'),
+        ];
+        for (const row of rows) {
+            settings.bind('top-bar-items', row, 'sensitive', Gio.SettingsBindFlags.GET);
+            items.add(row);
+        }
+        page.add(items);
         const colour = new Adw.PreferencesGroup({title: 'Top Bar Colour'});
         colour.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
             'Turn off to let your theme or another extension style the bar'));
+        const tone = choiceRow(settings, 'top-bar-tone', 'Colour', 'Black with white text, or white with dark text', [
+            ['dark', 'Black'],
+            ['light', 'White'],
+        ]);
+        settings.bind('top-bar-color', tone, 'sensitive', Gio.SettingsBindFlags.GET);
+        colour.add(tone);
         colour.add(topBarRow(settings, window));
         colour.add(blackBesideWindowsRow(settings, window));
         colour.add(darkTextRow(settings, window));
@@ -1511,6 +1533,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 ['right', 'Right'],
             ]));
         clock.add(barClockShowsRow(settings));
+        clock.add(switchRow(settings, 'island-clock-with-bar', 'Keep the island’s clock too',
+            'Turn off for the time only once, in the top bar, while it has a clock'));
         page.add(clock);
         const overview = new Adw.PreferencesGroup({title: 'Overview'});
         overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
@@ -2312,7 +2336,7 @@ function glassRow(settings, window) {
     return row;
 }
 
-/** The top bar beside the island, from glass to black, on a slider. */
+/** The top bar beside the island, from glass to its chosen black or white tone, on a slider. */
 function topBarRow(settings, window) {
     const row = new Adw.ActionRow({title: 'Top bar'});
     const scale = new Gtk.Scale({
@@ -2323,15 +2347,18 @@ function topBarRow(settings, window) {
     const ends = new Gtk.Box({spacing: 6, valign: Gtk.Align.CENTER});
     ends.append(new Gtk.Label({label: 'Glass', css_classes: ['dim-label', 'caption']}));
     ends.append(scale);
-    ends.append(new Gtk.Label({label: 'Black', css_classes: ['dim-label', 'caption']}));
+    const full = new Gtk.Label({css_classes: ['dim-label', 'caption']});
+    ends.append(full);
     row.add_suffix(ends);
     row.activatable_widget = scale;
+    const light = () => settings.get_string('top-bar-tone') === 'light';
     // Unset, the older Glass or Black choice says (as TopBar.opacity in shell.js).
     const current = () => settings.get_user_value('top-bar-opacity') ? settings.get_int('top-bar-opacity')
         : settings.get_string('top-bar-style') === 'black' ? 100 : 0;
     const describe = value => {
-        row.subtitle = value <= 0 ? 'See-through glass' : value >= 100 ? 'The island blends into the bar'
-            : `${value}% black`;
+        full.label = light() ? 'White' : 'Black';
+        row.subtitle = value <= 0 ? 'See-through glass' : light() ? `${value}% white`
+            : value >= 100 ? 'The island blends into the bar' : `${value}% black`;
     };
     let syncing = false;
     scale.connect('value-changed', () => {
@@ -2357,7 +2384,7 @@ function topBarRow(settings, window) {
         // Notchfolk's colour only: left to others, the slider has nothing to set.
         row.sensitive = settings.get_boolean('top-bar-color');
     };
-    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color', 'top-bar-tone'].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;

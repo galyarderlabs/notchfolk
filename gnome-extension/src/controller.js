@@ -32,6 +32,7 @@ import {EdgeReveal, hidePanel} from './standalone.js';
 import {QuickSettingsLink} from './quickSettings.js';
 import {MirrorIsland} from './mirror.js';
 import {AudioOutputs} from './audio.js';
+import {BarItems} from './barItems.js';
 import {CallMonitor} from './call.js';
 import {FocusMode} from './focusMode.js';
 import * as Format from './format.js';
@@ -486,6 +487,9 @@ export class Controller {
 
     // The bar and all views are ready; connect the larger views to the island.
     _buildIsland() {
+        this._barItems = new BarItems(this._settings, this._topBar, this);
+        this._barItems.connect('settings-requested', () => this._extension.openPreferences());
+        this._barItems.connect('assistant-requested', () => this._onVoiceKey());
         this._shelf = this._expanded.pageNamed('shelf');
         this._shelfHelper = new ShelfHelper(this._island, this._shelf);
         this._terminalPage = this._expanded.pageNamed('terminal');
@@ -960,7 +964,9 @@ export class Controller {
                 this._hookAgent(provider)));
         }
 
-        this._settingsChanged.push(this._settings.connect('changed::island-clock', () => this._updateGeometry()));
+        for (const key of ['island-clock', 'island-clock-with-bar'])
+            this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._updateGeometry()));
+        this._topBar.connect('clock-changed', () => this._updateGeometry());
         this._topBar.connect('calendar-requested', (_bar, page) => this._toggleFromKeyboard(page));
         island.connect('key-press-event', (_actor, event) => {
             // A command waiting on the user: Enter runs it, Esc denies it.
@@ -1205,9 +1211,13 @@ export class Controller {
         // A copy of the island in the bar keeps the clock away as the island does.
         this._topBar.clockShown = !this._onBar && !this._mirrors.some(mirror => this._isOnBar(mirror.monitor));
         // Settings → Clock in the island off: the closed island, and its copies, keep their size with no clock (#62).
-        const clockAway = !this._settings.get_boolean('island-clock');
-        for (const compact of [this._compact, ...this._mirrors.map(mirror => mirror.compact)]) {
-            compact.clockAway = clockAway;
+        // Nor while Notchfolk's clock shows in the bar the island is in, unless Settings keep both.
+        const inBar = this._topBar.barClockShown && !this._standalone &&
+            !this._settings.get_boolean('island-clock-with-bar');
+        const clockAway = monitor => !this._settings.get_boolean('island-clock') || inBar && this._isOnBar(monitor);
+        for (const [compact, monitor] of [[this._compact, this._monitor],
+            ...this._mirrors.map(mirror => [mirror.compact, mirror.monitor])]) {
+            compact.clockAway = clockAway(monitor);
             compact.split = this._settings.get_boolean('split-pills');
         }
         for (const mirror of this._mirrors) {
@@ -1809,6 +1819,7 @@ export class Controller {
         if (this._expanded)
             this._syncTint();
         this._quickSettings?.refresh();
+        this._barItems?.refresh();
     }
 
     /** The theme on `island` (the island, or a copy of it on another display): its style, shape and parts. */
@@ -4398,6 +4409,7 @@ export class Controller {
         this._audio.destroy();
         this._notifications.destroy();
         this._overviewBlur.destroy();
+        this._barItems.destroy();
         this._topBar.destroy();
         this._bmsFollow.destroy();
         Theme.setFollowed(null);
@@ -4489,7 +4501,7 @@ export class Controller {
         }
         this._destroyMirrors();
         this._island?.destroy();
-        for (const service of [this._topBar, this._overviewBlur, this._bmsFollow, this._writer, this._appUsage,
+        for (const service of [this._barItems, this._topBar, this._overviewBlur, this._bmsFollow, this._writer, this._appUsage,
             this._clipboard, this._focusMode, this._call, this._privacy, this._audio, this._notifications,
             this._shellProxy, this._daemon])
             service?.destroy();

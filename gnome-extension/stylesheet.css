@@ -157,6 +157,44 @@
 /* Notchfolk's own clock in the bar (Settings → Clock in the top bar): figures that keep their width as minutes turn. */
 #panel .notchfolk-bar-clock-label { font-feature-settings: "tnum"; }
 
+/* Notchfolk's own items in the bar (Settings → Bar & Dock): 12 px type and 13 px icons, centred on the island. */
+#panel .notchfolk-bar-item { -natural-hpadding: 7px; -minimum-hpadding: 4px; }
+#panel .notchfolk-bar-pill { width: 15px; height: 8px; border-radius: 4px; background-color: #ffffff; }
+#panel .notchfolk-bar-app { font-size: 12px; font-weight: 700; max-width: 180px; }
+#panel .notchfolk-bar-window { font-size: 12px; font-weight: 500; }
+#panel .notchfolk-bar-more { font-size: 11px; font-weight: 600; font-feature-settings: "tnum"; }
+#panel .notchfolk-bar-dots { spacing: 5px; }
+#panel .notchfolk-bar-dot { width: 6px; height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.5); }
+#panel .notchfolk-bar-dot.active { width: 14px; background-color: #ffffff; }
+#panel .notchfolk-bar-line { width: 1px; height: 12px; background-color: rgba(255, 255, 255, 0.28); }
+#panel.notchfolk-light-bar .notchfolk-bar-pill,
+#panel.notchfolk-light-bar .notchfolk-bar-dot.active { background-color: #1d1d1f; }
+#panel.notchfolk-light-bar .notchfolk-bar-dot { background-color: rgba(29, 29, 31, 0.45); }
+#panel.notchfolk-light-bar .notchfolk-bar-line { background-color: rgba(29, 29, 31, 0.3); }
+
+/* Their menus, in the island's look: black, or its glass (menuGlass.js draws the glass under them). */
+.notchfolk-bar-menu .popup-menu-content {
+  font-family: "Inter Variable";
+  font-size: 13px;
+  color: #ffffff;
+  padding: 6px;
+  margin: 4px 0 0 0;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background-color: #111215;
+  box-shadow: none;
+}
+.notchfolk-bar-menu .popup-menu-content.notchfolk-menu-glass { background-color: rgba(6, 8, 10, 0.26); }
+.notchfolk-bar-menu .popup-menu-item { padding: 6px 10px; border-radius: 8px; color: #ffffff; }
+.notchfolk-bar-menu .popup-menu-item:hover,
+.notchfolk-bar-menu .popup-menu-item:focus,
+.notchfolk-bar-menu .popup-menu-item:selected { background-color: rgba(255, 255, 255, 0.12); }
+.notchfolk-bar-menu .popup-menu-item:active { background-color: rgba(255, 255, 255, 0.2); }
+.notchfolk-bar-menu .popup-separator-menu-item { padding: 0; }
+.notchfolk-bar-menu .popup-separator-menu-item-separator { height: 1px; margin: 5px 10px; background-color: rgba(255, 255, 255, 0.14); }
+.notchfolk-bar-menu .popup-sub-menu { background-color: transparent; border-radius: 8px; box-shadow: none; }
+.notchfolk-bar-menu .popup-menu-arrow { -arrow-rise: 0; }
+
 /* Medium weight, calmer than the theme's bold. */
 #panel.notchfolk-compact-bar .panel-button {
   font-weight: 500;

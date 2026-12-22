@@ -167,19 +167,31 @@ tracking on large figures. Notchfolk adds no text or icon shadow to the top
 bar; its camera, Home, alert and assistant styling keeps its own deliberate
 shading.
 
-A slider takes the bar from glass to black; the island keeps its look. All
-the way to black, bar and island read as one shape: the shoulders then curve
-out of the bar's lower edge instead of the screen's top. That band above the
-shoulders goes and comes back with the bar: under a full-screen app, or with
-the bar hidden by another extension, no black block stays above the island
-with no bar behind it. The installer sets glass (and the slim
-bar) on every install, turns off Blur my Shell's top bar blur (it darkens
-the bar), and turns off
-extensions that take the island's place. Notchfolk's colour is one declaration
-in the bar's own style: it writes it only when it is not in effect (however
-another extension spells or orders the style), keeps other extensions'
-declarations as they are, puts its colour back if another extension takes
-it out, and takes out only its own when it stops.
+A slider takes the bar from glass to its chosen black or white tone; the
+island keeps its look. Dark tone is black with white text. Light tone is white,
+with dark text from 35% opacity upward and wallpaper-dependent text below it,
+read even when the separate dark-text switch is off. All the way to black, bar and island read as one shape:
+the shoulders then curve out of the bar's lower edge instead of the screen's
+top. That band above the shoulders goes and comes back with the bar: under a
+full-screen app, or with the bar hidden by another extension, no black block
+stays above the island with no bar behind it. The installer sets glass (and
+the slim bar) on every install, turns off Blur my Shell's top bar blur (it
+darkens the bar), and turns off extensions that take the island's place.
+Notchfolk's colour is one declaration in the bar's own style: it writes it only
+when it is not in effect (however another extension spells or orders the style),
+keeps other extensions' declarations as they are, puts its colour back if
+another extension takes it out, and takes out only its own when it stops.
+
+**Top bar items** are off by default. Their master switch adds the Notchfolk
+menu (Settings, Lock, Suspend, Restart, Power Off), focused app and its window
+actions, workspace dots, and assistant sparkle; each has its own switch. The
+existing top-bar clock and colour settings remain independent. GNOME's Quick
+Settings and other extensions' items stay in place, with overflow behind a
+paging “+n” button; GNOME's workspace button is hidden only while Notchfolk's
+dots replace it. The menus use the current island look, including Follow Blur
+My Shell, and all moved or hidden items are restored on disable. With
+**Keep the island's clock too** off, the closed island suppresses its duplicate
+clock only while Notchfolk's bar clock is visible, and restores it otherwise.
 
 Four optional appearance integrations are off by default and local only:
 
@@ -191,8 +203,9 @@ Four optional appearance integrations are off by default and local only:
 - **Follow Blur My Shell** reads the pipeline for the top bar from either a
   user installation's schemas or the distribution's system schemas. It covers
   the island, leaves the top bar's colour to Blur My Shell, and gives Quick
-  Settings the same followed look behind GNOME's unchanged controls. Dock
-  coverage is not claimed before that surface lands. Saved Notchfolk looks
+  Settings and Notchfolk's bar menus the same followed look behind GNOME's
+  unchanged controls. Open menus refresh when the followed pipeline changes.
+  Dock coverage is not claimed before that surface lands. Saved Notchfolk looks
   and colour choices are not rewritten. Conflicting controls say “Controlled
   by Blur My Shell,” and the saved look returns as soon as following stops.
 - **Blur the overview's background** caches wallpaper layers through GNOME's

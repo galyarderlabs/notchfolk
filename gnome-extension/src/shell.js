@@ -30,6 +30,8 @@ import {watchClock} from './wallClock.js';
 /** More changes of the bar's style than this in a second are a fight with another extension. */
 const MAX_RESTYLES_PER_SECOND = 5;
 const SEE_THROUGH_BELOW = 50;
+/** A light bar at this opacity (%) or more takes dark text: under it the wallpaper decides, as on glass. */
+const LIGHT_TEXT_FROM = 35;
 /** Style class keeping the bar's text white in GNOME's light style too. */
 const BAR_CLASS = 'notchfolk-panel';
 const LIGHT_BAR_CLASS = 'notchfolk-light-bar';
@@ -82,11 +84,13 @@ export class TopBar extends Signals.EventEmitter {
         this._clockParentSet = this._dateMenu.container.connect('parent-set', () => this._onClockMoved());
 
         this._settingsChanged = [
-            ...['top-bar-style', 'top-bar-opacity', 'top-bar-color', 'island-theme'].map(key => settings.connect(`changed::${key}`, () => {
+            ...['top-bar-style', 'top-bar-opacity', 'top-bar-color', 'top-bar-tone', 'island-theme'].map(key => settings.connect(`changed::${key}`, () => {
                 this._yielded = false;
                 const blended = this._blended;
                 this._syncWindowWatch(false);
                 this._applyStyle();
+                if (['top-bar-style', 'top-bar-opacity', 'top-bar-tone'].includes(key))
+                    this._syncBackdrop();
                 // Only black all the way changes where the island sits; the shades between just restyle the bar.
                 if (this.blendsIn !== blended)
                     this.emit('style-changed');
@@ -114,6 +118,12 @@ export class TopBar extends Signals.EventEmitter {
         ({atTop: this._atTop, offset: this._offset, height: this._barHeight} = this._readBar());
         this._applyStyle();
         this._styleChanged = Main.panel.connect('notify::style', () => this._onPanelStyle());
+        this._toneOverview = ['showing', 'hidden'].map(signal => Main.overview.connect(signal, () => {
+            if (this._settings.get_string('top-bar-tone') !== 'light')
+                return;
+            this._syncColor();
+            this._syncLight();
+        }));
         this._windowWatch = [];
         this._syncWindowWatch();
         this._syncBackdrop();
@@ -380,7 +390,9 @@ export class TopBar extends Signals.EventEmitter {
     }
 
     _syncBackdrop() {
-        const wanted = this._settings.get_boolean('top-bar-dark-text');
+        const light = this._settings.get_string('top-bar-tone') === 'light';
+        const wanted = this._settings.get_boolean('top-bar-dark-text') ||
+            (light && this.opacity < LIGHT_TEXT_FROM);
         if (wanted && !this._backdrop) {
             this._backdrop = new BarBackdrop(() => this._syncLight());
             this._overviewIds = ['showing', 'hidden'].map(signal => Main.overview.connect(signal, () => this._syncLight()));
@@ -395,7 +407,8 @@ export class TopBar extends Signals.EventEmitter {
 
     _syncLight() {
         const clear = !Main.overview.visible && !Main.overview.animationInProgress;
-        const light = this._color !== null && clear && Boolean(this._backdrop?.light) && this._color < SEE_THROUGH_BELOW;
+        const light = this._color !== null && clear && (this._lightTone && this._color >= LIGHT_TEXT_FROM ||
+            Boolean(this._backdrop?.light) && this._color < SEE_THROUGH_BELOW);
         setStyleClasses(Main.panel, {[LIGHT_BAR_CLASS]: light || clear && this._atTop && Theme.followedPale()});
     }
 
@@ -409,10 +422,26 @@ export class TopBar extends Signals.EventEmitter {
         this._syncLight();
     }
 
+    /** Whether Settings make the bar light (white at its opacity) rather than black; black beside a window all the
+     * same, if Settings say so. Nor over the overview, which is dark behind the bar whatever the wallpaper. */
+    get _lightTone() {
+        return this._settings.get_string('top-bar-tone') === 'light' && !this._windowAtBar && !Main.overview.visible;
+    }
+
     /** Whether the bar is as black as the island; otherwise the island hangs from the screen's top edge.
      * A glass island never is, nor one by a bar Notchfolk doesn't colour (its colour isn't known). */
     get blendsIn() {
-        return this.colors && this.opacity >= 100 && this._settings.get_string('island-theme') === 'black';
+        return this.colors && !this._lightTone && this.opacity >= 100 && this._settings.get_string('island-theme') === 'black';
+    }
+
+    /** The room kept for the island in the bar's centre (see `reserveWidth`), in stage px; negative until told. */
+    get reserved() {
+        return this._reserved;
+    }
+
+    /** Whether Notchfolk's own clock shows in the bar now. */
+    get barClockShown() {
+        return Boolean(this._barClock?.container.visible);
     }
 
     /** Keeps the top bar's centre clear for the island, `footprint` px wide with its shoulders: GNOME's clock there
@@ -425,6 +454,7 @@ export class TopBar extends Signals.EventEmitter {
         this._reserved = span;
         this._syncReserved();
         this._fitLater();
+        this.emit('reserved-changed');
     }
 
     /** The room kept in the centre: the island's, grown by what the centre's other items (another extension's) put
@@ -524,8 +554,10 @@ export class TopBar extends Signals.EventEmitter {
             this._barClock.destroy();
             this._barClock = null;
         }
-        if (!wanted || this._barClock)
+        if (!wanted || this._barClock) {
+            this._tellClock();
             return;
+        }
         const button = new PanelMenu.Button(0.5, 'Notchfolk clock', true);
         button.add_style_class_name('notchfolk-bar-clock');
         button.accessible_name = 'Calendar';
@@ -562,6 +594,7 @@ export class TopBar extends Signals.EventEmitter {
         Main.panel.addToStatusArea(BAR_CLOCK_ROLE, button, box.get_n_children(), side);
         this._tickBarClock();
         this._fitLater();
+        this._tellClock();
     }
 
     /** Looks at whether the bar's clock fits once the bar is laid out (not while it is being laid out). On idle,
@@ -595,6 +628,15 @@ export class TopBar extends Signals.EventEmitter {
         });
         if (clock.visible !== fits)
             clock.visible = fits;
+        this._tellClock();
+    }
+
+    /** `clock-changed` as Notchfolk's clock in the bar comes or goes: the island's own gives way to it (Settings). */
+    _tellClock() {
+        if (this.barClockShown === this._clockTold)
+            return;
+        this._clockTold = this.barClockShown;
+        this.emit('clock-changed');
     }
 
     /** The bar's clock as Settings say: "14:05", "Wed 14:05", "Wed 18 Nov 14:05" or the date alone, 12-hour as the
@@ -698,6 +740,8 @@ export class TopBar extends Signals.EventEmitter {
             return null;
         if (opacity <= 0)
             return 'background-color: transparent';
+        if (this._lightTone)
+            return `background-color: rgba(255, 255, 255, ${opacity / 100})`;
         return opacity >= 100 ? 'background-color: #000000' : `background-color: rgba(0, 0, 0, ${opacity / 100})`;
     }
 
@@ -731,6 +775,8 @@ export class TopBar extends Signals.EventEmitter {
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         Main.panel.disconnect(this._heightChanged);
         Main.panel.disconnect(this._styleChanged);
+        this._toneOverview?.forEach(id => Main.overview.disconnect(id));
+        this._toneOverview = null;
         this._unwatchWindows();
         this._barMoved.forEach(([source, id]) => source.disconnect(id));
         if (this._holderWatch)
