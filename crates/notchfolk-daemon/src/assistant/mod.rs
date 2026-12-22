@@ -743,6 +743,9 @@ impl Session {
         provider: Provider,
         model: &str,
     ) -> Option<brain::ThinkingCapabilities> {
+        if provider == Provider::OpenAi {
+            return None;
+        }
         if provider == Provider::Hermes {
             return self
                 .hermes_route(model)
@@ -2931,6 +2934,30 @@ mod tests {
             .insert("hermes".into(), catalog("", &["vendor/shared"]));
         session.context.hermes_model = "manual/model".into();
         assert_eq!(session.model(Provider::Hermes), "manual/model");
+    }
+
+    #[test]
+    fn openai_compatible_thinking_stays_legacy_without_a_verified_contract() {
+        let mut session = Session::default();
+        session.context.openai_thinking = Some("high".into());
+        let mut catalog = catalog("", &["vendor/reasoning"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "high".into()];
+        session.catalogs.insert("openai-compatible".into(), catalog);
+
+        assert!(
+            session
+                .thinking_capabilities(Provider::OpenAi, "vendor/reasoning")
+                .is_none()
+        );
+        assert_eq!(
+            session.thinking(Provider::OpenAi, "vendor/reasoning"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(
+            session.api_route(Provider::OpenAi, "vendor/reasoning"),
+            None
+        );
+        assert_eq!(session.context.openai_thinking.as_deref(), Some("high"));
     }
 
     #[test]

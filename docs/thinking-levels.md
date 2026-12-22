@@ -29,7 +29,7 @@ Success is a user being able to choose, for example, Low for a quick answer or H
 | Mistral Vibe | ACP model options advertise `_meta.thinking_levels`; the `thinking` option has category `thought_level`; `session/set_config_option` changes it session-only | Parse the advertised levels and set `thinking` through ACP after opening/selecting the model; never write Vibe's saved configuration |
 | Oh My Pi (`omp`) | `get_available_models` publishes `Model.thinking.efforts/defaultLevel`; `get_state` identifies the current model; official documentation supports `omp --thinking <level>` | Offer only verified enum levels, ignoring `thinking.unverified`; pass `--thinking` only for an advertised level on a new conversation, never relying on nearest-level snapping |
 | Hermes | `GET /api/model/options` publishes provider routes and explicit per-model `capabilities.<model>.reasoning_efforts`; per-request selection accepts `provider`, `model`, and `model_options.reasoning_effort` | Offer only an exact advertised provider/model route and its explicit levels; otherwise preserve the current request and hide the row |
-| OpenAI-compatible API | There is no uniform reasoning-effort contract across compatible endpoints | Keep the row hidden unless the endpoint/model advertises a verified capability; never inject a guessed `reasoning_effort` field |
+| OpenAI-compatible API | Generic `ListModels` returns only model IDs; there is no uniform capability metadata or reasoning-effort contract across compatible endpoints | Explicitly keep the row hidden and the request legacy; a specific endpoint needs its own verified capability and request schema before enablement |
 
 ## Verified mapping details
 
@@ -78,6 +78,14 @@ Only a capability with `reasoning: true` and a nonempty explicit `reasoning_effo
 A verified new-conversation request sends the exact route's `provider` and `model`. An advertised level adds `model_options.reasoning_effort`; Notchfolk never adds a top-level `reasoning_effort`. Provider default and a known-but-unadvertised saved level omit `model_options` without rewriting Settings. An absent optional route/thinking field, an unknown or malformed capability, or a route mismatch preserves the legacy request body and hides the row. Older gateways without the richer catalog or explicit level metadata therefore remain on legacy behavior.
 
 **Limit:** Hermes publishes explicit `reasoning_efforts` only for routes that declare them; many otherwise capable models intentionally have no level row rather than a guessed one. Actual GNOME and authenticated gateway verification remain pending.
+
+### OpenAI-compatible API
+
+**Verified blocker:** the generic BYOK integration has no thinking-level capability to consume. Its legacy `ListModels` path returns only model IDs, and the richer `Models` catalog deliberately produces no OpenAI-compatible entry. A model name or an endpoint's claim to be OpenAI-compatible is not evidence of reasoning support or of a shared request field.
+
+Settings therefore explicitly refuses a thinking model for this provider even if an unverified catalog claims levels, so the row stays hidden. The daemon likewise returns no capability and resolves the saved choice to legacy Provider default without rewriting it. `Client::byok` keeps the legacy request; a regression test injects unverified thinking, capability, and route data and proves that `provider`, `model_options`, and top-level `reasoning_effort` are all omitted.
+
+Enablement requires a specific endpoint's advertised per-model capability and documented request schema, followed by additive parsing, request, and fallback tests. Until then, no field is guessed.
 
 ## Interface contract
 

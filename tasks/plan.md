@@ -51,11 +51,12 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 
 ### Phase 4: API providers
 - [x] Task 11: Add a verified Hermes gateway capability gate.
-- [ ] Task 12: Add an OpenAI-compatible capability gate without guessed request fields.
+- [x] Task 12: Add an OpenAI-compatible capability gate without guessed request fields.
 
 ### Checkpoint 4: After Tasks 11-12
-- [ ] No unverified `reasoning_effort` field is injected.
-- [ ] Hidden/legacy behavior is tested and documented for unverified endpoints.
+- [x] No unverified `reasoning_effort` field is injected.
+- [x] Hidden/legacy behavior is tested and documented for unverified endpoints.
+- [x] Human approved the API-provider behavior and BYOK blocker before final documentation and delivery.
 
 ### Phase 5: Documentation and delivery
 - [ ] Task 13: Update product spec, D-Bus/assistant docs, feature spec, and changelog.

@@ -22,7 +22,7 @@ import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
-import {catalogModels, hermesModels, hermesProviders, hermesThinkingModel, thinkingChoices} from './src/thinking.js';
+import {catalogModels, hermesModels, hermesProviders, hermesThinkingModel, thinkingChoices, thinkingModel} from './src/thinking.js';
 import * as WorldClocks from './src/worldClocks.js';
 
 const DAEMON = 'io.galyarderlabs.notchfolk.Daemon';
@@ -884,10 +884,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             model.enable_search = modelChoices.length > 12;
             model.model = Gtk.StringList.new(modelChoices.map(([, label]) => label));
             model.selected = Math.max(0, modelChoices.findIndex(([id]) => id === value));
-            const selectedModel = value || entry?.default || '';
-            const capabilities = current.id === 'hermes'
-                ? hermesThinkingModel(entry, hermesProviderValue, value)
-                : entry?.models?.find(({id}) => id === selectedModel);
+            const capabilities = thinkingModel(current.id, entry, value, hermesProviderValue);
             const choices = thinkingChoices(capabilities, settings.get_string(thinkingKey));
             thinkingOptions = choices.choices;
             thinking.visible = thinkingOptions.length > 0;

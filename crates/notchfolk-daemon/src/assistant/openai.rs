@@ -795,17 +795,31 @@ mod tests {
         .completion_body(Vec::new());
         assert_eq!(unsupported["provider"], "openrouter");
         assert!(unsupported.get("model_options").is_none());
+    }
 
-        let mut byok = api_client(
+    #[test]
+    fn byok_request_body_ignores_unverified_thinking_fields() {
+        use super::super::brain::{ApiRoute, Thinking, ThinkingCapabilities};
+
+        let mut client = api_client(
             Thinking::Level("high".into()),
-            Some(capabilities),
-            Some(route),
+            Some(ThinkingCapabilities {
+                levels: vec!["low".into(), "high".into()],
+                default: String::new(),
+            }),
+            Some(ApiRoute {
+                provider: "unverified".into(),
+                model: "vendor/reasoning".into(),
+            }),
         );
-        byok.hermes_mode = false;
-        let byok = byok.completion_body(Vec::new());
-        assert_eq!(byok["model"], "saved-model");
-        assert!(byok.get("provider").is_none());
-        assert!(byok.get("model_options").is_none());
+        client.hermes_mode = false;
+        let body = client.completion_body(Vec::new());
+        assert_eq!(body["model"], "saved-model");
+        assert_eq!(body["stream"], true);
+        assert_eq!(body["response_format"]["type"], "json_object");
+        assert!(body.get("provider").is_none());
+        assert!(body.get("model_options").is_none());
+        assert!(body.get("reasoning_effort").is_none());
     }
 
     #[test]

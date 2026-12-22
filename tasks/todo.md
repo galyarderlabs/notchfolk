@@ -315,17 +315,19 @@ Branch: `vibe/thinking-level-289acc`
 
 ## Task 12: Add an OpenAI-compatible capability gate without guessed request fields
 
-**Description:** Keep OpenAI-compatible endpoints at Provider default unless their model/endpoint advertises a verified reasoning-effort contract.
+**Description:** Keep generic OpenAI-compatible/BYOK endpoints at legacy Provider default because `ListModels` exposes no capability metadata and no uniform reasoning-effort contract exists. Explicitly gate both daemon and Settings against unverified catalog claims.
 
 **Acceptance criteria:**
-- [ ] No guessed `reasoning_effort` or provider-specific field is injected.
-- [ ] Unknown capabilities preserve the existing request and hide the row.
-- [ ] Any verified capability has additive parsing, request, and fallback tests.
-- [ ] The limitation is visible in the feature documentation.
+- [x] No guessed `reasoning_effort` or provider-specific field is injected.
+- [x] Unknown capabilities preserve the existing request and hide the row, even if an unverified catalog claims levels.
+- [x] No capability is verified, so no parsing or request mapping is added; the blocker and enablement requirements are recorded instead.
+- [x] The limitation is visible in the feature documentation and the saved choice is not rewritten.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::openai assistant::models` passes.
-- [ ] `node --test tests/extension/*.test.js` passes.
+- [x] New daemon and extension tests failed before the gates and pass afterward; the request test injects unverified thinking/capability/route data and proves every reasoning/route field is omitted.
+- [x] Full daemon suite: 496 passed, 0 failed, 9 ignored with the sandbox proxy variables unset for the test process.
+- [x] Extension suite: 377 passed, 0 failed; full ESLint, strict schema validation, rustfmt, clippy, and `git diff --check` pass after the workspace recovery.
+- [x] Actual GNOME and authenticated endpoint verification remain pending; no BYOK thinking support is claimed.
 
 **Dependencies:** Checkpoint 3 approval
 
@@ -338,8 +340,9 @@ Branch: `vibe/thinking-level-289acc`
 
 ## Checkpoint 4: After Tasks 11-12
 
-- [ ] No unverified `reasoning_effort` field is injected.
-- [ ] Hidden/legacy behavior is tested and documented for unverified endpoints.
+- [x] No unverified `reasoning_effort` field is injected.
+- [x] Hidden/legacy behavior is tested and documented for unverified endpoints.
+- [x] Human approved the API-provider behavior and BYOK blocker before final documentation and delivery.
 
 ## Task 13: Update product spec, public docs, feature spec, and changelog
 

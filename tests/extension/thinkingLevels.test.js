@@ -7,6 +7,8 @@ import {dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
+import {thinkingModel} from '../../gnome-extension/src/thinking.js';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = name => readFileSync(resolve(root, 'gnome-extension', name), 'utf8');
 const prefs = read('prefs.js');
@@ -78,11 +80,22 @@ test('Hermes emits its optional route provider without changing the thinking con
     assert.match(prefs, /const hermesProvider = new Adw\.ComboRow\(\{title: 'Hermes provider'/);
 });
 
+test('OpenAI-compatible thinking stays hidden without a verified endpoint contract', () => {
+    const catalog = {
+        default: 'vendor/reasoning',
+        models: [{id: 'vendor/reasoning', name: 'vendor/reasoning', thinking_levels: ['low', 'high']}],
+    };
+    assert.equal(thinkingModel('openai-compatible', catalog, ''), null);
+    assert.equal(thinkingModel('openai-compatible', catalog, 'vendor/reasoning'), null);
+    assert.equal(thinkingModel('vibe', catalog, ''), catalog.models[0]);
+    assert.equal(thinkingModel('vibe', catalog, 'vendor/reasoning'), catalog.models[0]);
+});
+
 test('Settings has one capability-driven Thinking level row directly below Model', () => {
-    assert.match(prefs, /import \{catalogModels, hermesModels, hermesProviders, hermesThinkingModel, thinkingChoices\} from '\.\/src\/thinking\.js';/);
+    assert.match(prefs, /import \{catalogModels, hermesModels, hermesProviders, hermesThinkingModel, thinkingChoices, thinkingModel\} from '\.\/src\/thinking\.js';/);
     assert.match(prefs, /const thinking = new Adw\.ComboRow\(\{title: 'Thinking level'/);
     assert.match(prefs, /const options = \[provider, hermesProvider, model, thinking, modelId/);
-    assert.match(prefs, /entry\?\.models\?\.find/);
+    assert.match(prefs, /const capabilities = thinkingModel\(current\.id, entry, value, hermesProviderValue\)/);
     assert.match(prefs, /thinking\.visible = thinkingOptions\.length > 0/);
     assert.match(prefs, /catalog\.connect\(syncModel\)/);
     assert.match(prefs, /Provider default is being used; your saved level is unavailable for this model/);

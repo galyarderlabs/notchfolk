@@ -52,6 +52,15 @@ export function hermesThinkingModel(catalog, provider, model) {
     return catalog.models.find(candidate => candidate?.id === id && candidate.provider === route) ?? null;
 }
 
+export function thinkingModel(provider, catalog, model, hermesProvider = '') {
+    if (provider === 'openai-compatible')
+        return null;
+    if (provider === 'hermes')
+        return hermesThinkingModel(catalog, hermesProvider, model);
+    const selected = model || catalog?.default || '';
+    return catalog?.models?.find(candidate => candidate?.id === selected) ?? null;
+}
+
 export function thinkingChoices(model, saved = 'medium') {
     const advertised = Array.isArray(model?.thinking_levels) ? model.thinking_levels : [];
     const levels = [...new Set(advertised.filter(level =>
