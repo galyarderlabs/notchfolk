@@ -245,6 +245,8 @@
 .notchfolk-compact-in-bar .notchfolk-compact-rest-date { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.9); letter-spacing: -0.1px; }
 .notchfolk-compact-in-bar .notchfolk-compact-status-time { font-size: 12px; }
 .notchfolk-compact-in-bar .notchfolk-compact-assistant-button { width: 30px; height: 30px; padding: 1px; }
+.notchfolk-compact-row.notchfolk-compact-clock-only,
+.notchfolk-compact-in-bar .notchfolk-compact-row.notchfolk-compact-clock-only { spacing: 4px; }
 
 /* Live activities: privacy dots and screen recording */
 

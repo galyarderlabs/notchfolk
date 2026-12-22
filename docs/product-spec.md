@@ -55,21 +55,18 @@ Every width is even, so the island sits centred on its display to the pixel.
 
 GNOME Text Size uses one zoomed stylesheet and the same zoom for code-set sizes, never two stacked scale factors. Its fit calculation considers only displays where the island may appear: `primary` uses the primary display alone (or every display if none is primary), while `active` and `all` retain every monitor. Large's 12% page type is independent of that zoom. The Shelf helper receives the same zoom for its CSS, previews, icons, names, and close controls, while its window geometry uses display scale only.
 
-**The closed island's width.** Each end's sign sits in a square as big as the
-cover (22 px in the bar, 24 hanging), as far in from the end as from the top
-and bottom ((height − cover) / 2: 3 px in the 28 px band, 5 px in a 32 px one), and no
-nearer the corner than the island's radius less the cover's (4 px in the bar, 10 px hanging). Text last
-on the right (the timer's time left) keeps further in: 10 px from the end in
-the bar, 13 hanging. The privacy dots follow the right side's sign 6 px on;
-alone, they sit centred in the end's square. Both sides are as wide as the
-wider one, each 28 px from the clock (30 hanging), so the clock stays
-centred. The width is the two insets, the two sides with their gaps, and the
-time (with the Do Not Disturb bell's room on both sides of it), never less
-than the clock alone (144, 164 hanging; plus the bell and its 6 px gap in Do
-Not Disturb), rounded up to even: about 154 in the bar with a sign on each
-side, wider for the timer's time left or several dots. It grows and shrinks
-with what it shows (a time going from 9:59 to 10:00 too) at its sides, the
-clock staying where it is, and a sign that comes in fades in.
+**The closed island's width.** Every visible sign and status chip keeps its
+natural width; items on one side have 12 px gaps (10 px in the bar). Balancing
+pads keep Notchfolk's resting assistant exactly centred, and the total includes
+both sides, their imbalance, the assistant or karaoke centre, and four outer
+gaps. Clock-only — the clock with its optional date and Do Not Disturb bell,
+but no activity, other status, split capsule, song title, or karaoke — uses 4 px
+outer gaps instead of 12, taking 32 px off at 1× without hiding the assistant.
+Notchfolk intentionally does not force upstream's 94/130 px clock-only widths,
+which would require removing that resting assistant. Combined call duration,
+cover, music bars, and a third activity's timer sign all contribute their full
+measure; split capsules add their width and one normal gap. The island grows
+and shrinks with what it shows, including a time changing from 9:59 to 10:00.
 
 The top bar is slimmed to a thin bezel (status icons and the tray stay in
 it) and see-through like glass, with no colour of its own. Settings → Bar & Dock → Top Bar Colour

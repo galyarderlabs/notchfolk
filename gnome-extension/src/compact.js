@@ -108,6 +108,7 @@ export const CompactView = GObject.registerClass({
         this._pillHeight = 0;
         /** Split pills (Settings): a second and third activity each take a round capsule beside the pill. */
         this._split = false;
+        this._clockOnly = false;
         this._fitted = null;
         this._voiceEnabled = false;
         this._timeouts = {};
@@ -374,11 +375,21 @@ export const CompactView = GObject.registerClass({
             this._musicStatus, this._splitMicOff].filter(item => item.visible);
         const rightWidth = rightItems.reduce((total, item) => total + item.get_preferred_width(-1)[1], 0) +
             gap * Math.max(0, rightItems.length - 1);
+        const clockOnly = !this._clockAway && !this._showsSong && !this._karaokeActive && !this.splitWidth &&
+            leftItems.length === 1 && leftItems[0] === this._clockBox && rightItems.every(item => item === this._restDate);
+        if (clockOnly !== this._clockOnly) {
+            this._clockOnly = clockOnly;
+            if (clockOnly)
+                this._row.add_style_class_name('notchfolk-compact-clock-only');
+            else
+                this._row.remove_style_class_name('notchfolk-compact-clock-only');
+        }
+        const outerGap = px(clockOnly ? 4 : 12);
         // The karaoke line takes exactly the width of the line being sung: the island narrows and
         // widens with each line, so the wave stays at the notch's right edge and the line shows
         // whole. The button is measured, not its label: its own padding is part of the row's slot.
         // Only a line wider than the screen has room for is cut; the cover and the wave keep their corners.
-        const sides = leftWidth + rightWidth + 4 * px(12) + Math.abs(leftWidth - rightWidth);
+        const sides = leftWidth + rightWidth + 4 * outerGap + Math.abs(leftWidth - rightWidth);
         const room = this._screenWidth ? this._screenWidth - sides - 2 * px(24) : Infinity;
         // The island's width follows the line, within a band: a line much shorter than the last one
         // is drawn in the room the last one took, so the notch does not pump on every short line.
@@ -404,7 +415,7 @@ export const CompactView = GObject.registerClass({
         // centre, side, pad.
         // Split pills: the capsules' container after the row's end takes its width and one more of the row's gaps.
         const extra = this.splitWidth ? this.splitWidth + px(12) : 0;
-        return Math.ceil(4 * px(12) + leftWidth + rightWidth +
+        return Math.ceil(4 * outerGap + leftWidth + rightWidth +
             this._rowPad.width + this._rowEndPad.width + centre) + extra;
     }
 
