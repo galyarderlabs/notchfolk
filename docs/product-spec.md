@@ -649,21 +649,31 @@ holds up no other.
 
 **Notifications**, as cards: a heading "Notifications" with
 **Do Not Disturb** (a bell, or a crossed-out bell on purple while on; the accent on Glass) and a **Clear**
-pill on its right. Below, newest first, a card each, 6 px apart: the app's
-icon (a symbolic one on a grey tile), the title in bold on one line and
-its text in grey under it on up to three lines (the third ending in "…"
-when there is more), how long ago on the right, and its buttons ("Reply",
-"Mark as read") under them, whole, going on to another line when they
-don't fit; under the pointer the card lights and × takes the time's place.
-Cards past the edge fade out as the list scrolls. Click a card to open
-it (the island closes). Opening the page marks them seen. Empty: a bell,
-"No notifications · You're all caught up". With Settings → Pages → Notifications Layout → Taller page (off by default, #94) the page
-is up to three cards taller than the others (327; 387 on Large), so it ends on as much of the next card as theirs, the
-island growing at its bottom as the page comes and back as another opens; never past the middle of its display,
-so on a small one it grows by fewer whole cards (two at 1280 × 720 with the notch in the bar), or none. Under it,
-Only as tall as needed (on by default) grows it only by the cards its notifications fill, as tall as the other pages
-with few; off, it is always at its tallest. Each page
-is laid out at its own height from the top as the pages slide: the one coming in (or going out) stays where it rests
+pill on its right. Critical cards come first on red, then ordinary cards under
+"Now", and low-urgency cards last, dimmed under "Earlier"; cards are newest first
+within each kind. A card has the app's icon (a symbolic one on a grey tile), its
+title and text together on one line (long text ending in "…"), how long ago on
+the right, and its buttons ("Reply", "Mark as read") under them, whole, going on
+to another line when they don't fit. Under the pointer the card lights and ×
+takes the time's place. Cleared cards fade and fold away with their gaps. A card
+also follows a rightward drag over a red **Delete** backdrop; letting go past
+half its width clears it, a shorter drag or a grab revoked by Shell returns it
+to rest. Click a card to open it (the island closes). Opening the page marks
+them seen. Empty: a bell, "No notifications · You're all caught up". Replaced
+unread text and urgency update both the card and any alert shown or waiting,
+including under Do Not Disturb; sharing still hides the text and actions.
+
+With Settings → Pages → Notifications Layout → Taller page (off by default, #94)
+the page is up to three cards taller than the others (276; 342 on Large), so it
+ends on as much of the next card as theirs, the island growing at its bottom as
+the page comes and back as another opens; never past the middle of its display,
+so on a small one it grows by fewer whole cards (three at 1280 × 720 with the
+notch in the bar), or none. Under it, Only as tall as needed (on by default)
+grows it only by the cards its notifications fill, as tall as the other pages
+with few; off, it is always at its tallest. Notchfolk's expanded view owns that
+height; the page only snaps its viewport. List resize and fade work waits until
+layout ends, including on GNOME 51. Each page is laid out at its own height from
+the top as the pages slide: the one coming in (or going out) stays where it rests
 while only the island's shape grows or shrinks round it.
 
 **Timer** (its tab, its Settings page and its row in Settings → Pages say

@@ -1171,15 +1171,25 @@ export class Controller {
 
         // GNOME's notifications appear in the island instead of as banners.
         const notifications = this._notifications;
-        notifications.connect('banner', (_center, notification) => {
-            const urgent = notification.urgency === MessageTray.Urgency.CRITICAL;
-            this._post(Alerts.notification(notification, urgent, this._settings.get_int('notification-seconds'), {
+        const alertFor = notification => Alerts.notification(notification,
+            notification.urgency === MessageTray.Urgency.CRITICAL, this._settings.get_int('notification-seconds'), {
                 // Its sound as it comes; read once someone is there to see it (see `_timeAlert`).
                 onShown: () => notification.playSound(),
                 onSeen: () => notifications.acknowledge(notification),
                 // Taken back by its app: it goes from the island too.
                 onWithdrawn: key => !this._destroying && this._withdrawAlert(key),
-            }, this._sharing));
+            }, this._sharing);
+        notifications.connect('banner', (_center, notification) => this._post(alertFor(notification)));
+        // Its text changed while unread: its alert, on screen or waiting, says the new one (without sounding again).
+        notifications.connect('updated', (_center, notification) => {
+            if (!notification)
+                return;
+            const shown = this._alert?.item === notification ? this._alert : null;
+            if (!shown && !this._queue.some(alert => alert.item === notification))
+                return;
+            const fresh = alertFor(notification);
+            fresh.shown = Boolean(shown?.shown);
+            this._post(fresh);
         });
         notifications.connect('dnd-changed', () => this._syncDnd());
         notifications.connect('changed', () => this._syncUnseen());
