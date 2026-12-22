@@ -13,6 +13,7 @@ import {buildConfig, parseFrame} from './cavaCore.js';
 
 /** After cava gave nothing (no sound server it could use), it is not tried again for this long. */
 const FAILED_PAUSE_MS = 60 * 1000;
+const RESTART_MS = 5 * 1000;
 
 /** The sound servers cava may listen to, in the order tried: a cava built without PipeWire ends at once on it. */
 const METHODS = ['pipewire', 'pulse'];
@@ -29,6 +30,7 @@ export class CavaSource {
         this._onFrame = onFrame;
         this._process = null;
         this._cancellable = null;
+        this._again = 0;
         /** Counts the starts, so that what a stopped cava still says is let go. */
         this._run = 0;
         /** When it last failed (monotonic µs), so a missing sound server isn't asked again and again. */
@@ -53,6 +55,10 @@ export class CavaSource {
     /** Stops it, and everything it was going to say. */
     stop() {
         this._run++;
+        if (this._again) {
+            GLib.source_remove(this._again);
+            this._again = 0;
+        }
         this._cancellable?.cancel();
         this._cancellable = null;
         const process = this._process;
@@ -137,6 +143,7 @@ export class CavaSource {
         process.wait_async(null, () => {
             if (run !== this._run)
                 return;
+            this._run++;
             this._process = null;
             cancellable.cancel();
             this._cancellable = null;
@@ -145,7 +152,32 @@ export class CavaSource {
             if (!gotFrame) {
                 this._works = 0;
                 this._launch(attempt + 1);
+            } else {
+                this._again = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RESTART_MS, () => {
+                    this._again = 0;
+                    this.start();
+                    return GLib.SOURCE_REMOVE;
+                });
             }
         });
+    }
+}
+
+const listeners = new Set();
+let shared = null;
+
+export function listen(listener) {
+    listeners.add(listener);
+    shared ??= new CavaSource(frame => listeners.forEach(each => each(frame)));
+    shared.start();
+}
+
+export function unlisten(listener) {
+    if (!listeners.delete(listener))
+        return;
+    listener(null);
+    if (!listeners.size) {
+        shared?.destroy();
+        shared = null;
     }
 }
