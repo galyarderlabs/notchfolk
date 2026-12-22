@@ -285,21 +285,23 @@ Branch: `vibe/thinking-level-289acc`
 - [x] Every offered CLI-provider level traces to official documentation or an advertised catalog.
 - [x] Unknown mappings remain hidden with legacy behavior and a recorded limitation.
 - [x] Claude plan/organization caps and older or malformed Grok menus are documented; actual GNOME and authenticated provider-runtime checks remain pending.
-- [ ] Human reviews before API-provider work.
+- [x] Human approved API-provider work; actual GNOME and authenticated provider-runtime checks remain pending.
 
 ## Task 11: Add a verified Hermes gateway capability gate
 
-**Description:** Determine whether the existing Hermes local API advertises reasoning-effort support for the selected model; only then add the appropriate request field.
+**Description:** Use the human-approved Hermes `/api/model/options?include_unconfigured=false` catalog on the same authenticated gateway to discover exact provider/model routes and explicit reasoning efforts; only then add the documented nested request field. Legacy `ListModels` remains on `/v1/models`.
 
 **Acceptance criteria:**
-- [ ] No reasoning field is added without verified gateway/model capability.
-- [ ] Unknown capabilities preserve the current request and hide the row.
-- [ ] Verified capabilities have request-body and fallback tests.
-- [ ] Any unverified transport limitation is documented explicitly.
+- [x] No reasoning field is added without verified gateway/model capability.
+- [x] Unknown capabilities preserve the current request and hide the row.
+- [x] Verified capabilities have request-body and fallback tests.
+- [x] The approved catalog replacement and unverified transport limitation are documented explicitly.
+- [x] Duplicate model IDs stay on their exact advertised provider route; manual IDs retain legacy behavior.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::openai` passes.
-- [ ] Gateway capability evidence or the blocker is recorded in `docs/thinking-levels.md`.
+- [x] Focused OpenAI tests: 9 passed; full daemon suite: 494 passed, 0 failed, 9 ignored with `https_proxy`, `HTTPS_PROXY`, `all_proxy`, and `ALL_PROXY` unset for the test process. The proxy variables otherwise make only the unrelated EDS reachability test fail because `reachable()` intentionally returns true through a proxy.
+- [x] Extension suite: 376 passed, 0 failed; full ESLint, strict schema validation, rustfmt, clippy, and `git diff --check` pass after the workspace recovery.
+- [x] Gateway capability evidence and sources are recorded in `docs/thinking-levels.md`; actual GNOME and authenticated gateway verification remain pending.
 
 **Dependencies:** Checkpoint 3 approval
 

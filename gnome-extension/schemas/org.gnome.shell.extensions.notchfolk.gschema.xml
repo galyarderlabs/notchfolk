@@ -633,6 +633,11 @@
       <summary>Model Hermes answers with</summary>
       <description>A model id served by Hermes; empty uses its configured default.</description>
     </key>
+    <key name="voice-hermes-provider" type="s">
+      <default>''</default>
+      <summary>Provider route Hermes answers through</summary>
+      <description>A provider id advertised by the Hermes gateway; empty uses its configured default route.</description>
+    </key>
     <key name="voice-openai-model" type="s">
       <default>''</default>
       <summary>OpenAI-compatible model id</summary>

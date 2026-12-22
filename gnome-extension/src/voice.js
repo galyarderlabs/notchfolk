@@ -1374,6 +1374,7 @@ export function aiSettings(settings) {
         codex_model: settings.get_string('voice-codex-model'),
         grok_model: settings.get_string('voice-grok-model'),
         hermes_model: settings.get_string('voice-hermes-model'),
+        hermes_provider: settings.get_string('voice-hermes-provider'),
         openai_model: settings.get_string('voice-openai-model'),
         omp_model: settings.get_string('voice-omp-model'),
         custom_instructions: settings.get_string('voice-custom-instructions'),

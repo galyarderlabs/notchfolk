@@ -12,7 +12,7 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 - **New conversations only:** active conversations keep their current model and thinking level.
 - **One generic UI:** provider metadata and catalog capabilities drive a single Thinking level row below Model.
 - **Risk-first delivery:** contract → Vibe ACP vertical slice → dynamic catalogs (agy/opencode) → other CLI providers → API providers → docs/full verification.
-- **Scope discipline:** no Windows work, no upstream Isle 1.9.0 port, no new network endpoint, and no provider global-config writes.
+- **Scope discipline:** no Windows work, no upstream Isle 1.9.0 port, no new host or user-data flow, and no provider global-config writes. The human-approved Hermes catalog replacement uses the same authenticated gateway and is documented explicitly.
 
 ## Task List
 
@@ -47,10 +47,10 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 - [x] Each offered level traces to official documentation or an advertised catalog.
 - [x] Unknown mappings remain hidden with legacy behavior and a recorded limitation.
 - [x] Claude plan/organization caps and older or malformed Grok menus are documented; actual GNOME and authenticated provider-runtime checks remain pending.
-- [ ] Review with the human before API providers.
+- [x] Human approved API-provider work; actual GNOME and authenticated provider-runtime checks remain pending.
 
 ### Phase 4: API providers
-- [ ] Task 11: Add a verified Hermes gateway capability gate.
+- [x] Task 11: Add a verified Hermes gateway capability gate.
 - [ ] Task 12: Add an OpenAI-compatible capability gate without guessed request fields.
 
 ### Checkpoint 4: After Tasks 11-12

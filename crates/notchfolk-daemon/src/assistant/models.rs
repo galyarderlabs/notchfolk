@@ -6,7 +6,7 @@
 //! Codex's `model/list`, `agy models`, `grok models`, `opencode models`, Vibe's ACP session options.
 //! Looked at only when due (see `due`); kept in models.json.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
@@ -36,6 +36,7 @@ const REFUSED_FOR: i64 = 7 * 24 * 60 * 60 * 1000;
 const CODEX_TIMEOUT: Duration = Duration::from_secs(30);
 const AGY_TIMEOUT: Duration = Duration::from_secs(20);
 const GROK_TIMEOUT: Duration = Duration::from_secs(30);
+const HERMES_TIMEOUT: Duration = Duration::from_secs(30);
 const OPENCODE_TIMEOUT: Duration = Duration::from_secs(30);
 const OMP_TIMEOUT: Duration = Duration::from_secs(60);
 const VIBE_TIMEOUT: Duration = Duration::from_secs(60);
@@ -49,6 +50,10 @@ pub struct Catalog {
     /// What it answers with when Settings says "default" (empty: the CLI's own choice), and its name.
     pub default: String,
     pub default_name: String,
+    /// The gateway route used by an empty provider and model choice.
+    pub default_provider: String,
+    /// Gateway provider names by their route IDs.
+    pub providers: BTreeMap<String, String>,
     pub models: Vec<Model>,
     pub checked_ms: i64,
 }
@@ -59,6 +64,8 @@ pub struct Catalog {
 pub struct Model {
     pub id: String,
     pub name: String,
+    /// The gateway provider route when one model ID is offered by several providers.
+    pub provider: String,
     /// Thinking levels the provider advertises for this model; empty when they are unknown.
     pub thinking_levels: Vec<String>,
     /// The model's own thinking default, or empty when the provider chooses it.
@@ -82,8 +89,9 @@ impl Catalog {
             .iter()
             .map(|model| {
                 format!(
-                    "{}:{}:{}",
+                    "{}:{}:{}:{}",
                     model.id,
+                    model.provider,
                     model.thinking_levels.join(","),
                     model.thinking_default
                 )
@@ -91,9 +99,11 @@ impl Catalog {
             .collect::<Vec<_>>()
             .join(",");
         format!(
-            "{}|{}|{}|{}",
+            "{}|{}|{}|{:?}|{}|{}",
             self.plan,
             self.default,
+            self.default_provider,
+            self.providers,
             ids.join(","),
             thinking
         )
@@ -104,10 +114,22 @@ impl Catalog {
         self.models
             .iter()
             .find(|candidate| candidate.id == model)
-            .map(|model| ThinkingCapabilities {
-                levels: model.thinking_levels.clone(),
-                default: model.thinking_default.clone(),
-            })
+            .map(Self::capabilities)
+    }
+
+    /// The thinking levels advertised for one exact gateway provider/model route.
+    pub fn thinking_in(&self, model: &str, provider: &str) -> Option<ThinkingCapabilities> {
+        self.models
+            .iter()
+            .find(|candidate| candidate.id == model && candidate.provider == provider)
+            .map(Self::capabilities)
+    }
+
+    fn capabilities(model: &Model) -> ThinkingCapabilities {
+        ThinkingCapabilities {
+            levels: model.thinking_levels.clone(),
+            default: model.thinking_default.clone(),
+        }
     }
 
     /// A listed model's name, or the default's.
@@ -428,6 +450,7 @@ fn due(
                     provider,
                     Provider::Agy
                         | Provider::Grok
+                        | Provider::Hermes
                         | Provider::OhMyPi
                         | Provider::Opencode
                         | Provider::Vibe
@@ -458,10 +481,128 @@ impl Shared {
     }
 }
 
+fn hermes_catalog_from_value(body: &Value) -> Catalog {
+    let mut catalog = Catalog {
+        default: body["model"].as_str().unwrap_or_default().to_owned(),
+        default_provider: body["provider"].as_str().unwrap_or_default().to_owned(),
+        ..Catalog::default()
+    };
+    catalog.default_name = catalog.default.clone();
+    let Some(rows) = body["providers"].as_array() else {
+        return catalog;
+    };
+    let mut seen = HashSet::new();
+    for row in rows {
+        let Some(slug) = row["slug"]
+            .as_str()
+            .map(str::trim)
+            .filter(|slug| !slug.is_empty() && *slug != "moa")
+        else {
+            continue;
+        };
+        let Some(models) = row["models"].as_array() else {
+            continue;
+        };
+        let name = row["name"]
+            .as_str()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .unwrap_or(slug);
+        let mut listed = false;
+        for id in models
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+        {
+            if !seen.insert((slug, id)) {
+                continue;
+            }
+            let capabilities = &row["capabilities"][id];
+            let thinking_levels = if capabilities["reasoning"].as_bool() == Some(true) {
+                hermes_efforts(&capabilities["reasoning_efforts"])
+            } else {
+                Vec::new()
+            };
+            catalog.models.push(Model {
+                id: id.to_owned(),
+                name: id.to_owned(),
+                provider: slug.to_owned(),
+                thinking_levels,
+                ..Model::default()
+            });
+            listed = true;
+        }
+        if listed {
+            catalog.providers.insert(slug.to_owned(), name.to_owned());
+        }
+    }
+    catalog
+}
+
+fn hermes_efforts(value: &Value) -> Vec<String> {
+    const ADVERTISED: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+    let mut levels = Vec::new();
+    for level in value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .map(str::to_lowercase)
+    {
+        if ADVERTISED.contains(&level.as_str()) && !levels.contains(&level) {
+            levels.push(level);
+        }
+    }
+    levels
+}
+
+async fn read_hermes() -> Found {
+    if !Provider::Hermes.signed_in() {
+        return Found::Gone;
+    }
+    let read = tokio::time::timeout(HERMES_TIMEOUT, async {
+        tokio::task::spawn_blocking(|| {
+            super::openai::hermes_model_options().map(|body| hermes_catalog_from_value(&body))
+        })
+        .await
+    })
+    .await;
+    let catalog = match read {
+        Ok(Ok(catalog)) => catalog,
+        Ok(Err(err)) => {
+            warn!("could not list Hermes' models: {err}");
+            return Found::Failed;
+        }
+        Err(_) => {
+            warn!("could not list Hermes' models: no answer in time");
+            return Found::Failed;
+        }
+    };
+    match catalog {
+        Ok(catalog) if !catalog.models.is_empty() => Found::Catalog(Catalog {
+            checked_ms: now_ms(),
+            ..catalog
+        }),
+        Ok(_) => {
+            warn!("Hermes listed no models");
+            Found::Failed
+        }
+        Err(err) => {
+            warn!("could not list Hermes' models: {err:#}");
+            Found::Failed
+        }
+    }
+}
+
 /// `provider`'s plan and models now.
 async fn read(provider: Provider) -> Found {
-    // These providers expose their own model lists through `ListModels`; they have no account-plan catalog.
-    if matches!(provider, Provider::Hermes | Provider::OpenAi) {
+    if provider == Provider::Hermes {
+        return read_hermes().await;
+    }
+    // OpenAI-compatible endpoints expose their own model lists through `ListModels`.
+    if provider == Provider::OpenAi {
         return Found::Gone;
     }
     // opencode answers with OpenCode's free models signed in or not.
@@ -760,6 +901,7 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
                     name: name_of(m),
                     thinking_levels: thinking.levels,
                     thinking_default: thinking.default,
+                    ..Model::default()
                 }
             })
             .collect()
@@ -788,6 +930,7 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
             name: default_name.clone(),
             thinking_levels: thinking.levels,
             thinking_default: thinking.default,
+            ..Model::default()
         });
     }
     Catalog {
@@ -796,6 +939,7 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
         default_name,
         models,
         checked_ms: 0,
+        ..Catalog::default()
     }
 }
 
@@ -909,6 +1053,7 @@ fn codex_catalog(account: &Value, pages: &[Value]) -> Catalog {
             name: name.to_owned(),
             thinking_levels: thinking.levels,
             thinking_default: thinking.default,
+            ..Model::default()
         });
     }
     catalog
@@ -950,10 +1095,12 @@ fn vibe_catalog(listed: &super::vibe::Models) -> Catalog {
                     name: name.clone(),
                     thinking_levels: thinking.levels,
                     thinking_default: thinking.default,
+                    ..Model::default()
                 }
             })
             .collect(),
         checked_ms: 0,
+        ..Catalog::default()
     }
 }
 
@@ -1015,6 +1162,7 @@ fn agy_catalog(listed: &str) -> Catalog {
                 name: agy_base_name(&model.name).to_owned(),
                 thinking_levels: vec![effort.to_owned()],
                 thinking_default: effort.to_owned(),
+                ..Model::default()
             });
         }
     }
@@ -1126,6 +1274,7 @@ fn grok_catalog(listed: &str, cache: &Value, settings: &Value) -> Catalog {
             name,
             thinking_levels: thinking.levels,
             thinking_default: thinking.default,
+            ..Model::default()
         });
     }
     catalog.plan = super::grok::plan_in(settings);
@@ -1147,6 +1296,7 @@ fn omp_catalog(listed: &[super::omp::Listed]) -> Catalog {
             name: model.name.clone(),
             thinking_levels: model.thinking_levels.clone(),
             thinking_default: model.thinking_default.clone(),
+            ..Model::default()
         });
     }
     catalog
@@ -1286,6 +1436,73 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn hermes_catalog_preserves_routes_and_only_advertised_efforts() {
+        let catalog = hermes_catalog_from_value(&json!({
+            "model": "vendor/shared",
+            "provider": "openrouter",
+            "providers": [
+                {
+                    "slug": "openrouter",
+                    "name": "OpenRouter",
+                    "models": ["vendor/shared", "vendor/plain"],
+                    "capabilities": {
+                        "vendor/shared": {
+                            "reasoning": true,
+                            "reasoning_efforts": ["none", "low", "HIGH", "high", "ultra", 3, ""]
+                        },
+                        "vendor/plain": {"reasoning": false, "reasoning_efforts": ["high"]}
+                    }
+                },
+                {
+                    "slug": "custom:lab",
+                    "name": "Lab",
+                    "models": ["vendor/shared", "local"],
+                    "capabilities": {
+                        "vendor/shared": {
+                            "reasoning": true,
+                            "reasoning_efforts": ["medium", "max", "persistent"]
+                        }
+                    }
+                },
+                {"slug": "moa", "name": "MoA", "models": ["default"]},
+                {"slug": 7, "models": "not-an-array"}
+            ]
+        }));
+
+        assert_eq!(catalog.default, "vendor/shared");
+        assert_eq!(catalog.default_provider, "openrouter");
+        assert_eq!(
+            catalog.providers.get("openrouter").map(String::as_str),
+            Some("OpenRouter")
+        );
+        assert!(!catalog.providers.contains_key("moa"));
+        assert_eq!(catalog.models.len(), 4);
+        assert_eq!(
+            catalog
+                .thinking_in("vendor/shared", "openrouter")
+                .unwrap()
+                .levels,
+            ["none", "low", "high"]
+        );
+        assert_eq!(
+            catalog
+                .thinking_in("vendor/shared", "custom:lab")
+                .unwrap()
+                .levels,
+            ["medium", "max"]
+        );
+        assert!(
+            catalog
+                .thinking_in("vendor/plain", "openrouter")
+                .unwrap()
+                .levels
+                .is_empty()
+        );
+        assert!(catalog.thinking_in("vendor/shared", "missing").is_none());
+        assert!(hermes_catalog_from_value(&json!({})).models.is_empty());
+    }
 
     #[test]
     fn vibe_catalog_preserves_its_models_and_default() {
@@ -1755,6 +1972,7 @@ mod tests {
                 ..Model::default()
             }],
             checked_ms: 1,
+            ..Catalog::default()
         };
         assert!(saved.take(Provider::Codex, Found::Catalog(listed.clone()), 5));
         // Refused though listed: left out a while, never its default.

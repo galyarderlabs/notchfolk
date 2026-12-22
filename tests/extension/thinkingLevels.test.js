@@ -72,16 +72,33 @@ test('provider metadata connects each AI to its thinking setting', () => {
     }
 });
 
+test('Hermes emits its optional route provider without changing the thinking contract', () => {
+    assert.match(schema, /<key name="voice-hermes-provider" type="s">/);
+    assert.match(voice, /hermes_provider: settings\.get_string\('voice-hermes-provider'\)/);
+    assert.match(prefs, /const hermesProvider = new Adw\.ComboRow\(\{title: 'Hermes provider'/);
+});
+
 test('Settings has one capability-driven Thinking level row directly below Model', () => {
-    assert.match(prefs, /import \{catalogModels, thinkingChoices\} from '\.\/src\/thinking\.js';/);
+    assert.match(prefs, /import \{catalogModels, hermesModels, hermesProviders, hermesThinkingModel, thinkingChoices\} from '\.\/src\/thinking\.js';/);
     assert.match(prefs, /const thinking = new Adw\.ComboRow\(\{title: 'Thinking level'/);
-    assert.match(prefs, /const options = \[provider, model, thinking, modelId/);
+    assert.match(prefs, /const options = \[provider, hermesProvider, model, thinking, modelId/);
     assert.match(prefs, /entry\?\.models\?\.find/);
     assert.match(prefs, /thinking\.visible = thinkingOptions\.length > 0/);
     assert.match(prefs, /catalog\.connect\(syncModel\)/);
     assert.match(prefs, /Provider default is being used; your saved level is unavailable for this model/);
     assert.match(prefs, /Applies to new conversations/);
     assert.match(prefs, /if \(thinkingOptions\.length\) \{\s*thinking\.model/);
+});
+
+test('choosing a Hermes route also chooses a model on that route', () => {
+    const start = prefs.indexOf("hermesProvider.connect('notify::selected'");
+    const end = prefs.indexOf('\n        });', start);
+    assert.ok(start >= 0 && end > start, 'the Hermes provider handler is missing');
+    const handler = prefs.slice(start, end);
+    assert.match(handler, /if \(syncing\)\s*return;/);
+    assert.match(handler, /hermesModels\(entry, value\)/);
+    assert.match(handler, /settings\.set_string\('voice-hermes-model'/);
+    assert.match(prefs, /hermesProviderValue \? \[\] : \[\['', def\]\]/);
 });
 
 test('rebuilding the Thinking level row cannot accidentally write its setting', () => {
@@ -99,6 +116,10 @@ test('agy saved variants resolve to the canonical catalog model', () => {
     assert.match(prefs, /current\.id === 'agy' && !modelChoices\.some/);
     assert.match(prefs, /value = entry\.default/);
     assert.doesNotMatch(prefs, /offers each at medium only/);
+});
+
+test('Hermes manual ids are not mislabeled as route catalog restrictions', () => {
+    assert.match(prefs, /current\.id === 'hermes'\s*\? Boolean\(hermesThinkingModel\(entry, hermesProviderValue, value\)\)/);
 });
 
 test('OMP manual ids are not mislabeled as plan restrictions', () => {

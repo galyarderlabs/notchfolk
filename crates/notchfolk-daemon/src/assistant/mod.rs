@@ -179,6 +179,7 @@ pub struct Context {
     codex_model: String,
     grok_model: String,
     hermes_model: String,
+    hermes_provider: Option<String>,
     openai_model: String,
     omp_model: String,
     opencode_model: String,
@@ -702,11 +703,51 @@ impl Session {
         self.choice(provider).0
     }
 
+    fn hermes_route(&self, model: &str) -> Option<(brain::ApiRoute, brain::ThinkingCapabilities)> {
+        let catalog = self.catalogs.get(Provider::Hermes.id())?;
+        let selected = self.context.hermes_provider.as_deref()?;
+        let model = if model.is_empty() {
+            if !selected.is_empty() {
+                return None;
+            }
+            catalog.default.as_str()
+        } else {
+            model
+        };
+        let provider = if selected.is_empty() {
+            catalog.default_provider.as_str()
+        } else {
+            selected
+        };
+        let capabilities = catalog.thinking_in(model, provider)?;
+        Some((
+            brain::ApiRoute {
+                provider: provider.to_owned(),
+                model: model.to_owned(),
+            },
+            capabilities,
+        ))
+    }
+
+    fn api_route(&self, provider: Provider, model: &str) -> Option<brain::ApiRoute> {
+        if provider != Provider::Hermes {
+            return None;
+        }
+        self.context.thinking(provider)?;
+        let (route, capabilities) = self.hermes_route(model)?;
+        (!capabilities.levels.is_empty()).then_some(route)
+    }
+
     fn thinking_capabilities(
         &self,
         provider: Provider,
         model: &str,
     ) -> Option<brain::ThinkingCapabilities> {
+        if provider == Provider::Hermes {
+            return self
+                .hermes_route(model)
+                .map(|(_, capabilities)| capabilities);
+        }
         let catalog = self.catalogs.get(provider.id());
         let model = if model.is_empty()
             && matches!(
@@ -774,7 +815,8 @@ impl Session {
                 *by == provider && refused == model && *then == signature
             });
             !(provider == Provider::Claude && models::is_fable(model))
-                && (provider == Provider::OhMyPi || catalog.is_none_or(|c| c.allows(model)))
+                && (matches!(provider, Provider::Hermes | Provider::OhMyPi)
+                    || catalog.is_none_or(|c| c.allows(model)))
                 && !refused
         };
         if usable(&wanted) {
@@ -2197,12 +2239,16 @@ async fn start_brain(
     let (model, instead_of) = session.choice(provider);
     let capabilities = session.thinking_capabilities(provider, &model);
     let thinking = session.thinking(provider, &model);
+    let route = session.api_route(provider, &model);
     let instructions = session.instructions();
     let started = Brain::start(
         provider,
         &model,
-        thinking,
-        capabilities,
+        brain::ThinkingSelection {
+            thinking,
+            capabilities,
+            route,
+        },
         session.conversation.as_deref(),
         &workspace,
         &instructions,
@@ -2734,6 +2780,7 @@ fn or<'a>(value: &'a str, fallback: &'a str) -> &'a str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     /// A folder of its own for a test's conversation and pictures.
     fn folder(name: &str) -> PathBuf {
@@ -2775,6 +2822,115 @@ mod tests {
         assert_eq!(selected.thinking(Provider::Vibe), Some("high"));
         assert_eq!(selected.thinking(Provider::Claude), Some("low"));
         assert_eq!(selected.thinking(Provider::Codex), None);
+    }
+
+    #[test]
+    fn hermes_route_context_is_additive() {
+        let absent: Context = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.hermes_provider, None);
+        let default: Context = serde_json::from_str(r#"{"hermes_provider":""}"#).unwrap();
+        assert_eq!(default.hermes_provider.as_deref(), Some(""));
+        let selected: Context =
+            serde_json::from_str(r#"{"hermes_provider":"custom:lab"}"#).unwrap();
+        assert_eq!(selected.hermes_provider.as_deref(), Some("custom:lab"));
+    }
+
+    #[test]
+    fn hermes_thinking_uses_only_the_selected_advertised_route() {
+        let mut session = Session::default();
+        session.context.hermes_thinking = Some("high".into());
+        let mut catalog = catalog("", &["vendor/shared", "vendor/plain"]);
+        catalog.default_provider = "openrouter".into();
+        catalog.providers = BTreeMap::from([
+            ("openrouter".into(), "OpenRouter".into()),
+            ("custom:lab".into(), "Lab".into()),
+        ]);
+        catalog.models[0].provider = "openrouter".into();
+        catalog.models[0].thinking_levels = vec!["low".into(), "high".into()];
+        catalog.models[1].provider = "openrouter".into();
+        catalog.models.push(models::Model {
+            id: "vendor/shared".into(),
+            name: "vendor/shared".into(),
+            provider: "custom:lab".into(),
+            thinking_levels: vec!["medium".into(), "max".into()],
+            ..models::Model::default()
+        });
+        session.catalogs.insert("hermes".into(), catalog);
+
+        assert!(
+            session
+                .thinking_capabilities(Provider::Hermes, "vendor/shared")
+                .is_none()
+        );
+        session.context.hermes_provider = Some("custom:lab".into());
+        assert_eq!(
+            session
+                .thinking_capabilities(Provider::Hermes, "vendor/shared")
+                .unwrap()
+                .levels,
+            ["medium", "max"]
+        );
+        assert_eq!(
+            session.thinking(Provider::Hermes, "vendor/shared"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.hermes_thinking.as_deref(), Some("high"));
+
+        session.context.hermes_thinking = Some("medium".into());
+        assert_eq!(
+            session.thinking(Provider::Hermes, "vendor/shared"),
+            brain::Thinking::Level("medium".into())
+        );
+        assert_eq!(
+            session.api_route(Provider::Hermes, "vendor/shared"),
+            Some(brain::ApiRoute {
+                provider: "custom:lab".into(),
+                model: "vendor/shared".into(),
+            })
+        );
+        assert!(
+            session
+                .thinking_capabilities(Provider::Hermes, "")
+                .is_none()
+        );
+        assert_eq!(session.api_route(Provider::Hermes, ""), None);
+
+        session.context.hermes_provider = Some(String::new());
+        session.context.hermes_thinking = Some("high".into());
+        assert_eq!(
+            session.thinking(Provider::Hermes, ""),
+            brain::Thinking::Level("high".into())
+        );
+        assert_eq!(
+            session.api_route(Provider::Hermes, ""),
+            Some(brain::ApiRoute {
+                provider: "openrouter".into(),
+                model: "vendor/shared".into(),
+            })
+        );
+
+        session.context.hermes_provider = Some("missing".into());
+        assert!(
+            session
+                .thinking_capabilities(Provider::Hermes, "vendor/shared")
+                .is_none()
+        );
+        assert_eq!(session.api_route(Provider::Hermes, "vendor/shared"), None);
+        assert_eq!(
+            session.thinking(Provider::Hermes, "vendor/shared"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.hermes_thinking.as_deref(), Some("high"));
+    }
+
+    #[test]
+    fn hermes_manual_model_ids_are_not_rejected_by_the_route_catalog() {
+        let mut session = Session::default();
+        session
+            .catalogs
+            .insert("hermes".into(), catalog("", &["vendor/shared"]));
+        session.context.hermes_model = "manual/model".into();
+        assert_eq!(session.model(Provider::Hermes), "manual/model");
     }
 
     #[test]
@@ -3022,6 +3178,7 @@ mod tests {
                 })
                 .collect(),
             checked_ms: 1,
+            ..models::Catalog::default()
         }
     }
 

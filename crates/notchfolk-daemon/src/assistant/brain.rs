@@ -44,11 +44,25 @@ pub struct ThinkingCapabilities {
     pub default: String,
 }
 
+/// A verified provider/model route for an API request.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ApiRoute {
+    pub provider: String,
+    pub model: String,
+}
+
 /// The thinking behavior a provider should use for a new conversation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Thinking {
     ProviderDefault,
     Level(String),
+}
+
+/// The verified thinking choices and API route captured when a conversation starts.
+pub struct ThinkingSelection {
+    pub thinking: Thinking,
+    pub capabilities: Option<ThinkingCapabilities>,
+    pub route: Option<ApiRoute>,
 }
 
 /// Resolves an optional extension choice against a model's advertised capabilities. Absent fields and
@@ -348,15 +362,21 @@ impl Brain {
     pub async fn start(
         provider: Provider,
         model: &str,
-        thinking: Thinking,
-        capabilities: Option<ThinkingCapabilities>,
+        selection: ThinkingSelection,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
     ) -> anyhow::Result<Self> {
+        let ThinkingSelection {
+            thinking,
+            capabilities,
+            route,
+        } = selection;
         if matches!(provider, Provider::Hermes | Provider::OpenAi) {
             let client = match provider {
-                Provider::Hermes => ApiClient::hermes(model, instructions)?,
+                Provider::Hermes => {
+                    ApiClient::hermes(model, instructions, thinking, capabilities, route)?
+                }
                 Provider::OpenAi => ApiClient::byok(model, instructions)?,
                 _ => unreachable!(),
             };

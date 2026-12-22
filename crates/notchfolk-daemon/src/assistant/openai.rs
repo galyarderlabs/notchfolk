@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::answer::{Answer, SCHEMA};
+use super::brain::{ApiRoute, Thinking, ThinkingCapabilities};
 
 /// Sets the shared cancel flag when dropped: the streaming reader in the
 /// blocking task checks it between lines, so dropping the `ask` future
@@ -43,10 +44,19 @@ pub struct Client {
     pub instructions: String,
     history: Vec<Value>,
     hermes_mode: bool,
+    thinking: Thinking,
+    capabilities: Option<ThinkingCapabilities>,
+    route: Option<ApiRoute>,
 }
 
 impl Client {
-    pub fn hermes(model: &str, instructions: &str) -> anyhow::Result<Self> {
+    pub fn hermes(
+        model: &str,
+        instructions: &str,
+        thinking: Thinking,
+        capabilities: Option<ThinkingCapabilities>,
+        route: Option<ApiRoute>,
+    ) -> anyhow::Result<Self> {
         let home = dirs::home_dir().unwrap_or_default();
         let env = std::fs::read_to_string(home.join(".hermes/.env")).unwrap_or_default();
         let key = env
@@ -74,6 +84,9 @@ impl Client {
             instructions: instructions.to_owned(),
             history: load_history("hermes"),
             hermes_mode: true,
+            thinking,
+            capabilities,
+            route,
         })
     }
 
@@ -105,6 +118,9 @@ impl Client {
             instructions: instructions.to_owned(),
             history: load_history("openai"),
             hermes_mode: false,
+            thinking: Thinking::ProviderDefault,
+            capabilities: None,
+            route: None,
         })
     }
 
@@ -222,10 +238,7 @@ impl Client {
             bail!("approval request has no run id");
         };
         let base = self.base_url.trim_end_matches('/');
-        let root = base
-            .strip_suffix("/chat/completions")
-            .or_else(|| base.strip_suffix("/v1"))
-            .unwrap_or(base);
+        let root = hermes_root(base);
         let url = format!("{root}/v1/runs/{run}/approval");
         ureq::post(&url)
             .header("Authorization", &format!("Bearer {}", self.api_key))
@@ -233,6 +246,25 @@ impl Client {
             .send_json(json!({"choice": choice}))
             .map(|_| ())
             .map_err(anyhow::Error::from)
+    }
+
+    fn completion_body(&self, messages: Vec<Value>) -> Value {
+        let mut body = json!({"model": self.model, "stream": true,
+            "messages": messages,
+            "response_format":{"type":"json_object"}});
+        if self.hermes_mode
+            && let (Some(route), Some(capabilities)) = (&self.route, &self.capabilities)
+            && !capabilities.levels.is_empty()
+        {
+            body["model"] = json!(route.model.as_str());
+            body["provider"] = json!(route.provider.as_str());
+            if let Thinking::Level(level) = &self.thinking
+                && capabilities.levels.contains(level)
+            {
+                body["model_options"] = json!({"reasoning_effort": level});
+            }
+        }
+        body
     }
 
     /// Streams one chat completion, forwarding each text delta to the draft
@@ -269,9 +301,7 @@ impl Client {
         let mut messages = vec![json!({"role":"system","content":system})];
         messages.extend(self.history.iter().cloned());
         messages.push(json!({"role":"user","content":prompt}));
-        let body = json!({"model": self.model, "stream": true,
-            "messages": messages,
-            "response_format":{"type":"json_object"}});
+        let body = self.completion_body(messages);
         let mut last_error = None;
         for url in urls {
             match ureq::post(&url)
@@ -449,12 +479,38 @@ pub fn byok_configured() -> bool {
         && config_value("NOTCHFOLK_OPENAI_API_KEY").is_some()
 }
 
+fn hermes_root(base: &str) -> &str {
+    let base = base.trim_end_matches('/');
+    let base = base.strip_suffix("/chat/completions").unwrap_or(base);
+    base.strip_suffix("/v1").unwrap_or(base)
+}
+
+fn hermes_options_url(base: &str) -> String {
+    let base = base.trim_end_matches('/');
+    if base.ends_with("/api/model/options") {
+        return format!("{base}?include_unconfigured=false");
+    }
+    format!(
+        "{}/api/model/options?include_unconfigured=false",
+        hermes_root(base)
+    )
+}
+
+pub fn hermes_model_options() -> anyhow::Result<Value> {
+    let client = Client::hermes("", "", Thinking::ProviderDefault, None, None)?;
+    Ok(ureq::get(&hermes_options_url(&client.base_url))
+        .header("Authorization", &format!("Bearer {}", client.api_key))
+        .call()?
+        .into_body()
+        .read_json::<Value>()?)
+}
+
 pub fn discover(provider: &str) -> anyhow::Result<Vec<String>> {
     if provider == "oh-my-pi" {
         return discover_omp_models();
     }
     let client = match provider {
-        "hermes" => Client::hermes("", ""),
+        "hermes" => Client::hermes("", "", Thinking::ProviderDefault, None, None),
         "openai-compatible" => Client::byok("", ""),
         _ => bail!("model discovery is only available for API providers"),
     }?;
@@ -667,6 +723,105 @@ mod tests {
             Some(saved) => unsafe { std::env::set_var(BASE_URL, saved) },
             None => unsafe { std::env::remove_var(BASE_URL) },
         }
+    }
+
+    fn api_client(
+        thinking: super::super::brain::Thinking,
+        capabilities: Option<super::super::brain::ThinkingCapabilities>,
+        route: Option<super::super::brain::ApiRoute>,
+    ) -> Client {
+        Client {
+            base_url: "http://127.0.0.1:8642/v1".into(),
+            api_key: "test".into(),
+            model: "saved-model".into(),
+            instructions: "instructions".into(),
+            history: Vec::new(),
+            hermes_mode: true,
+            thinking,
+            capabilities,
+            route,
+        }
+    }
+
+    #[test]
+    fn hermes_request_body_uses_only_a_verified_route_and_effort() {
+        use super::super::brain::{ApiRoute, Thinking, ThinkingCapabilities};
+
+        let capabilities = ThinkingCapabilities {
+            levels: vec!["low".into(), "high".into()],
+            default: String::new(),
+        };
+        let route = ApiRoute {
+            provider: "openrouter".into(),
+            model: "vendor/shared".into(),
+        };
+        let body = api_client(
+            Thinking::Level("high".into()),
+            Some(capabilities.clone()),
+            Some(route.clone()),
+        )
+        .completion_body(Vec::new());
+        assert_eq!(body["model"], "vendor/shared");
+        assert_eq!(body["provider"], "openrouter");
+        assert_eq!(body["model_options"]["reasoning_effort"], "high");
+        assert!(body.get("reasoning_effort").is_none());
+        assert_eq!(body["stream"], true);
+        assert_eq!(body["response_format"]["type"], "json_object");
+
+        let default = api_client(
+            Thinking::ProviderDefault,
+            Some(capabilities.clone()),
+            Some(route.clone()),
+        )
+        .completion_body(Vec::new());
+        assert_eq!(default["provider"], "openrouter");
+        assert!(default.get("model_options").is_none());
+
+        let legacy = api_client(
+            Thinking::Level("high".into()),
+            Some(capabilities.clone()),
+            None,
+        )
+        .completion_body(Vec::new());
+        assert_eq!(legacy["model"], "saved-model");
+        assert!(legacy.get("provider").is_none());
+        assert!(legacy.get("model_options").is_none());
+
+        let unsupported = api_client(
+            Thinking::Level("max".into()),
+            Some(capabilities.clone()),
+            Some(route.clone()),
+        )
+        .completion_body(Vec::new());
+        assert_eq!(unsupported["provider"], "openrouter");
+        assert!(unsupported.get("model_options").is_none());
+
+        let mut byok = api_client(
+            Thinking::Level("high".into()),
+            Some(capabilities),
+            Some(route),
+        );
+        byok.hermes_mode = false;
+        let byok = byok.completion_body(Vec::new());
+        assert_eq!(byok["model"], "saved-model");
+        assert!(byok.get("provider").is_none());
+        assert!(byok.get("model_options").is_none());
+    }
+
+    #[test]
+    fn hermes_options_url_uses_the_gateway_root() {
+        assert_eq!(
+            hermes_options_url("http://127.0.0.1:8642/v1"),
+            "http://127.0.0.1:8642/api/model/options?include_unconfigured=false"
+        );
+        assert_eq!(
+            hermes_options_url("http://127.0.0.1:8642/v1/chat/completions"),
+            "http://127.0.0.1:8642/api/model/options?include_unconfigured=false"
+        );
+        assert_eq!(
+            hermes_options_url("http://127.0.0.1:8642/api/model/options"),
+            "http://127.0.0.1:8642/api/model/options?include_unconfigured=false"
+        );
     }
 
     #[test]

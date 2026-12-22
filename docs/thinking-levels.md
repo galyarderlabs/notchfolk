@@ -14,7 +14,7 @@ Success is a user being able to choose, for example, Low for a quick answer or H
 - Thinking-level IDs are opaque provider values, not a new global enum. Known IDs get friendly labels; a provider-specific ID remains usable when the provider advertises it.
 - Changing the setting applies to **new conversations**. An active conversation keeps its current model and thinking level until reopened, avoiding a mid-conversation behavior change.
 - “Provider default” is an explicit choice. It is distinct from an unknown capability: unknown capabilities preserve the current legacy behavior until they can be verified.
-- Existing model-catalog requests are reused. This feature adds no new network endpoint and sends no additional user data.
+- Existing D-Bus model-catalog requests are reused. Hermes' richer `Models` catalog uses the gateway's existing `/api/model/options` instead of the minimal `/v1/models`; the legacy `ListModels` path stays on `/v1/models`. This adds no new host or user-data flow.
 - Windows work and the upstream Isle 1.9.0 port are outside this specification.
 
 ## Capability matrix
@@ -28,7 +28,7 @@ Success is a user being able to choose, for example, Low for a quick answer or H
 | opencode | Models publish variants, commonly reasoning efforts; selection uses `model#variant` or `--variant` | Read variants from the existing model API and offer only those belonging to the selected model |
 | Mistral Vibe | ACP model options advertise `_meta.thinking_levels`; the `thinking` option has category `thought_level`; `session/set_config_option` changes it session-only | Parse the advertised levels and set `thinking` through ACP after opening/selecting the model; never write Vibe's saved configuration |
 | Oh My Pi (`omp`) | `get_available_models` publishes `Model.thinking.efforts/defaultLevel`; `get_state` identifies the current model; official documentation supports `omp --thinking <level>` | Offer only verified enum levels, ignoring `thinking.unverified`; pass `--thinking` only for an advertised level on a new conversation, never relying on nearest-level snapping |
-| Hermes | Hermes supports `reasoning_effort`, but its gateway/provider transports and supported ranges differ | Add the field to the existing local API request only after the gateway/model capability is verified; otherwise preserve the current request |
+| Hermes | `GET /api/model/options` publishes provider routes and explicit per-model `capabilities.<model>.reasoning_efforts`; per-request selection accepts `provider`, `model`, and `model_options.reasoning_effort` | Offer only an exact advertised provider/model route and its explicit levels; otherwise preserve the current request and hide the row |
 | OpenAI-compatible API | There is no uniform reasoning-effort contract across compatible endpoints | Keep the row hidden unless the endpoint/model advertises a verified capability; never inject a guessed `reasoning_effort` field |
 
 ## Verified mapping details
@@ -67,11 +67,23 @@ Capabilities come from the installed CLI's existing `models_cache.json`, not a s
 
 A new conversation receives the verified flag. A resumed conversation omits it: Grok Build's [set-model gate](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-shell/src/agent/mvp_agent/acp_agent.rs) selects `SwitchEffort::Preserve` when effort metadata is absent, and the [model-switch handler](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-shell/src/agent/handlers/model_switch.rs) retains and revalidates the current effort. If a missing session is retried as a new conversation, the current selection applies. Empty model IDs resolve capabilities through the catalog default, matching Settings and launch.
 
+### Hermes
+
+The official [API server reference](https://hermesagent.com/docs/user-guide/features/api-server) documents per-request `model`, `provider`, and `model_options.reasoning_effort` on Chat Completions. Its `/v1/models` surface intentionally has no capability enrichment, so Notchfolk's richer `Models` catalog uses the same authenticated gateway's `/api/model/options?include_unconfigured=false`; the [programmatic integration guide](https://hermesagent.com/docs/developer-guide/programmatic-integration) identifies this as the provider-aware picker surface. The legacy `ListModels` D-Bus path remains on `/v1/models` for older callers.
+
+The catalog keeps the payload's top-level `model`/`provider` as `default`/`default_provider`, its provider names as `providers`, and each model's route slug as `provider`. Settings adds a **Hermes provider** row above **Model**, so identical model IDs on different routes remain distinct. Empty provider and model values together resolve through the gateway's advertised defaults; a specific provider requires an explicit model from that route. A manual model ID remains usable as before, but without an exact catalog route it has no verified thinking capability.
+
+Only a capability with `reasoning: true` and a nonempty explicit `reasoning_efforts` array produces choices. Entries are trimmed, lowercased, deduplicated, and restricted to Hermes' official OpenAI-compatible wire vocabulary `none`/`minimal`/`low`/`medium`/`high`/`xhigh`/`max`, matching the official [`agent/reasoning_effort.py`](https://github.com/NousResearch/hermes-agent/blob/main/agent/reasoning_effort.py). The separate aggregator `supported_efforts` detail is deliberately not used: the official [`inventory.py`](https://github.com/NousResearch/hermes-agent/blob/main/hermes_cli/inventory.py) says it under-reports working levels and is not forwarded by the picker. MoA presets are excluded because the same official source marks them as taking effort from their own slots, not the session dial.
+
+A verified new-conversation request sends the exact route's `provider` and `model`. An advertised level adds `model_options.reasoning_effort`; Notchfolk never adds a top-level `reasoning_effort`. Provider default and a known-but-unadvertised saved level omit `model_options` without rewriting Settings. An absent optional route/thinking field, an unknown or malformed capability, or a route mismatch preserves the legacy request body and hides the row. Older gateways without the richer catalog or explicit level metadata therefore remain on legacy behavior.
+
+**Limit:** Hermes publishes explicit `reasoning_efforts` only for routes that declare them; many otherwise capable models intentionally have no level row rather than a guessed one. Actual GNOME and authenticated gateway verification remain pending.
+
 ## Interface contract
 
 ### Saved settings
 
-Add independent string settings named `voice-<provider>-thinking` for providers as their mappings land. The schema default is `medium`; an empty string means **Provider default**. Existing installations therefore keep Medium where it is supported.
+Add independent string settings named `voice-<provider>-thinking` for providers as their mappings land. The schema default is `medium`; an empty string means **Provider default**. Existing installations therefore keep Medium where it is supported. Hermes also has `voice-hermes-provider`, whose empty value selects the gateway's default route.
 
 A saved choice is not rewritten when a model lacks that level. This lets the choice become effective again if the user returns to a model that supports it.
 
@@ -82,6 +94,7 @@ Add optional `<provider>_thinking` fields to the existing `Listen` context. They
 - Field absent (older extension): preserve the daemon's legacy behavior.
 - Empty string: explicitly use Provider default.
 - Nonempty string: use that level only if the selected provider/model advertises it; otherwise use Provider default.
+- Hermes additionally accepts optional `hermes_provider`: absent preserves legacy routing, empty selects the gateway default route, and a nonempty value must exactly match the selected model's advertised route before any thinking field is sent.
 
 ### Model catalog
 
@@ -98,7 +111,7 @@ pub struct Model {
 }
 ```
 
-An empty capability list means “not advertised/unknown”, not proof that thinking is unsupported. Older daemons simply omit the new fields; older Settings code can ignore them.
+An empty capability list means “not advertised/unknown”, not proof that thinking is unsupported. Older daemons simply omit the new fields; older Settings code can ignore them. Hermes catalogs additively include `default_provider`, a `providers` name map, and per-model `provider` route IDs so duplicate model IDs remain unambiguous.
 
 ### Validation and fallback
 
@@ -110,7 +123,7 @@ An empty capability list means “not advertised/unknown”, not proof that thin
 
 ## Settings behavior
 
-Add a **Thinking level** row directly below **Model** in Settings → Assistant.
+Add a **Thinking level** row directly below **Model** in Settings → Assistant. Hermes has a **Hermes provider** route row above **Model** so the model and thinking capabilities always refer to one exact gateway route.
 
 - Show it only when the selected provider/model advertises at least one selectable level.
 - Include **Provider default** plus the advertised levels, with friendly labels for known IDs.
@@ -188,7 +201,7 @@ Use the existing Rust and `node:test` suites, with a red-green-refactor test for
 - Unknown capabilities preserve legacy behavior and do not produce a misleading row.
 - Vibe thinking selection works through ACP session config and leaves Vibe's saved configuration unchanged.
 - Older extension/daemon combinations remain compatible through additive optional fields.
-- No new network endpoint or user-data flow is introduced.
+- No new host or user-data flow is introduced; Hermes' documented catalog replacement and preserved legacy `ListModels` path are recorded above.
 - All new behavior has regression tests; full workspace and extension CI pass.
 
 ## Open questions
@@ -218,3 +231,7 @@ Use the existing Rust and `node:test` suites, with a red-green-refactor test for
 - Oh My Pi effort enum: https://github.com/can1357/oh-my-pi/blob/main/packages/catalog/src/effort.ts
 - Hermes configuration: https://hermesagent.com/docs/user-guide/configuration
 - Hermes providers: https://hermesagent.com/docs/integrations/providers
+- Hermes API server and per-request model options: https://hermesagent.com/docs/user-guide/features/api-server
+- Hermes programmatic model catalog surfaces: https://hermesagent.com/docs/developer-guide/programmatic-integration
+- Hermes picker capability payload: https://github.com/NousResearch/hermes-agent/blob/main/hermes_cli/inventory.py
+- Hermes reasoning wire vocabulary: https://github.com/NousResearch/hermes-agent/blob/main/agent/reasoning_effort.py
