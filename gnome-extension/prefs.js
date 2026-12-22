@@ -17,6 +17,7 @@ import PangoCairo from 'gi://PangoCairo';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {DesktopAppInfo} from './src/appInfo.js';
+import {BMS_UUID} from './src/bmsRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
@@ -1365,12 +1366,19 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     _islandPage(settings, window) {
         const page = new Adw.PreferencesPage({title: 'Island', name: 'island', icon_name: 'preferences-desktop-appearance-symbolic'});
         const look = new Adw.PreferencesGroup({title: 'Appearance'});
-        look.add(choiceRow(settings, 'island-theme', 'Island', 'Black, glass, or clear glass that shows what is behind it, blurred', [
+        const theme = choiceRow(settings, 'island-theme', 'Island', 'Black, or glass that shows what is behind it: smoked, clear, or rippled crystal', [
             ['black', 'Black'],
             ['glass', 'Glass'],
             ['clear', 'Clear Glass'],
-        ]));
-        look.add(glassRow(settings, window));
+            ['crystal', 'Crystal'],
+        ]);
+        look.add(theme);
+        const glass = glassRow(settings, window);
+        look.add(glass);
+        controlledByBlur(settings, window, [theme, glass]);
+        look.add(followRow(settings, window));
+        const blurLookup = new Gio.Cancellable();
+        look.add(blurMyShellRow(settings, blurLookup));
         look.add(choiceRow(settings, 'island-shape', 'Shape', 'Joined to the top of the screen, or floating free', [
             ['notch', 'Notch'],
             ['pill', 'Pill'],
@@ -1394,6 +1402,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         };
         const shapeChanged = ['island-shape', 'island-in-top-bar'].map(key => settings.connect(`changed::${key}`, byShape));
         window.connect('close-request', () => {
+            blurLookup.cancel();
             shapeChanged.forEach(id => settings.disconnect(id));
             return false;
         });
@@ -1479,12 +1488,16 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     _barPage(settings, window) {
         const page = new Adw.PreferencesPage({title: 'Bar & Dock', name: 'bar-dock', icon_name: 'view-dual-symbolic'});
         const bar = new Adw.PreferencesGroup({title: 'Top Bar'});
-        bar.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
-            'Turn off to let your theme or another extension style the bar'));
-        bar.add(topBarRow(settings, window));
-        bar.add(blackBesideWindowsRow(settings, window));
         bar.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
         page.add(bar);
+        const colour = new Adw.PreferencesGroup({title: 'Top Bar Colour'});
+        colour.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
+            'Turn off to let your theme or another extension style the bar'));
+        colour.add(topBarRow(settings, window));
+        colour.add(blackBesideWindowsRow(settings, window));
+        colour.add(darkTextRow(settings, window));
+        controlledByBlur(settings, window, [colour]);
+        page.add(colour);
         const clock = new Adw.PreferencesGroup({title: 'Top Bar Clock'});
         clock.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
             'An extra clock at the left or right end of the bar. Click it to open the calendar', [
@@ -1494,6 +1507,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ]));
         clock.add(barClockShowsRow(settings));
         page.add(clock);
+        const overview = new Adw.PreferencesGroup({title: 'Overview'});
+        overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
+            'Behind Activities, your wallpaper blurred in place of the plain grey. Drawn once, not every frame; left to Blur My Shell while that is on'));
+        page.add(overview);
         return page;
     }
 
@@ -2116,6 +2133,131 @@ function terminalFontRow(settings, window) {
         settings.disconnect(changed);
         return false;
     });
+    return row;
+}
+
+const CONTROLLED = 'Controlled by Blur My Shell';
+const EXTENSION_ACTIVE = 1;
+
+function followRow(settings, window) {
+    const about = 'Island and top bar use its colour and blur';
+    const row = new Adw.SwitchRow({title: 'Follow Blur My Shell', subtitle: about});
+    let writing = false;
+    const show = () => {
+        writing = true;
+        row.active = row.sensitive && settings.get_boolean('follow-blur-my-shell');
+        writing = false;
+    };
+    row.connect('notify::active', () => {
+        if (!writing && row.active !== settings.get_boolean('follow-blur-my-shell'))
+            settings.set_boolean('follow-blur-my-shell', row.active);
+    });
+    const changed = settings.connect('changed::follow-blur-my-shell', show);
+    const cancellable = new Gio.Cancellable();
+    const service = 'org.gnome.Shell.Extensions';
+    const path = '/org/gnome/Shell/Extensions';
+    let bus = null, listening = 0;
+    const apply = state => {
+        row.visible = state !== undefined;
+        row.sensitive = state === null || state === EXTENSION_ACTIVE;
+        row.subtitle = state === null || state === EXTENSION_ACTIVE ? about
+            : state === undefined ? 'Blur My Shell is not installed' : 'Blur My Shell is turned off: turn it on in Extensions first';
+        show();
+    };
+    const look = () => bus.call(service, path, service, 'GetExtensionInfo', new GLib.Variant('(s)', [BMS_UUID]),
+        new GLib.VariantType('(a{sv})'), Gio.DBusCallFlags.NONE, 2000, cancellable, (connection, result) => {
+            try {
+                const info = connection.call_finish(result).get_child_value(0).recursiveUnpack();
+                apply(info.state);
+            } catch {
+                if (!cancellable.is_cancelled())
+                    apply(null);
+            }
+        });
+    try {
+        bus = Gio.DBus.session;
+        listening = bus.signal_subscribe(service, service, 'ExtensionStateChanged', path, null, Gio.DBusSignalFlags.NONE,
+            (_bus, _sender, _path, _iface, _signal, parameters) => parameters.get_child_value(0).unpack() === BMS_UUID && look());
+        look();
+    } catch {
+        apply(null);
+    }
+    window.connect('close-request', () => {
+        cancellable.cancel();
+        settings.disconnect(changed);
+        if (listening)
+            bus.signal_unsubscribe(listening);
+        return false;
+    });
+    show();
+    return row;
+}
+
+function controlledByBlur(settings, window, widgets, usable = null) {
+    const own = widgets.map(widget => ('subtitle' in widget ? widget.subtitle : widget.description) ?? '');
+    const sync = () => {
+        const followed = settings.get_boolean('follow-blur-my-shell');
+        widgets.forEach((widget, index) => {
+            widget.sensitive = !followed && (!usable || settings.get_boolean(usable));
+            const text = followed ? CONTROLLED : own[index];
+            if ('subtitle' in widget)
+                widget.subtitle = text;
+            else
+                widget.description = text;
+        });
+    };
+    const changed = ['follow-blur-my-shell', ...usable ? [usable] : []].map(key => settings.connect(`changed::${key}`, sync));
+    window.connect('close-request', () => {
+        changed.forEach(id => settings.disconnect(id));
+        return false;
+    });
+    sync();
+}
+
+function blurMyShellRow(settings, cancellable) {
+    const row = switchRow(settings, 'blur-my-shell', 'Blur pill with Blur My Shell',
+        'Use Blur My Shell’s Popups pipeline for Glass and Clear Glass pills');
+    let bus;
+    try {
+        bus = Gio.DBus.session;
+    } catch {
+        return row;
+    }
+    const extensions = 'org.gnome.Shell.Extensions';
+    bus.call(extensions, '/org/gnome/Shell/Extensions', extensions, 'GetExtensionInfo',
+        new GLib.Variant('(s)', [BMS_UUID]), new GLib.VariantType('(a{sv})'),
+        Gio.DBusCallFlags.NONE, 2000, cancellable, (connection, result) => {
+            let info;
+            try {
+                info = connection.call_finish(result).get_child_value(0);
+            } catch {
+                return;
+            }
+            if (!cancellable.is_cancelled() && info.n_children() === 0) {
+                row.visible = false;
+                Gio.Settings.unbind(row, 'active');
+                row.active = false;
+                row.sensitive = false;
+                row.subtitle = 'Requires Blur My Shell';
+            }
+        });
+    return row;
+}
+
+function darkTextRow(settings, window) {
+    const row = switchRow(settings, 'top-bar-dark-text', 'Dark text on a light wallpaper',
+        'A see-through top bar’s text and icons turn dark while the wallpaper behind them is light');
+    const sync = () => {
+        const opacity = settings.get_user_value('top-bar-opacity') ? settings.get_int('top-bar-opacity')
+            : settings.get_string('top-bar-style') === 'black' ? 100 : 0;
+        row.sensitive = opacity < 50 && settings.get_boolean('top-bar-color');
+    };
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
+    window.connect('close-request', () => {
+        changed.forEach(id => settings.disconnect(id));
+        return false;
+    });
+    sync();
     return row;
 }
 

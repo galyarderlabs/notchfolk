@@ -15,10 +15,26 @@
         <choice value="black"/>
         <choice value="glass"/>
         <choice value="clear"/>
+        <choice value="crystal"/>
       </choices>
       <default>'black'</default>
       <summary>The island's look</summary>
-      <description>black: Notchfolk's own black island. glass: glass over what is behind it, blurred, its edge catching the light, with a tint slider. clear: clear glass letting most of what is behind show through while keeping the blur and light edge.</description>
+      <description>black: Notchfolk's own black island. glass: glass over what is behind it, blurred, its edge catching the light, with a tint slider. clear: clear glass letting most of what is behind show through while keeping the blur and light edge. crystal: rippled clear glass with no smoke, built into Notchfolk and independent of other extensions.</description>
+    </key>
+    <key name="blur-my-shell" type="b">
+      <default>false</default>
+      <summary>Blur pill with Blur My Shell</summary>
+      <description>Use Blur My Shell's Popups pipeline for eligible Glass and Clear Glass pills when it accepts them. Crystal and followed looks stay drawn by Notchfolk.</description>
+    </key>
+    <key name="follow-blur-my-shell" type="b">
+      <default>false</default>
+      <summary>Follow Blur My Shell</summary>
+      <description>While Blur My Shell runs, use the blur and colour of the pipeline it gives the top bar for the island and leave the bar's colour to it. Saved Notchfolk look settings are kept and apply again when following stops. Menu and dock integration arrives with those surfaces.</description>
+    </key>
+    <key name="overview-blur" type="b">
+      <default>false</default>
+      <summary>Blur the overview's background</summary>
+      <description>Behind Activities, draw the wallpaper blurred in place of the plain grey, cached rather than redrawn every frame. Left to Blur My Shell while that extension is active.</description>
     </key>
     <key name="open-size" type="s">
       <choices>
@@ -27,7 +43,7 @@
       </choices>
       <default>'standard'</default>
       <summary>How large the open island is</summary>
-      <description>"standard": 600 px wide, its pages 150 px tall. "large": 720 px wide and every page 210 px tall, each laid out for the room (a larger cover, timer ring and month, more rows and cards); the type keeps its size.</description>
+      <description>"standard": 600 px wide, its pages 150 px tall. "large": 720 px wide and every page 210 px tall, each laid out for the room (a larger cover, timer ring and month, more rows and cards), with page type 12% larger.</description>
     </key>
     <key name="icon-only-tabs" type="b">
       <default>false</default>
@@ -121,6 +137,11 @@
       <default>false</default>
       <summary>Black top bar beside windows</summary>
       <description>With a see-through or grey top bar: while an app's window reaches the bar (maximized, tiled to the top or moved up there), the bar turns black, so the wallpaper doesn't show above it. The island stays where it is.</description>
+    </key>
+    <key name="top-bar-dark-text" type="b">
+      <default>false</default>
+      <summary>Dark top bar text on a light wallpaper</summary>
+      <description>With a see-through top bar, turn its text and one-colour icons dark while the wallpaper behind them is light. Brightness is read from the local wallpaper picture when it changes, never from the screen. Not in the overview, and restored when Notchfolk is disabled.</description>
     </key>
     <key name="compact-top-bar" type="b">
       <default>true</default>

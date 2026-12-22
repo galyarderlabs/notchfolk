@@ -18,6 +18,7 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import {namesProject} from './actionRules.js';
 import * as Alerts from './alerts.js';
 import {AppUsage} from './appUsage.js';
+import {BmsFollow} from './bmsFollow.js';
 import {paletteFor} from './bot.js';
 import {ClipboardHistory} from './clipboard.js';
 import {CompactView} from './compact.js';
@@ -35,6 +36,7 @@ import * as Format from './format.js';
 import {refreshClocks} from './wallClock.js';
 import {initSounds, islandSound} from './sounds.js';
 import {NotificationCenter} from './notifications.js';
+import {OverviewBlur} from './overviewBlur.js';
 import {PrivacyMonitor} from './privacy.js';
 import {PeekView} from './peek.js';
 import {pageOrder, usageSwitch} from './pageOrder.js';
@@ -405,6 +407,7 @@ export class Controller {
     /** The island and its closed, alert and voice views; the pages follow a step at a time. */
     _buildViews() {
         this._island = new Island();
+        this._bmsFollow = new BmsFollow(this._settings, () => this._syncTheme());
         this._syncTheme();
         this._compact = new CompactView(this._daemon, this._settings, this._privacy, this._call);
         // Two, taking turns: a new alert fades in over the one it replaces, rather than swapping in a frame.
@@ -419,6 +422,7 @@ export class Controller {
     // Put the light, resting view on screen before constructing the pages behind it.
     _buildInitialIsland() {
         this._topBar = new TopBar(this._settings);
+        this._overviewBlur = new OverviewBlur(this._settings);
         // Follow the bar from its first layout on. NotchFolk builds the compact island before the open pages, so
         // until the first full geometry pass the pass itself reads the bar's current state instead of rendering half-built views.
         for (const signal of ['height-changed', 'style-changed', 'moved'])
@@ -928,7 +932,7 @@ export class Controller {
                 this._render();
         }));
         this._settingsChanged.push(this._settings.connect('changed::app-usage-clear', () => this._syncAppUsage()));
-        for (const key of ['island-theme', 'glass-tint'])
+        for (const key of ['island-theme', 'glass-tint', 'blur-my-shell'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncTheme()));
         // Changed: the clocks on show change at once, the rest as they next draw.
         for (const key of ['clock-format', 'clock-meridiem', 'clock-seconds']) {
@@ -1765,6 +1769,8 @@ export class Controller {
     /** The island in Notchfolk's black or in glass, the glass with GNOME's accent (see theme.js). */
     _syncTheme() {
         Theme.setTheme(this._settings.get_string('island-theme'), this._settings.get_int('glass-tint'));
+        Theme.setFollowed(this._bmsFollow?.look ?? null);
+        this._topBar?.refreshColors();
         for (const island of [this._island, ...this._mirrors.map(mirror => mirror.island)])
             this._styleIsland(island);
         // An agent's alert glows in the new theme's colours on the copies too.
@@ -1780,18 +1786,20 @@ export class Controller {
     /** The theme on `island` (the island, or a copy of it on another display): its style, shape and parts. */
     _styleIsland(island) {
         const see = Theme.translucent();
+        const look = Theme.name();
         // The controls follow the tint in three steps (CSS can't blend): clear, middle, and dark like GNOME's menus.
-        // Clear Glass has no tint of its own (the slider is Glass's), so its controls stay at the clear step.
-        const tint = see && this._settings.get_string('island-theme') === 'glass'
-            ? this._settings.get_int('glass-tint') : 0;
+        // Clear Glass and Crystal have no tint of their own, so their controls stay at the clear step.
+        const tint = see && look === 'glass' ? this._settings.get_int('glass-tint')
+            : look === 'followed' ? Math.round(100 * (1 - Theme.followedLight())) : 0;
         for (const [name, on] of [['notchfolk-translucent', see], ['notchfolk-accent-system', see && HAS_ACCENT],
-            ['notchfolk-glass-mid', see && tint >= 34 && tint < 67], ['notchfolk-glass-dark', see && tint >= 67]]) {
+            ['notchfolk-glass-mid', see && tint >= 34 && tint < 67], ['notchfolk-glass-dark', see && tint >= 67],
+            ['notchfolk-crystal', see && look === 'crystal']]) {
             if (on)
                 island.add_style_class_name(name);
             else
                 island.remove_style_class_name(name);
         }
-        island.refreshTheme();
+        island.refreshTheme(this._settings.get_boolean('blur-my-shell') && ['glass', 'clear'].includes(look));
     }
 
     /** Times the app in front while the Apps page's switch is on; clears when asked. */
@@ -4329,7 +4337,10 @@ export class Controller {
         this._privacy.destroy();
         this._audio.destroy();
         this._notifications.destroy();
+        this._overviewBlur.destroy();
         this._topBar.destroy();
+        this._bmsFollow.destroy();
+        Theme.setFollowed(null);
         this._shellProxy.destroy();
         this._daemon.destroy();
         this._settings = null;
@@ -4417,9 +4428,11 @@ export class Controller {
         }
         this._destroyMirrors();
         this._island?.destroy();
-        for (const service of [this._topBar, this._writer, this._appUsage, this._clipboard, this._focusMode, this._call,
-            this._privacy, this._audio, this._notifications, this._shellProxy, this._daemon])
+        for (const service of [this._topBar, this._overviewBlur, this._bmsFollow, this._writer, this._appUsage,
+            this._clipboard, this._focusMode, this._call, this._privacy, this._audio, this._notifications,
+            this._shellProxy, this._daemon])
             service?.destroy();
+        Theme.setFollowed(null);
         this._settings = null;
         Format.release();
     }

@@ -14,15 +14,15 @@ import * as Theme from '../../gnome-extension/src/theme.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../gnome-extension');
 
-test('the schema offers Black, Glass and Clear Glass, Black by default', () => {
+test('the schema offers Black, Glass, Clear Glass and Crystal, Black by default', () => {
     const schema = readFileSync(resolve(root, 'schemas/org.gnome.shell.extensions.notchfolk.gschema.xml'), 'utf8');
     const key = schema.match(/<key name="island-theme"[\s\S]*?<\/key>/)[0];
-    assert.deepEqual([...key.matchAll(/<choice value="([^"]+)"\/>/g)].map(m => m[1]), ['black', 'glass', 'clear']);
+    assert.deepEqual([...key.matchAll(/<choice value="([^"]+)"\/>/g)].map(m => m[1]), ['black', 'glass', 'clear', 'crystal']);
     assert.match(key, /<default>'black'<\/default>/);
 });
 
-test('glass and clear show what is behind them; black, and any name it doesn\'t know, is solid black', () => {
-    for (const name of ['glass', 'clear']) {
+test('glass, clear and crystal show what is behind them; black, and any name it doesn\'t know, is solid black', () => {
+    for (const name of ['glass', 'clear', 'crystal']) {
         Theme.setTheme(name);
         assert.equal(Theme.translucent(), true);
         assert.ok(Theme.blur());
@@ -50,6 +50,44 @@ test('clear glass keeps Notchfolk\'s blur while letting more of the backdrop thr
     assert.equal(Theme.blur().radius, glassRadius);
     assert.ok(tone() > glassTone);
     assert.ok(Theme.fill()[3] < 0.1);
+});
+
+test('crystal has no smoke, keeps colour, and adds ripples and a round bezel', () => {
+    Theme.setTheme('glass', 0);
+    const glass = Theme.blur();
+    for (const tint of [0, 100]) {
+        Theme.setTheme('crystal', tint);
+        const blur = Theme.blur();
+        assert.equal(Theme.fill()[3], 0);
+        assert.deepEqual([blur.lo, blur.span, blur.gamma, blur.small, blur.large, blur.brightness], [0, 1, 1, 1, 1, 1]);
+        assert.ok(blur.knee >= 0.25 && blur.deep > 0.5);
+        assert.ok(blur.radius >= 10 && blur.radius < glass.radius);
+        assert.ok(blur.frost > 0 && blur.ripple > blur.frost);
+        assert.ok(blur.lens > 0 && blur.band >= blur.lens && blur.spread > 0);
+        assert.ok(Theme.edge().top > Theme.edge().bottom);
+    }
+});
+
+test('white text keeps contrast on Crystal over a white page', () => {
+    const toned = light => {
+        const blur = Theme.blur(), [r, , , alpha] = Theme.fill();
+        const hold = Math.min(1, Math.max(0, (light - blur.knee) / (1 - blur.knee)));
+        const value = blur.lo + blur.span * light ** blur.gamma * (1 - blur.deep * hold * hold * (3 - 2 * hold));
+        return value * (1 - alpha) + r * alpha;
+    };
+    const luminance = value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    Theme.setTheme('crystal');
+    for (let light = 0; light <= 1; light += 0.05) {
+        const contrast = 1.05 / (luminance(toned(light)) + 0.05);
+        assert.ok(contrast >= 4.5, `Crystal over backdrop ${light.toFixed(2)}: ${contrast.toFixed(1)}:1`);
+    }
+});
+
+test('Glass and Clear Glass have no ripples', () => {
+    for (const [name, tint] of [['glass', 0], ['glass', 100], ['clear', 0]]) {
+        Theme.setTheme(name, tint);
+        assert.equal(Theme.blur().frost ?? 0, 0);
+    }
 });
 
 test('the glass tint runs from clear glass to dark smoked glass, still blurred', () => {

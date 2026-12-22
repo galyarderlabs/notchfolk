@@ -132,6 +132,12 @@
 #panel.notchfolk-panel .panel-button:active, #panel.notchfolk-panel .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.28); }
 #panel.notchfolk-panel .panel-button:active:hover, #panel.notchfolk-panel .panel-button:checked:hover { box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.32); }
 #panel.notchfolk-panel .panel-button#panelActivities .workspace-dot { background-color: #ffffff; }
+#panel.notchfolk-light-bar .panel-button { color: #1d1d1f; }
+#panel.notchfolk-light-bar .panel-button:focus, #panel.notchfolk-light-bar .panel-button:hover { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.1); }
+#panel.notchfolk-light-bar .panel-button:active, #panel.notchfolk-light-bar .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.18); }
+#panel.notchfolk-light-bar .panel-button#panelActivities .workspace-dot { background-color: #1d1d1f; }
+#panel.notchfolk-light-bar .panel-button.screen-recording-indicator,
+#panel.notchfolk-light-bar .panel-button.screen-sharing-indicator { color: #ffffff; }
 /* Screen recording and sharing keep GNOME's own red and orange (its dark style's, as the bar is). */
 #panel.notchfolk-panel .panel-button.screen-recording-indicator:focus,
 #panel.notchfolk-panel .panel-button.screen-recording-indicator:hover { box-shadow: inset 0 0 0 100px #d61f2d; }
@@ -148,13 +154,6 @@
 
 /* Notchfolk's own clock in the bar (Settings → Clock in the top bar): figures that keep their width as minutes turn. */
 #panel .notchfolk-bar-clock-label { font-feature-settings: "tnum"; }
-
-/* The glass bar has no colour, so its text and icons carry a soft shadow to
- * stay readable on a light wallpaper. */
-#panel.notchfolk-glass-bar .panel-button {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-}
 
 /* Medium weight, calmer than the theme's bold. */
 #panel.notchfolk-compact-bar .panel-button {
@@ -2773,3 +2772,28 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-row-figure.critical { color: #ff968d; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-count-reminders { color: #ffb340; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-meter-track { background-color: rgba(255, 255, 255, 0.16); }
+
+#notchfolkIsland.notchfolk-crystal .notchfolk-notification-row,
+#notchfolkIsland.notchfolk-crystal .notchfolk-cal-event,
+#notchfolkIsland.notchfolk-crystal .notchfolk-cal-world-row,
+#notchfolkIsland.notchfolk-crystal .notchfolk-clip,
+#notchfolkIsland.notchfolk-crystal .notchfolk-output-button.active,
+#notchfolkIsland.notchfolk-crystal .notchfolk-home-card,
+#notchfolkIsland.notchfolk-crystal .notchfolk-device-card,
+#notchfolkIsland.notchfolk-crystal .notchfolk-segmented,
+#notchfolkIsland.notchfolk-crystal .notchfolk-stepper,
+#notchfolkIsland.notchfolk-crystal .notchfolk-entry {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+#notchfolkIsland.notchfolk-crystal .notchfolk-notification-row:hover,
+#notchfolkIsland.notchfolk-crystal .notchfolk-clip:hover,
+#notchfolkIsland.notchfolk-crystal .notchfolk-home-card:hover { background-color: rgba(255, 255, 255, 0.15); }
+#notchfolkIsland.notchfolk-crystal .notchfolk-home-card { border-color: transparent; }
+#notchfolkIsland.notchfolk-crystal .notchfolk-notification-row.critical { background-color: rgba(255, 69, 58, 0.26); }
+#notchfolkIsland.notchfolk-crystal .notchfolk-notification-row.critical:hover { background-color: rgba(255, 69, 58, 0.32); }
+#notchfolkIsland.notchfolk-crystal .notchfolk-tab:checked {
+  background-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+#notchfolkIsland.notchfolk-crystal .notchfolk-cal-month-name { color: #ff7369; }

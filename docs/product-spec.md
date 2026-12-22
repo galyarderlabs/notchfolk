@@ -71,24 +71,22 @@ with what it shows (a time going from 9:59 to 10:00 too) at its sides, the
 clock staying where it is, and a sign that comes in fades in.
 
 The top bar is slimmed to a thin bezel (status icons and the tray stay in
-it) and see-through like glass, with no colour of its own. Settings → Bar & Dock → Top Bar
+it) and see-through like glass, with no colour of its own. Settings → Bar & Dock → Top Bar Colour
 → Black top bar beside windows (off by default) turns a see-through or grey bar
 black while an app's window on the main display reaches it (its top within 5 px
 of the bar: maximized, tiled or moved up there), not in the overview; the bar
 eases between the two as GNOME's does, and the island stays where it is. The island has
-three looks, chosen in Settings → Island → Appearance → Island ("Black, glass, or clear
-glass that shows what is behind it, blurred"); Black is the default:
+four looks, chosen in Settings → Island → Appearance → Island; Black is the default:
 
 - **Black**: a black notch hanging from the top edge of the screen with
   concave shoulders.
-- **Glass**: what is behind it (windows and wallpaper) blurred (GNOME Shell's
-  blur, radius 40) and toned in the same pass: its lightness held in a
-  narrow, even band, so a white page and a dark wallpaper beside it end close
-  together, and its brightest held up to a fifth deeper still, so text reads
-  at 4.5:1 or more over a white page; its colour let through softly (less on the closed island and
-  alerts, so small pills stay clean; more once open); under a thin cool smoke
-  of rgba(15, 17, 23) at 45%, with a sheen, a soft glow inside the edge and a
-  1 px white rim lit from 7% at the top to 24% at the bottom.
+- **Glass**: what is behind it (windows and wallpaper) blurred with GNOME
+  Shell's blur (radius 22) and toned in the same pass. Notchfolk's brighter
+  glass keeps colour in a wide band (`lo` 0.08, `span` 0.78), holds bright
+  backdrops deeper from `knee` 0.35 (`deep` 0.30), and adds a cool milky fill
+  of rgba(89, 97, 115) at 30%. Its custom dome lens bends the backdrop across
+  the face (`lens` 64, `band` 32, `spread` 1.0), with sheen, a soft inner glow,
+  and a white rim lit from 38% at the top to 24% at the bottom.
 - **Clear Glass**: a lighter, near-transparent glass keeping Glass's blur and
   light-catching edge, under a faint veil of rgba(5, 6, 9) at 7% instead of
   Glass's milky fill. More of what is behind shows through: its lightness held
@@ -97,6 +95,13 @@ glass that shows what is behind it, blurred"); Black is the default:
   0.55, `deep` 0.25), with crisp edge refraction (`lens` 24, `band` 26,
   `spread` 0.80, `rim` 0.55) and little sheen or glow. It shares Glass's
   translucent controls and accent styling, without the tint slider.
+- **Crystal**: built-in rippled clear glass with no smoke and no requirement
+  for Blur My Shell or another extension. It uses a smaller radius-12 blur,
+  holds bright backdrops deeper (`knee` 0.30, `deep` 0.60), and adds still
+  simplex-noise ripples (`frost` 0.1, `ripple` 0.5), fine grain (0.1), colour
+  fringe (`spread` 0.117), and a round refractive bezel (`lens` 22, `band` 54).
+  Its panes and selected tabs use a faint white glass layer rather than a dark
+  smoke.
 
 For **Glass**, a Glass slider beside it (Settings → Island → Appearance → Glass) runs from that glass to
 dark smoked glass, as GNOME Shell's own blurred menus: what is behind dimmed to
@@ -105,11 +110,13 @@ glow, a faint rim. Buttons, rows and fields follow it; on the dark end they
 are flat panes of white, so channels such as the timer's steppers still show.
 
 Glass is cut to the island's exact shape, shoulders and corners included, so
-nothing shows outside it, and everything on it is made of the same material:
-buttons frosted (white at 14%, lit along the top), rows and cards a pane with
-a lit rim, commands and code sunk in darker wells, a call's preview with the
-glass round its corners, and greys a step brighter so text reads over bright
-windows. An answer (Allow, Run, Join), a toggle that is on (Do Not Disturb,
+nothing shows outside it. Its lit edge continues smoothly through the
+shoulders, and its copy of the top bar uses the bar's transformed position
+through every holder rather than assuming GNOME's original panel box. Everything
+on it is made of the same material: buttons frosted (white at 14%, lit along
+the top), rows and cards a pane with a lit rim, commands and code sunk in
+darker wells, a call's preview with the glass round its corners, and greys a
+step brighter so text reads over bright windows. An answer (Allow, Run, Join), a toggle that is on (Do Not Disturb,
 Mute, lyrics, the output button, world clocks), the volume's fill and the
 caret take GNOME's accent colour (the user's, from GNOME 47; blue before); an
 OK stays white. The assistant's and the alerts' light follows the island's
@@ -127,7 +134,7 @@ a command's output) are white at 46% on Black, the least that reads at
 4.5:1, and 64% on Glass. A control that can't act is dimmed to 35% opacity
 on Black, 41% on Glass, and takes the new look's dimming at once when the
 look changes. Usage bars and AI alert tones share the plan's exact mark colours; those AI colours stay
-unchanged on Glass and Clear Glass, while an unknown alert tone falls back to neutral.
+unchanged on Glass, Clear Glass and Crystal, while an unknown alert tone falls back to neutral.
 
 Closed, the island sits inside the 32 px bar (against 26 px of bar when it
 hangs below instead), 28 px tall, so it stops just short of maximised
@@ -143,8 +150,9 @@ the bar instead ("Compact, hanging"); Island height (24–40 px) then takes
 the place of the space below the island.
 
 Type is set in Inter (installed with Notchfolk), semibold for titles, nothing heavier than bold, and slightly tighter
-tracking on large figures. The island's text fields keep their own look
-when Blur my Shell restyles the shell's.
+tracking on large figures. Notchfolk adds no text or icon shadow to the top
+bar; its camera, Home, alert and assistant styling keeps its own deliberate
+shading.
 
 A slider takes the bar from glass to black; the island keeps its look. All
 the way to black, bar and island read as one shape: the shoulders then curve
@@ -159,6 +167,33 @@ in the bar's own style: it writes it only when it is not in effect (however
 another extension spells or orders the style), keeps other extensions'
 declarations as they are, puts its colour back if another extension takes
 it out, and takes out only its own when it stops.
+
+Four optional appearance integrations are off by default and local only:
+
+- **Blur pill with Blur My Shell** delegates only an eligible Glass or Clear
+  Glass pill to Blur My Shell's Popups pipeline. Notchfolk keeps its own
+  backdrop until Blur My Shell acknowledges the target; split, tabbed, lifted
+  and otherwise unsupported shapes stay native. Crystal and followed looks
+  never delegate. The Settings row is hidden when Blur My Shell is absent.
+- **Follow Blur My Shell** reads the pipeline for the top bar from either a
+  user installation's schemas or the distribution's system schemas. In this
+  slice it covers the island and leaves the top bar's colour to Blur My Shell;
+  it does not claim menu or dock coverage before those surfaces land. Saved
+  Notchfolk looks and colour choices are not rewritten. Conflicting controls
+  say “Controlled by Blur My Shell,” and the saved look returns as soon as
+  following stops.
+- **Blur the overview's background** caches wallpaper layers through GNOME's
+  shared BackgroundManager/BackgroundSource instead of redrawing every frame,
+  adding no separate wallpaper loader or request flow. It yields to an active
+  Blur My Shell and destroys every layer when rebuilt or disabled.
+- **Dark text on a light wallpaper** reads only native local wallpaper files,
+  never the screen and never a network URI. Luminance hysteresis (0.62/0.54)
+  prevents flicker; overview transitions suppress the light-bar class, and
+  disabling the option or Notchfolk removes the reader, signals and class.
+
+Notchfolk sends nothing anywhere through these integrations and adds no network
+endpoint. Disabling Notchfolk or Blur My Shell restores the previous desktop
+state without requiring either integration.
 
 ### State details
 

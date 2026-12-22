@@ -105,6 +105,8 @@ Codex's own logs on this computer, with no network at all.
   `~/.cache/notchfolk/runs` (readable by you only), deleted once Notchfolk has
   followed each to its end.
 - Caches of covers and lyrics, in `~/.cache/notchfolk`.
+- Blur My Shell integration and wallpaper-driven top-bar text are local only: Notchfolk reads the other extension's settings and native wallpaper files on this computer. These integrations send nothing anywhere.
+- Overview blur reuses GNOME's shared `BackgroundSource` ([GNOME 46](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/46.0/js/ui/background.js), [current](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/background.js)), not a separate wallpaper loader. It adds no wallpaper endpoint or request flow and sends nothing anywhere.
 - What your login shell sets for your AI tools: once at start, notchfolkd runs
   your shell as a login shell to read its environment, and keeps only
   `PATH` and the variables those tools read (`CLAUDE_CONFIG_DIR`,

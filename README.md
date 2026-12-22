@@ -321,7 +321,10 @@ takes its expressions from [bloub](https://github.com/jeremy-prt/bloub) by
 Jérémy Perret, under the MIT License
 ([notice](gnome-extension/NOTICE-bloub.txt)). The calendar icon takes its shape
 from [Lucide](https://lucide.dev)'s "calendar-days", under the ISC License
-([notice](gnome-extension/NOTICE-lucide.txt)).
+([notice](gnome-extension/NOTICE-lucide.txt)). Crystal's shader includes
+[webgl-noise](https://github.com/ashima/webgl-noise) under the MIT License and
+GPL-licensed effects attributed to Blur My Shell
+([notice](gnome-extension/NOTICE-crystal.txt)).
 
 ---
 
