@@ -84,7 +84,7 @@ test('legacy Settings deep links resolve to a reviewed page', () => {
 });
 
 test('every schema key has one reviewed Settings row or a named internal purpose', () => {
-    const literalRows = [...prefs.matchAll(/(?:switchRow|choiceRow|spinRow|shortcutRow)\(settings,\s*'([^']+)'/g)]
+    const literalRows = [...prefs.matchAll(/(?:switchRow|choiceRow|spinRow|shortcutRow|cavaRow)\(settings,\s*'([^']+)'/g)]
         .map(match => match[1]);
     const counts = new Map();
     for (const key of literalRows)

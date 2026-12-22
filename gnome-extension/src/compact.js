@@ -14,6 +14,8 @@ import St from 'gi://St';
 import {paletteFor} from './bot.js';
 import {BotIcon} from './botIcon.js';
 import {capsuleActivities, fitSigns, statusPageAt} from './barRules.js';
+import * as Cava from './cava.js';
+import {listener} from './cavaCore.js';
 import {iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import * as Playback from './playback.js';
@@ -291,6 +293,14 @@ export const CompactView = GObject.registerClass({
             settings.connect(`changed::compact-${kind}`, () => this._refresh()));
         this._karaokeChanged = settings.connect('changed::compact-karaoke', () => this._refresh());
         this._songTitleChanged = settings.connect('changed::compact-song-title', () => this._refresh());
+        this._followsMusic = false;
+        const heard = listener();
+        this._onLevels = levels => {
+            if (!this._destroyed)
+                this._bars.levels = heard(levels, GLib.get_monotonic_time() / 1000);
+        };
+        this._barsChanged = settings.connect('changed::bars-follow-music', () => this._syncBars());
+        this._bars.connect('notify::mapped', () => this._syncBars());
         /** Whether the song's title and artist hold the clock's and the date's places (see `_refresh`). */
         this._showsSong = false;
         this._songShown = false;
@@ -1006,8 +1016,17 @@ export const CompactView = GObject.registerClass({
 
     /** Bars dance only when on screen, the user is here and the song plays. */
     _syncBars() {
-        this._bars.playing = this.mapped && !this._idle &&
+        const playing = this.mapped && !this._idle &&
             !this._settings.get_strv('hidden-pages').includes('music') && Playback.isPlaying(this._daemon.state.nowPlaying);
+        this._bars.playing = playing;
+        const follows = playing && this._bars.mapped && this._settings.get_boolean('bars-follow-music');
+        if (follows === this._followsMusic)
+            return;
+        this._followsMusic = follows;
+        if (follows)
+            Cava.listen(this._onLevels);
+        else
+            Cava.unlisten(this._onLevels);
     }
 
     /** Shows how long the screen has been recording, once a second while on screen. */
@@ -1210,6 +1229,8 @@ export const CompactView = GObject.registerClass({
             this._settings.disconnect(id);
         this._settings.disconnect(this._karaokeChanged);
         this._settings.disconnect(this._songTitleChanged);
+        this._settings.disconnect(this._barsChanged);
+        Cava.unlisten(this._onLevels);
         this._cancelKaraokeTick();
         this._settings.disconnect(this._pagesChanged);
         for (const id of this._botLookChanged)

@@ -16,7 +16,7 @@ import St from 'gi://St';
 
 import {BATTERY_COLORS, BATTERY_OUTLINE, batteryGeometry, batteryName, batteryState, boltWidth, drawBolt, shownPercent}
     from './batteryRules.js';
-import {loudestOf, waveLevel} from './cavaCore.js';
+import {barLevels, loudestOf, waveLevel} from './cavaCore.js';
 import {cssLength, iconSize, onUiScale, px, uiScale} from './compat.js';
 import {cutAtWord} from './linesRules.js';
 import * as Theme from './theme.js';
@@ -769,6 +769,8 @@ class Bar extends St.Widget {
     }
 });
 
+const BARS_EASE = 0.4;
+
 /** Equaliser bars that dance while music plays. */
 export const Bars = GObject.registerClass(
 class Bars extends St.BoxLayout {
@@ -777,6 +779,7 @@ class Bars extends St.BoxLayout {
         super._init({style_class: 'notchfolk-bars', y_align: Clutter.ActorAlign.CENTER});
         this._maxHeight = height;
         this._playing = false;
+        this._following = false;
         this._bars = [];
         /** Each bar's bounce: its scale goes `from` → `to` over `duration` ms from `start` (-1: the next frame). */
         this._bounces = [];
@@ -813,6 +816,21 @@ class Bars extends St.BoxLayout {
         return [0.45, 1, 0.7, 0.35, 0.8][index % 5];
     }
 
+    set levels(levels) {
+        const following = Boolean(levels);
+        if (following !== this._following) {
+            this._following = following;
+            if (following)
+                this._stop();
+            else if (this._playing)
+                this._bars.forEach((_bar, index) => this._bounce(index));
+        }
+        if (!following || !this._playing || !this.mapped)
+            return;
+        const heights = barLevels(levels, this._bars.length);
+        this._bars.forEach((bar, index) => (bar.scale_y += (heights[index] - bar.scale_y) * BARS_EASE));
+    }
+
     /** Animates the bars. Costs a redraw per frame, so only use when visible. */
     set playing(playing) {
         if (playing === this._playing)
@@ -837,7 +855,7 @@ class Bars extends St.BoxLayout {
         const bar = this._bars[index];
         const settings = St.Settings.get();
         // With animations off the bars rest where they are.
-        bounce.on = this._playing && bar.mapped && settings.enable_animations;
+        bounce.on = this._playing && !this._following && bar.mapped && settings.enable_animations;
         if (bounce.on) {
             bounce.from = bar.scale_y;
             bounce.to = 0.25 + Math.random() * 0.75;

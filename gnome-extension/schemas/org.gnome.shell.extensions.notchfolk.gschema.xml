@@ -285,6 +285,11 @@
       <summary>The seekbar waves with the music</summary>
       <description>While a song plays on the open player or lyrics, the played part of the seekbar waves as loud as the music, from cava (which must be installed). Cava runs only then; it listens on this computer and sends nothing anywhere.</description>
     </key>
+    <key name="bars-follow-music" type="b">
+      <default>false</default>
+      <summary>The closed island's bars move with the music</summary>
+      <description>While a song plays, the bars on the closed island stand as high as the music is loud, low notes on the left, from cava (which must be installed). Cava runs only while the bars show; it listens on this computer and sends nothing anywhere.</description>
+    </key>
     <key name="check-updates" type="b">
       <default>true</default>
       <summary>Say when a newer Notchfolk is out</summary>

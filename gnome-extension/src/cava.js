@@ -3,8 +3,8 @@
 // Copyright (C) 2026 Galyarder Labs
 
 // Cava (https://github.com/karlstav/cava) listens to what the computer plays and prints how loud each band is;
-// Notchfolk runs it only while the seekbar's wave is on show and a song plays, and moves the wave with it. Nothing
-// of cava is installed or changed: it must be there already. After @ProMaster420's cava code for Isle (#70).
+// Notchfolk runs it only while a seekbar wave or closed-island bars are on show and a song plays. Nothing of cava
+// is installed or changed: it must be there already. After @ProMaster420's cava code for Isle (#70).
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -45,7 +45,7 @@ export class CavaSource {
 
     /** Starts cava, unless it runs already or failed less than a minute ago. */
     start() {
-        if (this._process || this._destroyed)
+        if (this._process || this._again || this._destroyed)
             return;
         if (this._failedAt && GLib.get_monotonic_time() - this._failedAt < FAILED_PAUSE_MS * 1000)
             return;
@@ -139,7 +139,7 @@ export class CavaSource {
         };
         read();
 
-        // It ended by itself: with no frame ever, the next sound server; with some, it is over until wanted again.
+        // It ended by itself: with no frame ever, the next sound server; with some, a restart while still wanted.
         process.wait_async(null, () => {
             if (run !== this._run)
                 return;

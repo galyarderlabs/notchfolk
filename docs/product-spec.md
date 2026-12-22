@@ -384,8 +384,12 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
   to the next second, so the last second reads 0:01 rather than 0:00. The bars dance only while the song plays and
   the closed island is on screen, and rest
   after a minute without input; paused, they rest and dim, and the cover stays until the player
-  closes (a browser's, until it is over). While paused, × on the Music page puts the player away until
-  it plays again.
+  closes (a browser's, until it is over). With Settings → Alerts → Music → **Bars move with the music**
+  on (and cava installed), the bars follow the song instead, low notes on the left. Closed islands share
+  one cava, which runs only while an enabled bar set is mapped and its song plays, and stops with the last
+  one. True short rests remain visible; after 1.5 s without useful cava input, the bars dance again rather
+  than flatten when cava hears the wrong source. A cava that exits after producing frames restarts after
+  5 s while still wanted. While paused, × on the Music page puts the player away until it plays again.
 - Privacy dots, in the same island after the right side's sign: green camera, orange microphone,
   blue screen sharing (7 px, 4 px apart). On a call the microphone's dot shows only while another app
   records too. Settings → Island → Behaviour → Privacy indicators. While the Shelf is shared with a phone,
@@ -1242,4 +1246,6 @@ hovering opens the Notifications page.
   waits on one held request at a time and asks nothing while hidden. Files stream to and from disk in
   64 KiB pieces, never whole in memory.
 - Moving parts that loop (music bars, the recording dot) run only while on
-  screen; the music bars also rest after a minute without input.
+  screen; the music bars also rest after a minute without input. Optional cava-driven bars share one local
+  process across closed islands; it stops when the last visible, enabled, playing listener goes away, and
+  its 5 s restart timer is cancelled with that last listener.

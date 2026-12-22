@@ -148,6 +148,9 @@ test('a cava that exits after valid frames restarts after five seconds', () => {
     assert.equal(timeouts.size, 1);
     const [id, timer] = [...timeouts.entries()][0];
     assert.equal(timer.ms, 5000);
+    source.start();
+    assert.equal(processes.length, 1, 'a repeated want does not bypass the restart delay');
+    assert.equal(timeouts.size, 1);
     fireTimeout(id);
     assert.equal(processes.length, 2);
     assert.equal(source.running, true);

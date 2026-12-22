@@ -1640,6 +1640,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         settings.bind('lyrics-online', netease, 'sensitive', Gio.SettingsBindFlags.GET);
         music.add(netease);
         music.add(seekbarWaveRow(settings));
+        music.add(cavaRow(settings, 'bars-follow-music', 'Bars move with the music',
+            'The closed island’s bars rise with the song, from cava, only while they show'));
         page.add(music);
 
         const calendar = new Adw.PreferencesGroup({title: 'Calendar and Timer'});
@@ -2038,8 +2040,12 @@ function lockSwitch(row, locked) {
 /** The seekbar's wave, from cava: greyed out, saying so, while cava isn't installed (looked for each time
  * Settings open). */
 function seekbarWaveRow(settings) {
-    const row = switchRow(settings, 'seekbar-wave', 'Seekbar moves with the music',
+    return cavaRow(settings, 'seekbar-wave', 'Seekbar moves with the music',
         'The played part swells as loud as the song, from cava, only while the player is open');
+}
+
+function cavaRow(settings, key, title, subtitle) {
+    const row = switchRow(settings, key, title, subtitle);
     if (GLib.find_program_in_path('cava') === null) {
         lockSwitch(row, true);
         row.subtitle = 'Needs cava: install it from your distribution’s packages (for example, sudo apt install cava)';
