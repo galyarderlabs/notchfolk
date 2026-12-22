@@ -11,10 +11,24 @@ Isle's changelog from before the fork, kept for reference.
 ### Added
 
 - **Per-provider thinking levels.** Settings → Assistant can offer the thinking levels a selected provider/model actually advertises, with Medium initially when available and an explicit Provider default. Unsupported saved choices fall back without being rewritten, unknown capabilities keep the row hidden and legacy behavior, and changes apply to new conversations only. Hermes supports exact advertised provider/model routes through `model_options.reasoning_effort`; generic OpenAI-compatible/BYOK endpoints remain legacy because no uniform capability contract is verified. See `docs/thinking-levels.md` for sources and provider limits.
+- **More assistant shapes and display scaling.** The assistant gains 25 object shapes, Natural colours, per-shape eye fitting, and palette/part transitions. GNOME Text Size and display scale now reach the island and Shelf helper without stacking zoom twice, while Large type has its own generated 1.12× stylesheet.
+- **Crystal, desktop integrations, and new bar surfaces.** Crystal joins Black, Glass, and Clear Glass. Optional Blur My Shell delegation/following and cached overview blur are local-only integrations. The standalone island opens native Quick Settings, top-bar items and menus are opt-in, and the new opt-in dock supports looks, magnification, running indicators, Trash, and overview coordination.
+- **A more useful closed island and Home.** Date visibility is configurable with fresh-install/upgrade preservation, status icons open their pages, the closed timer has a draining dial and second countdown, DND uses a crossed-out bell, and Home cards use balanced rows with Music weighted as two slots.
+- **Media, Timer, Calendar, Call, and Devices updates.** Optional cava-driven bars and album-cover hiding are additive, failed covers retry with capped backoff, and a hung MPRIS player is isolated from healthy players. Timer gains page presets and legacy auto-start settlement, Calendar gains a timetable and current-time rules, Call gains labelled controls and a fallback frame, and Devices gains an opt-in tiled layout.
+- **Notifications, Apps, Clipboard, and Vitals redesigns.** Notifications gain urgency styling, fold/clear and swipe dismissal, replace/transient updates, and draggable alerts. Apps bars use icon colours and Clipboard shows source app/age. Vitals gains CPU/memory/GPU/network cards, bounded graphs, explicit unavailable-versus-zero states, and sampling only while a visible consumer needs it; Notchfolk's additional More metrics remain.
+- **Vertical Clipboard and independent paste.** Clipboard supports horizontal/vertical layouts, one to three columns, saved dimensions, two-dimensional keyboard navigation, and proportional image previews. Keyboard and mouse auto-paste are independent, with mouse paste off by default and existing privacy guards intact.
+- **GNOME clock preservation and Settings previews.** `keep-gnome-clock` can leave GNOME's clock in the bar and restore its exact placement later. `preview-settings=true` maps every public key to a bounded page preview or an explicit no-preview decision, including Notchfolk-only pages and provider/route/thinking exclusions.
+- **NixOS, Home Manager, and Bluetooth guidance.** A local-checkout flake provides the Notchfolk package and both declarative modules; NixOS uses system dconf and Home Manager writes only absent settings. The README also documents BlueZ/WirePlumber recovery for headsets that report no battery information.
+
+### Changed
+
+- **Settings are organized by purpose.** Nine top-level pages replace the catch-all layout while preserving existing deep links and every custom Router/MCP/Daily Life page. About now carries Notchfolk's own logo, name, and version; upstream attribution remains in the repository and licence notices.
+- **Two applicable dependency patches.** `env_logger` moves from 0.11.11 to 0.11.13 and `tokio` from 1.54.1 to 1.54.2. `serde` stays at 1.0.230, `ureq` at 3.6.0, and no `jiff` dependency or unrelated lockfile update is added.
 
 ### Fixed
 
-- **Split pills include a timer on its own.** With Split pills on, a running or paused timer gets its own capsule even without music, a call, or a recording. An idle timer still shows no capsule, and music alone keeps one pill.
+- **Split pills include a timer on its own.** With Split pills on, a running or paused timer gets its own capsule even without music, a call, or a recording. An idle timer still shows no capsule, music alone keeps one pill, and the saved split shape is applied before the initial compact measurement.
+- **Isle migration no longer blindly overwrites Notchfolk settings.** Generic and System→Vitals values require a compatible target at its default, explicit user values are preserved even when equal to that default, malformed source values are rejected, missing or incompatible targets stay unchanged, and an unreadable target snapshot fails closed. Raw dconf fallback has no bulk-load path and never flattens nested groups into root keys.
 
 ## [1.8.0] - 2026-12-21
 

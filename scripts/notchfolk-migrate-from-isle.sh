@@ -179,21 +179,80 @@ if ! $DRY_RUN; then
 fi
 
 schema_type() {
-    local range
+    local range kind
     range=$(gsettings range "$1" "$2" 2>/dev/null) || return 1
     case "$range" in
         'type '*) printf '%s\n' "${range#type }" ;;
+        'range '*)
+            kind=${range#range }
+            printf '%s\n' "${kind%% *}"
+            ;;
+        'enum') printf 's\n' ;;
+        'enum'$'\n'*) printf 's\n' ;;
         *) printf '%s\n' "$range" ;;
     esac
 }
 
+declare -A TARGET_KEYS=() TARGET_TYPES=() TARGET_USER_KEYS=()
+TARGET_USER_VALUES_READ=false
+TARGET_GUARD_MESSAGE=
+if gsettings list-schemas 2>/dev/null | grep -Fxq "$NEW_SCHEMA"; then
+    while IFS= read -r key; do
+        [ -n "$key" ] && TARGET_KEYS["$key"]=1
+    done < <(gsettings list-keys "$NEW_SCHEMA")
+fi
+if command -v dconf >/dev/null \
+    && target_dump=$(dconf dump "/org/gnome/shell/extensions/$NEW_APP/" 2>/dev/null); then
+    TARGET_USER_VALUES_READ=true
+    group=
+    while IFS= read -r line; do
+        case "$line" in
+            '[/]') group= ;;
+            '['*']') group=$line ;;
+            *=*)
+                key=${line%%=*}
+                if [ -z "$group" ]; then
+                    TARGET_USER_KEYS["$key"]=1
+                fi
+                ;;
+        esac
+    done <<< "$target_dump"
+fi
+
+target_type() {
+    local key=$1
+    [ -n "${TARGET_KEYS[$key]+present}" ] || return 1
+    if [ -z "${TARGET_TYPES[$key]+cached}" ]; then
+        TARGET_TYPES["$key"]=$(schema_type "$NEW_SCHEMA" "$key") || return 1
+    fi
+    printf '%s\n' "${TARGET_TYPES[$key]}"
+}
+
 target_is_default() {
-    local key=$1 expected=$2 current default target_type
-    target_type=$(schema_type "$NEW_SCHEMA" "$key") || return 1
-    [ "$target_type" = "$expected" ] || return 1
+    local key=$1 expected=$2 current default actual_type
+    TARGET_GUARD_MESSAGE=
+    if ! $TARGET_USER_VALUES_READ; then
+        TARGET_GUARD_MESSAGE='cannot be verified without a readable target dconf snapshot'
+        return 1
+    fi
+    if [ -n "${TARGET_USER_KEYS[$key]+present}" ]; then
+        TARGET_GUARD_MESSAGE='already has a user value'
+        return 1
+    fi
+    actual_type=$(target_type "$key") || return 1
+    [ "$actual_type" = "$expected" ] || return 1
     current=$(gsettings get "$NEW_SCHEMA" "$key" 2>/dev/null) || return 1
     default=$(GSETTINGS_BACKEND=memory gsettings get "$NEW_SCHEMA" "$key" 2>/dev/null)
     [ -n "$default" ] && [ "$current" = "$default" ]
+}
+
+report_target_default_skip() {
+    local key=$1
+    if [ -n "$TARGET_GUARD_MESSAGE" ]; then
+        say "skip: $key $TARGET_GUARD_MESSAGE"
+    else
+        say "skip: $key is absent, has a different type, or already has a chosen value"
+    fi
 }
 
 migrate_system_value() {
@@ -217,7 +276,7 @@ migrate_system_value() {
         return 0
     fi
     if ! target_is_default "$key" "$expected"; then
-        say "skip: $key is absent, has a different type, or already has a chosen value"
+        report_target_default_skip "$key"
         return 0
     fi
     if [ -z "$type" ] && ! GSETTINGS_BACKEND=memory gsettings set "$NEW_SCHEMA" "$key" "$value" 2>/dev/null; then
@@ -225,6 +284,29 @@ migrate_system_value() {
         return 0
     fi
     run gsettings set "$NEW_SCHEMA" "$key" "$value"
+    return 0
+}
+
+migrate_generic_value() {
+    local old=$1 type=$2 value=$3 source=$4 want
+    want=$(target_type "$old") || want=
+    if [ -z "$want" ]; then
+        say "skip: $old is absent in $NEW_SCHEMA; its value stays with the old schema"
+        return 0
+    fi
+    if [ -n "$type" ] && [ "$want" != "$type" ]; then
+        say "skip: $old is $want in $NEW_SCHEMA; its value stays with the old schema"
+        return 0
+    fi
+    if ! target_is_default "$old" "$want"; then
+        report_target_default_skip "$old"
+        return 0
+    fi
+    if ! GSETTINGS_BACKEND=memory gsettings set "$NEW_SCHEMA" "$old" "$value" 2>/dev/null; then
+        say "skip: $old has no valid $want value in $source; the target stays unchanged"
+        return 0
+    fi
+    run gsettings set "$NEW_SCHEMA" "$old" "$value"
     return 0
 }
 
@@ -237,43 +319,37 @@ if gsettings list-schemas 2>/dev/null | grep -Fxq "$NEW_SCHEMA" \
         if migrate_system_value "$key" "$type" "$value"; then
             continue
         fi
-        want=$(schema_type "$NEW_SCHEMA" "$key") || want=
-        if [ -n "$want" ] && [ "$want" = "$type" ]; then
-            run gsettings set "$NEW_SCHEMA" "$key" "$value"
-        else
-            say "skip: $key is ${want:-absent} in $NEW_SCHEMA; its value stays with the old schema"
-        fi
+        migrate_generic_value "$key" "$type" "$value" "$OLD_SCHEMA"
     done < <(gsettings list-recursively "$OLD_SCHEMA")
 else
-    # The old schema is often absent after installation. Read its raw dconf values,
-    # but map System keys only when the new schema verifies their type and default.
+    # The old schema is often absent after installation. Raw values need the same
+    # target schema, type, and default guards as values read through GSettings.
     say "note: settings schemas are not both present ($OLD_SCHEMA and $NEW_SCHEMA); trying dconf instead"
     if command -v dconf >/dev/null \
         && old_dump=$(dconf dump "/org/gnome/shell/extensions/$OLD_APP/") \
         && grep -q '^[^[]' <<< "$old_dump"; then
+        group=
         while IFS= read -r line; do
             case "$line" in
+                '[/]') group= ;;
+                '['*']')
+                    group=$line
+                    say "skip: $group is not a root settings group"
+                    ;;
                 *=*)
                     key=${line%%=*}
                     value=${line#*=}
-                    migrate_system_value "$key" "" "$value" || true
+                    if [ -n "$group" ]; then
+                        say "skip: $key in $group stays with the old schema"
+                        continue
+                    fi
+                    if migrate_system_value "$key" "" "$value"; then
+                        continue
+                    fi
+                    migrate_generic_value "$key" "" "$value" dconf
                     ;;
             esac
         done <<< "$old_dump"
-        if $DRY_RUN; then
-            say "would: copy the remaining settings with dconf dump/load"
-        else
-            printf '%s\n' "$old_dump" | sed \
-                -e '/^system-enabled=/d' \
-                -e '/^system-cpu=/d' \
-                -e '/^system-gpu=/d' \
-                -e '/^system-memory=/d' \
-                -e '/^system-network=/d' \
-                -e '/^system-network-graph=/d' \
-                -e '/^system-interval=/d' \
-                -e '/^shortcut-system=/d' \
-                | dconf load "/org/gnome/shell/extensions/$NEW_APP/"
-        fi
     else
         say "skip: no settings stored under $OLD_SCHEMA (or dconf is not installed)"
     fi
