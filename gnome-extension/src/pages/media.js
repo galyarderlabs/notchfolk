@@ -451,7 +451,17 @@ export const MediaPage = GObject.registerClass({
 
     /** Opens `mode`, or goes back to the player if it is open already. */
     _toggleMode(mode) {
-        this._mode = this._mode === mode ? 'player' : mode;
+        this.showMode(this._mode === mode ? 'player' : mode);
+    }
+
+    get mode() {
+        return this._mode;
+    }
+
+    showMode(mode) {
+        if (mode === this._mode)
+            return;
+        this._mode = mode;
         this._syncWatching();
         this._update();
         this.emit('width-changed');

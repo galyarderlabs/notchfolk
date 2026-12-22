@@ -11,6 +11,16 @@ or resolve through explicit aliases. About shows the packaged Notchfolk logo,
 name, and installed version; upstream attribution remains in the repository
 and licence notices rather than in the Settings UI.
 
+Settings → Island → Appearance → Preview changes is on by default. A changed
+setting with a mapped page or Music mode opens that target for 4.5 seconds
+after the last change; rapid changes share one bounded preview. Unavailable
+pages and an island already opened by the user do not start one. Shell-written
+state, shortcuts, assistant/provider/model/route/thinking choices, and the
+preview switch itself never open the island. Pointer entry cancels the pending
+close, and pointer or pin holds the preview open; otherwise it closes and the
+earlier Music mode returns 700 ms after closing. Destroy cancels every pending
+preview and restore timer.
+
 ## 1. Who it is for and what they need
 
 | As a user I want to… | So Notchfolk must… |

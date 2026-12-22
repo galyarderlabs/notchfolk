@@ -1435,6 +1435,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         ]));
         look.add(switchRow(settings, 'icon-only-tabs', 'Icon-only tabs',
             'Tabs show their icons only, for a clean, simple island'));
+        look.add(switchRow(settings, 'preview-settings', 'Preview changes',
+            'While a setting changes here, the island opens on what it changes for a few seconds, then closes'));
         look.add(switchRow(settings, 'capture-button', 'Capture button',
             'A screenshot button in the open island, beside the AI sparkle'));
         page.add(look);

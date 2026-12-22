@@ -44,6 +44,7 @@ import {NotificationCenter} from './notifications.js';
 import {OverviewBlur} from './overviewBlur.js';
 import {PrivacyMonitor} from './privacy.js';
 import {PeekView} from './peek.js';
+import {PREVIEWED_KEYS, previewTarget} from './previewMap.js';
 import {pageOrder, usageSwitch} from './pageOrder.js';
 import * as Playback from './playback.js';
 import {KeyboardWatcher, OsdHook, REACH_PX, TopBar, barTopInUiGroup, windowAtTop} from './shell.js';
@@ -83,6 +84,8 @@ const MOVE_CHECK_MS = 250;
 const STILL_OUTSIDE_MS = 30000;
 /** Grace period before closing when the pointer leaves. */
 const COLLAPSE_DELAY_MS = 300;
+const PREVIEW_MS = 4500;
+const PREVIEW_RESTORE_MS = 700;
 /** An alert the pointer rested on stays this long once it leaves, to finish reading. */
 const ALERT_LEAVE_MS = 1500;
 /** Touchpad travel over an alert that puts it away (up) or opens the island (down); a wheel's click is one. */
@@ -260,6 +263,7 @@ export class Controller {
         /** A warm-up the island opened in the middle of, and whether it was of all (see `_warmUp`); else null. */
         this._warmHeld = null;
         this._expandWanted = false;
+        this._preview = null;
         /** The greeting still to say, once, this load (see `_showHello`); spent the moment it is tried. */
         this._helloPending = true;
         /** The greeting on screen now. */
@@ -973,6 +977,8 @@ export class Controller {
             () => setCoversShown(this._settings.get_boolean('album-covers'))));
         for (const key of ['island-theme', 'glass-tint', 'blur-my-shell'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncTheme()));
+        for (const key of PREVIEWED_KEYS)
+            this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._previewSetting(key)));
         // Changed: the clocks on show change at once, the rest as they next draw.
         for (const key of ['clock-format', 'clock-meridiem', 'clock-seconds']) {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => {
@@ -2481,6 +2487,11 @@ export class Controller {
 
     /** The pointer came or went: holds or times out alerts and answers, and opens or closes the island. */
     _onHoverChanged(moved = false) {
+        if (this._island.hovered) {
+            this._cancel('preview');
+            this._cancel('preview-restore');
+            this._preview = null;
+        }
         // With copies, the island stays on the display the pointer is on it in, until the pointer leaves.
         if (this._island.hovered && this._mirrors.length) {
             this._pointedMonitor = this._monitor;
@@ -3072,6 +3083,41 @@ export class Controller {
         // A squeezed panel box grows without a new width: measured again as the island opens.
         this._syncExpandedRoom();
         this._render();
+    }
+
+    _previewSetting(key) {
+        if (this._destroying || !this._settings.get_boolean('preview-settings'))
+            return;
+        const target = previewTarget(key);
+        if (!target || (this._expandWanted && !this._preview))
+            return;
+        const page = target.page ? this._expanded?.pageNamed(target.page) : null;
+        if (target.page && !page?.available)
+            return;
+        const music = this._expanded.pageNamed('music');
+        this._preview ??= {mode: music?.mode ?? null};
+        this._cancel('preview-restore');
+        if (target.mode && music)
+            music.showMode(target.mode);
+        this.expand(target.page);
+        this._later('preview', PREVIEW_MS, () => this._endPreview());
+    }
+
+    _endPreview() {
+        const preview = this._preview;
+        if (!preview)
+            return;
+        if (this._island.hovered || this._pinned) {
+            this._preview = null;
+            this._cancel('preview-restore');
+            return;
+        }
+        this._preview = null;
+        this.collapse();
+        const music = this._expanded.pageNamed('music');
+        if (preview.mode && music && music.mode !== preview.mode) {
+            this._later('preview-restore', PREVIEW_RESTORE_MS, () => music.showMode(preview.mode));
+        }
     }
 
     /** Closes the open island or the assistant, then shows what waited. */

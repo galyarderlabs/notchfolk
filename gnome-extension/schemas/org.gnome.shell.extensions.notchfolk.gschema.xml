@@ -104,6 +104,11 @@
       <summary>Tabs show their icons only</summary>
       <description>When on, no tab in the open island's header says its page's name; the tabs look as ever, the open one's pill round its icon alone. The header then asks for less room. Screen readers still read each tab's name.</description>
     </key>
+    <key name="preview-settings" type="b">
+      <default>true</default>
+      <summary>Preview changes from Settings</summary>
+      <description>When a setting changes here, the island opens on the affected page or Music mode for a few seconds, then closes unless the pointer is on it or the island is pinned. Shell-written state, shortcuts, and assistant choices never open a preview.</description>
+    </key>
     <key name="capture-button" type="b">
       <default>false</default>
       <summary>Capture button in the open island</summary>
