@@ -59,6 +59,7 @@ test('a screen reader hears the level, and that it charges', () => {
 
 test('the level fills the inside in proportion, all of the body at 100', () => {
     assert.deepEqual(BATTERY_SIZES.devices, [30, 14]);
+    assert.deepEqual(BATTERY_SIZES.home, [26, 12]);
     for (const [width, height] of Object.values(BATTERY_SIZES)) {
         const empty = batteryGeometry(width, height, 0);
         assert.equal(empty.fill, 0);

@@ -110,6 +110,8 @@ const SERVICE_GRACE_MS = 5000;
 const KEYBOARD_LESS_CLOSE_MS = 4000;
 /** Notifications waiting to be shown past this many come as one summary. */
 const MAX_QUEUED_NOTIFICATIONS = 3;
+/** How far down the display Home's rows of cards may reach (see `_syncNotificationsRoom`). */
+const HOME_SHARE = 0.75;
 /** Without input for this long, the user is away and animations rest; sooner on battery. */
 const IDLE_MS = 60 * 1000;
 const IDLE_ON_BATTERY_MS = 15 * 1000;
@@ -1642,7 +1644,7 @@ export class Controller {
     }
 
     /** The open island keeps within its display, beyond its shoulders (none for a pill), clear of the top bar's own
-     * items, and Home's further rows stop above the display's middle. */
+     * items. */
     _syncExpandedRoom() {
         if (!this._monitor || !this._expanded)
             return;
@@ -1656,8 +1658,6 @@ export class Controller {
             shoulder: this._pillGapOn(this._onBar) === null ? EXPANDED_SHOULDER : 0,
             side: widest ? widest + PANEL_CLEAR : 0,
         };
-        const scale = uiScale();
-        this._expanded.pageRoom = (this._monitor.height / 2 - this._expandedHeader()) / scale - BOTTOM_PADDING;
     }
 
     /** How tall the open island is above its page, in stage px: the top bar, or a header of its own (a pill's below
@@ -1786,12 +1786,16 @@ export class Controller {
     }
 
     /** Settings → Alerts → Taller page (#94): the Notifications page grows down to the middle of the display, at
-     * most (see `tallPageHeight`); copies of the island never open, so only its own display counts. */
+     * most (see `tallPageHeight`); Home's further rows may reach three quarters. Copies of the island never open,
+     * so only its own display counts. */
     _syncNotificationsRoom() {
         const scale = uiScale();
+        const down = share => this._monitor ? (this._monitor.height * share - this._expandedHeader()) / scale - BOTTOM_PADDING
+            : Infinity;
+        this._expanded.pageRoom = down(HOME_SHARE);
         this._expanded.notificationsFit = this._settings.get_boolean('tall-notifications-fit');
         this._expanded.notificationsRoom = this._settings.get_boolean('tall-notifications') && this._monitor
-            ? (this._monitor.height / 2 - this._expandedHeader()) / scale - BOTTOM_PADDING : null;
+            ? down(1 / 2) : null;
     }
 
     /** The island in Notchfolk's black or in glass, the glass with GNOME's accent (see theme.js). */

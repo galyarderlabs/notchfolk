@@ -11,13 +11,14 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {timerColor} from '../compact.js';
 import {VERTICAL, iconSize, px} from '../compat.js';
+import {BATTERY_SIZES} from '../batteryRules.js';
 import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT, TABS} from '../expanded.js';
 import * as Format from '../format.js';
 import {GAP, PAGE_TOP, cardWidth, cardWidths, homeLayout, placeCards} from '../homeRules.js';
 import {MonthGrid, startOfDay} from '../monthGrid.js';
 import {notificationIcon, plainBody} from '../notifications.js';
 import {showsClosed} from '../playback.js';
-import {LOW_BATTERY, Lines, Ring, deviceIcon, icon, iconButton, label, setButtonIcon, wrapLines} from '../widgets.js';
+import {BatteryPill, Lines, Ring, deviceIcon, icon, iconButton, label, setButtonIcon, wrapLines} from '../widgets.js';
 import {notificationBadge} from './notifications.js';
 import {Page} from './page.js';
 import {DEFAULT_STATE, remainingMs} from './timer.js';
@@ -149,6 +150,18 @@ class MonthColumn extends St.BoxLayout {
     vfunc_get_preferred_width(forHeight) {
         const [least, natural] = super.vfunc_get_preferred_width(forHeight);
         return [least, Math.max(natural, px(MONTH_WIDEST))];
+    }
+
+    /** Puts `title` over the first column: its left edge on the left edge of a two-digit date there (the last
+     * week's first day always is one), wherever the card's width leaves the month. Moved, not laid out again. */
+    vfunc_allocate(box) {
+        super.vfunc_allocate(box);
+        const day = this.title && this.get_last_child()?.get_last_child()?.get_first_child()?.get_first_child()?.child
+            ?.get_first_child();
+        if (!day)
+            return;
+        const inset = (box.get_width() / 7 - day.width) / 2;
+        this.title.translation_x = Math.round(box.x1 - this.title.allocation.x1 + Math.max(0, inset));
     }
 });
 
@@ -498,6 +511,7 @@ export const HomePage = GObject.registerClass({
         title.add_child(year);
         const body = new MonthColumn({...VERTICAL, x_expand: true, x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER});
+        body.title = title;
         body.add_child(monthGrid.weekdays);
         body.add_child(monthGrid.grid);
         let shown;
@@ -811,7 +825,7 @@ export const HomePage = GObject.registerClass({
             // Bluetooth with its batteries first, then USB, as the Devices page lists them.
             const devices = [...(system?.bluetooth ?? []), ...(system?.usb ?? [])];
             const shown = devices.slice(0, MAX_ROWS);
-            const key = shown.map(device => [device.path, device.name, device.icon, device.kind, device.battery]);
+            const key = shown.map(device => [device.path, device.name, device.icon, device.kind, device.battery, device.charging]);
             for (const device of renew(rows, key) ? shown : []) {
                 const row = new St.BoxLayout({style_class: 'notchfolk-home-device'});
                 const glyph = device.kind ? USB_ICONS[device.kind] ?? 'drive-removable-media-symbolic' : deviceIcon(device.icon);
@@ -819,11 +833,14 @@ export const HomePage = GObject.registerClass({
                     style_class: 'notchfolk-home-device-icon', y_align: Clutter.ActorAlign.CENTER}));
                 row.add_child(line(device.name, 'notchfolk-home-row-title', {x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
                 const percent = device.battery ?? null;
-                const figure = device.kind ? USB_KINDS[device.kind] ?? 'USB' : percent === null ? '' : `${percent}%`;
-                const level = label(figure, 'notchfolk-home-row-figure', {y_align: Clutter.ActorAlign.CENTER});
-                if (percent !== null && percent <= LOW_BATTERY)
-                    level.add_style_class_name('critical');
-                row.add_child(level);
+                if (percent !== null) {
+                    const battery = new BatteryPill(BATTERY_SIZES.home);
+                    battery.setLevel(percent, device.charging);
+                    row.add_child(battery);
+                } else if (device.kind) {
+                    row.add_child(label(USB_KINDS[device.kind] ?? 'USB', 'notchfolk-home-row-figure',
+                        {y_align: Clutter.ActorAlign.CENTER}));
+                }
                 rows.add_child(row);
             }
             none.visible = devices.length === 0;

@@ -49,7 +49,7 @@ All sizes are logical pixels.
 | Peek (alert) | fits its content, up to 380 wide × (P + 56); 56 high off a black bar; 12 px round the badge on every side, and the value or button as far from the right edge | 28 | 13 | Badge · title/subtitle (a notification's words on up to two lines) · value, level bar or button, centred |
 | Peek with buttons | fits its words up to 440, its buttons whole up to 560; buttons that don't fit go on to a line below; 16 px round one lit along its edges | 28 | 13 | Badge · title/subtitle · code · small buttons under the words, from the left |
 | Hello (greeting) | 352 wide × (P + 142); the wordmark 320 wide, 16 px round it on every side, drawn a little shorter than the script's own proportion so it sits wide | 28 | 13 | "hello" in a flowing script, white, centred; each letter fades in and grows into its place, one after the other, left to right (480 ms a letter, 200 ms apart); the island's first scene at a login — the word is drawn as the island's very first shape, before any page is loaded, and the notch follows it, so a slow load cannot show the notch first or eat the greeting; its 3 s start when the build is over, not at the paint — and once per arrival at the desktop (a login, or a lock and unlock; looked for again for up to ten seconds if the island is busy at that moment), not again on a rebuild of the island; every decision is logged to `~/.cache/notchfolk/hello.log` (the letters take ~1.1 s of it), or until the island opens or an alert comes; Settings → Hello greeting has a Show button to see it again |
-| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its cards (20 + cards + 8 px gaps + 20), with further balanced rows only down to the display's middle. With Settings → Island → Appearance → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, with page type 12% larger | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
+| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its widest row (20 + cards + 8 px gaps + 20): up to three cards share one row, four or more use two width-balanced rows where height allows, and further balanced rows appear only on narrow displays, down to three quarters of the display. With Settings → Island → Appearance → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, with page type 12% larger | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
 
 Every width is even, so the island sits centred on its display to the pixel.
 
@@ -467,23 +467,25 @@ Each row is 144 px tall (204 on Large), with 12 px card corners, 8 px between ca
 20 px side and bottom insets. A regular card is 152–168 px wide, Calendar 164–176 and Music 224–256;
 on Large those are 168–188, 180–196 and 248–288. Cards grow from their least to their preferred
 width and then share all spare room, so even one or two fill the row inside the 20 px insets. The
-default four make the island 744 px wide (824 on Large), at least the header and 600 (720 on Large),
-even and centred, never past the display or the top-bar room in §2. Large changes this geometry, not
-the type size.
+default four form two rows of two and keep the usual least width, 600 (720 on Large), at least the
+header, even and centred, never past the display or the top-bar room in §2. Large changes this
+geometry, not the type size.
 
-Cards stay in one row while the display holds them at their least widths. On a narrower display they
-form as few balanced rows as fit, an earlier row taking the extra card; the island grows taller by a
-row and its 8 px gap. Only another row that would pass the display's middle leaves cards out, whole
-from the end of the order (their tabs stay). Nothing scrolls or shrinks below its least width
-(`homeRules.js`). Moving between Home and another page glides to the other width as for lyrics. Every
-card keeps its size before data arrives; with nothing to show it is quiet in the same way: the page's
-icon over one dim line. Every card but Music and Timer starts with a caption, the page's 14 px icon
-and name, dim, on one shared baseline. Wrapped content is measured and only whole rows that fit stay,
-with "+N more" where a list continues.
+Up to three cards stay in one row. From four, `slotRows` makes two rows in the saved order, counting
+Music as two slots and every other card as one; the top row takes the larger half as nearly as the
+cards allow, and Music is never alone in a row. A third or further balanced row appears only when the
+display is too narrow for two, an earlier row taking the extra card. The island grows taller by a row
+and its 8 px gap, and rows may reach three quarters of the display. Only another row that would pass
+that room leaves cards out, whole from the end of the order (their tabs stay). Nothing scrolls or
+shrinks below its least width (`homeRules.js`). Moving between Home and another page glides to the
+other width as for lyrics. Every card keeps its size before data arrives; with nothing to show it is
+quiet in the same way: the page's icon over one dim line. Every card but Music and Timer starts with
+a caption, the page's 14 px icon and name, dim, on one shared baseline. Wrapped content is measured
+and only whole rows that fit stay, with "+N more" where a list continues.
 
 - **Music** (wide): a cover large enough fills the card, cropped to fill (its 256 px copy enlarged at
   most 2.25 times; a tall, tiny, logo or placeholder cover stays in its corner on a plain card), under
-  a thin 20% black shade with soft shadows on the words and controls. It shows the small cover, artist
+  a thin 20% black shade, with no text or icon shadows on the words and controls. It shows the small cover, artist
   and album, one-line title, seekbar and times, and previous · play/pause · next from the Music page.
   With no current track the card leaves, without hiding the Music tab.
 - **Notifications**: unseen count on a red pill and the latest two as they fit (app icon, title and up
@@ -498,7 +500,8 @@ with "+N more" where a list continues.
   settles a pending tick as done rather than leaving the list frozen.
 - **Calendar**: the current month titled as the full page titles it ("DECEMBER 2026", red month and
   dim year), weekday initials in local order, today in red and a dot on days with desktop or
-  NotchFolk events, inside the day's circle (white on today's red). It is read-only: a click anywhere,
+  NotchFolk events, inside the day's circle (white on today's red). The month title's left edge aligns
+  with the first column's two-digit dates. It is read-only: a click anywhere,
   a date included, opens the unchanged Calendar page and its existing editors and backends.
 - **Calories**: today's meal count, kcal total, share of the daily goal, a meter, and kcal left,
   reached or over.
@@ -517,8 +520,9 @@ with "+N more" where a list continues.
   timed today" when there are none.
 - **Phone**: up to three GSConnect-paired phones or tablets with battery or charging state, or "No
   phone connected".
-- **Devices**: up to three Bluetooth and USB devices in the full page's order, with battery (red when
-  low) or device kind, or "No devices connected".
+- **Devices**: up to three Bluetooth and USB devices in the full page's order, with a drawn 26×12 px
+  battery and its percentage inside (green while charging, red when low), or the USB device kind when
+  no level is reported, or "No devices connected".
 - **Vitals**: CPU and memory meters with percentages and the temperature in the chosen unit, read from
   the daemon's existing samples; Home adds no sampler of its own.
 

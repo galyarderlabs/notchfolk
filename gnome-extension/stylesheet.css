@@ -2822,16 +2822,9 @@
 .notchfolk-home-more { padding-top: 2px; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
 
 /* Music reuses the full page's cover, progress and transport actors. A large enough cover fills the card under
- * a thin shade; small art, a logo and the placeholder leave the card plain. */
+ * a thin shade; small art, a logo and the placeholder leave the card plain. Words and icons have no shadow. */
 .notchfolk-home-music { border-radius: 12px; }
 .notchfolk-home-music-shade { border-radius: 12px; background-color: rgba(0, 0, 0, 0.2); }
-.notchfolk-home-music.cover .notchfolk-home-music-artist,
-.notchfolk-home-music.cover .notchfolk-home-music-album,
-.notchfolk-home-music.cover .notchfolk-home-music-title,
-.notchfolk-home-music.cover .notchfolk-time { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-.notchfolk-home-music.cover .notchfolk-home-music-transport StIcon {
-  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-}
 .notchfolk-home-music .notchfolk-time { color: rgba(255, 255, 255, 0.85); }
 .notchfolk-home-music-player { padding: 10px 10px 8px; }
 .notchfolk-home-music-caption { height: 28px; spacing: 8px; }
