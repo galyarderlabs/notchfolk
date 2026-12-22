@@ -617,6 +617,11 @@
       <summary>Answer Codex from the island</summary>
       <description>When on, Notchfolk adds hooks to Codex's hooks.json so it hears when Codex needs you or is done; off removes them.</description>
     </key>
+    <key name="agent-asks-codex" type="b">
+      <default>true</default>
+      <summary>Codex's permission cards on the island</summary>
+      <description>When on, what Codex asks to do waits for Allow or Deny on the island; off, it goes back to Codex at once, which asks or approves by itself. Its alert when it is done shows either way.</description>
+    </key>
     <key name="agents-announced" type="as">
       <default>[]</default>
       <summary>AI agents already told they are connected</summary>

@@ -161,6 +161,7 @@ export const PREVIEWS = {
         'app-usage-clear',
         'agent-alerts-claude',
         'agent-alerts-codex',
+        'agent-asks-codex',
         'agents-announced',
         'notification-seconds',
         'super-v',

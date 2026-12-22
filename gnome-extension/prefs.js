@@ -196,8 +196,15 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             description: 'Answer your coding agents from the island when they ask, and know when they are done. ' +
                 'On by default; off, Notchfolk stops getting that agent\'s alerts.',
         });
-        for (const {provider, title, subtitle} of agents)
+        for (const {provider, title, subtitle} of agents) {
             group.add(switchRow(settings, `agent-alerts-${provider}`, title, subtitle));
+            if (provider === 'codex') {
+                const cards = switchRow(settings, 'agent-asks-codex', 'Codex permission cards',
+                    'Allow or deny from the island; off, Codex asks or approves by itself');
+                settings.bind('agent-alerts-codex', cards, 'visible', Gio.SettingsBindFlags.GET);
+                group.add(cards);
+            }
+        }
         return group;
     }
 

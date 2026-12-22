@@ -1054,6 +1054,10 @@ export class Controller {
             this._settingsChanged.push(this._settings.connect(`changed::agent-alerts-${provider}`, () =>
                 this._hookAgent(provider)));
         }
+        this._settingsChanged.push(this._settings.connect('changed::agent-asks-codex', () => {
+            if (!this._settings.get_boolean('agent-asks-codex'))
+                this._takeBackAsks(alert => alert.agent === 'codex' && !alert.answered);
+        }));
 
         for (const key of ['island-clock', 'island-clock-with-bar'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._updateGeometry()));
@@ -4357,7 +4361,8 @@ export class Controller {
         // OMP, Hermes and Vibe ask from inside the assistant: no window of their own to pass the ask to.
         const inside = request.provider === 'omp' || request.provider === 'hermes' || request.provider === 'vibe';
         const pass = () => this._daemon.call('agents', 'Resolve', request.id, inside ? 'deny' : '');
-        if (!this._alertsOn(request.provider) || this._notifications.dnd ||
+        const cards = request.provider !== 'codex' || this._settings.get_boolean('agent-asks-codex');
+        if (!this._alertsOn(request.provider) || !cards || this._notifications.dnd ||
             !this._alertsAllowed)
             return pass();
         const window = inside ? null : this._agentWindow(request);
@@ -4374,6 +4379,7 @@ export class Controller {
         // Put away unanswered: the terminal asks instead.
         alert.onDismissed = pass;
         alert.agentWindow = window;
+        alert.agent = request.provider;
         return this._post(alert);
     }
 
@@ -4382,7 +4388,11 @@ export class Controller {
     _passToAgentWindow(focus) {
         if (!focus)
             return;
-        const asks = [this._alert, ...this._queue].filter(alert => alert?.agentWindow === focus);
+        this._takeBackAsks(alert => alert.agentWindow === focus);
+    }
+
+    _takeBackAsks(matches) {
+        const asks = [this._alert, ...this._queue].filter(alert => alert && matches(alert));
         for (const alert of asks) {
             this._withdrawAlert(alert.key);
             alert.onDismissed?.();

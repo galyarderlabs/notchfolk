@@ -76,6 +76,19 @@ These mappings apply both when both schemas are installed and when only raw
 and has no bulk-load path that could bypass them or overwrite a non-default
 Notchfolk value.
 
+### Isle 1.9.1 additive settings
+
+| Isle and Notchfolk key | Type and Notchfolk default | Migration behavior |
+|---|---|---|
+| `island-motion-ms` | Integer, 550 (range 250–1000) | Generic same-name migration with range and type validation |
+| `agent-asks-codex` | Boolean, `true` | Generic same-name migration; off in Isle stays off only while the Notchfolk target is still at its default |
+
+These are not special-case mappings. The ordinary guards preserve a chosen
+Notchfolk value, an explicit target value equal to the default, a missing key,
+and a different-type target. In particular, turning Codex permission cards off
+does not disable Codex done alerts, and migration never rewrites that separate
+`agent-alerts-codex` choice.
+
 ## Running it
 
 ```sh
