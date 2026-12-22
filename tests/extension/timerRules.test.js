@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {typedMinutes} from '../../gnome-extension/src/timerRules.js';
+import * as Palette from '../../gnome-extension/src/palette.js';
+import {leftOf, timerColor, typedMinutes} from '../../gnome-extension/src/timerRules.js';
 
 test('a typed length is kept within its stepper', () => {
     assert.equal(typedMinutes('45', 1, 180), 45);
@@ -20,4 +21,26 @@ test('anything but digits is no length', () => {
     assert.equal(typedMinutes('4m', 1, 180), null);
     assert.equal(typedMinutes('+5', 1, 180), null);
     assert.equal(typedMinutes('–', 1, 180), null);
+});
+
+test('the ring holds the share of the phase still to run, clamped to 0..1', () => {
+    const running = {phase: 'focus', running: true, ends_at_ms: 70_000, duration_ms: 100_000, remaining_ms: 100_000};
+    assert.equal(leftOf(running, 10_000), 0.6);
+    assert.equal(leftOf(running, 0), 0.7);
+    assert.equal(leftOf(running, 200_000), 0);
+    const paused = {phase: 'short_break', running: false, ends_at_ms: null, duration_ms: 300_000, remaining_ms: 30_000};
+    assert.equal(leftOf(paused, 999_999), 0.1);
+    assert.equal(leftOf({running: false, remaining_ms: 5, duration_ms: 0}, 0), 0);
+    assert.equal(leftOf(null, 0), 0);
+});
+
+test('focus is orange on Black and white on glass; every break is green', () => {
+    assert.deepEqual(timerColor('focus', false), Palette.ORANGE);
+    assert.deepEqual(timerColor('idle', false), Palette.ORANGE);
+    assert.deepEqual(timerColor('focus', true), Palette.WHITE);
+    assert.deepEqual(timerColor('idle', true), Palette.WHITE);
+    for (const phase of ['short_break', 'long_break']) {
+        assert.deepEqual(timerColor(phase, false), Palette.GREEN);
+        assert.deepEqual(timerColor(phase, true), Palette.GREEN);
+    }
 });

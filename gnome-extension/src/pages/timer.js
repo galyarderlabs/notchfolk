@@ -8,9 +8,10 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import {timerColor} from '../compact.js';
 import {VERTICAL, iconSize, onUiScale} from '../compat.js';
 import * as Format from '../format.js';
-import * as Palette from '../palette.js';
+import {leftOf} from '../timerRules.js';
 import {Ring, icon, iconButton, label, soundOnClick} from '../widgets.js';
 import {PAGE_HEIGHT} from '../expanded.js';
 import {Page} from './page.js';
@@ -149,6 +150,11 @@ class TimerPage extends Page {
         this.daemon.call('pomodoro', state?.running ? 'Pause' : 'Start');
     }
 
+    /** The theme changed (the island asks, see its `refreshTheme`): the ring takes that look's colour. */
+    syncTheme() {
+        this._update();
+    }
+
     /** Ring, time, phase and buttons from notchfolkd's timer state. */
     _update() {
         const state = this.daemon.state.pomodoro ?? DEFAULT_STATE;
@@ -156,8 +162,8 @@ class TimerPage extends Page {
         const remaining = remainingMs(state);
 
         const onBreak = state.phase === 'short_break' || state.phase === 'long_break';
-        this._ring.color = onBreak ? Palette.GREEN : Palette.RED;
-        this._ring.progress = idle ? 0 : 1 - remaining / state.duration_ms;
+        this._ring.color = timerColor(state.phase);
+        this._ring.progress = idle ? 0 : leftOf(state, Format.nowMs());
         const phaseStyle = onBreak ? 'notchfolk-phase-break' : 'notchfolk-phase-focus';
         if (this._phaseStyle !== phaseStyle) {
             if (this._phaseStyle)

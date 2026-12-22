@@ -126,10 +126,11 @@ lit by its own lightness, so it never burns to white.
 
 Colours fit the look. On Glass the signal colours are lifted a quarter
 towards white, so they read on the lighter grey without glaring:
-alerts' badges and icons, the agent's tick and cross, the timer's glyph, ring
-and time, the recording and privacy dots and the service warning; red, green
-and orange text (a recording's length, a call's phone and length, Reminders'
-title, the calendar's month) and links likewise. Text picked in a field takes
+alerts' badges and icons, the agent's tick and cross, the recording and
+privacy dots and the service warning; red, green and orange text (a
+recording's length, a call's phone and length, Reminders' title, the
+calendar's month) and links likewise. The timer instead uses orange while
+focusing on Black, white on translucent looks, and green on every break. Text picked in a field takes
 the accent. Small times and captions (a notification's or a chat's time,
 a command's output) are white at 46% on Black, the least that reads at
 4.5:1, and 64% on Glass. A control that can't act is dimmed to 35% opacity
@@ -365,8 +366,8 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
   2. the bot, 18 px, in the look chosen, blinking and glancing every few seconds (the assistant works
      on a request or a command runs with the island closed; a click shows it);
   3. a red crossed-out microphone while a call is muted;
-  4. the second activity's sign: the timer's ring (filling as the phase runs), the song's cover, or a
-     call's green phone;
+  4. the second activity's sign: the timer's ring (draining as the phase runs, with a hand at its end), the song's
+     cover, or a call's green phone;
   5. what goes with the first activity: the song's music bars, or the timer's time left.
 
   A third activity and later ones show only in the open island.
@@ -381,8 +382,10 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
   | Call and music | green phone | the song's cover |
   | Music and timer | cover art | the timer's ring |
 
-  The timer's glyph, ring and time are white while focusing and green on a break, and dim while
-  paused. The bars dance only while the song plays and the closed island is on screen, and rest
+  The timer's glyph, ring and time are orange while focusing on Black, white on translucent looks, and green on
+  a break, and dim while paused. Its ring drains from 12 o'clock with a hand at the end; the countdown rounds up
+  to the next second, so the last second reads 0:01 rather than 0:00. The bars dance only while the song plays and
+  the closed island is on screen, and rest
   after a minute without input; paused, they rest and dim, and the cover stays until the player
   closes (a browser's, until it is over). While paused, × on the Music page puts the player away until
   it plays again.
@@ -638,9 +641,10 @@ is laid out at its own height from the top as the pages slide: the one coming in
 while only the island's shape grows or shrinks round it.
 
 **Timer** (its tab, its Settings page and its row in Settings → Pages say
-Timer): a 104 px ring on the left that fills clockwise as the phase
-runs (white while focusing, green on a break), the time left inside and the
-phase under it ("Focus", "Short break", "Long break"). Between the ring and
+Timer): a 104 px ring on the left that drains clockwise as the phase
+runs, sharing the closed island's progress and phase colours (orange while
+focusing on Black, white on translucent looks, green on a break), the time
+left inside and the phase under it ("Focus", "Short break", "Long break"). Between the ring and
 Start, centred midway (measured against Start as it reads before a session,
 so nothing moves as Reset and Pause appear), two stepper pills, **Work** and
 **Break**, each with its minutes and − / + (Work 1–180, Break 1–60; each

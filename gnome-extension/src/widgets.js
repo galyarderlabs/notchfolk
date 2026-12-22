@@ -444,8 +444,9 @@ export const Ring = GObject.registerClass({
             GObject.ParamFlags.READWRITE, 0, 1, 0),
     },
 }, class Ring extends St.Widget {
-    /** `size` in CSS pixels; `child` (a badge) sits in the middle and pops in with a sweep. */
-    _init({size, lineWidth = 2.5, color = [1, 1, 1], trackOpacity = 0.18, child = null}) {
+    /** `size` in CSS pixels; `child` (a badge) sits in the middle and pops in with a sweep; with `hand`, a hand from
+     * the middle points at the end of what is drawn, as a timer's dial, and the rest of the ring keeps its colour. */
+    _init({size, lineWidth = 2.5, color = [1, 1, 1], trackOpacity = 0.18, child = null, hand = false}) {
         super._init({
             layout_manager: new Clutter.BinLayout(),
             y_align: Clutter.ActorAlign.CENTER,
@@ -455,6 +456,7 @@ export const Ring = GObject.registerClass({
         this._lineWidth = lineWidth;
         this._color = color;
         this._trackOpacity = trackOpacity;
+        this._hand = hand;
         /** A sweep to run once on screen ({progress, delay}): off screen, ease() skips to the end. */
         this._pendingFill = null;
         this._sweeping = null;
@@ -588,7 +590,7 @@ export const Ring = GObject.registerClass({
         cr.setLineCap(1); // round
 
         // A track half as bright again on glass, which is lighter than black.
-        cr.setSourceRGBA(r, g, b, this._trackOpacity * (Theme.translucent() ? 1.5 : 1));
+        cr.setSourceRGBA(r, g, b, this._hand ? 0.34 : this._trackOpacity * (Theme.translucent() ? 1.5 : 1));
         cr.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);
         cr.stroke();
 
@@ -596,6 +598,16 @@ export const Ring = GObject.registerClass({
             const start = -Math.PI / 2;
             cr.setSourceRGBA(r, g, b, 1);
             cr.arc(width / 2, height / 2, radius, start, start + this._progress * 2 * Math.PI);
+            cr.stroke();
+        }
+        if (this._hand) {
+            // From just off the middle to short of the ring, so neither end touches.
+            const angle = -Math.PI / 2 + this._progress * 2 * Math.PI;
+            const inner = radius - lineWidth;
+            cr.setSourceRGBA(r, g, b, 1);
+            cr.setLineWidth(lineWidth * 0.85);
+            cr.moveTo(width / 2 + Math.cos(angle) * inner * 0.12, height / 2 + Math.sin(angle) * inner * 0.12);
+            cr.lineTo(width / 2 + Math.cos(angle) * inner * 0.72, height / 2 + Math.sin(angle) * inner * 0.72);
             cr.stroke();
         }
         cr.$dispose();

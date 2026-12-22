@@ -16,8 +16,9 @@ import {BotIcon} from './botIcon.js';
 import {capsuleActivities, fitSigns} from './barRules.js';
 import {iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
-import * as Palette from './palette.js';
 import * as Playback from './playback.js';
+import * as Theme from './theme.js';
+import {leftOf, timerColor as phaseColor} from './timerRules.js';
 import {watchClock} from './wallClock.js';
 import {Art, Bars, PrivacyDots, RecordingDot, Ring, icon, restsAt, label, soundOnClick} from './widgets.js';
 
@@ -80,9 +81,9 @@ const SONG_TITLE_MAX = 200;
 const KARAOKE_IDLE_MS = 1000;
 /** How often the focus ring is redrawn; it moves too slowly to need more. */
 const RING_REFRESH_S = 5;
-/** The focus timer's colour: white while focusing, green on a break. */
+/** The focus timer's colour on the look currently behind it. */
 export function timerColor(phase) {
-    return phase === 'focus' || phase === 'idle' ? Palette.WHITE : Palette.GREEN;
+    return phaseColor(phase, Theme.translucent());
 }
 
 
@@ -133,7 +134,7 @@ export const CompactView = GObject.registerClass({
         this._restDate = label('', 'notchfolk-compact-rest-date', {y_align: Clutter.ActorAlign.CENTER});
 
         this._timerIcon = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: iconSize(10), y_align: Clutter.ActorAlign.CENTER});
-        this._ring = new Ring({size: 20, lineWidth: 3, child: this._timerIcon});
+        this._ring = new Ring({size: 20, lineWidth: 3, hand: true, child: this._timerIcon});
         this._recordingDot = new RecordingDot();
         this._recordingTime = label('', 'notchfolk-compact-status-time notchfolk-compact-recording-time');
         this._callIcon = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: iconSize(15), style_class: 'notchfolk-call-icon', y_align: Clutter.ActorAlign.CENTER});
@@ -147,11 +148,11 @@ export const CompactView = GObject.registerClass({
         // Split pills' own signs for a second and third activity in a round capsule beside the pill (see `_refresh`
         // and `_putIn`): the timer's ring, a song's cover (the ring's size, round), a call's green phone. A recording
         // leads whenever it is on, so it never needs a capsule of its own.
-        this._secondRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3});
+        this._secondRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3, hand: true});
         this._secondArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
         this._secondPhone = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: iconSize(SIZES.hanging.call),
             style_class: 'notchfolk-call-icon'});
-        this._thirdRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3});
+        this._thirdRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3, hand: true});
         this._thirdArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
         for (const sign of [this._secondRing, this._secondArt, this._secondPhone, this._thirdRing, this._thirdArt])
             sign.set({x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
@@ -321,6 +322,11 @@ export const CompactView = GObject.registerClass({
             this._refresh();
         }, {now: false});
         this.connect('destroy', () => this._onDestroy());
+    }
+
+    /** The theme changed (the island asks, see its `refreshTheme`): the timer's colours follow it. */
+    syncTheme() {
+        this._refresh();
     }
 
     /** The clock and its date kept clear, their room kept, with Settings' Clock in the island off (#62): the island
@@ -891,13 +897,13 @@ export const CompactView = GObject.registerClass({
             return;
         }
         const remaining = pomodoro.running ? Math.max(0, pomodoro.ends_at_ms - Format.nowMs()) : pomodoro.remaining_ms;
-        this._timerTime.text = Format.duration(remaining);
+        this._timerTime.text = Format.duration(Math.ceil(remaining / 1000) * 1000);
         const [r, g, b] = timerColor(pomodoro.phase);
         const style = `color: rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)});`;
         if (this._timerTime.style !== style)
             this._timerTime.style = style;
         if (pomodoro.running)
-            this._later('timer', remaining % 1000 || 1000, () => this._tickTimer());
+            this._later('timer', remaining % 1000 + 20, () => this._tickTimer());
         else
             this._cancel('timer');
     }
@@ -924,11 +930,10 @@ export const CompactView = GObject.registerClass({
             this._cancel('ring');
             return;
         }
-        const remaining = pomodoro.running
-            ? Math.max(0, pomodoro.ends_at_ms - Format.nowMs())
-            : pomodoro.remaining_ms;
-        // Progress is elapsed, so the selected chip or capsule ring fills as the timer runs.
-        ring.progress = 1 - remaining / pomodoro.duration_ms;
+        const now = Format.nowMs();
+        const remaining = pomodoro.running ? Math.max(0, pomodoro.ends_at_ms - now) : pomodoro.remaining_ms;
+        // The selected chip or capsule ring drains as the phase runs.
+        ring.progress = leftOf(pomodoro, now);
         // The next minute turns on the ring's next refresh, or a moment after it if that comes first.
         if (pomodoro.running)
             this._later('ring', Math.min(RING_REFRESH_S * 1000, remaining % 60000 + 50), () => this._refreshRing());

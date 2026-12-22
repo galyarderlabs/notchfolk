@@ -22,6 +22,7 @@ import {BatteryPill, Lines, Ring, deviceIcon, icon, iconButton, label, setButton
 import {notificationBadge} from './notifications.js';
 import {Page} from './page.js';
 import {DEFAULT_STATE, remainingMs} from './timer.js';
+import {leftOf} from '../timerRules.js';
 import {Bar, mark} from './usage.js';
 
 /** The timer card's ring (CSS px), on Standard and Large: with its buttons under it, as tall as the card's inside. */
@@ -485,7 +486,7 @@ export const HomePage = GObject.registerClass({
             const idle = state.phase === 'idle';
             const remaining = remainingMs(state);
             ring.color = timerColor(state.phase);
-            ring.progress = idle || !state.duration_ms ? 0 : 1 - remaining / state.duration_ms;
+            ring.progress = idle ? 0 : leftOf(state, Format.nowMs());
             time.text = Format.duration(remaining);
             const verb = state.running ? 'Pause' : idle ? 'Start' : 'Resume';
             setButtonIcon(toggle.button, state.running ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic');
@@ -498,6 +499,7 @@ export const HomePage = GObject.registerClass({
         };
         const resize = large => ring.resize(large ? RING.large : RING.standard);
         resize(this._large);
+        body.syncTheme = update;
         return {body, caption: false, update, resize, stop: () => this.cancel('focus')};
     }
 
