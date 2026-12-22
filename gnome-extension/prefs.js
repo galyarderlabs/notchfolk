@@ -21,6 +21,7 @@ import {Bot, COLORS, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
+import {prefsPageName} from './src/prefsLayout.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
 import {catalogModels, hermesModels, hermesProviders, hermesThinkingModel, thinkingChoices, thinkingModel} from './src/thinking.js';
 import * as WorldClocks from './src/worldClocks.js';
@@ -37,17 +38,17 @@ const SAVE_DELAY_MS = 400;
 
 // Runs in a process of its own when Settings opens, never inside GNOME Shell.
 export default class NotchfolkPreferences extends ExtensionPreferences {
-    // Island, Clipboard, Timer, Assistant, AI Usage and About, in that order.
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window.set_default_size(560, 680);
         window.add(this._islandPage(settings, window));
-        window.add(this._clipboardPage(settings, window));
-        window.add(this._timerPage(settings, window));
+        window.add(this._barPage(settings, window));
+        window.add(this._pagesPage(settings, window));
+        window.add(this._alertsPage(settings));
+        window.add(this._worldPage(settings, window));
         window.add(this._voicePage(settings, window));
         window.add(this._usagePage(settings, window));
-        window.add(this._routerPage(settings));
-        window.add(this._mcpPage());
+        window.add(this._integrationsPage(settings));
         window.add(this._aboutPage(settings, window));
         // A page asked for by the island (its Update button: About), once, also while open.
         const showAsked = () => {
@@ -55,7 +56,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             if (!asked)
                 return false;
             settings.reset('prefs-page');
-            window.visible_page_name = asked;
+            const name = prefsPageName(asked);
+            if (!name)
+                return false;
+            window.visible_page_name = name;
             return true;
         };
         // Asked while open (perhaps behind other windows): brought forward too.
@@ -70,8 +74,18 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     // The version, where to get help, a bug report to paste, and a way back to the defaults.
     _aboutPage(settings, window) {
         const page = new Adw.PreferencesPage({title: 'About', name: 'about', icon_name: 'help-about-symbolic'});
-        const about = new Adw.PreferencesGroup({title: `Notchfolk ${this.metadata['version-name'] ?? ''}`.trim(),
-            description: 'A modified version of Isle by zickrian; © 2026 zickrian and Galyarder Labs, free software under the GPL.'});
+        const header = new Gtk.Box({spacing: 14, margin_bottom: 4});
+        const logo = Gio.File.new_for_path(GLib.build_filenamev([this.path, 'notchfolk-logo.png']));
+        header.append(new Gtk.Image({gicon: new Gio.FileIcon({file: logo}), pixel_size: 56,
+            accessible_role: Gtk.AccessibleRole.PRESENTATION}));
+        const names = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 2, valign: Gtk.Align.CENTER});
+        names.append(new Gtk.Label({label: 'Notchfolk', css_classes: ['title-2'], xalign: 0}));
+        names.append(new Gtk.Label({label: this.metadata['version-name'] ?? '', css_classes: ['dim-label'], xalign: 0}));
+        header.append(names);
+        const top = new Adw.PreferencesGroup();
+        top.add(header);
+        page.add(top);
+        const about = new Adw.PreferencesGroup();
         const link = (title, subtitle, url) => {
             const row = new Adw.ActionRow({title, subtitle, activatable: true});
             row.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic'}));
@@ -108,22 +122,24 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         }));
         reset.add(resetRow);
         page.add(reset);
+        const credits = new Adw.PreferencesGroup();
+        credits.add(new Gtk.Label({label: '© 2026 zickrian and Galyarder Labs; free software under the GPL.',
+            css_classes: ['dim-label', 'caption'], wrap: true, justify: Gtk.Justification.CENTER}));
+        page.add(credits);
         return page;
     }
 
     // AI plan usage: only the providers signed in on this computer are listed.
     _usagePage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'AI Usage', icon_name: 'power-profile-performance-symbolic'});
+        const page = new Adw.PreferencesPage({title: 'AI Usage', name: 'ai-usage', icon_name: 'power-profile-performance-symbolic'});
         const found = usageProviders(settings);
         const group = new Adw.PreferencesGroup({
             title: 'AI Usage',
             description: found.length
                 ? 'How much of your plans\' limits is used, on a Usage page in the open island, with a warning ' +
-                  'as one nears its end. Found from the apps you are signed in to; nothing else to set up.'
+                  'as one nears its end. Turn the Usage tab on under Pages. Found from the apps you are signed in to.'
                 : 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code and your plan shows up here.',
         });
-        const enabled = switchRow(settings, 'usage-enabled', 'Show AI usage', 'The Usage page and its warnings');
-        group.add(enabled);
         const rows = found.map(({key, title, subtitle}) => switchRow(settings, key, title, subtitle));
         const warn = spinRow(settings, 'usage-warn', 'Warn at', 'Share of a limit, in %', 50, 99);
         const critical = spinRow(settings, 'usage-critical', 'Warn again at', 'Share of a limit, in %', 50, 100);
@@ -146,7 +162,6 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             settings.bind('usage-enabled', row, 'sensitive', Gio.SettingsBindFlags.GET);
             group.add(row);
         }
-        enabled.sensitive = found.length > 0;
         page.add(group);
 
         // How the plans show: one at a time, or all on the page at once (Settings → AI Usage → Layout).
@@ -168,29 +183,29 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             page.add(orderGroup);
         }
 
-        // Only the AIs found on this computer; none, and the group is not there at all.
-        const agents = agentsFound();
-        if (agents.length) {
-            const agentGroup = new Adw.PreferencesGroup({
-                title: 'AI Agents',
-                description: 'Answer your coding agents from the island when they ask, and know when they are done. ' +
-                    'On by default; off, Notchfolk stops getting that agent\'s alerts.',
-            });
-            for (const {provider, title, subtitle} of agents) {
-                agentGroup.add(switchRow(settings, `agent-alerts-${provider}`, title, subtitle));
-            }
-            page.add(agentGroup);
-        }
         return page;
     }
 
+    _agentsGroup(settings) {
+        const agents = agentsFound();
+        if (!agents.length)
+            return null;
+        const group = new Adw.PreferencesGroup({
+            title: 'AI Agents',
+            description: 'Answer your coding agents from the island when they ask, and know when they are done. ' +
+                'On by default; off, Notchfolk stops getting that agent\'s alerts.',
+        });
+        for (const {provider, title, subtitle} of agents)
+            group.add(switchRow(settings, `agent-alerts-${provider}`, title, subtitle));
+        return group;
+    }
+
     // Router usage from the local gateway, a remote server or a compatible proxy.
-    _routerPage(settings) {
-        const page = new Adw.PreferencesPage({title: 'Router', icon_name: 'network-transmit-receive-symbolic'});
+    _addRouter(page, settings) {
         const group = new Adw.PreferencesGroup({
             title: 'Router',
             description: 'Three modes: Local uses this computer’s gateway token; Remote uses a dashboard password; ' +
-                'a compatible proxy uses an API key at /notch?period=…. Turn the feature on under Island → Pages. ' +
+                'a compatible proxy uses an API key at /notch?period=…. Turn the feature on under Pages. ' +
                 'Remote secrets stay in GNOME Keyring and require HTTPS.',
         });
         group.add(choiceRow(settings, 'router-connection', 'Connection',
@@ -357,12 +372,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         page.connect('destroy', () => modeChanged.forEach(id => settings.disconnect(id)));
         syncMode();
         page.add(group);
-        return page;
     }
 
     // The external MCP server: keys for AI agents outside Notchfolk, and its service.
-    _mcpPage() {
-        const page = new Adw.PreferencesPage({title: 'MCP', icon_name: 'application-x-executable-symbolic'});
+    _addMcp(page) {
         const group = new Adw.PreferencesGroup({
             title: 'External AI agents',
             description: 'Notchfolk\'s optional MCP server lets AI agents outside Notchfolk (Claude Code, Codex, ' +
@@ -706,22 +719,19 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         worldGroup.add(office);
 
         page.add(worldGroup);
-        return page;
     }
 
     // The assistant: which AI and model, speech, the conversation, and its look.
     _voicePage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Assistant', icon_name: 'audio-input-microphone-symbolic'});
+        const page = new Adw.PreferencesPage({title: 'Assistant', name: 'assistant', icon_name: 'audio-input-microphone-symbolic'});
         const installed = AI_PROVIDERS.filter(provider => provider.available?.() ?? Boolean(findProgram(provider.command)));
         const group = new Adw.PreferencesGroup({
             title: 'Voice Assistant',
             description: 'Press the shortcut (or the ✦ in the open island) and speak. Speech is recognised by an ' +
                 'OpenAI-compatible router over the network, or on this computer with local Whisper (set up once with ' +
                 'notchfolk-setup-voice in a terminal); the request goes to the AI you pick, with your own sign-in and plan, ' +
-                'Hermes local API, OMP’s configured provider, or a compatible endpoint.',
+                'Hermes local API, OMP’s configured provider, or a compatible endpoint. Turn AI Assistant on under Pages.',
         });
-        group.add(switchRow(settings, 'voice-assistant', 'AI Assistant',
-            'The shortcut and the ✦ in the open island. Off: Notchfolk never asks an AI'));
         const shortcut = shortcutRow(settings, 'voice-shortcut', 'Shortcut', 'Opens the assistant and listens');
         settings.bind('voice-assistant', shortcut, 'sensitive', Gio.SettingsBindFlags.GET);
         group.add(shortcut);
@@ -1284,9 +1294,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     }
 
     // History on or off, clearing it, and the apps whose copies are never kept.
-    _clipboardPage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Clipboard', icon_name: 'edit-paste-symbolic'});
-
+    _addClipboard(page, settings, window) {
         const history = new Adw.PreferencesGroup({
             title: 'Clipboard History',
             description: 'Everything stays on this computer.',
@@ -1305,7 +1313,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             const shortcut = superVPage(settings) === 'shelf' && !settings.get_strv('shortcut-shelf').length ? 'Super+V'
                 : settings.get_strv('shortcut-shelf')[0] ? Gtk.accelerator_get_label(...parsedAccelerator(settings.get_strv('shortcut-shelf')[0]))
                     : null;
-            history.description = off ? 'Off while the Shelf page is off (Island → Pages).'
+            history.description = off ? 'Off while the Shelf page is off (Pages).'
                 : `${shortcut ? `${shortcut} opens it` : 'No shortcut opens it'} (Island → Shortcuts). Everything stays on this computer.`;
         };
         const described = ['hidden-pages', 'super-v', 'shortcut-shelf', 'clipboard-history'].map(key => settings.connect(`changed::${key}`, describe));
@@ -1334,13 +1342,12 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         });
         shelf.add(spinRow(settings, 'shelf-capacity', 'Maximum files', 'How many files the Shelf can hold at once', 6, 64, 1));
         page.add(shelf);
-        return page;
     }
 
     _dailyLifeGroup(settings) {
         const group = new Adw.PreferencesGroup({
             title: 'Daily Life',
-            description: 'Prayer times use Indonesia’s Kemenag method. Configure these tabs here and show or hide them under Pages above.',
+            description: 'Prayer times use Indonesia’s Kemenag method. Configure these tabs here and show or hide them on the Pages page.',
         });
         const city = new Adw.EntryRow({title: 'Prayer city'});
         const country = new Adw.EntryRow({title: 'Prayer country'});
@@ -1355,10 +1362,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         return group;
     }
 
-    // Look, pages, world clocks, alerts and calls.
     _islandPage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Island', icon_name: 'preferences-desktop-appearance-symbolic'});
-
+        const page = new Adw.PreferencesPage({title: 'Island', name: 'island', icon_name: 'preferences-desktop-appearance-symbolic'});
         const look = new Adw.PreferencesGroup({title: 'Appearance'});
         look.add(choiceRow(settings, 'island-theme', 'Island', 'Black, glass, or clear glass that shows what is behind it, blurred', [
             ['black', 'Black'],
@@ -1370,20 +1375,13 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ['notch', 'Notch'],
             ['pill', 'Pill'],
         ]));
-        look.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
-            'Turn off to let your theme or another extension style the bar'));
-        look.add(topBarRow(settings, window));
-        look.add(blackBesideWindowsRow(settings, window));
-        look.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
         look.add(switchRow(settings, 'island-in-top-bar', 'Island inside the top bar',
             'Like a notch: the closed island never covers windows'));
-        // One of the two, as the notch sits: below the bar, or inside it. A pill sizes itself.
         const depth = spinRow(settings, 'notch-depth', 'Island height', 'How far the closed island hangs below the top bar, in pixels', 24, 40);
         look.add(depth);
         const gap = switchRow(settings, 'notch-gap', 'Space below the island',
             'A little room between the closed island and the windows below');
         look.add(gap);
-        // Split pills only shape the pill; the notch keeps every activity in the island.
         const split = switchRow(settings, 'split-pills', 'Split pills',
             'Split activities into their own pills');
         look.add(split);
@@ -1400,27 +1398,6 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             return false;
         });
         byShape();
-        // Every clock row together: the format, then the island's clock, then the top bar's.
-        look.add(choiceRow(settings, 'clock-format', 'Time format', '12- or 24-hour, wherever Notchfolk shows the time', [
-            ['system', 'As GNOME'],
-            ['24h', '24-hour (20:40)'],
-            ['12h', '12-hour (8:40 PM)'],
-        ]));
-        look.add(choiceRow(settings, 'clock-seconds', 'Seconds', 'Whether the clock shows seconds', [
-            ['system', 'As system'],
-            ['show', 'Show'],
-            ['hide', 'Hide'],
-        ]));
-        look.add(meridiemRow(settings));
-        look.add(switchRow(settings, 'island-clock', 'Clock in the island',
-            'Turn off for an empty island; the open island still shows the time'));
-        look.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
-            'An extra clock at the left or right end of the bar. Click it to open the calendar', [
-                ['off', 'Off'],
-                ['left', 'Left'],
-                ['right', 'Right'],
-            ]));
-        look.add(barClockShowsRow(settings));
         look.add(choiceRow(settings, 'open-size', 'Size', 'The open island, every page', [
             ['standard', 'Standard'],
             ['large', 'Large'],
@@ -1429,16 +1406,33 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             'Tabs show their icons only, for a clean, simple island'));
         look.add(switchRow(settings, 'capture-button', 'Capture button',
             'A screenshot button in the open island, beside the AI sparkle'));
-        look.add(terminalFontRow(settings, window));
-        look.add(externalTerminalRow(settings, window));
-        look.add(switchRow(settings, 'privacy-indicators', 'Privacy indicators', 'Dots when the camera, microphone or screen sharing is in use'));
-        look.add(helloRow(settings));
-        look.add(choiceRow(settings, 'island-monitor', 'Display', 'With more than one display, where the island is', [
+        page.add(look);
+
+        const clock = new Adw.PreferencesGroup({title: 'Clock'});
+        clock.add(choiceRow(settings, 'clock-format', 'Time format', '12- or 24-hour, wherever Notchfolk shows the time', [
+            ['system', 'As GNOME'],
+            ['24h', '24-hour (20:40)'],
+            ['12h', '12-hour (8:40 PM)'],
+        ]));
+        clock.add(choiceRow(settings, 'clock-seconds', 'Seconds', 'Whether the clock shows seconds', [
+            ['system', 'As system'],
+            ['show', 'Show'],
+            ['hide', 'Hide'],
+        ]));
+        clock.add(meridiemRow(settings));
+        clock.add(switchRow(settings, 'island-clock', 'Clock in the island',
+            'Turn off for an empty island; the open island still shows the time'));
+        page.add(clock);
+
+        const behaviour = new Adw.PreferencesGroup({title: 'Behaviour'});
+        behaviour.add(switchRow(settings, 'privacy-indicators', 'Privacy indicators', 'Dots when the camera, microphone or screen sharing is in use'));
+        behaviour.add(helloRow(settings));
+        behaviour.add(choiceRow(settings, 'island-monitor', 'Display', 'With more than one display, where the island is', [
             ['primary', 'Main display'],
             ['active', 'Display in use'],
             ['all', 'All displays'],
         ]));
-        look.add(choiceRow(settings, 'open-on', 'Open', 'How the closed island opens', [
+        behaviour.add(choiceRow(settings, 'open-on', 'Open', 'How the closed island opens', [
             ['hover', 'On hover'],
             ['click', 'On click'],
         ]));
@@ -1450,23 +1444,21 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const openOnChanged = settings.connect('changed::open-on', byHover);
         delay.connect('destroy', () => settings.disconnect(openOnChanged));
         byHover();
-        look.add(delay);
-        look.add(switchRow(settings, 'hover-tabs', 'Switch tabs on hover',
+        behaviour.add(delay);
+        behaviour.add(switchRow(settings, 'hover-tabs', 'Switch tabs on hover',
             'Rest the pointer on a tab to turn to its page'));
-        look.add(choiceRow(settings, 'auto-hide', 'Auto-hide', 'Hide the closed island; alerts still show, and pointing at its place brings it back', [
+        behaviour.add(choiceRow(settings, 'auto-hide', 'Auto-hide', 'Hide the closed island; alerts still show, and pointing at its place brings it back', [
             ['off', 'Off'],
             ['always', 'Always'],
             ['top-bar', 'With the top bar'],
             ['windows', 'Beside windows'],
         ]));
-        // The wait only counts where the island hides on its own: not with a bar that hides.
         const hideDelay = spinRow(settings, 'auto-hide-delay', 'Hide after', 'Seconds without the pointer on the island', 1, 60);
         const waits = () => (hideDelay.sensitive = ['always', 'windows'].includes(settings.get_string('auto-hide')));
         const waitsChanged = settings.connect('changed::auto-hide', waits);
         hideDelay.connect('destroy', () => settings.disconnect(waitsChanged));
         waits();
-        look.add(hideDelay);
-        // How Auto-hide's hidden island rests; over a full-screen app it is always out of sight (no tab over the app).
+        behaviour.add(hideDelay);
         const rest = choiceRow(settings, 'auto-hide-rest', 'Rest as', 'Where the hidden island waits for the pointer', [
             ['hidden', 'Out of sight'],
             ['tab', 'A small tab'],
@@ -1475,62 +1467,105 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const restsChanged = settings.connect('changed::auto-hide', rests);
         rest.connect('destroy', () => settings.disconnect(restsChanged));
         rests();
-        look.add(rest);
-        look.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
+        behaviour.add(rest);
+        behaviour.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
             'Push the pointer up against the top of a full-screen app to show the island'));
-        page.add(look);
-        page.add(vitalsGroup(settings));
-        page.add(pagesGroup(settings, window));
-        page.add(homeCardsGroup(settings, window));
+        page.add(behaviour);
         page.add(compactGroup(settings));
         page.add(shortcutsGroup(settings));
-        page.add(appUsageGroup(settings, window));
-        page.add(worldClocksGroup(settings, window));
-        page.add(weatherGroup(settings, window));
-        page.add(this._dailyLifeGroup(settings));
+        return page;
+    }
 
-        const alerts = new Adw.PreferencesGroup({title: 'Alerts'});
-        // On: in the island; off: left to GNOME's own banners (`gnome-banners`).
-        const notifications = new Adw.SwitchRow({title: 'Notifications',
+    _barPage(settings, window) {
+        const page = new Adw.PreferencesPage({title: 'Bar & Dock', name: 'bar-dock', icon_name: 'view-dual-symbolic'});
+        const bar = new Adw.PreferencesGroup({title: 'Top Bar'});
+        bar.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
+            'Turn off to let your theme or another extension style the bar'));
+        bar.add(topBarRow(settings, window));
+        bar.add(blackBesideWindowsRow(settings, window));
+        bar.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
+        page.add(bar);
+        const clock = new Adw.PreferencesGroup({title: 'Top Bar Clock'});
+        clock.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
+            'An extra clock at the left or right end of the bar. Click it to open the calendar', [
+                ['off', 'Off'],
+                ['left', 'Left'],
+                ['right', 'Right'],
+            ]));
+        clock.add(barClockShowsRow(settings));
+        page.add(clock);
+        return page;
+    }
+
+    _pagesPage(settings, window) {
+        const page = new Adw.PreferencesPage({title: 'Pages', name: 'pages', icon_name: 'view-grid-symbolic'});
+        page.add(pagesGroup(settings, window));
+        page.add(homeCardsGroup(settings, window));
+        const notifications = new Adw.PreferencesGroup({title: 'Notifications Layout'});
+        notifications.add(switchRow(settings, 'tall-notifications', 'Taller page',
+            'The Notifications page opens taller than the others, by up to three notifications'));
+        const fit = switchRow(settings, 'tall-notifications-fit', 'Only as tall as needed',
+            'The taller page grows with the notifications there are; off, it is always at its tallest');
+        settings.bind('tall-notifications', fit, 'sensitive', Gio.SettingsBindFlags.GET);
+        notifications.add(fit);
+        page.add(notifications);
+        page.add(vitalsGroup(settings));
+        const terminal = new Adw.PreferencesGroup({title: 'Terminal'});
+        terminal.add(terminalFontRow(settings, window));
+        terminal.add(externalTerminalRow(settings, window));
+        page.add(terminal);
+        this._addTimer(page, settings, window);
+        this._addClipboard(page, settings, window);
+        page.add(appUsageGroup(settings, window));
+        return page;
+    }
+
+    _alertsPage(settings) {
+        const page = new Adw.PreferencesPage({title: 'Alerts', name: 'alerts', icon_name: 'preferences-system-notifications-symbolic'});
+        const notifications = new Adw.PreferencesGroup({title: 'Notifications'});
+        const banners = new Adw.SwitchRow({title: 'Notifications',
             subtitle: 'Apps’ notifications in the island, with their buttons, as GNOME shows them'});
-        settings.bind('gnome-banners', notifications, 'active', Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        alerts.add(notifications);
+        settings.bind('gnome-banners', banners, 'active', Gio.SettingsBindFlags.INVERT_BOOLEAN);
+        notifications.add(banners);
         const showFor = choiceRow(settings, 'notification-seconds', 'Show for',
             'How long an app’s notification stays in the island; the pointer on it holds it',
             [4, 5, 6, 7, 8].map(seconds => [seconds, `${seconds} seconds`]));
         settings.bind('gnome-banners', showFor, 'sensitive',
             Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        alerts.add(showFor);
-        alerts.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
-        alerts.add(switchRow(settings, 'alerts-over-fullscreen', 'Over full-screen apps',
+        notifications.add(showFor);
+        notifications.add(switchRow(settings, 'alerts-over-fullscreen', 'Over full-screen apps',
             'Alerts show over a video or game, then hide again; off, they wait until it leaves full screen'));
-        alerts.add(switchRow(settings, 'tall-notifications', 'Taller page',
-            'The Notifications page opens taller than the others, by up to three notifications'));
-        const fit = switchRow(settings, 'tall-notifications-fit', 'Only as tall as needed',
-            'The taller page grows with the notifications there are; off, it is always at its tallest');
-        settings.bind('tall-notifications', fit, 'sensitive', Gio.SettingsBindFlags.GET);
-        alerts.add(fit);
-        alerts.add(switchRow(settings, 'alert-power', 'Charging and battery', 'Plugged in, unplugged, full and low'));
-        alerts.add(switchRow(settings, 'alert-network', 'Network', 'When the connection drops'));
-        alerts.add(switchRow(settings, 'alert-bluetooth', 'Bluetooth', 'Devices connecting, with their battery'));
-        alerts.add(switchRow(settings, 'alert-bluetooth-battery', 'Bluetooth battery',
+        page.add(notifications);
+
+        const system = new Adw.PreferencesGroup({title: 'System'});
+        system.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
+        system.add(switchRow(settings, 'alert-power', 'Charging and battery', 'Plugged in, unplugged, full and low'));
+        system.add(switchRow(settings, 'alert-network', 'Network', 'When the connection drops'));
+        system.add(switchRow(settings, 'alert-bluetooth', 'Bluetooth', 'Devices connecting, with their battery'));
+        system.add(switchRow(settings, 'alert-bluetooth-battery', 'Bluetooth battery',
             'A device’s battery low, at 20, 10 and 5%'));
-        alerts.add(switchRow(settings, 'alert-caps-lock', 'Caps Lock', 'When it turns on or off'));
-        alerts.add(switchRow(settings, 'event-alerts', 'Calendar events',
-            'Before each event with a time, with Join for a Meet, Zoom or Teams link'));
-        const eventMinutes = spinRow(settings, 'event-alert-minutes', 'Minutes before an event', null, 1, 60);
-        settings.bind('event-alerts', eventMinutes, 'sensitive', Gio.SettingsBindFlags.GET);
-        alerts.add(eventMinutes);
-        alerts.add(switchRow(settings, 'track-peek', 'New song', 'Briefly show the song when the track changes'));
-        alerts.add(switchRow(settings, 'lyrics-online', 'Lyrics', 'Look up the playing song’s lyrics on LRCLIB'));
+        system.add(switchRow(settings, 'alert-caps-lock', 'Caps Lock', 'When it turns on or off'));
+        system.add(switchRow(settings, 'island-sounds', 'Island sounds', 'Soft sounds for island actions, water logs and meals - one switch for all of them'));
+        page.add(system);
+
+        const music = new Adw.PreferencesGroup({title: 'Music'});
+        music.add(switchRow(settings, 'track-peek', 'New song', 'Briefly show the song when the track changes'));
+        music.add(switchRow(settings, 'lyrics-online', 'Lyrics', 'Look up the playing song’s lyrics on LRCLIB'));
         const netease = switchRow(settings, 'lyrics-netease', 'Lyrics from NetEase too',
             'When LRCLIB has none; sends the song’s title and artist to music.163.com');
         settings.bind('lyrics-online', netease, 'sensitive', Gio.SettingsBindFlags.GET);
-        alerts.add(netease);
-        alerts.add(seekbarWaveRow(settings));
-        alerts.add(switchRow(settings, 'island-sounds', 'Island sounds', 'Soft sounds for island actions, water logs and meals - one switch for all of them'));
-        alerts.add(switchRow(settings, 'chimes', 'Sounds', 'Chime when a focus session or break ends, and for reminders'));
-        page.add(alerts);
+        music.add(netease);
+        music.add(seekbarWaveRow(settings));
+        page.add(music);
+
+        const calendar = new Adw.PreferencesGroup({title: 'Calendar and Timer'});
+        calendar.add(switchRow(settings, 'event-alerts', 'Calendar events',
+            'Before each event with a time, with Join for a Meet, Zoom or Teams link'));
+        const eventMinutes = spinRow(settings, 'event-alert-minutes', 'Minutes before an event', null, 1, 60);
+        settings.bind('event-alerts', eventMinutes, 'sensitive', Gio.SettingsBindFlags.GET);
+        calendar.add(eventMinutes);
+        calendar.add(switchRow(settings, 'chimes', 'Sounds', 'Chime when a focus session or break ends, and for reminders'));
+        page.add(calendar);
 
         const calls = new Adw.PreferencesGroup({
             title: 'Calls',
@@ -1545,9 +1580,26 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         return page;
     }
 
+    _worldPage(settings, window) {
+        const page = new Adw.PreferencesPage({title: 'World & Daily Life', name: 'world-daily-life', icon_name: 'weather-clear-symbolic'});
+        page.add(worldClocksGroup(settings, window));
+        page.add(weatherGroup(settings, window));
+        page.add(this._dailyLifeGroup(settings));
+        return page;
+    }
+
+    _integrationsPage(settings) {
+        const page = new Adw.PreferencesPage({title: 'Integrations', name: 'integrations', icon_name: 'application-x-executable-symbolic'});
+        this._addRouter(page, settings);
+        this._addMcp(page);
+        const agents = this._agentsGroup(settings);
+        if (agents)
+            page.add(agents);
+        return page;
+    }
+
     // Lengths live in notchfolkd, so this page needs it running; changes are saved as typing pauses.
-    _timerPage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Timer', icon_name: 'alarm-symbolic'});
+    _addTimer(page, settings, window) {
         const focus = new Adw.PreferencesGroup({title: 'While Focusing'});
         focus.add(switchRow(settings, 'focus-dnd', 'Do Not Disturb', 'Silence notifications during focus sessions, and restore them afterwards'));
         page.add(focus);
@@ -1572,7 +1624,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 title: 'The timer settings aren’t available right now',
                 subtitle: 'Notchfolk isn’t running in the background. Log out and back in, or install Notchfolk again.',
             }));
-            return page;
+            return;
         }
 
         let saveId = 0;
@@ -1654,7 +1706,6 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         group.add(number('sessions_before_long_break', 'Sessions before a long break', 1, 12));
         group.add(toggle('auto_start_breaks', 'Start breaks automatically', null));
         group.add(toggle('auto_start_focus', 'Start focus automatically', 'After a break ends'));
-        return page;
     }
 }
 
@@ -2413,7 +2464,7 @@ function pagesGroup(settings, window) {
         usage.subtitle = 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code to see your plan';
     }
     const router = switchRow(settings, 'router-enabled', 'Router',
-        'Gateway usage; configure the connection on the Router settings page');
+        'Gateway usage; configure the connection on the Integrations page');
     router.add_prefix(new Gtk.Image({icon_name: 'network-transmit-receive-symbolic'}));
     // Not a page but the ✦ beside the tabs: turning it off is how to use Notchfolk without any AI.
     const assistant = switchRow(settings, 'voice-assistant', 'AI Assistant', 'The ✦ in the open island and its shortcut');
@@ -2628,10 +2679,8 @@ function worldClocksGroup(settings, window) {
 function weatherGroup(settings, window) {
     const group = new Adw.PreferencesGroup({
         title: 'Weather',
-        description: 'Choose a city or follow the GNOME World Clock nearest your time zone. See current conditions, humidity, wind, sunrise and sunset, an hourly curve, a five-day forecast, and nearby earthquakes. Weather refreshes every 30 minutes while the page is open.',
+        description: 'Choose a city or follow the GNOME World Clock nearest your time zone. Turn the Weather tab on under Pages. See current conditions, humidity, wind, sunrise and sunset, an hourly curve, a five-day forecast, and nearby earthquakes. Weather refreshes every 30 minutes while the page is open.',
     });
-    group.add(switchRow(settings, 'weather-enabled', 'Weather page', 'The Weather page, with its tab in the open island'));
-
     const city = new Adw.ActionRow({title: 'Weather location', activatable: true});
     city.add_prefix(new Gtk.Image({icon_name: 'weather-clear-symbolic'}));
     const reset = new Gtk.Button({icon_name: 'edit-clear-symbolic', valign: Gtk.Align.CENTER,

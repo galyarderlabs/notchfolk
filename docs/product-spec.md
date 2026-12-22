@@ -3,6 +3,14 @@
 The single source of truth for how the island looks and behaves. Code that
 disagrees with this document is a bug in one or the other; fix both together.
 
+Settings has nine top-level pages: Island, Bar & Dock, Pages, Alerts, World &
+Daily Life, Assistant, AI Usage, Integrations, and About. Page visibility and
+order live in Pages; page-specific controls stay with that page. Router, MCP,
+and external agents live in Integrations. Existing deep links keep their names
+or resolve through explicit aliases. About shows the packaged Notchfolk logo,
+name, and installed version; upstream attribution remains in the repository
+and licence notices rather than in the Settings UI.
+
 ## 1. Who it is for and what they need
 
 | As a user I want to… | So Notchfolk must… |
@@ -40,7 +48,7 @@ All sizes are logical pixels.
 | Peek (alert) | fits its content, up to 380 wide × (P + 56); 56 high off a black bar; 12 px round the badge on every side, and the value or button as far from the right edge | 28 | 13 | Badge · title/subtitle (a notification's words on up to two lines) · value, level bar or button, centred |
 | Peek with buttons | fits its words up to 440, its buttons whole up to 560; buttons that don't fit go on to a line below; 16 px round one lit along its edges | 28 | 13 | Badge · title/subtitle · code · small buttons under the words, from the left |
 | Hello (greeting) | 352 wide × (P + 142); the wordmark 320 wide, 16 px round it on every side, drawn a little shorter than the script's own proportion so it sits wide | 28 | 13 | "hello" in a flowing script, white, centred; each letter fades in and grows into its place, one after the other, left to right (480 ms a letter, 200 ms apart); the island's first scene at a login — the word is drawn as the island's very first shape, before any page is loaded, and the notch follows it, so a slow load cannot show the notch first or eat the greeting; its 3 s start when the build is over, not at the paint — and once per arrival at the desktop (a login, or a lock and unlock; looked for again for up to ten seconds if the island is busy at that moment), not again on a rebuild of the island; every decision is logged to `~/.cache/notchfolk/hello.log` (the letters take ~1.1 s of it), or until the island opens or an alert comes; Settings → Hello greeting has a Show button to see it again |
-| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its cards (20 + cards + 8 px gaps + 20), with further balanced rows only down to the display's middle. With Settings → Island → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, the type keeping its size | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
+| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its cards (20 + cards + 8 px gaps + 20), with further balanced rows only down to the display's middle. With Settings → Island → Appearance → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, the type keeping its size | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
 
 Every width is even, so the island sits centred on its display to the pixel.
 
@@ -61,12 +69,12 @@ with what it shows (a time going from 9:59 to 10:00 too) at its sides, the
 clock staying where it is, and a sign that comes in fades in.
 
 The top bar is slimmed to a thin bezel (status icons and the tray stay in
-it) and see-through like glass, with no colour of its own. Settings → Appearance
+it) and see-through like glass, with no colour of its own. Settings → Bar & Dock → Top Bar
 → Black top bar beside windows (off by default) turns a see-through or grey bar
 black while an app's window on the main display reaches it (its top within 5 px
 of the bar: maximized, tiled or moved up there), not in the overview; the bar
 eases between the two as GNOME's does, and the island stays where it is. The island has
-three looks, chosen in Settings → Appearance → Island ("Black, glass, or clear
+three looks, chosen in Settings → Island → Appearance → Island ("Black, glass, or clear
 glass that shows what is behind it, blurred"); Black is the default:
 
 - **Black**: a black notch hanging from the top edge of the screen with
@@ -88,7 +96,7 @@ glass that shows what is behind it, blurred"); Black is the default:
   `spread` 0.80, `rim` 0.55) and little sheen or glow. It shares Glass's
   translucent controls and accent styling, without the tint slider.
 
-For **Glass**, a Glass slider beside it (Settings → Appearance) runs from that glass to
+For **Glass**, a Glass slider beside it (Settings → Island → Appearance → Glass) runs from that glass to
 dark smoked glass, as GNOME Shell's own blurred menus: what is behind dimmed to
 about two fifths with its colour kept, under a thin dark smoke, no sheen or
 glow, a faint rim. Buttons, rows and fields follow it; on the dark end they
@@ -122,7 +130,7 @@ unchanged on Glass and Clear Glass, while an unknown alert tone falls back to ne
 Closed, the island sits inside the 32 px bar (against 26 px of bar when it
 hangs below instead), 28 px tall, so it stops just short of maximised
 windows while the bar's other buttons stay centred in its full height
-(Settings → Appearance → Space below the island, on by default; off, the
+(Settings → Island → Appearance → Space below the island, on by default; off, the
 island is as tall as the bar). Maximised
 windows start below the bar, so the resting island never covers an app and
 no screen space is lost to it. Alerts and the open island reach below the
@@ -195,10 +203,10 @@ place, dimmed, so the layout never jumps.
 | Right-click | On an alert: put it away; else bring the call, or the music player, to the front | Bring the music player to the front |
 | Pointer on an alert | Holds it; it goes 1.5 s after the pointer leaves (one asking, a reminder or an event keeps its own time). One the pointer doesn't open (with a button) and an answer show a × on their icon to put them away | – |
 | Two-finger swipe up / down on an alert | Put it away / open it | – |
-| Super+V (GNOME's calendar shortcut) | Open the clipboard history, search ready, held open (Settings → Clipboard → Clipboard History may leave it to GNOME's calendar) | Close |
+| Super+V (GNOME's calendar shortcut) | Open the clipboard history, search ready, held open (Settings → Pages → Clipboard History may leave it to GNOME's calendar) | Close |
 | Super+I (Settings: any shortcut) | Ask the assistant; typing while it listens types the request instead | Speak again |
 | Click a tab | – | Go to that page |
-| Pointer rests on a tab (Settings → Island → Appearance: Switch tabs on hover, off by default) | – | Go to that page once the pointer has rested on it 150 ms; never in the first 400 ms after the island opened, and not again while the pointer stays still as the tabs slide |
+| Pointer rests on a tab (Settings → Island → Behaviour: Switch tabs on hover, off by default) | – | Go to that page once the pointer has rested on it 150 ms; never in the first 400 ms after the island opened, and not again while the pointer stays still as the tabs slide |
 | Ctrl+Tab or Ctrl+PageDown/Up, Ctrl+1–9 (the open island holding the keyboard) | – | Turn the tabs (Shift goes back); pick the nth tab shown, in the order Settings gives |
 | Scroll, or swipe with two fingers, over the header (tabs and status) | – | Change page: down or right the next, up or left the one before; one page a swipe, one a wheel click (at most one every 0.2 s while it spins); stops at the first and last page |
 | Scroll, or swipe with two fingers, over a page | – | Lists, lyrics and the calendar's events scroll; the page never changes |
@@ -218,7 +226,7 @@ Timer · Reminders · Shelf · Terminal · Calendar · Calories · Water · Pray
 Weather · Usage · Router · Apps · Phone · Devices · Vitals · Camera** (a page
 with its own switch — Apps, Weather, Usage, Router, Phone, Devices — only with
 it on; Usage only with an AI plan found, Phone and Devices only while one is
-connected), one tab each in the header. Settings → Island → Pages reorders them:
+connected), one tab each in the header. Settings → Pages reorders them:
 its arrows move each tab and Reset Order puts Notchfolk's own back (`page-order`,
 empty for the order above, a page left out going after the one it follows
 there); the open island and Ctrl+1–9 follow at once, and the Call tab always
@@ -229,7 +237,7 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
 - Where it is: on the main display, in its top bar; or (Settings) on the display of the window in use,
   moving there once closed. A display without the top bar has the island hang from its top edge, with
   a header of its own when open, and GNOME's clock comes back to the main top bar meanwhile.
-- Auto-hide (Settings → Appearance, off by default): **Always**, after the pointer has been off the
+- Auto-hide (Settings → Island → Behaviour, off by default): **Always**, after the pointer has been off the
   closed island for the chosen wait (3 s by default); **With the top bar**, at once as another
   extension hides the bar (Hide Top Bar, Just Perfection) and back with it; **Beside windows**, after
   the wait while an app's window under it reaches the top (its top within 5 px of the bar:
@@ -240,7 +248,7 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
   pointer moves on it and rests again), and what is below takes clicks as if it weren't there; on X11
   (GNOME 49 and older) that holds in the top bar only, as a display without it keeps the island's
   input region. Alerts, the open island and the assistant still show. How the hidden island rests
-  (Settings → Appearance → Rest as): **Out of sight**, drawn up as above, or **A small tab** — a flat
+  (Settings → Island → Behaviour → Rest as): **Out of sight**, drawn up as above, or **A small tab** — a flat
   64 × 6 px tab hanging from the middle of the top edge in the island's look, its bottom corners round.
   Resting the pointer on the tab a tenth of a second opens the island in one move (never by way of the
   closed island); a pointer only passing along the top edge goes on by. Over a full-screen app it always
@@ -259,7 +267,7 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
   it shows without opening until the pointer moves on it and rests. Copies on other displays do the
   same, and alerts still wait there unless Over full-screen apps is on. On X11 (GNOME 49 and older)
   the hidden island leaves the input region there too.
-- Centre: the clock (24- or 12-hour as Settings → Appearance → Clock says, by default as GNOME's clock; with 12 hours a smaller, dimmer AM or PM beside it, unless Settings → Appearance → Show AM/PM is off; times in lists keep AM or PM either way), exactly centred; while the screen records,
+- Centre: the clock (24- or 12-hour as Settings → Island → Clock says, by default as GNOME's clock; with 12 hours a smaller, dimmer AM or PM beside it, unless Settings → Island → Clock → Show AM/PM is off; times in lists keep AM or PM either way), exactly centred; while the screen records,
   how long it has been recording in its place. A call keeps the clock (its length is on the open
   island).
 - One island, one sign on each side of the clock. Left: the first activity that applies, in the order
@@ -293,9 +301,9 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
   it plays again.
 - Privacy dots, in the same island after the right side's sign: green camera, orange microphone,
   blue screen sharing (7 px, 4 px apart). On a call the microphone's dot shows only while another app
-  records too. Settings → Appearance → Privacy indicators. While the Shelf is shared with a phone,
+  records too. Settings → Island → Behaviour → Privacy indicators. While the Shelf is shared with a phone,
   a violet dot joins them, so sharing is never forgotten.
-- The Router chip, spread with the live statuses like the weather's (Island → Pages → Router,
+- The Router chip, spread with the live statuses like the weather's (Pages → Router,
   off by default): the gateway's cost estimate (always "est.") and a health dot — green connected,
   grey offline, red unauthorized, pulsing while the gateway reports requests running. If the chip
   is enabled but the gateway is unavailable, it says Offline, Setup, Auth or Update so the toggle
@@ -319,11 +327,11 @@ when one runs long, and keeps the assistant's own click: nothing the mode shows 
 assistant its home. Off, paused, or a song without synced lyrics, the closed island is
 exactly what it is without it.
 
-The song title compact (Settings → Island): while a song plays, its title and artist take
+The song title compact (Settings → Island → The closed island shows): while a song plays, its title and artist take
 the clock's and the date's place in the closed island, cut short past 200 px; paused or
 with the karaoke line on, the clock and the date come back.
 
-Split pills (Settings → Island → Split pills, off by default; the Pill shape only) keeps
+Split pills (Settings → Island → Appearance → Split pills, off by default; the Pill shape only) keeps
 the first activity and the clock together in one pill and gives a second and a third
 activity (a call, the music, the timer, in that order after a recording) a round capsule
 each beside it, as wide as the pill is tall and 4 px apart, their sign in the middle (a
@@ -345,7 +353,7 @@ first tab's pill, the gear's icon and the pages' contents share the same 20 px e
 tall, 3 px from the band's top and bottom, the open one's name on the clock's line. When the tabs and
 the status together need more than 600, the island grows to fit them, by the same amount on both
 sides so it stays centred. The Call tab, its phone in green, only shows during a call. Scrolling or
-swiping over the header changes the page (see §3). With Settings → Appearance → Icon-only tabs on, no
+swiping over the header changes the page (see §3). With Settings → Island → Appearance → Icon-only tabs on, no
 tab says its page's name — the open one's pill rounds its icon alone and the header asks for less room
 (screen readers still read each tab's name). With Capture button on, a screenshot button sits beside the
 assistant's sparkle: the island closes, GNOME's screenshot tool opens, and the shot then shows in the
@@ -355,11 +363,11 @@ Pages sit 20 px in from the island's sides and from its bottom (cards' 12 px cor
 the island's 32); on each page rows and columns line up on shared edges, and buttons and switches
 come in one size each (text buttons 25 px tall, an alert's own included).
 
-**Home** (on by default; Settings → Island → Pages turns it off like any page) is the other pages at
-a glance. Settings → Island → Home picks its cards (`home-cards`; Notifications, Timer, Reminders and
+**Home** (on by default; Settings → Pages turns it off like any page) is the other pages at
+a glance. Settings → Pages → Home picks its cards (`home-cards`; Notifications, Timer, Reminders and
 Calendar at first), in the fixed tab order whatever order the setting stores. A card appears only
 while its page has a tab, and Music's only with a current track; a pick remains saved while its page
-is unavailable. With none to show, one quiet line says "Pick cards for Home in Settings → Island →
+is unavailable. With none to show, one quiet line says "Pick cards for Home in Settings → Pages →
 Home". Call, Home, Shelf, Terminal and Camera have no card. Opening the island lands here unless a
 call or unseen notifications come first (§3). A card's body opens its page; its own controls act in
 place (play and pause, the timer's Start, a reminder's tick).
@@ -453,7 +461,7 @@ covered, minimised or on another workspace. GNOME Shell draws it from the
 window's picture already on the graphics card (a `Clutter.Clone`): nothing
 is captured, and it only exists while this page is open. Under the pointer
 an ↗ shows; click it to go to the call. It shows the app's icon instead
-while the preview is off (Settings → Calls) or no window is known, and
+while the preview is off (Settings → Alerts → Calls) or no window is known, and
 "Hidden while sharing" while the screen is shared. On the right: the app's
 icon and the service or app name ("Google Meet", "WhatsApp"), "Voice call"
 or "Video call" (while the camera is on) with the length in green, and two
@@ -525,7 +533,7 @@ when there is more), how long ago on the right, and its buttons ("Reply",
 don't fit; under the pointer the card lights and × takes the time's place.
 Cards past the edge fade out as the list scrolls. Click a card to open
 it (the island closes). Opening the page marks them seen. Empty: a bell,
-"No notifications · You're all caught up". With Settings → Alerts → Taller page (off by default, #94) the page
+"No notifications · You're all caught up". With Settings → Pages → Notifications Layout → Taller page (off by default, #94) the page
 is up to three cards taller than the others (327; 387 on Large), so it ends on as much of the next card as theirs, the
 island growing at its bottom as the page comes and back as another opens; never past the middle of its display,
 so on a small one it grows by fewer whole cards (two at 1280 × 720 with the notch in the bar), or none. Under it,
@@ -560,7 +568,7 @@ for Start after a break doesn't count. Notchfolk only undoes what it did: if Do 
 Disturb was already on, it is left alone, and turned off mid-session it stays
 off until that session ends, past pauses and the lock screen. It stays on
 across the lock screen, and is turned off on the next start if the shell
-stopped mid-session. (Settings → Timer → While Focusing → Do Not Disturb.)
+stopped mid-session. (Settings → Pages → While Focusing → Do Not Disturb.)
 
 **Terminal** is an interactive shell inside the open island. Its card uses the
 shared header and stays within the pill or notch outline, even when expanded.
@@ -730,7 +738,7 @@ with a thumbnail made for the card's shape, sharp at 1× and 2×; an image too
 small or thin to fill the card shows at its own pixels in the middle. The cards are only
 drawn while the page is open, so copying costs nothing on screen. Copies are never kept
 when a password manager marks them secret, from ignored apps (password
-managers by default; Settings → Clipboard), or while history is off.
+managers by default; Settings → Pages → Clipboard History), or while history is off.
 
 **Reminders** (a page of its own, the island's full width), in dark mode:
 an orange "Reminders" with the number still open on the right
@@ -808,11 +816,11 @@ extension keeps the stretches and sends them to `notchfolkd` at most once a
 minute, as the page opens, and when timing stops; nothing is asked while
 the page is closed. A stretch past local midnight counts for each day it
 spans. `notchfolkd` keeps 30 days in `~/.local/share/notchfolk/app-usage.json`, and
-only GNOME Shell may report, read or clear them. Settings → App Usage
+only GNOME Shell may report, read or clear them. Settings → Pages → App Usage
 clears them.
 
 **Router** (title "Router"): what the AI gateway reports — the island's own
-word for an LLM router (Island → Pages → Router, off by default; the gateway's
+word for an LLM router (Pages → Router, off by default; the gateway's
 brand never shows). On the left the title and the period's **Today** / **24h**
 / **7d** toggle (kept in step with Settings); below, the summary card —
 requests, tokens in and out, and the gateway's cost estimate, always
@@ -926,8 +934,8 @@ Google's conference data first, then the URL, location and description. An
 alarm the computer slept through is dropped once the event has started.
 
 **AI agents.** Claude Code and Codex are connected as soon as Notchfolk finds
-them (installed later too), once announced by an alert; Settings → AI Usage
-→ AI Agents turns each off. Connecting adds Notchfolk's hooks to the agent's own
+them (installed later too), once announced by an alert; Settings → Integrations → AI Agents
+turns each off. Connecting adds Notchfolk's hooks to the agent's own
 settings: `PermissionRequest` (timeout 600 s), `Notification` and `Stop` in
 Claude Code's `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR`, as
 notchfolkd's service sees it); `PermissionRequest` and `Stop` in Codex's
