@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Galyarder Labs
 
 // Split pills, ported from upstream (3f459e2 and the final files, main 920330e): with the Pill shape, a second and
-// third activity at once each take a round capsule of their own beside the island rather than its right end; the
-// capsules part once the island rests, joined at first as a drop pinching in two. The Notch shape keeps them in the
-// island. This checks the wiring end to end, read from the sources as text (GNOME is not needed): the schema key, the
+// third activity at once, and an active timer on its own, take round capsules beside the island rather than its right
+// end; the capsules part once the island rests, joined at first as a drop pinching in two. The Notch shape keeps them
+// in the island. This checks the wiring end to end, read from the sources as text (GNOME is not needed): the schema key, the
 // Settings row (offered for the pill shape only), the controller passing the capsules' width to the island (on every
 // display, mirrors included), the compact view's `split`/`splitWidth` and capsule signs, and the shape, glass and glow
 // shaders that draw the capsules. `node --test tests/extension/*.test.js`.
@@ -14,6 +14,8 @@ import {readFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+
+import {capsuleActivities} from '../../gnome-extension/src/barRules.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../gnome-extension');
 const read = name => readFileSync(resolve(root, name), 'utf8');
@@ -58,11 +60,13 @@ test('the controller reads the setting, tells every compact view, and passes the
     assert.ok(/split: compact\.splitWidth/.test(controller), 'the pill shape never passes splitWidth to the island');
 });
 
-test('the compact view has split/splitWidth and caps the second and third activities only for the pill', () => {
+test('the compact view has split/splitWidth and caps activities only for the pill', () => {
     assert.ok(/set split\(enabled\)/.test(compact), 'compact.js has no split setter');
     assert.ok(/get splitWidth\(\)/.test(compact), 'compact.js has no splitWidth');
     // Capsules only with Split pills on and the pill shape; the activities keep their priority order.
     assert.ok(/this\._pill && this\._split/.test(compact), 'the capsules are not gated on the pill shape and the setting');
+    assert.ok(compact.includes('capsuleActivities(activities, splitting)'), 'the compact view does not use the tested capsule rule');
+    assert.ok(compact.includes("pomodoro.phase !== 'idle'"), 'an idle timer must not become an activity');
     assert.ok(compact.includes("recording && 'recording'") && compact.includes("onCall && shows('calls') && 'call'") &&
         compact.includes("hasTrack && 'music'") && compact.includes("timerActive && shows('timer') && 'timer'"),
     'the activities lost their priority order (recording, call, music, timer)');
@@ -74,6 +78,19 @@ test('the compact view has split/splitWidth and caps the second and third activi
     // The island's width grows by the capsules' width (and their gap) only while capsules show.
     assert.ok(/this\.splitWidth \? this\.splitWidth \+ px\(12\) : 0/.test(compact),
         'preferredWidth does not grow by the capsules\' width');
+});
+
+test('an active timer on its own takes a capsule only when Split pills is on', () => {
+    assert.deepEqual(capsuleActivities(['timer'], true), ['timer']);
+    assert.deepEqual(capsuleActivities(['timer'], false), []);
+    assert.deepEqual(capsuleActivities([], true), [], 'an idle timer has no activity to capsule');
+});
+
+test('capsules keep activity priority and hold at most two', () => {
+    assert.deepEqual(capsuleActivities(['music', 'timer'], true), ['timer']);
+    assert.deepEqual(capsuleActivities(['call', 'music', 'timer'], true), ['music', 'timer']);
+    assert.deepEqual(capsuleActivities(['recording', 'call', 'music', 'timer'], true), ['call', 'music']);
+    assert.deepEqual(capsuleActivities(['music'], true), [], 'music alone stays in the main pill');
 });
 
 test('the island draws the capsules and parts them once it rests', () => {

@@ -1305,7 +1305,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         look.add(gap);
         // Split pills only shape the pill; the notch keeps every activity in the island.
         const split = switchRow(settings, 'split-pills', 'Split pills',
-            'Show a second activity in its own pill');
+            'Split activities into their own pills');
         look.add(split);
         const byShape = () => {
             const notch = settings.get_string('island-shape') === 'notch';

@@ -8,6 +8,10 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Split pills include a timer on its own.** With Split pills on, a running or paused timer gets its own capsule even without music, a call, or a recording. An idle timer still shows no capsule, and music alone keeps one pill.
+
 ## [1.8.0] - 2026-12-21
 
 ### Added
