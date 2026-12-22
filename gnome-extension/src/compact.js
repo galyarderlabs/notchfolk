@@ -1154,8 +1154,8 @@ export const CompactView = GObject.registerClass({
 
     /** The assistant's shape and colours, from Settings (see bot.js). */
     _botLook() {
-        return {shape: this._settings.get_string('bot-shape'),
-            palette: paletteFor(this._settings.get_string('bot-color'), this._settings.get_string('bot-glow'))};
+        const shape = this._settings.get_string('bot-shape');
+        return {shape, palette: paletteFor(this._settings.get_string('bot-color'), this._settings.get_string('bot-glow'), shape)};
     }
 
     /** Stops timers and signals, and destroys the signs not in a slot right now. */

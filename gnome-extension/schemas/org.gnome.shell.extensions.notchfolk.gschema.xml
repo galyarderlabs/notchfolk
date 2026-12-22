@@ -782,14 +782,32 @@
         <choice value="hexagon"/>
         <choice value="drop"/>
         <choice value="ghost"/>
+        <choice value="cat"/>
+        <choice value="bunny"/>
+        <choice value="bull"/>
+        <choice value="star"/>
+        <choice value="shield"/>
+        <choice value="rocket"/>
+        <choice value="chat"/>
+        <choice value="lightbulb"/>
+        <choice value="brain"/>
+        <choice value="book"/>
+        <choice value="mug"/>
+        <choice value="magnifier"/>
+        <choice value="controller"/>
+        <choice value="witch-hat"/>
+        <choice value="paint-brush"/>
+        <choice value="sprout"/>
+        <choice value="watering-can"/>
       </choices>
       <default>'circle'</default>
       <summary>The assistant's shape</summary>
+      <description>One of its round shapes, or an object (a cat, a rocket, a mug…) drawn the same way.</description>
     </key>
     <key name="bot-color" type="s">
       <default>'cloud'</default>
       <summary>The assistant's colour</summary>
-      <description>One of Notchfolk's colours (cloud, ink, peach, coral, amber, mint, teal, sky, lavender, rose, graphite) or a colour as #rrggbb.</description>
+      <description>One of Notchfolk's colours (cloud, ink, peach, coral, amber, mint, teal, sky, lavender, rose, graphite), a colour as #rrggbb, or "natural": each object shape in its own colours (a round shape as cloud).</description>
     </key>
     <key name="bot-glow" type="s">
       <default>'match'</default>

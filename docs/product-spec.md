@@ -959,10 +959,16 @@ said, and Open terminal.
 
 Super+I opens a pill below the top bar (280 px wide while it listens, 600 px,
 the open island's least width, once there is more to show): the bot on the left (36 px), the text beside
-it, one round 32 px button at the end. The bot takes the shape (circle,
-pebble, squircle, capsule, cloud, hexagon, drop, ghost) and colour chosen
+it, one round 32 px button at the end. The bot takes the shape and colour chosen
 in Settings → Assistant → Look, shaded with a soft highlight, a darker rim
-and a glint. Its eyes have lids: they follow the pointer on a spring, glance
+and a glint. Eight round shapes (circle, pebble, squircle, capsule, cloud,
+hexagon, drop, ghost) and seventeen objects (cat, bunny, bull, star, shield,
+rocket, chat, lightbulb, brain, book, mug, magnifier, controller, witch-hat,
+paint-brush, sprout, watering-can) use 128-point outlines and per-shape eye
+fitting. **Natural** paints an object's own face and parts; a round shape falls
+back to Cloud, while a custom colour paints the whole shape without parts.
+Palette colours morph and Natural parts fade in only after the new shape has
+taken over. Its eyes have lids: they follow the pointer on a spring, glance
 about and blink; they perk up and bounce with the voice, read along as you
 type and as the answer shows, look up while it thinks, narrow while a
 command runs, smile at an answer and droop on an error; it nods at Run and

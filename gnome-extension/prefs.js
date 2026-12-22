@@ -17,7 +17,7 @@ import PangoCairo from 'gi://PangoCairo';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {DesktopAppInfo} from './src/appInfo.js';
-import {Bot, COLORS, SHAPES, paletteFor} from './src/bot.js';
+import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
@@ -1710,9 +1710,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
 }
 
 /** The assistant's shape and colours as Settings has them (see bot.js). */
-function lookOf(settings) {
-    return {shape: settings.get_string('bot-shape'),
-        palette: paletteFor(settings.get_string('bot-color'), settings.get_string('bot-glow'))};
+function lookOf(settings, shape = settings.get_string('bot-shape')) {
+    return {shape, palette: paletteFor(settings.get_string('bot-color'), settings.get_string('bot-glow'), shape)};
 }
 
 /** A Gdk.RGBA as "#rrggbb", as the colour keys store it. */
@@ -1835,10 +1834,10 @@ function lookGroup(settings) {
 
     const tiles = [];
     const shapes = pickerRow(settings, 'bot-shape', 'Shape', Object.entries(SHAPES).map(([shape, {label}]) => {
-        const tile = botTile(34, {...lookOf(settings), shape});
+        const tile = botTile(34, lookOf(settings, shape));
         tiles.push([shape, tile]);
         return [shape, tile.area, label];
-    }), {perLine: 4, least: 4});
+    }), {perLine: 8, least: 4});
     group.add(shapes);
 
     // A colour of your own: the picker's own button, showing the colour once there is one.
@@ -1866,8 +1865,15 @@ function lookGroup(settings) {
                 }
             });
     });
-    const colors = pickerRow(settings, 'bot-color', 'Colour', Object.entries(COLORS).map(([color, {label}]) =>
-        [color, botTile(26, {shape: 'circle', palette: paletteFor(color)}).area, label]), {custom: customColor, perLine: 6, least: 4});
+    const naturalLook = () => {
+        const shape = SHAPES[settings.get_string('bot-shape')]?.natural ? settings.get_string('bot-shape') : 'sprout';
+        return {shape, palette: paletteFor(NATURAL, 'match', shape)};
+    };
+    const naturalTile = botTile(26, naturalLook());
+    const colors = pickerRow(settings, 'bot-color', 'Colour', [
+        [NATURAL, naturalTile.area, 'Natural: each object’s own colours'],
+        ...Object.entries(COLORS).map(([color, {label}]) => [color, botTile(26, {shape: 'circle', palette: paletteFor(color)}).area, label]),
+    ], {custom: customColor, perLine: 6, least: 4});
     syncCustom();
     group.add(colors);
 
@@ -1906,7 +1912,8 @@ function lookGroup(settings) {
         bot.palette = look.palette;
         bot.setShape(look.shape);
         for (const [shape, tile] of tiles)
-            tile.update({...look, shape});
+            tile.update(lookOf(settings, shape));
+        naturalTile.update(naturalLook());
         syncCustom();
         syncGlow();
     }));

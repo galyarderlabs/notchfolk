@@ -2298,8 +2298,8 @@ export class Controller {
 
     /** The assistant's shape and colours, from Settings (see bot.js). */
     _readBotLook() {
-        return {shape: this._settings.get_string('bot-shape'),
-            palette: paletteFor(this._settings.get_string('bot-color'), this._settings.get_string('bot-glow'))};
+        const shape = this._settings.get_string('bot-shape');
+        return {shape, palette: paletteFor(this._settings.get_string('bot-color'), this._settings.get_string('bot-glow'), shape)};
     }
 
     /** Settings changed the bot: the voice view and the island's glow follow. */
