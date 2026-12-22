@@ -102,8 +102,79 @@ test('partial construction cleanup does not disconnect an unassigned reservation
         _skins: [],
         _items: {},
         _tucked: new Set(),
+        _restoreActivities: () => {},
         emit: () => {},
     };
     assert.doesNotThrow(() => clear.call(bar));
     assert.equal(bar._built, false);
+});
+
+function activityMethod(name) {
+    const source = read('src/barItems.js');
+    const start = source.indexOf(`    ${name}(`);
+    assert.ok(start >= 0, `${name} exists`);
+    const ends = [source.indexOf('\n    /**', start), source.indexOf('\n    _', start + 5)].filter(end => end > start);
+    const end = Math.min(...ends);
+    assert.ok(Number.isFinite(end), `${name} has a complete body`);
+    return source.slice(start, end);
+}
+
+function activitiesHarness(visible) {
+    let current = visible;
+    let nextId = 1;
+    const listeners = new Map();
+    const actor = {
+        connect(signal, callback) {
+            const id = nextId++;
+            listeners.set(id, {signal, callback});
+            return id;
+        },
+        disconnect(id) {
+            listeners.delete(id);
+        },
+        get visible() {
+            return current;
+        },
+        set visible(value) {
+            if (current === value)
+                return;
+            current = value;
+            for (const {signal, callback} of [...listeners.values()])
+                if (signal === 'notify::visible')
+                    callback();
+        },
+        hide() {
+            this.visible = false;
+        },
+        show() {
+            this.visible = true;
+        },
+    };
+    const source = read('src/barItems.js');
+    const methods = runInNewContext(`({${activityMethod('_hideActivities')},${activityMethod('_restoreActivities')}})`);
+    return {actor, bar: methods};
+}
+
+test('Activities initially hidden by another extension stay hidden', () => {
+    const {actor, bar} = activitiesHarness(false);
+    bar._hideActivities(actor);
+    bar._restoreActivities();
+    assert.equal(actor.visible, false);
+});
+
+test('Activities hidden by Notchfolk return when no other extension changed them', () => {
+    const {actor, bar} = activitiesHarness(true);
+    bar._hideActivities(actor);
+    assert.equal(actor.visible, false);
+    bar._restoreActivities();
+    assert.equal(actor.visible, true);
+});
+
+test('Activities recently hidden by another extension are not forced visible', () => {
+    const {actor, bar} = activitiesHarness(true);
+    bar._hideActivities(actor);
+    actor.show();
+    actor.hide();
+    bar._restoreActivities();
+    assert.equal(actor.visible, false);
 });

@@ -1536,6 +1536,44 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         clock.add(switchRow(settings, 'island-clock-with-bar', 'Keep the island’s clock too',
             'Turn off for the time only once, in the top bar, while it has a clock'));
         page.add(clock);
+        const dock = new Adw.PreferencesGroup({title: 'Dock'});
+        const dockOn = switchRow(settings, 'dock', 'Notchfolk’s dock', DOCK_ABOUT);
+        const dockLook = choiceRow(settings, 'dock-look', 'Look', 'Black, glass that blurs what is behind it, or a colour of your own', [
+            ['black', 'Black'],
+            ['glass', 'Glass'],
+            ['clear', 'Clear Glass'],
+            ['crystal', 'Crystal'],
+            ['color', 'Colour'],
+        ]);
+        const dockGlass = glassRow(settings, window, 'dock-tint', 'dock-look');
+        const dockColor = dockColorRow(settings, window);
+        const dockOpacity = Adw.SpinRow.new_with_range(0, 100, 5);
+        dockOpacity.title = 'Opacity';
+        dockOpacity.subtitle = 'Under 100% the dock blurs what is behind it';
+        settings.bind('dock-opacity', dockOpacity, 'value', Gio.SettingsBindFlags.DEFAULT);
+        const magnify = switchRow(settings, 'dock-magnify', 'Magnify under the pointer',
+            'Icons grow from their foot as the pointer passes; the dock keeps its length');
+        const trash = switchRow(settings, 'dock-trash', 'Trash', 'At the end of the dock: a click opens it');
+        for (const row of [dockOn, dockLook, dockGlass, dockColor, dockOpacity, magnify, trash])
+            dock.add(row);
+        controlledByBlur(settings, window, [dockLook, dockGlass, dockColor, dockOpacity], 'dock');
+        const ownColour = () => {
+            dockColor.visible = dockOpacity.visible = settings.get_string('dock-look') === 'color';
+        };
+        const lookChanged = settings.connect('changed::dock-look', ownColour);
+        const sync = () => {
+            dockOn.subtitle = settings.get_string('dock-blocked') ? DOCK_BLOCKED : DOCK_ABOUT;
+            magnify.sensitive = settings.get_boolean('dock');
+        };
+        const changed = ['dock', 'dock-blocked'].map(key => settings.connect(`changed::${key}`, sync));
+        window.connect('close-request', () => {
+            settings.disconnect(lookChanged);
+            changed.forEach(id => settings.disconnect(id));
+            return false;
+        });
+        ownColour();
+        sync();
+        page.add(dock);
         const overview = new Adw.PreferencesGroup({title: 'Overview'});
         overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
             'Behind Activities, your wallpaper blurred in place of the plain grey. Drawn once, not every frame; left to Blur My Shell while that is on'));
@@ -2273,6 +2311,38 @@ function blurMyShellRow(settings, cancellable) {
     return row;
 }
 
+const DOCK_ABOUT = 'GNOME’s dash at the bottom of the screen: same apps, order and menus';
+const DOCK_BLOCKED = 'Off for now: another extension has replaced the top bar. It shows once that is turned off';
+
+/** The dock's own colour (dock-color, #rrggbb), picked from a swatch on the row. */
+function dockColorRow(settings, window) {
+    const row = new Adw.ActionRow({title: 'Colour', subtitle: 'The dock’s own colour'});
+    const button = new Gtk.ColorDialogButton({dialog: new Gtk.ColorDialog({title: 'Dock colour', with_alpha: false}),
+        valign: Gtk.Align.CENTER});
+    row.add_suffix(button);
+    row.activatable_widget = button;
+    let syncing = false;
+    const sync = () => {
+        const rgba = new Gdk.RGBA();
+        if (!rgba.parse(settings.get_string('dock-color')))
+            rgba.parse('#000000');
+        syncing = true;
+        button.rgba = rgba;
+        syncing = false;
+    };
+    button.connect('notify::rgba', () => {
+        if (!syncing && hexOf(button.rgba) !== settings.get_string('dock-color'))
+            settings.set_string('dock-color', hexOf(button.rgba));
+    });
+    const changed = settings.connect('changed::dock-color', sync);
+    window.connect('close-request', () => {
+        settings.disconnect(changed);
+        return false;
+    });
+    sync();
+    return row;
+}
+
 function darkTextRow(settings, window) {
     const row = switchRow(settings, 'top-bar-dark-text', 'Dark text on a light wallpaper',
         'A see-through top bar’s text and icons turn dark while the wallpaper behind them is light');
@@ -2291,7 +2361,7 @@ function darkTextRow(settings, window) {
 }
 
 /** How dark the Glass look is, Clear to Dark; shown only while the island is glass. */
-function glassRow(settings, window) {
+function glassRow(settings, window, key = 'glass-tint', look = 'island-theme') {
     const row = new Adw.ActionRow({title: 'Glass'});
     const scale = new Gtk.Scale({
         adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, page_increment: 25}),
@@ -2314,20 +2384,20 @@ function glassRow(settings, window) {
         // Stored in steps of 5; the knob stays under the pointer meanwhile.
         const value = Math.round(scale.get_value() / 5) * 5;
         describe(value);
-        if (settings.get_int('glass-tint') !== value)
-            settings.set_int('glass-tint', value);
+        if (settings.get_int(key) !== value)
+            settings.set_int(key, value);
     });
     const sync = () => {
-        const value = settings.get_int('glass-tint');
+        const value = settings.get_int(key);
         if (Math.round(scale.get_value() / 5) * 5 !== value) {
             syncing = true;
             scale.set_value(value);
             syncing = false;
         }
         describe(value);
-        row.visible = settings.get_string('island-theme') === 'glass';
+        row.visible = settings.get_string(look) === 'glass';
     };
-    const changed = ['glass-tint', 'island-theme'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = [key, look].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;

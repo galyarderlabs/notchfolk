@@ -1686,6 +1686,28 @@
   color: #ffffff;
 }
 
+/* Notchfolk's dock: GNOME's dash inside Notchfolk's shape. The shape (colour, rim, glass) is Notchfolk's own actor;
+   the dash's own background is not drawn. */
+.notchfolk-dock #dash { margin: 0; padding: 0; }
+.notchfolk-dock #dash .dash-background { background-color: transparent; border: none; box-shadow: none; margin: 0; padding: 3px 6px; }
+.notchfolk-dock #dash .dash-separator { margin: 0 4px; background-color: rgba(255, 255, 255, 0.18); }
+.notchfolk-dock #dash .dash-item-container .show-apps,
+.notchfolk-dock #dash .dash-item-container .overview-tile { margin: 0 1px; padding: 1px 0; }
+.notchfolk-dock #dash .dash-item-container .show-apps .overview-icon,
+.notchfolk-dock #dash .dash-item-container .overview-tile .overview-icon { color: #ffffff; background-color: transparent; padding: 4px; border-radius: 13px; }
+.notchfolk-dock #dash .dash-item-container .show-apps:focus .overview-icon,
+.notchfolk-dock #dash .dash-item-container .overview-tile:focus .overview-icon { background-color: rgba(255, 255, 255, 0.12); }
+.notchfolk-dock #dash .dash-item-container .show-apps:active .overview-icon,
+.notchfolk-dock #dash .dash-item-container .overview-tile:active .overview-icon,
+.notchfolk-dock #dash .dash-item-container .show-apps:checked .overview-icon { background-color: rgba(255, 255, 255, 0.2); }
+.notchfolk-dock #dash .notchfolk-dock-trash .overview-icon { color: #ffffff; }
+.notchfolk-dock #dash .dash-item-container .app-grid-running-dot { margin: 0; background-color: #ffffff; }
+.notchfolk-dock.notchfolk-dock-pale #dash .dash-item-container .show-apps .overview-icon,
+.notchfolk-dock.notchfolk-dock-pale #dash .notchfolk-dock-trash .overview-icon { color: #1c1c1e; }
+.notchfolk-dock.notchfolk-dock-pale #dash .dash-item-container .overview-icon StIcon { color: #1c1c1e; }
+.notchfolk-dock.notchfolk-dock-pale #dash .dash-item-container .app-grid-running-dot { background-color: #1c1c1e; }
+.notchfolk-dock.notchfolk-dock-pale #dash .dash-separator { background-color: rgba(0, 0, 0, 0.22); }
+
 /* Large type: begin (written by scripts/large-type.py, not by hand) */
 .notchfolk-page.notchfolk-large .notchfolk-pill-small { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-empty-title { font-size: 17px; }

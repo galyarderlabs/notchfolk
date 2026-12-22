@@ -25,6 +25,8 @@ const INTERNAL_KEYS = new Map([
     ['focus-dnd-owned', 'whether focus mode owns Do Not Disturb'],
     ['focus-dnd-declined', 'focus session that declined Do Not Disturb'],
     ['prayer-alerted', 'prayer reminders already delivered'],
+    ['dock-blocked', 'read-only reason written by the extension when another panel blocks the dock'],
+    ['dock-hidden-docks', 'other dock UUIDs the user approved hiding, written only after confirmation'],
 ]);
 
 const GENERATED_ROW_KEYS = new Set([
@@ -45,7 +47,7 @@ const CUSTOM_ROW_KEYS = new Set([
     'voice-omp-thinking', 'voice-opencode-thinking', 'voice-vibe-thinking', 'voice-custom-instructions',
     'voice-router-url', 'voice-speech-url', 'voice-speech-cloud-model', 'voice-stt-path', 'voice-tts-path',
     'voice-tts-model', 'voice-tts-voice', 'bot-shape', 'bot-color', 'bot-glow', 'usage-order', 'router-base-url',
-    'prayer-city', 'prayer-country',
+    'prayer-city', 'prayer-country', 'dock-tint', 'dock-color', 'dock-opacity',
 ]);
 
 test('Settings has the nine reviewed top-level pages in order', () => {

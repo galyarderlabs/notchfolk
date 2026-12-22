@@ -193,6 +193,29 @@ My Shell, and all moved or hidden items are restored on disable. With
 **Keep the island's clock too** off, the closed island suppresses its duplicate
 clock only while Notchfolk's bar clock is visible, and restores it otherwise.
 
+**Dock** is off by default. It reuses GNOME's Dash on the main display, keeping
+favourites, running apps, their order and menus, and Show Apps rather than
+recreating them. Its 40 px icons sit 6 px from the bottom edge in an
+independent Black, Glass, Clear Glass, Crystal, or custom-colour shape. Glass
+tint and custom colour/opacity do not rewrite the island's choices. Magnification
+is on by default: the pointed icon rises 4 px and grows to 1.3 times its size,
+each neighbour half as much, without changing the dock's length. A 4 px
+contrast-aware running dot stays between the icon's foot and the dock edge while
+the icon rises. Trash is on by default, opens the local `trash:///` folder, and
+shows whether it contains items; app names follow the dock look. Window
+minimize/restore geometry points at each app's dock icon.
+
+The dock also stands in for GNOME's overview dash and yields to fullscreen
+windows. Another extension's replacement panel blocks it and leaves a read-only
+reason in Settings. Dash to Dock and Ubuntu Dock are disabled only after the
+confirmation dialog; their approved UUIDs remain internal state. Turning the
+dock off or removing Notchfolk restores them, while a temporary block restores
+them without forgetting approval, and a queued disable rechecks a newly blocked
+panel before acting. Overview dash visibility/height and the Activities button
+are restored only while Notchfolk still owns those properties: an initially
+hidden actor, or one another extension changed meanwhile, is not forced back to
+Notchfolk's old snapshot.
+
 Four optional appearance integrations are off by default and local only:
 
 - **Blur pill with Blur My Shell** delegates only an eligible Glass or Clear
@@ -202,11 +225,11 @@ Four optional appearance integrations are off by default and local only:
   never delegate. The Settings row is hidden when Blur My Shell is absent.
 - **Follow Blur My Shell** reads the pipeline for the top bar from either a
   user installation's schemas or the distribution's system schemas. It covers
-  the island, leaves the top bar's colour to Blur My Shell, and gives Quick
-  Settings and Notchfolk's bar menus the same followed look behind GNOME's
-  unchanged controls. Open menus refresh when the followed pipeline changes.
-  Dock coverage is not claimed before that surface lands. Saved Notchfolk looks
-  and colour choices are not rewritten. Conflicting controls say “Controlled
+  the island and dock, leaves the top bar's colour to Blur My Shell, and gives
+  Quick Settings and Notchfolk's bar menus the same followed look behind
+  GNOME's unchanged controls. Open menus and the dock refresh when the followed
+  pipeline changes. Saved Notchfolk looks and colour choices are not rewritten.
+  Conflicting controls say “Controlled
   by Blur My Shell,” and the saved look returns as soon as following stops.
 - **Blur the overview's background** caches wallpaper layers through GNOME's
   shared BackgroundManager/BackgroundSource instead of redrawing every frame,

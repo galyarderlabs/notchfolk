@@ -106,13 +106,8 @@ export class BarItems extends Signals.EventEmitter {
             this._add('workspaces', this._buildWorkspaces(), 'left');
             listen(workspaces, 'notify::n-workspaces', () => this._syncDots());
             listen(workspaces, 'active-workspace-changed', () => this._syncDots());
-            // GNOME's own shows the same dots: one set, Notchfolk's. Given back only if it showed (another extension may
-            // hide it too).
-            const activities = Main.panel.statusArea.activities?.container;
-            if (activities?.visible) {
-                activities.hide();
-                this._activities = activities;
-            }
+            // GNOME's own shows the same dots: one set, Notchfolk's. Given back only if no other extension changed it.
+            this._hideActivities(Main.panel.statusArea.activities?.container);
         }
         if (this._items.app || this._items.window) {
             listen(tracker, 'notify::focus-app', () => this._syncApp());
@@ -468,6 +463,33 @@ export class BarItems extends Signals.EventEmitter {
             this._items.separator.visible = lined;
     }
 
+    _hideActivities(activities) {
+        if (!activities?.visible || this._activities)
+            return;
+        const state = {actor: activities, changed: false, changing: false, signal: 0};
+        state.signal = activities.connect('notify::visible', () => {
+            if (!state.changing)
+                state.changed = true;
+        });
+        this._activities = state;
+        state.changing = true;
+        try {
+            activities.hide();
+        } finally {
+            state.changing = false;
+        }
+    }
+
+    _restoreActivities() {
+        const state = this._activities;
+        this._activities = null;
+        if (!state)
+            return;
+        state.actor.disconnect(state.signal);
+        if (!state.changed)
+            state.actor.visible = true;
+    }
+
     /** Takes Notchfolk's items out and gives back what it hid. */
     _clear() {
         if (!this._built)
@@ -494,8 +516,7 @@ export class BarItems extends Signals.EventEmitter {
         }
         this._tucked.clear();
         this._page = 0;
-        this._activities?.show();
-        this._activities = null;
+        this._restoreActivities();
         this.emit('changed');
     }
 

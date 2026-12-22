@@ -111,3 +111,17 @@ test('the glass tint runs from clear glass to dark smoked glass, still blurred',
     Theme.setTheme('glass', 0);
     assert.deepEqual(Theme.fill(), clear);
 });
+
+test('a dock look has its own tint without changing the island, and followed glass wins', () => {
+    assert.equal(typeof Theme.lookOf, 'function', 'lookOf is available for independent surfaces');
+    Theme.setFollowed(null);
+    Theme.setTheme('black');
+    const dock = Theme.lookOf('glass', 100);
+    assert.ok(dock.blur);
+    assert.equal(Theme.name(), 'black');
+    assert.equal(Theme.blur(), null);
+    assert.equal(Theme.lookOf('clear', 100).blur.radius, Theme.lookOf('clear', 0).blur.radius);
+    Theme.setFollowed({color: [1, 1, 1, 0.5], radius: 18, brightness: 0.9});
+    assert.equal(Theme.lookOf('black').name, 'followed');
+    Theme.setFollowed(null);
+});

@@ -51,21 +51,31 @@ let tinted = LOOKS.glass;
 
 const mix = (a, b, t) => a + (b - a) * t;
 
-/** Sets the look by its Settings name (anything unknown is black), glass `tint` 0 (clear) to 100 (dark). */
-export function setTheme(name, tint = 0) {
-    current = name in LOOKS ? name : 'black';
+/** Glass at `tint`, 0 (clear) to 100 (dark). */
+function glassAt(tint) {
     const t = Math.min(1, Math.max(0, tint / 100));
     // Not one blend: the smoke's grey comes early and the sheen goes early, the backdrop's tone late, so along the
     // slider the glass only ever greys and settles (a plain blend dipped darker than both ends halfway).
     const early = Math.sqrt(t), late = t * t;
     const ease = {sheen: early, glow: early};
     const clear = LOOKS.glass, dark = DARK_GLASS;
-    tinted = {
+    return {
         fill: clear.fill.map((v, i) => mix(v, dark.fill[i], i < 3 ? early : t)),
         solid: clear.solid.map((v, i) => mix(v, dark.solid[i], early)),
         edge: {...clear.edge, top: mix(clear.edge.top, dark.edge.top, t), bottom: mix(clear.edge.bottom, dark.edge.bottom, t)},
         blur: {...clear.blur, ...Object.fromEntries(Object.entries(dark.blur).map(([k, v]) => [k, mix(clear.blur[k], v, ease[k] ?? late)]))},
     };
+}
+
+/** Sets the look by its Settings name (anything unknown is black), glass `tint` 0 (clear) to 100 (dark). */
+export function setTheme(name, tint = 0) {
+    current = name in LOOKS ? name : 'black';
+    tinted = glassAt(tint);
+}
+
+/** The look `name` for a surface with its own look, such as the dock; Blur My Shell's while followed. */
+export function lookOf(name, tint = 0) {
+    return followed ?? (name === 'glass' ? glassAt(tint) : LOOKS[name] ?? LOOKS.black);
 }
 
 /** The look in use, glass with its tint. */

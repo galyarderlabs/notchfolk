@@ -33,6 +33,7 @@ import {QuickSettingsLink} from './quickSettings.js';
 import {MirrorIsland} from './mirror.js';
 import {AudioOutputs} from './audio.js';
 import {BarItems} from './barItems.js';
+import {Dock} from './dock.js';
 import {CallMonitor} from './call.js';
 import {FocusMode} from './focusMode.js';
 import * as Format from './format.js';
@@ -490,6 +491,7 @@ export class Controller {
         this._barItems = new BarItems(this._settings, this._topBar, this);
         this._barItems.connect('settings-requested', () => this._extension.openPreferences());
         this._barItems.connect('assistant-requested', () => this._onVoiceKey());
+        this._dock = new Dock(this._settings, this._extension.uuid);
         this._shelf = this._expanded.pageNamed('shelf');
         this._shelfHelper = new ShelfHelper(this._island, this._shelf);
         this._terminalPage = this._expanded.pageNamed('terminal');
@@ -1808,6 +1810,7 @@ export class Controller {
         Theme.setTheme(this._settings.get_string('island-theme'), this._settings.get_int('glass-tint'));
         Theme.setFollowed(this._bmsFollow?.look ?? null);
         this._topBar?.refreshColors();
+        this._dock?.refresh();
         for (const island of [this._island, ...this._mirrors.map(mirror => mirror.island)])
             this._styleIsland(island);
         // An agent's alert glows in the new theme's colours on the copies too.
@@ -4319,6 +4322,15 @@ export class Controller {
         this._quickSettings = this._edgeReveal = null;
     }
 
+    /** Whether Notchfolk is going for good, rather than being reordered by GNOME or hidden for the lock screen. */
+    _leaving() {
+        const uuid = this._extension.uuid;
+        const listed = global.settings.get_strv('enabled-extensions').includes(uuid) &&
+            !global.settings.get_strv('disabled-extensions').includes(uuid) &&
+            !global.settings.get_boolean('disable-user-extensions');
+        return !listed || !this._extension.dir.query_exists(null);
+    }
+
     /** Turns Notchfolk off: agents' asks go back to their terminals, then all it built is torn down. */
     destroy() {
         // Failed to start: what it built went then.
@@ -4408,6 +4420,7 @@ export class Controller {
         this._privacy.destroy();
         this._audio.destroy();
         this._notifications.destroy();
+        this._dock.destroy(this._leaving());
         this._overviewBlur.destroy();
         this._barItems.destroy();
         this._topBar.destroy();
@@ -4492,6 +4505,7 @@ export class Controller {
         this._terminal?.destroy();
         // No island to answer agents' asks: they ask in their terminals.
         this._sayPresent(false);
+        this._dock?.destroy(this._leaving());
         // The views are the island's once it is on screen (see `_buildIsland`); before, each goes by itself.
         if (!this._island?.get_parent()) {
             for (const view of [this._compact, ...this._peeks ?? [], this._voice, this._expanded])
