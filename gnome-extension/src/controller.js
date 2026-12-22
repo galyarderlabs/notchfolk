@@ -3626,9 +3626,8 @@ export class Controller {
         if (this._alert?.key === 'osd' && this._alert.title === alert.title && this._alert.volume?.muted === muted &&
             (muted || this._alert.levelText === alert.levelText))
             return;
-        if (this._osdAsked !== `${alert.title} ${alert.level}`)
-            this._osdAsked = null;
         const asked = this._osdAsked;
+        this._osdAsked = null;
         this._showOsd(new Gio.ThemedIcon({name: iconName}), levelLabel, level, maxVolume);
         this._osdAsked = asked;
     }
@@ -3640,7 +3639,7 @@ export class Controller {
         const atLimit = alert.level !== null && (alert.level >= 1 || alert.level <= 0);
         const asked = `${alert.title} ${alert.level}`;
         const repeated = this._alert?.key === 'osd' && this._alert.title === alert.title &&
-            this._alert.level === alert.level && this._osdAsked === asked;
+            this._osdAsked === asked;
         this._osdAsked = asked;
         this._post(alert);
         if (atLimit && repeated)
