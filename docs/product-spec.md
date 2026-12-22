@@ -426,8 +426,10 @@ cover there is the ring's size, round); the activity's chip leaves the sides, an
 switched off in Settings shows nowhere, capsule included. The capsules part once the island
 rests, joined at first as a drop pinching in two (320 ms); while it moves, and for the open
 island, the small tab and alerts, it keeps a single outline. An active timer on its own (running or paused) also
-takes a capsule instead of leaving its chip beside the clock; an idle timer has no capsule. The Notch shape keeps
-every activity in the island, and music alone stays one pill.
+takes a capsule instead of leaving its chip beside the clock; an idle timer has no capsule. The first compact frame
+applies the saved Split pills choice and canonical pill shape before measuring, so a timer already active at startup,
+including beside a paused song, never waits for a playback change to split. The Notch shape keeps every activity in
+the island, and music alone stays one pill.
 
 
 Every page shares the header row inside the top bar. On

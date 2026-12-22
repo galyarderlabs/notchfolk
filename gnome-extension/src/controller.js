@@ -440,23 +440,12 @@ export class Controller {
         Main.layoutManager.addChrome(this._island, {...this._chrome});
 
         this._monitor = this._wantedMonitor();
-        const scale = uiScale();
-        const top = this._onBar ? this._topBar.height : 0;
-        const inBar = this._onBar && this._insideBar;
         this._island.topInset = this._bandOn(this._onBar);
         this._island.monitor = this._monitor;
         this._topBar.clockShown = !this._onBar;
-        this._compact.inBar = inBar;
-        this._compact.screenWidth = this._monitor?.width ?? 0;
-
-        const size = {
-            width: this._compact.preferredWidth,
-            height: inBar ? top : top + this._settings.get_int('notch-depth') * scale,
-            radius: (inBar ? IN_BAR_RADIUS : COMPACT_RADIUS) * scale,
-            shoulder: (inBar ? IN_BAR_SHOULDER : COMPACT_SHOULDER) * scale,
-        };
+        this._compact.split = this._settings.get_boolean('split-pills');
+        const size = this._compactShape(this._compact, this._onBar);
         this._compact.set_size(size.width, size.height);
-        this._compact.style = inBar ? null : `padding-top: ${cssLength(top / scale)};`;
         if (this._onBar)
             this._topBar.reserveWidth(this._footprint(this._compact));
         // The greeting is the first scene, so it is decided here — the one moment when the island shows its first

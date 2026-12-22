@@ -60,6 +60,21 @@ test('the controller reads the setting, tells every compact view, and passes the
     assert.ok(/split: compact\.splitWidth/.test(controller), 'the pill shape never passes splitWidth to the island');
 });
 
+test('startup applies Split pills and the canonical pill shape before the first compact morph', () => {
+    const start = controller.indexOf('    _buildInitialIsland() {');
+    const end = controller.indexOf('    // The bar and all views are ready;', start);
+    assert.ok(start >= 0 && end > start, 'the initial island builder exists');
+    const initial = controller.slice(start, end);
+    const morph = initial.indexOf('this._island.morph(size, this._compact)');
+    assert.ok(morph >= 0, 'the initial compact morph exists');
+    const setup = initial.slice(0, morph);
+    const split = setup.indexOf("this._compact.split = this._settings.get_boolean('split-pills')");
+    const shape = setup.indexOf('const size = this._compactShape(this._compact, this._onBar)');
+    assert.ok(split >= 0, 'the first compact view never receives the saved Split pills choice');
+    assert.ok(shape >= 0, 'the first compact view bypasses the canonical pill shape and capsule width');
+    assert.ok(split < shape, 'Split pills must be set before the pill setter refreshes activities');
+});
+
 test('the compact view has split/splitWidth and caps activities only for the pill', () => {
     assert.ok(/set split\(enabled\)/.test(compact), 'compact.js has no split setter');
     assert.ok(/get splitWidth\(\)/.test(compact), 'compact.js has no splitWidth');
