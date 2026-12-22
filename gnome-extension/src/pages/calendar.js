@@ -349,7 +349,7 @@ export const CalendarPage = GObject.registerClass({
         // The title starts where a two-digit date in the first column starts, and the arrows end where one in the
         // last column ends: moved by the column's side inset, less the title's own 4 px padding.
         column.connect('notify::allocation', () => {
-            const date = this._grid?.get_last_child()?.get_first_child()?.get_first_child()?.child?.get_first_child();
+            const date = this._grid?.get_last_child()?.get_first_child()?.get_first_child()?._number;
             if (!date)
                 return;
             const inset = Math.max(0, (this._grid.width / 7 - date.get_preferred_width(-1)[1]) / 2);
@@ -883,9 +883,24 @@ export const CalendarPage = GObject.registerClass({
     _dayCell(day, busy) {
         const today = day.getTime() === this._today.getTime();
         const cell = new St.Widget({layout_manager: new Clutter.BinLayout(), style_class: 'notchfolk-cal-cell'});
+        const number = label(String(day.getDate()), 'notchfolk-cal-day-number',
+            {x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: true, y_expand: true});
+        let face = number;
+        if (busy) {
+            // The whole circle, not the number's own height: the dot's margin counts from the circle's edge.
+            face = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
+            face.add_child(number);
+            face.add_child(new St.Widget({
+                style_class: `notchfolk-cal-dot${today ? ' on-today' : ''}`,
+                x_expand: true,
+                y_expand: true,
+                x_align: Clutter.ActorAlign.CENTER,
+                y_align: Clutter.ActorAlign.END,
+            }));
+        }
         const button = new St.Button({
             style_class: this._dayClass(day),
-            label: String(day.getDate()),
+            child: face,
             can_focus: true,
             accessible_name: Format.localDateTime(day).format('%A %-d %B'),
             x_expand: true,
@@ -895,18 +910,9 @@ export const CalendarPage = GObject.registerClass({
         });
         soundOnClick(button, () => this._select(day));
         button._day = day;
+        button._number = number;
         this._dayButtons.push(button);
         cell.add_child(button);
-        if (busy) {
-            // Under the number, in the circle's bottom edge.
-            cell.add_child(new St.Widget({
-                style_class: `notchfolk-cal-dot${today ? ' on-today' : ''}`,
-                x_expand: true,
-                y_expand: true,
-                x_align: Clutter.ActorAlign.CENTER,
-                y_align: Clutter.ActorAlign.END,
-            }));
-        }
         return cell;
     }
 

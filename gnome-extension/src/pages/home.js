@@ -158,8 +158,7 @@ class MonthColumn extends St.BoxLayout {
      * week's first day always is one), wherever the card's width leaves the month. Moved, not laid out again. */
     vfunc_allocate(box) {
         super.vfunc_allocate(box);
-        const day = this.title && this.get_last_child()?.get_last_child()?.get_first_child()?.get_first_child()?.child
-            ?.get_first_child();
+        const day = this.title && this.get_last_child()?.get_last_child()?.get_first_child()?.get_first_child()?._number;
         if (!day)
             return;
         const inset = (box.get_width() / 7 - day.width) / 2;

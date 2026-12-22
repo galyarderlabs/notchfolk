@@ -97,12 +97,14 @@ export class MonthGrid {
     /** One day's button, the busy dot inside its circle, at the bottom: under the number on every row height. */
     _dayCell(day, busy, today, selected) {
         const cell = new St.Widget({layout_manager: new Clutter.BinLayout(), style_class: 'notchfolk-cal-cell', x_expand: this._fill});
-        // The whole circle, not the number's own height (St.Button centres a child at its size): the dot's margin
-        // counts from the circle's edge.
-        const face = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
-        face.add_child(label(String(day.getDate()), 'notchfolk-cal-day-number',
-            {x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: true, y_expand: true}));
+        const number = label(String(day.getDate()), 'notchfolk-cal-day-number',
+            {x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: true, y_expand: true});
+        let face = number;
         if (busy) {
+            // The whole circle, not the number's own height (St.Button centres a child at its size): the dot's margin
+            // counts from the circle's edge.
+            face = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
+            face.add_child(number);
             const onToday = day.getTime() === today.getTime();
             face.add_child(new St.Widget({style_class: `notchfolk-cal-dot${onToday ? ' on-today' : ''}`,
                 x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.END}));
@@ -121,6 +123,7 @@ export class MonthGrid {
         if (this._pick)
             button.connect('clicked', () => this._pick(day));
         button._day = day;
+        button._number = number;
         this.dayButtons.push(button);
         cell.add_child(button);
         return cell;

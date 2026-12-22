@@ -133,9 +133,11 @@ export function icon(name) {
     return icons.get(name);
 }
 
-/** A label centred vertically in its row. */
+/** A read-only label centred vertically in its row; selectable text needs its own label and actions. */
 export function label(text, styleClass, props = {}) {
-    return new St.Label({text, style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, ...props});
+    const made = new St.Label({text, style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, ...props});
+    made.clutter_text.clear_actions();
+    return made;
 }
 
 /** Its wrapping, ellipsizing label (aligned FILL) no taller than `lines` lines: given that height, Pango ends the last
