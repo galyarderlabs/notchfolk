@@ -67,7 +67,7 @@ test('the generator and open-bot-avatar MIT notice cover the shipped data', () =
     for (const name of Object.keys(MASCOTS))
         assert.ok(generator.includes(`'${name}':`), name);
     const notice = readFileSync(resolve(root, 'NOTICE-open-bot-avatar.txt'), 'utf8');
-    assert.ok(notice.includes('https://github.com/DominikScholz/open-bot-avatar'));
+    assert.equal(notice.split('\n')[1], 'https://github.com/DominikScholz/open-bot-avatar, under this licence:');
     assert.ok(notice.includes('MIT License'));
     assert.ok(notice.includes('Copyright (c) 2026 Dominik Scholz'));
 });

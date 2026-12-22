@@ -277,10 +277,13 @@ def definitions(source):
         if 'body' in definition:
             found[definition['id']] = definition
     examples = (source / 'packages/core/src/examples.ts').read_text()
-    pattern = (r"id: '([^']+)',\s*name: '[^']+',\s*body: \{\s*path:\s*((?:'[^']*'\s*\+?\s*)+),\s*\},"
+    pattern = (r"id: '([^']+)',\s*name: '[^']+',\s*body: \{\s*path:\s*([^}]*?),\s*\},"
                r"\s*eyes: \{ x: ([\d.]+), y: ([\d.]+), spacing: ([\d.]+), scale: ([\d.]+)")
     for match in re.finditer(pattern, examples):
-        found[match[1]] = {'body': {'path': ''.join(re.findall(r"'([^']*)'", match[2]))},
+        literals = re.findall(r"'([^']*)'", match[2])
+        if not literals or re.fullmatch(r"[\s+]*", re.sub(r"'[^']*'", '', match[2])) is None:
+            continue
+        found[match[1]] = {'body': {'path': ''.join(literals)},
                            'eyes': {'x': float(match[3]), 'y': float(match[4]), 'spacing': float(match[5])}}
     return found
 
