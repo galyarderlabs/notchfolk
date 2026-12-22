@@ -31,6 +31,21 @@ export function capsuleActivities(activities, splitting) {
     return activities.slice(start, start + 2);
 }
 
+export function statusPageAt(signs, x, y, reach = 5) {
+    for (const [page, actors] of signs) {
+        for (const actor of actors) {
+            if (!actor?.mapped || actor.get_paint_opacity() === 0)
+                continue;
+            const [left, top] = actor.get_transformed_position();
+            const [width, height] = actor.get_transformed_size();
+            if (width > 0 && height > 0 && x >= left - reach && x <= left + width + reach &&
+                y >= top - reach && y <= top + height + reach)
+                return page;
+        }
+    }
+    return null;
+}
+
 /** In the bar a sign keeps this clear of the island above and below (CSS px), however short another theme, font or
  * extension makes the bar, and is never smaller. */
 export const SIGN_CLEAR = 2;

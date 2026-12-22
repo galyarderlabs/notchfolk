@@ -13,7 +13,7 @@ import St from 'gi://St';
 
 import {paletteFor} from './bot.js';
 import {BotIcon} from './botIcon.js';
-import {capsuleActivities, fitSigns} from './barRules.js';
+import {capsuleActivities, fitSigns, statusPageAt} from './barRules.js';
 import {iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import * as Playback from './playback.js';
@@ -126,7 +126,7 @@ export const CompactView = GObject.registerClass({
         this._left = new St.BoxLayout({style_class: 'notchfolk-compact-side notchfolk-compact-clock-side', x_expand: false,
             y_align: Clutter.ActorAlign.CENTER});
         this._clock = label('', 'notchfolk-compact-clock');
-        this._moon = new St.Icon({gicon: icon('notchfolk-moon'), icon_size: iconSize(14), style_class: 'notchfolk-dnd-moon', y_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._moon = new St.Icon({gicon: icon('notchfolk-bell-off'), icon_size: iconSize(14), style_class: 'notchfolk-dnd-moon', y_align: Clutter.ActorAlign.CENTER, visible: false});
         this._clockBox = new St.BoxLayout({style_class: 'notchfolk-compact-clock-box', x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER});
         this._clockBox.add_child(this._moon);
         this._clockBox.add_child(this._clock);
@@ -297,6 +297,7 @@ export const CompactView = GObject.registerClass({
          * faded out as they last were (see `clockAway`). */
         this._clockAway = false;
         this._clockFaded = false;
+        this._dnd = false;
         this._pagesChanged = settings.connect('changed::hidden-pages', () => this._refresh());
         this._privacyChanged = privacy.connect('changed', () => this._refresh());
         this._callChanged = call.connect('changed', () => this._refresh());
@@ -337,6 +338,7 @@ export const CompactView = GObject.registerClass({
             return;
         this._clockAway = away;
         this._syncClockOpacity(true);
+        this._syncDnd();
     }
 
     /** The clock and its date faded out or in, their room kept either way: out while the clock is away and they show
@@ -562,11 +564,17 @@ export const CompactView = GObject.registerClass({
         this._refresh();
     }
 
-    /** Shows a moon before the time while Do Not Disturb is on. */
+    /** Shows a crossed-out bell before the time while Do Not Disturb is on and the clock is present. */
     set doNotDisturb(on) {
-        if (on === this._moon.visible)
+        this._dnd = Boolean(on);
+        this._syncDnd();
+    }
+
+    _syncDnd() {
+        const visible = Boolean(this._dnd) && !this._clockAway;
+        if (visible === this._moon.visible)
             return;
-        this._moon.visible = on;
+        this._moon.visible = visible;
         this._refresh();
     }
 
@@ -638,6 +646,16 @@ export const CompactView = GObject.registerClass({
             return;
         this._split = enabled;
         this._refresh();
+    }
+
+    pageUnder(x, y) {
+        const signs = [
+            ['focus', [this._ring, this._secondRing, this._thirdRing, this._timerTime, this._timerStatus]],
+            ['music', [this._musicArt, this._secondArt, this._thirdArt, this._bars, this._musicStatus]],
+            ['call', [this._callIcon, this._secondPhone, this._callStatus, this._callTime, this._micOff, this._splitMicOff]],
+            ['notifications', [this._moon, this._notificationStatus]],
+        ];
+        return statusPageAt(signs, x, y);
     }
 
     /** A split capsule's width in stage pixels: as wide as the pill is tall, so the capsule is round. */

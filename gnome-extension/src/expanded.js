@@ -470,6 +470,14 @@ export const ExpandedView = GObject.registerClass({
             easeTo(tabIcon, {opacity}, 150);
     }
 
+    setTabIcon(name, iconName) {
+        const entry = this._tabs.find(({page}) => page.name === name);
+        const own = TABS[name];
+        const [plain, filled] = iconName ? [iconName, `${iconName}-fill`] : [own.icon, `${own.icon}-fill`];
+        entry.gicons = [icon(plain), icon(filled)];
+        entry.icon.gicon = entry.gicons[entry.open ? 1 : 0];
+    }
+
     /** Lights the open page's tab and shows which pages have news. */
     _syncTabs() {
         const animate = this.mapped && St.Settings.get().enable_animations;

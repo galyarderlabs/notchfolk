@@ -64,8 +64,8 @@ the bar, 13 hanging. The privacy dots follow the right side's sign 6 px on;
 alone, they sit centred in the end's square. Both sides are as wide as the
 wider one, each 28 px from the clock (30 hanging), so the clock stays
 centred. The width is the two insets, the two sides with their gaps, and the
-time (with the Do Not Disturb moon's room on both sides of it), never less
-than the clock alone (144, 164 hanging; plus the moon and its 6 px gap in Do
+time (with the Do Not Disturb bell's room on both sides of it), never less
+than the clock alone (144, 164 hanging; plus the bell and its 6 px gap in Do
 Not Disturb), rounded up to even: about 154 in the bar with a sign on each
 side, wider for the timer's time left or several dots. It grows and shrinks
 with what it shows (a time going from 9:59 to 10:00 too) at its sides, the
@@ -252,7 +252,7 @@ glance (and for colour-blind users):
 
 | Control | Off | On |
 |---|---|---|
-| Do Not Disturb | bell outline, grey chip | filled moon, indigo chip (the accent on Glass); moon in the closed island |
+| Do Not Disturb | bell outline, grey chip | crossed-out bell, indigo chip (the accent on Glass); crossed-out bell in the closed island while the clock is present |
 | Timer | ▶ Start pill; Work and Break lengths can be changed | ⏸ Pause while it runs, ▶ Resume when paused; a round reset beside it once started; the lengths locked until Reset, in grey with faint − / + |
 | Lyrics | speech bubble outline | filled bubble, lit button |
 | Completed tasks | arrow pointing right, folded | arrow pointing down, listed |
@@ -286,7 +286,7 @@ place, dimmed, so the layout never jumps.
 | Pointer on the hidden island (Settings: auto-hide) | Fades back in; then as the row above | – |
 | Pointer rests 100 ms on the small tab (Settings: auto-hide → Rest as) | Open in one move, never by way of the closed island; a pointer only passing by doesn't | – |
 | Pointer leaves | – | Close after 300 ms (not while typing or dragging a file) |
-| Click | Open now (an alert opens on its page) | Normal button clicks |
+| Click | Open now (an alert opens on its page); a timer, cover/bars, call phone, or bell opens its own page, while elsewhere keeps the usual choice | Normal button clicks |
 | Middle-click | Play / pause | Play / pause |
 | Right-click | On an alert: put it away; else bring the call, or the music player, to the front | Bring the music player to the front |
 | Pointer on an alert | Holds it; it goes 1.5 s after the pointer leaves (one asking, a reminder or an event keeps its own time). One the pointer doesn't open (with a button) and an answer show a × on their icon to put them away | – |
@@ -398,8 +398,9 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
   grey offline, red unauthorized, pulsing while the gateway reports requests running. If the chip
   is enabled but the gateway is unavailable, it says Offline, Setup, Auth or Update so the toggle
   never appears to do nothing. The separate Show on the notch switch controls the chip.
-- Do Not Disturb: a small moon before the time (or the recording's length), the time still centred,
-  whatever the sides hold.
+- Do Not Disturb: a small crossed-out bell before the time (or the recording's length), the time still centred,
+  whatever the sides hold. It hides while the clock is away so it never stands alone. Clicking it opens
+  Notifications; the Notifications tab carries the same crossed-out bell from every page.
 
 ## 5. Pages
 The pin: the open island's header carries a pin that keeps it open when the pointer
@@ -622,7 +623,7 @@ only once the next read moves on from it. A player that stops answering
 holds up no other.
 
 **Notifications**, as cards: a heading "Notifications" with
-**Do Not Disturb** (a bell, or a moon on purple while on; the accent on Glass) and a **Clear**
+**Do Not Disturb** (a bell, or a crossed-out bell on purple while on; the accent on Glass) and a **Clear**
 pill on its right. Below, newest first, a card each, 6 px apart: the app's
 icon (a symbolic one on a grey tile), the title in bold on one line and
 its text in grey under it on up to three lines (the third ending in "…"

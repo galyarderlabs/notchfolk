@@ -15,6 +15,7 @@ import {VERTICAL, iconSize, px} from '../compat.js';
 import * as Format from '../format.js';
 import {ROWS_AT_ONCE, listChanges, shownText} from '../notificationRules.js';
 import {notificationIcon, plainBody} from '../notifications.js';
+import * as Theme from '../theme.js';
 import {Lines, WrapLayout, icon, iconButton, isSymbolic, label, ownIcon, pillButton, setButtonIcon, soundOnClick, wrapLines} from '../widgets.js';
 import {Page} from './page.js';
 
@@ -103,11 +104,11 @@ class NotificationsPage extends Page {
         return bar;
     }
 
-    /** While Do Not Disturb is on, what it does: a moon and a line under the heading. */
+    /** While Do Not Disturb is on, what it does: a crossed-out bell and a line under the heading. */
     _buildDndNote() {
         this._dndNote = new St.BoxLayout({style_class: 'notchfolk-notifications-dnd-note', visible: false});
-        // Dimmed as the line beside it: the moon is drawn white, so its colour can't be set.
-        this._dndNote.add_child(new St.Icon({gicon: icon('notchfolk-moon'), icon_size: iconSize(10), opacity: 130, y_align: Clutter.ActorAlign.CENTER}));
+        // Dimmed as the line beside it: the bell is drawn white, so its colour can't be set.
+        this._dndNote.add_child(new St.Icon({gicon: icon('notchfolk-bell-off'), icon_size: iconSize(10), opacity: 130, y_align: Clutter.ActorAlign.CENTER}));
         const text = label('Do Not Disturb: new ones wait here; urgent ones still show', 'notchfolk-notifications-dnd-text',
             {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         text.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -311,15 +312,19 @@ class NotificationsPage extends Page {
         return shownText(plainBody(notification).replace(/\s+/g, ' ').trim());
     }
 
-    /** The bell turns into a checked moon, and the note shows, while Do Not Disturb is on. */
+    /** The bell turns into a checked crossed-out bell, and the note shows, while Do Not Disturb is on. */
     _updateDnd() {
         const on = this._center.dnd;
         if (on)
             this._dndButton.add_style_pseudo_class('checked');
         else
             this._dndButton.remove_style_pseudo_class('checked');
-        setButtonIcon(this._dndButton, on ? 'notchfolk-moon' : 'notchfolk-bell');
+        setButtonIcon(this._dndButton, !on ? 'notchfolk-bell' : Theme.translucent() ? 'notchfolk-bell-off' : 'notchfolk-bell-off-dark');
         this._dndNote.visible = on;
+    }
+
+    syncTheme() {
+        this._updateDnd();
     }
 
     /** A row: the app's icon, who, what under it on up to three lines, its buttons, and when; × under the pointer.

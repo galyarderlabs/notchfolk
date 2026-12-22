@@ -1164,10 +1164,10 @@ export class Controller {
                 onWithdrawn: key => !this._destroying && this._withdrawAlert(key),
             }, this._sharing));
         });
-        notifications.connect('dnd-changed', () => this._setCompact('doNotDisturb', notifications.dnd));
+        notifications.connect('dnd-changed', () => this._syncDnd());
         notifications.connect('changed', () => this._syncUnseen());
         notifications.connect('seen-changed', () => this._syncUnseen());
-        this._setCompact('doNotDisturb', notifications.dnd);
+        this._syncDnd();
         this._syncUnseen();
     }
 
@@ -1176,6 +1176,12 @@ export class Controller {
         this._compactState[name] = value;
         for (const compact of [this._compact, ...this._mirrors.map(mirror => mirror.compact)])
             compact[name] = value;
+    }
+
+    _syncDnd() {
+        const {dnd} = this._notifications;
+        this._setCompact('doNotDisturb', dnd);
+        this._expanded.setTabIcon('notifications', dnd ? 'notchfolk-bell-off' : null);
     }
 
     /** The unread dot, unless the Notifications page it leads to is left out. */
@@ -2629,6 +2635,11 @@ export class Controller {
         this.collapse();
     }
 
+    _pagePointedAt() {
+        const name = this._compact.pageUnder(...global.get_pointer());
+        return name && this._expanded.pageNamed(name) && !this._expanded.pageNamed(name).hidden ? name : null;
+    }
+
     /** What a click on the closed island does: an alert's own action, or else the island opens. */
     _openFromClosed() {
         // Clicking a notification opens it, like GNOME's banner did.
@@ -2650,7 +2661,7 @@ export class Controller {
             return Clutter.EVENT_STOP;
         }
         if (!this._expandWanted) {
-            this.expand();
+            this.expand(this._pagePointedAt());
             if (this._expanded.page === this._terminalPage)
                 this._terminal?.open();
             return Clutter.EVENT_STOP;
