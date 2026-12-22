@@ -45,7 +45,7 @@ connects to the network only for these:
 |---|---|---|
 | Synced lyrics | [LRCLIB](https://lrclib.net) (`lrclib.net/api`) | The playing song's title, artist, album and length, once per song (then cached) |
 | Synced lyrics, NetEase fallback | [NetEase Cloud Music](https://music.163.com) (`music.163.com/api`) | The playing song's title and artist, only when Settings → Alerts → "Lyrics from NetEase too" is on and LRCLIB has none for the song; cached apart from LRCLIB's (`~/.cache/notchfolk/lyrics-netease`), and a failed lookup leaves LRCLIB's answer standing. Off by default, and greyed out while lyrics are off |
-| Cover art | The address the music player gives for the song's cover | A plain download of that picture, once per song (then cached) |
+| Cover art | The address the music player gives for the song's cover | A plain download of that picture, then cached; failed downloads are retried with exponential backoff (5, 10, 20… seconds up to 300 seconds) only while that song is current |
 | Claude plan usage | `api.anthropic.com/api/oauth/usage` | Claude Code's own sign-in token, read from Claude Code's credentials; Notchfolk never signs in or refreshes it. Off when AI usage, or Claude in it, is turned off |
 | ChatGPT plan usage | `chatgpt.com/backend-api/wham/usage` | Codex's own sign-in token and account id, read from Codex's `auth.json`; Notchfolk never signs in or refreshes it. Off when AI usage, or ChatGPT in it, is turned off |
 | Grok plan usage | Grok's own billing (`cli-chat-proxy.grok.com/v1`, or the address set in Grok's own config; https only) | Grok's own sign-in token and user id, read from Grok's sign-in; Notchfolk never signs in or refreshes it. Only x.ai/grok.com sign-ins are read — a third-party session in Grok's `auth.json` is left out. Off when AI usage, or Grok in it, is turned off |
@@ -105,6 +105,9 @@ Codex's own logs on this computer, with no network at all.
   `~/.cache/notchfolk/runs` (readable by you only), deleted once Notchfolk has
   followed each to its end.
 - Caches of covers and lyrics, in `~/.cache/notchfolk`.
+- Optional cava-driven seekbar waves and closed-island bars are local only: cava reads the computer's audio through PipeWire or PulseAudio and writes levels to Notchfolk's private runtime config/stdout. It runs only while the relevant visualization is visible and enabled, and sends nothing anywhere.
+- Blur My Shell integration and wallpaper-driven top-bar text are local only: Notchfolk reads the other extension's settings and native wallpaper files on this computer. These integrations send nothing anywhere.
+- Overview blur reuses GNOME's shared `BackgroundSource` ([GNOME 46](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/46.0/js/ui/background.js), [current](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/background.js)), not a separate wallpaper loader. It adds no wallpaper endpoint or request flow and sends nothing anywhere.
 - What your login shell sets for your AI tools: once at start, notchfolkd runs
   your shell as a login shell to read its environment, and keeps only
   `PATH` and the variables those tools read (`CLAUDE_CONFIG_DIR`,

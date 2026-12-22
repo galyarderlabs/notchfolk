@@ -18,7 +18,7 @@
  * ones ("11:10" and "notchfolk-0.9.1" would space out). */
 .notchfolk-compact-clock, .notchfolk-header-time, .notchfolk-recording-time,
 .notchfolk-timer-time, .notchfolk-stepper-value, .notchfolk-time, .notchfolk-volume-text, .notchfolk-peek-value,
-.notchfolk-call-duration, .notchfolk-cal-event-time, .notchfolk-cal-day, .notchfolk-usage-percent,
+.notchfolk-call-duration, .notchfolk-cal-event-at, .notchfolk-cal-event-time, .notchfolk-cal-day, .notchfolk-usage-percent,
 .notchfolk-calorie-total, .notchfolk-calorie-kcal, .notchfolk-prayer-card-time,
 .notchfolk-calorie-ring-val, .notchfolk-prayer-card-countdown {
   font-feature-settings: "tnum";
@@ -122,8 +122,10 @@
 /* Closed island inside the top bar, like a notch: maximised windows start below the bar, the island as tall
  * or, with space below it (Settings), a little shorter. Comes after the compact bar's height so it wins. */
 #panel.notchfolk-notch-bar { height: 32px; }
-/* A pill inside the bar: 30 px tall, 3 px of bar above and below it, as a notched display's menu bar holds its notch. */
-#panel.notchfolk-notch-bar.notchfolk-pill-bar { height: 36px; }
+/* A pill inside the bar: 28 px tall, 2 px of bar above and below it, as a notched display's menu bar holds its notch. */
+#panel.notchfolk-notch-bar.notchfolk-pill-bar { height: 32px; }
+/* Large adds 2 px to the bar and the island, keeping the same room around it. */
+#panel.notchfolk-notch-bar.notchfolk-large-bar { height: 34px; }
 
 /* Notchfolk's bar is black or see-through in light and dark style alike: its text and icons stay white,
  * as GNOME's light style has them over the overview (it makes them near-black otherwise). */
@@ -132,6 +134,12 @@
 #panel.notchfolk-panel .panel-button:active, #panel.notchfolk-panel .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.28); }
 #panel.notchfolk-panel .panel-button:active:hover, #panel.notchfolk-panel .panel-button:checked:hover { box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.32); }
 #panel.notchfolk-panel .panel-button#panelActivities .workspace-dot { background-color: #ffffff; }
+#panel.notchfolk-light-bar .panel-button { color: #1d1d1f; }
+#panel.notchfolk-light-bar .panel-button:focus, #panel.notchfolk-light-bar .panel-button:hover { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.1); }
+#panel.notchfolk-light-bar .panel-button:active, #panel.notchfolk-light-bar .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.18); }
+#panel.notchfolk-light-bar .panel-button#panelActivities .workspace-dot { background-color: #1d1d1f; }
+#panel.notchfolk-light-bar .panel-button.screen-recording-indicator,
+#panel.notchfolk-light-bar .panel-button.screen-sharing-indicator { color: #ffffff; }
 /* Screen recording and sharing keep GNOME's own red and orange (its dark style's, as the bar is). */
 #panel.notchfolk-panel .panel-button.screen-recording-indicator:focus,
 #panel.notchfolk-panel .panel-button.screen-recording-indicator:hover { box-shadow: inset 0 0 0 100px #d61f2d; }
@@ -149,12 +157,43 @@
 /* Notchfolk's own clock in the bar (Settings → Clock in the top bar): figures that keep their width as minutes turn. */
 #panel .notchfolk-bar-clock-label { font-feature-settings: "tnum"; }
 
-/* The glass bar has no colour, so its text and icons carry a soft shadow to
- * stay readable on a light wallpaper. */
-#panel.notchfolk-glass-bar .panel-button {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+/* Notchfolk's own items in the bar (Settings → Bar & Dock): 12 px type and 13 px icons, centred on the island. */
+#panel .notchfolk-bar-item { -natural-hpadding: 7px; -minimum-hpadding: 4px; }
+#panel .notchfolk-bar-pill { width: 15px; height: 8px; border-radius: 4px; background-color: #ffffff; }
+#panel .notchfolk-bar-app { font-size: 12px; font-weight: 700; max-width: 180px; }
+#panel .notchfolk-bar-window { font-size: 12px; font-weight: 500; }
+#panel .notchfolk-bar-more { font-size: 11px; font-weight: 600; font-feature-settings: "tnum"; }
+#panel .notchfolk-bar-dots { spacing: 5px; }
+#panel .notchfolk-bar-dot { width: 6px; height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.5); }
+#panel .notchfolk-bar-dot.active { width: 14px; background-color: #ffffff; }
+#panel .notchfolk-bar-line { width: 1px; height: 12px; background-color: rgba(255, 255, 255, 0.28); }
+#panel.notchfolk-light-bar .notchfolk-bar-pill,
+#panel.notchfolk-light-bar .notchfolk-bar-dot.active { background-color: #1d1d1f; }
+#panel.notchfolk-light-bar .notchfolk-bar-dot { background-color: rgba(29, 29, 31, 0.45); }
+#panel.notchfolk-light-bar .notchfolk-bar-line { background-color: rgba(29, 29, 31, 0.3); }
+
+/* Their menus, in the island's look: black, or its glass (menuGlass.js draws the glass under them). */
+.notchfolk-bar-menu .popup-menu-content {
+  font-family: "Inter Variable";
+  font-size: 13px;
+  color: #ffffff;
+  padding: 6px;
+  margin: 4px 0 0 0;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background-color: #111215;
+  box-shadow: none;
 }
+.notchfolk-bar-menu .popup-menu-content.notchfolk-menu-glass { background-color: rgba(6, 8, 10, 0.26); }
+.notchfolk-bar-menu .popup-menu-item { padding: 6px 10px; border-radius: 8px; color: #ffffff; }
+.notchfolk-bar-menu .popup-menu-item:hover,
+.notchfolk-bar-menu .popup-menu-item:focus,
+.notchfolk-bar-menu .popup-menu-item:selected { background-color: rgba(255, 255, 255, 0.12); }
+.notchfolk-bar-menu .popup-menu-item:active { background-color: rgba(255, 255, 255, 0.2); }
+.notchfolk-bar-menu .popup-separator-menu-item { padding: 0; }
+.notchfolk-bar-menu .popup-separator-menu-item-separator { height: 1px; margin: 5px 10px; background-color: rgba(255, 255, 255, 0.14); }
+.notchfolk-bar-menu .popup-sub-menu { background-color: transparent; border-radius: 8px; box-shadow: none; }
+.notchfolk-bar-menu .popup-menu-arrow { -arrow-rise: 0; }
 
 /* Medium weight, calmer than the theme's bold. */
 #panel.notchfolk-compact-bar .panel-button {
@@ -206,6 +245,8 @@
 .notchfolk-compact-in-bar .notchfolk-compact-rest-date { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.9); letter-spacing: -0.1px; }
 .notchfolk-compact-in-bar .notchfolk-compact-status-time { font-size: 12px; }
 .notchfolk-compact-in-bar .notchfolk-compact-assistant-button { width: 30px; height: 30px; padding: 1px; }
+.notchfolk-compact-row.notchfolk-compact-clock-only,
+.notchfolk-compact-in-bar .notchfolk-compact-row.notchfolk-compact-clock-only { spacing: 4px; }
 
 /* Live activities: privacy dots and screen recording */
 
@@ -258,13 +299,6 @@
   height: 32px;
   border-radius: 16px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-/* Inside a level ring: a smaller badge, lit like the others (peek.js). */
-.notchfolk-peek-ring-badge {
-  width: 22px;
-  height: 22px;
-  border-radius: 11px;
 }
 
 /* A short state on the right, e.g. Caps Lock "On", in the alert's colour. */
@@ -519,6 +553,119 @@
 /* Pages line up with the header's edges, as far in as the room below them (BOTTOM_PADDING in expanded.js). */
 .notchfolk-page { padding: 6px 20px 0 20px; }
 
+/* Scoped to the menu while launched from Notchfolk. GNOME still draws each control. */
+#notchfolkQuickMenu .quick-settings,
+#notchfolkQuickMenu .quick-toggle-menu {
+  font-family: "Inter Variable";
+  font-size: 13px;
+  color: #ffffff;
+  padding: 16px;
+  border-radius: 32px !important;
+  border: 1px solid rgba(255,255,255,0.11);
+  background-color: #111215 !important;
+  box-shadow: none;
+}
+#notchfolkQuickMenu .quick-settings.notchfolk-menu-glass {
+  background-color: rgba(6,8,10,0.26) !important;
+}
+#notchfolkQuickMenu .quick-settings-grid { spacing-rows: 9px; spacing-columns: 9px; }
+#notchfolkQuickMenu .quick-settings-system-item > StBoxLayout { spacing: 9px; }
+#notchfolkQuickMenu .quick-settings-system-item .icon-button,
+#notchfolkQuickMenu .quick-settings-system-item .power-item {
+  background-color: rgba(255,255,255,0.12) !important;
+  box-shadow: none;
+  border-radius: 999px;
+  color: #ffffff;
+  padding: 8px;
+  transition-duration: 120ms;
+}
+#notchfolkQuickMenu .quick-settings-system-item .icon-button StIcon { icon-size: 15px; }
+#notchfolkQuickMenu .quick-settings-system-item .power-item {
+  padding: 7px 12px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+#notchfolkQuickMenu .quick-settings-system-item .icon-button:hover,
+#notchfolkQuickMenu .quick-settings-system-item .power-item:hover { background-color: rgba(255,255,255,0.2) !important; }
+#notchfolkQuickMenu .quick-toggle,
+#notchfolkQuickMenu .quick-toggle-has-menu {
+  min-width: 190px;
+  max-width: 190px;
+  min-height: 46px;
+  border-radius: 12px;
+}
+#notchfolkQuickMenu .quick-toggle.button,
+#notchfolkQuickMenu .quick-toggle-menu-button {
+  color: rgba(255,255,255,0.78);
+  background-color: rgba(255,255,255,0.08) !important;
+  border: 1px solid rgba(255,255,255,0.095);
+  box-shadow: none;
+  transition-duration: 140ms;
+}
+#notchfolkQuickMenu .quick-toggle .quick-toggle-title { font-size: 13px; font-weight: 600; }
+#notchfolkQuickMenu .quick-toggle .quick-toggle-subtitle {
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(255,255,255,0.7);
+}
+#notchfolkQuickMenu .quick-toggle .quick-toggle-icon { icon-size: 16px; }
+#notchfolkQuickMenu .quick-toggle > StBoxLayout { spacing: 9px; padding: 0 12px; }
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle { min-width: auto; max-width: auto; }
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle:ltr { border-radius: 12px 0 0 12px; border-right-width: 0; }
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 12px 12px 0; border-left-width: 0; }
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle:last-child { border-radius: 12px; border-width: 1px; }
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle-menu-button:ltr,
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle-arrow:ltr { border-radius: 0 12px 12px 0; border-left-width: 0; }
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle-menu-button:rtl,
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle-arrow:rtl { border-radius: 12px 0 0 12px; border-right-width: 0; }
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle-menu-button,
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle-arrow { padding: 0 8px; }
+#notchfolkQuickMenu .quick-toggle-menu-button StIcon,
+#notchfolkQuickMenu .quick-toggle-arrow StIcon { icon-size: 13px; }
+#notchfolkQuickMenu .quick-toggle-has-menu .quick-toggle-separator { background-color: rgba(255,255,255,0.16) !important; }
+#notchfolkQuickMenu .quick-toggle.button:hover,
+#notchfolkQuickMenu .quick-toggle-menu-button:hover,
+#notchfolkQuickMenu .quick-toggle-arrow:hover { background-color: rgba(255,255,255,0.14) !important; color: white; }
+#notchfolkQuickMenu .quick-toggle.button:checked,
+#notchfolkQuickMenu .quick-toggle-menu-button:checked,
+#notchfolkQuickMenu .quick-toggle-arrow:checked {
+  background-color: rgba(255,255,255,0.19) !important;
+  color: white;
+  border-color: rgba(255,255,255,0.17);
+}
+#notchfolkQuickMenu .quick-toggle:checked .quick-toggle-icon { color: #b7d9ff; }
+#notchfolkQuickMenu .quick-toggle.button:checked:hover,
+#notchfolkQuickMenu .quick-toggle-menu-button:checked:hover,
+#notchfolkQuickMenu .quick-toggle-arrow:checked:hover { background-color: rgba(255,255,255,0.28) !important; }
+#notchfolkQuickMenu .quick-toggle.button:active,
+#notchfolkQuickMenu .quick-toggle-menu-button:active,
+#notchfolkQuickMenu .quick-toggle-arrow:active { background-color: rgba(255,255,255,0.34) !important; }
+#notchfolkQuickMenu .quick-settings .button:focus,
+#notchfolkQuickMenu .quick-settings .icon-button:focus,
+#notchfolkQuickMenu .quick-slider .slider-bin:focus {
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.32) !important;
+}
+#notchfolkQuickMenu .quick-slider .icon-button { color: white; padding: 5px; }
+#notchfolkQuickMenu .quick-slider .slider {
+  color: white;
+  -barlevel-height: 4px;
+  -barlevel-background-color: rgba(255,255,255,0.24) !important;
+  -barlevel-active-background-color: white !important;
+  -slider-handle-radius: 6px;
+}
+#notchfolkQuickMenu .quick-toggle-menu {
+  background-color: rgba(49,50,55,0.92) !important;
+  border-radius: 16px !important;
+  margin: 9px 0 0;
+}
+#notchfolkQuickMenu .quick-toggle-menu .header .title { font-size: 15px; font-weight: 600; }
+#notchfolkQuickMenu .quick-toggle-menu .header .icon.active { color: #b7d9ff; background-color: rgba(255,255,255,0.14) !important; }
+#notchfolkQuickMenu .quick-toggle-menu .popup-menu-item { color: white; font-size: 13px; border-radius: 10px; }
+#notchfolkQuickMenu .quick-toggle-menu .popup-menu-item:active { background-color: rgba(255,255,255,0.13) !important; }
+#notchfolkQuickMenu .quick-settings-system-item .quick-toggle.power-item {
+  min-width: 0; max-width: 104px; min-height: 0; padding: 0 0; border-radius: 999px;
+}
+
 /* ── Music ────────────────────────────────────────────── */
 
 .notchfolk-player { spacing: 20px; }
@@ -639,7 +786,9 @@
 .notchfolk-call-preview { background-color: #1c1c1e; border-radius: 14px; }
 .notchfolk-call-preview-button { border-radius: 14px; }
 .notchfolk-call-preview-button:focus { color: #ffffff; }
-.notchfolk-call-placeholder { spacing: 8px; }
+.notchfolk-call-frame-bar { height: 16px; padding: 0 9px; spacing: 4px; background-color: rgba(255, 255, 255, 0.08); }
+.notchfolk-call-frame-dot { width: 5px; height: 5px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.4); }
+.notchfolk-call-frame-body { spacing: 8px; }
 .notchfolk-call-hint { font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.5); }
 
 /* Over the preview under the pointer: where a click goes. */
@@ -651,51 +800,48 @@
 }
 
 .notchfolk-call-side { spacing: 2px; }
-.notchfolk-call-head { spacing: 8px; }
-.notchfolk-call-name { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
-.notchfolk-call-status { spacing: 5px; padding-left: 1px; }
-.notchfolk-call-kind { font-size: 13px; color: rgba(255, 255, 255, 0.55); }
-.notchfolk-call-duration { font-size: 13px; font-weight: 600; color: #30d158; }
+.notchfolk-call-head { spacing: 12px; }
+.notchfolk-call-name { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+.notchfolk-call-kind { font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+.notchfolk-call-duration { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; color: #30d158; }
 
-/* Round buttons with captions; mute turns white while on. */
-.notchfolk-call-controls { spacing: 18px; padding-top: 14px; }
-.notchfolk-call-control-box { spacing: 5px; }
+/* Pill buttons, a sign and a caption each; mute turns white while on, going to the call is green. */
+.notchfolk-call-controls { spacing: 8px; padding-top: 16px; }
+.notchfolk-call-control-box { spacing: 6px; }
 
 .notchfolk-call-control {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 13px;
   color: #ffffff;
   background-color: #2c2c2e;
   transition-duration: 120ms;
 }
 
-.notchfolk-call-control:hover { background-color: #3a3a3c; }
 .notchfolk-call-control:focus { color: #ffffff; }
+.notchfolk-call-control:hover { background-color: #3a3a3c; }
 .notchfolk-call-control:checked { color: #000000; background-color: #ffffff; }
 .notchfolk-call-control:checked:hover { background-color: #e6e6e6; }
-.notchfolk-call-control-label { font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
+.notchfolk-call-control-label { font-size: 12px; font-weight: 600; }
+.notchfolk-call-control.notchfolk-call-open, .notchfolk-call-control.notchfolk-call-open:focus { color: #000000; background-color: #30d158; }
+.notchfolk-call-control.notchfolk-call-open:hover { background-color: #5cdb7a; }
+.notchfolk-call-control.notchfolk-call-open:insensitive { color: rgba(255, 255, 255, 0.4); background-color: #2c2c2e; }
 
 /* The Call tab's phone is green, like the call itself. */
 .notchfolk-tab-call StIcon { color: #30d158; }
 
 /* ── Focus ────────────────────────────────────────────── */
 
-/* The Focus page (timer.js): a coloured progress ring, a prominent countdown and compact controls. */
-.notchfolk-timer { spacing: 16px; }
-.notchfolk-timer-glyph { color: rgba(255, 255, 255, 0.92); }
-.notchfolk-timer-main { spacing: 3px; }
-.notchfolk-timer-time { font-size: 38px; font-weight: 700; letter-spacing: -1px; }
-.notchfolk-timer-phase { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); margin-bottom: 3px; }
+/* The Focus page (timer.js): a ring with the time and the phase; beside it the round, a line on it, and Reset,
+ * Start and More in a row. */
+.notchfolk-timer-time { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+.notchfolk-timer-phase { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
 
 /* "Work  25  −  +", as a pill. */
 .notchfolk-steppers { spacing: 8px; }
-.notchfolk-stepper { padding: 3px 4px 3px 8px; spacing: 4px; border-radius: 999px; background-color: #1c1c1e; }
-.notchfolk-stepper-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); width: 34px; }
-.notchfolk-stepper-value { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; width: 22px; text-align: right; padding-right: 4px; }
-.notchfolk-stepper-button { padding: 4px; border-radius: 999px; color: rgba(255, 255, 255, 0.8); }
-.notchfolk-stepper-button:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.1); }
-
+.notchfolk-stepper { padding: 3px 4px 3px 12px; spacing: 8px; border-radius: 999px; background-color: #1c1c1e; }
+.notchfolk-stepper-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+.notchfolk-stepper-value { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; width: 26px; text-align: right; padding-right: 6px; }
 /* The length is a field as well: quiet until the pointer is on it or it is being typed in. */
 #notchfolkIsland .notchfolk-stepper-entry,
 #notchfolkIsland .notchfolk-stepper-entry:hover,
@@ -722,17 +868,55 @@
 /* While a session runs the lengths are locked (timer.js): each reads on in grey, its − / + faint. */
 #notchfolkIsland .notchfolk-stepper-locked .notchfolk-stepper-entry { color: rgba(255, 255, 255, 0.6) !important; }
 
-/* Reset as tall as Start beside it. */
+/* The round, its dots (lit, a ring, or grey; their colour is the ring's, set in timer.js), and what it holds. */
+.notchfolk-timer-front { spacing: 4px; padding-left: 22px; }
+.notchfolk-timer-round-row { spacing: 10px; }
+.notchfolk-timer-round { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.notchfolk-timer-dots { spacing: 5px; }
+.notchfolk-timer-dot { width: 7px; height: 7px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.24); }
+/* The one under way: a ring as large, 2 px round a 3 px hole. */
+.notchfolk-timer-dot.now { width: 3px; height: 3px; border: 2px solid #ffffff; border-radius: 4px; background-color: transparent; }
+.notchfolk-timer-note { font-size: 12px; color: rgba(255, 255, 255, 0.55); padding-bottom: 12px; }
+/* Reset, Start and More, each as wide. Start in the timer's colour on Black, green on a break. */
 .notchfolk-timer-controls { spacing: 8px; }
-.notchfolk-timer-controls .notchfolk-button-round { padding: 10px; }
-.notchfolk-start-pill { padding: 8px 18px; border-radius: 999px; color: #ffffff; background-color: #2c2c2e; }
-.notchfolk-start-pill:hover { background-color: #3a3a3c; }
-.notchfolk-start-pill.notchfolk-phase-focus { background-color: #ff453a; }
-.notchfolk-start-pill.notchfolk-phase-focus:hover { background-color: #ff6259; }
-.notchfolk-start-pill.notchfolk-phase-break { color: #07140a; background-color: #30d158; }
-.notchfolk-start-pill.notchfolk-phase-break:hover { background-color: #4de271; }
+.notchfolk-start-pill { padding: 8px 10px; border-radius: 999px; color: #ffffff; background-color: #2c2c2e; }
+.notchfolk-start-pill:hover, .notchfolk-start-pill:focus { background-color: #3a3a3c; }
 .notchfolk-start-pill-box { spacing: 7px; }
 .notchfolk-start-pill-label { font-size: 14px; font-weight: 600; }
+.notchfolk-start-pill.notchfolk-timer-go, .notchfolk-start-pill.notchfolk-timer-go:focus { color: #000000; background-color: #ff9f0a; }
+.notchfolk-start-pill.notchfolk-timer-go:hover { background-color: #ffb340; }
+.notchfolk-start-pill.notchfolk-timer-go.break, .notchfolk-start-pill.notchfolk-timer-go.break:focus { background-color: #30d158; }
+.notchfolk-start-pill.notchfolk-timer-go.break:hover { background-color: #5ddc7c; }
+
+/* "More" takes the page: Back and Done either side of its title, the presets as wide as each other (the one picked
+ * white), then every length and the switches for what starts on its own, in two columns. */
+.notchfolk-timer-more-side { spacing: 6px; }
+.notchfolk-timer-more-title { font-size: 14px; font-weight: 600; }
+.notchfolk-timer-small { padding: 4px 14px; font-size: 12px; font-weight: 600; }
+.notchfolk-timer-presets { spacing: 6px; }
+.notchfolk-timer-preset:checked, .notchfolk-timer-preset:checked:hover { color: #000000; background-color: #ffffff; }
+.notchfolk-timer-columns { spacing: 8px; }
+.notchfolk-timer-more-side .notchfolk-steppers { spacing: 6px; }
+/* A row pressed as a whole ("More ›", a switch's): as tall as a stepper, lighter under the pointer or the keys. */
+.notchfolk-timer-row { transition-duration: 120ms; }
+.notchfolk-timer-row:hover, .notchfolk-timer-row:focus { background-color: #2c2c2e; }
+.notchfolk-timer-row-box { min-height: 24px; spacing: 8px; }
+.notchfolk-timer-more { padding-right: 10px; }
+.notchfolk-timer-switch { padding-right: 8px; }
+.notchfolk-timer-switch-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+/* 30 × 18 with its padding (St's width and height are the content's): the knob 2 px in on every side, 12 px to
+   travel (KNOB_TRAVEL in pages/timer.js). */
+.notchfolk-switch {
+  width: 26px;
+  height: 14px;
+  padding: 2px;
+  border-radius: 9px;
+  background-color: rgba(255, 255, 255, 0.16);
+  transition-duration: 150ms;
+}
+.notchfolk-switch-knob { width: 14px; height: 14px; border-radius: 7px; background-color: rgba(255, 255, 255, 0.55); }
+.notchfolk-timer-switch:checked .notchfolk-switch { background-color: #30d158; }
+.notchfolk-timer-switch:checked .notchfolk-switch-knob { background-color: #ffffff; }
 
 /* ── Lists (notifications, calendar) ──────────────────── */
 
@@ -746,8 +930,8 @@
 /* Reminders: a clear white title, progress summary and compact rows. */
 .notchfolk-reminders-layout { spacing: 16px; }
 .notchfolk-reminders-summary { width: 188px; spacing: 3px; padding-right: 8px; }
-.notchfolk-reminders-title { font-size: 16px; font-weight: 700; color: #ffffff; letter-spacing: -0.3px; }
-.notchfolk-reminders-progress { font-size: 42px; font-weight: 700; letter-spacing: -1.4px; }
+.notchfolk-reminders-title { font-size: 16px; font-weight: 700; color: #ff9f0a; letter-spacing: -0.3px; }
+.notchfolk-reminders-progress { font-size: 42px; font-weight: 700; letter-spacing: -1.4px; color: #ff9f0a; }
 .notchfolk-reminders-progress-summary { font-size: 12px; color: rgba(255, 255, 255, 0.55); }
 .notchfolk-reminders-actions { spacing: 6px; margin-top: 6px; }
 .notchfolk-reminders-action {
@@ -780,7 +964,7 @@
   transition-duration: 120ms;
 }
 .notchfolk-reminder-scheduled-row:hover { background-color: rgba(255, 255, 255, 0.09); }
-.notchfolk-reminder-scheduled-marker { width: 6px; height: 6px; border-radius: 99px; background-color: #ff6259; }
+.notchfolk-reminder-scheduled-marker { width: 6px; height: 6px; border-radius: 99px; background-color: #ff9f0a; }
 .notchfolk-reminder-scheduled-details { spacing: 2px; }
 .notchfolk-reminder-scheduled-text { font-size: 12.5px; font-weight: 600; color: #ffffff; }
 .notchfolk-reminder-scheduled-time { font-size: 10.5px; color: rgba(255, 255, 255, 0.52); }
@@ -805,7 +989,7 @@
 .notchfolk-reminder-new .notchfolk-reminder-check { margin-top: 0; }
 .notchfolk-reminder-title-box { padding: 3px 0; }
 
-/* An 18 px ring; ticked, it fills green around the checkmark. */
+/* A ring and checkmark: orange on Black, white on glass. */
 .notchfolk-reminder-check {
   width: 10px;
   height: 10px;
@@ -816,7 +1000,8 @@
 }
 
 .notchfolk-reminder-check:hover { border-color: rgba(255, 255, 255, 0.65); }
-.notchfolk-reminder-check:checked { border-color: #30d158; background-color: #30d158; }
+.notchfolk-reminder-check:checked { border-color: #ff9f0a; background-color: transparent; }
+.notchfolk-reminder-checkmark { color: #ff9f0a; }
 .notchfolk-reminder-check.faint { border-color: rgba(255, 255, 255, 0.14); }
 
 .notchfolk-reminder-content { spacing: 6px; padding-right: 2px; }
@@ -1112,10 +1297,10 @@
 }
 
 .notchfolk-cal-today:hover { background-color: #3a3a3c; }
-/* Its + over the rows' dots and icons, its text where their titles start (.notchfolk-cal-event-dot). */
+/* Its + over the rows' colour bars and icons, its text where their titles start (.notchfolk-cal-event-bar). */
 /* 30 px however its text measures, its text centred in it (as the Shelf's search field). */
 .notchfolk-cal-add { height: 30px; min-height: 0; padding: 0 12px 0 11px; font-size: 13px; }
-/* A title on 2 lines: a rounded box, its corners as the one-line pill's. */
+/* A title on several lines: a rounded box, its corners as the one-line pill's. */
 .notchfolk-cal-add.notchfolk-cal-add-tall { border-radius: 15px; }
 .notchfolk-cal-controls { spacing: 8px; }
 .notchfolk-cal-form { spacing: 4px; }
@@ -1176,23 +1361,32 @@
 .notchfolk-cal-scroll { -st-vfade-offset: 14px; }
 .notchfolk-cal-events { spacing: 3px; padding-bottom: 2px; }
 
-/* An event: its calendar's colour as a dot (set in
- * calendar.js), on a row like the world clocks'. */
+/* An event: its start time, calendar-colour bar, full title, and duration. */
 .notchfolk-cal-event {
   spacing: 8px;
   padding: 4px 8px 4px 10px;
-  /* 26 px on one line; a title on 2 grows it, its text 6 px or more from the edges. */
+  /* 26 px on one line; a longer title grows the row, its text 6 px or more from the edges. */
   min-height: 18px;
   border-radius: 7px;
   background-color: rgba(255, 255, 255, 0.07);
 }
 
-/* In a 16 px slot, as the world clocks' icons, so every row's title starts at the same place. */
-.notchfolk-cal-event-dot, .notchfolk-cal-target-row .notchfolk-cal-target-dot { width: 7px; height: 7px; border-radius: 4px; margin: 0 5px 0 4px; }
-/* Kept in Notchfolk until its calendar is in reach: a ring of that one's colour. */
-.notchfolk-cal-event-dot.waiting { width: 4px; height: 4px; border: 1.5px solid transparent; background-color: transparent; }
+.notchfolk-cal-target-row .notchfolk-cal-target-dot { width: 7px; height: 7px; border-radius: 4px; margin: 0 5px 0 4px; }
+/* When it starts, the times in one column: as wide as "All day", or a time with AM / PM. */
+.notchfolk-cal-event-at { font-size: 12px; font-weight: 500; font-feature-settings: "tnum"; color: rgba(255, 255, 255, 0.65); width: 3.6em; }
+.notchfolk-cal-12h .notchfolk-cal-event-at { width: 4.9em; }
+/* Its calendar's colour; kept in Notchfolk until its calendar is in reach, only its outline. */
+.notchfolk-cal-event-bar { width: 3px; min-height: 14px; margin: 1px 0; border-radius: 2px; }
+.notchfolk-cal-event-bar.waiting { width: 1px; min-height: 12px; border: 1px solid transparent; background-color: transparent; }
+/* The current time sits between events, in the start-time column, then runs to the list's edge. */
+.notchfolk-cal-now { padding: 0 0 0 10px; }
+.notchfolk-cal-now-time { font-size: 11px; font-weight: 700; color: #ff453a; margin-right: 7px; }
+.notchfolk-cal-now-dot { width: 5px; height: 5px; border-radius: 3px; background-color: #ff453a; }
+.notchfolk-cal-now-rule { height: 1px; background-color: #ff453a; }
+.notchfolk-cal-hidden { font-size: 10.5px; font-weight: 500; color: rgba(255, 255, 255, 0.45); }
 .notchfolk-cal-event-title { font-size: 13px; font-weight: 600; }
 .notchfolk-cal-event-time { font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.65); }
+.notchfolk-cal-event-time.notchfolk-cal-event-now { color: #30d158; font-weight: 600; }
 /* World clocks, in place of the events: as their rows, untinted. */
 .notchfolk-cal-world-toggle { padding: 4px; border-radius: 999px; transition-duration: 120ms; }
 .notchfolk-cal-world-toggle:hover { background-color: rgba(255, 255, 255, 0.1); }
@@ -1233,9 +1427,17 @@
 .notchfolk-dnd-toggle:checked:hover { background-color: #6e6cf0; }
 .notchfolk-notifications-dnd-note { spacing: 6px; padding: 0 10px 8px 10px; }
 .notchfolk-notifications-dnd-text { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
-.notchfolk-notification-list { spacing: 6px; padding-bottom: 8px; }
+.notchfolk-notification-list { spacing: 0; }
+.notchfolk-notification-gap { height: 6px; }
+.notchfolk-notification-slot:last-child .notchfolk-notification-gap { height: 8px; }
 
-/* A card each, apart from the next: the app's icon, who in white and what in grey under it, then when;
+/* The word over the first card of a kind ("NOW", "EARLIER"), when the list holds more than one kind. */
+.notchfolk-notification-caption { font-size: 10px; font-weight: 700; letter-spacing: 0.6px; color: rgba(255, 255, 255, 0.4); padding: 4px 10px 5px 10px; }
+/* "Delete", behind a card dragged aside to clear it: where the card's icon and title were. */
+.notchfolk-notification-delete { spacing: 6px; padding: 0 12px; color: #ff453a; }
+.notchfolk-notification-delete-label { font-size: 12px; font-weight: 600; }
+
+/* A card each, apart from the next: the app's icon, who in white and what in grey on one line, then when;
  * its buttons under them. */
 .notchfolk-notification-row {
   border-radius: 12px;
@@ -1244,9 +1446,17 @@
 }
 
 .notchfolk-notification-row:hover { background-color: rgba(255, 255, 255, 0.09); }
+/* Its urgency (#156): a low one quieter, a critical one on red, its time in red; a normal one as it is. */
+.notchfolk-notification-row.low .notchfolk-notification-title { color: rgba(255, 255, 255, 0.62); font-weight: 500; }
+.notchfolk-notification-row.low .notchfolk-notification-body { color: rgba(255, 255, 255, 0.42); }
+.notchfolk-notification-row.critical { background-color: rgba(255, 69, 58, 0.16); }
+.notchfolk-notification-row.critical:hover { background-color: rgba(255, 69, 58, 0.22); }
+.notchfolk-notification-row.critical .notchfolk-notification-time { color: #ff6961; font-weight: 600; }
 .notchfolk-notification { spacing: 10px; padding: 8px 10px; }
 .notchfolk-notification-texts { spacing: 2px; }
-.notchfolk-notification-title { font-size: 13px; font-weight: 600; }
+.notchfolk-notification-line { spacing: 8px; }
+/* The title gives way to the text after it past this width. */
+.notchfolk-notification-title { font-size: 13px; font-weight: 600; max-width: 17em; }
 .notchfolk-notification-body { font-size: 13px; color: rgba(255, 255, 255, 0.55); }
 .notchfolk-notification-tools { spacing: 6px; }
 /* A notification's buttons, under its line, from where the title starts. */
@@ -1311,18 +1521,24 @@
 .notchfolk-shelf-hint.active { color: #ffffff; font-weight: 600; }
 
 .notchfolk-clips-scroll { -st-hfade-offset: 18px; }
+.notchfolk-clips-scroll-vertical { -st-hfade-offset: 0; -st-vfade-offset: 18px; }
 .notchfolk-clips { spacing: 8px; }
 
 .notchfolk-clip {
-  width: 136px;
-  /* 107 with its border, as the row has always given it: its own height, so a taller page never stretches it
-   * (its picture is made for it, #24). */
-  height: 103px;
   border-radius: 12px;
   border: 2px solid transparent;
   background-color: #1c1c1e;
   color: #ffffff;
 }
+
+.notchfolk-clip-horizontal {
+  width: 136px;
+  /* 107 with its border, as the row has always given it: its own height, so a taller page never stretches it
+   * (its picture is made for it, #24). */
+  height: 103px;
+}
+.notchfolk-clip-vertical { height: 68px; }
+.notchfolk-shelf-large .notchfolk-clip.notchfolk-clip-vertical { width: auto; height: 68px; }
 
 /* Large (Settings → Size): as tall as its taller page leaves the row (166 with its border), as Standard's is, and as
  * wide as three whole and the start of a fourth under the fade fill its wider island, as on Standard. The thumbnail
@@ -1335,7 +1551,10 @@
 
 .notchfolk-clip-header { padding: 7px 9px; spacing: 5px; }
 .notchfolk-clip-age { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+.notchfolk-clip-app { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
 .notchfolk-clip-body { padding: 28px 10px 8px 10px; spacing: 2px; }
+.notchfolk-clip-files-row { spacing: 8px; }
+.notchfolk-clip-files-row .notchfolk-clip-file-name { padding-top: 0; }
 .notchfolk-clip-text { font-size: 12px; }
 .notchfolk-clip-code { font-family: monospace; font-size: 12px; }
 .notchfolk-clip-host { font-size: 13px; font-weight: 700; }
@@ -1343,14 +1562,25 @@
 .notchfolk-clip-file-name { font-size: 12px; font-weight: 600; padding-top: 4px; }
 .notchfolk-clip-subtle { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
 
-/* Images fill the card; header and size sit on dark pills over them. */
+/* Horizontal images fill the card; vertical images sit in a proportional preview box on the left. */
 .notchfolk-clip-thumb { border-radius: 12px; background-size: cover; background-color: #2c2c2e; }
-.notchfolk-clip-image .notchfolk-clip-header {
+.notchfolk-clip-thumb-box {
+  width: 76px;
+  height: 54px;
+  margin-left: 6px;
+  border-radius: 8px;
+  background-size: contain;
+  background-position: center;
+  background-color: #2c2c2e;
+}
+.notchfolk-clip-horizontal.notchfolk-clip-image .notchfolk-clip-header {
   margin: 5px;
   padding: 3px 7px;
   border-radius: 999px;
   background-color: rgba(0, 0, 0, 0.6);
 }
+.notchfolk-clip-vertical.notchfolk-clip-image .notchfolk-clip-header,
+.notchfolk-clip-vertical.notchfolk-clip-image .notchfolk-clip-body { padding-left: 92px; }
 
 .notchfolk-clip-badge { margin: 5px; padding: 2px 6px; border-radius: 999px; background-color: rgba(0, 0, 0, 0.6); }
 .notchfolk-clip-badge-label { font-size: 11px; font-weight: 600; }
@@ -1518,7 +1748,8 @@
 .notchfolk-apps-list { spacing: 8px; }
 .notchfolk-apps-row { spacing: 10px; }
 .notchfolk-apps-name { font-size: 13px; color: rgba(255, 255, 255, 0.92); }
-.notchfolk-apps-track { width: 120px; height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1); }
+.notchfolk-apps-track { width: 250px; height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1); }
+.notchfolk-page.notchfolk-large .notchfolk-apps-track { width: 320px; }
 .notchfolk-apps-fill { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.8); }
 .notchfolk-apps-time { font-size: 12px; color: rgba(255, 255, 255, 0.6); min-width: 44px; text-align: right; }
 
@@ -1533,6 +1764,249 @@
 .notchfolk-recording-pill:focus {
   color: #ffffff;
 }
+
+/* Notchfolk's dock: GNOME's dash inside Notchfolk's shape. The shape (colour, rim, glass) is Notchfolk's own actor;
+   the dash's own background is not drawn. */
+.notchfolk-dock #dash { margin: 0; padding: 0; }
+.notchfolk-dock #dash .dash-background { background-color: transparent; border: none; box-shadow: none; margin: 0; padding: 3px 6px; }
+.notchfolk-dock #dash .dash-separator { margin: 0 4px; background-color: rgba(255, 255, 255, 0.18); }
+.notchfolk-dock #dash .dash-item-container .show-apps,
+.notchfolk-dock #dash .dash-item-container .overview-tile { margin: 0 1px; padding: 1px 0; }
+.notchfolk-dock #dash .dash-item-container .show-apps .overview-icon,
+.notchfolk-dock #dash .dash-item-container .overview-tile .overview-icon { color: #ffffff; background-color: transparent; padding: 4px; border-radius: 13px; }
+.notchfolk-dock #dash .dash-item-container .show-apps:focus .overview-icon,
+.notchfolk-dock #dash .dash-item-container .overview-tile:focus .overview-icon { background-color: rgba(255, 255, 255, 0.12); }
+.notchfolk-dock #dash .dash-item-container .show-apps:active .overview-icon,
+.notchfolk-dock #dash .dash-item-container .overview-tile:active .overview-icon,
+.notchfolk-dock #dash .dash-item-container .show-apps:checked .overview-icon { background-color: rgba(255, 255, 255, 0.2); }
+.notchfolk-dock #dash .notchfolk-dock-trash .overview-icon { color: #ffffff; }
+.notchfolk-dock #dash .dash-item-container .app-grid-running-dot { margin: 0; background-color: #ffffff; }
+.notchfolk-dock.notchfolk-dock-pale #dash .dash-item-container .show-apps .overview-icon,
+.notchfolk-dock.notchfolk-dock-pale #dash .notchfolk-dock-trash .overview-icon { color: #1c1c1e; }
+.notchfolk-dock.notchfolk-dock-pale #dash .dash-item-container .overview-icon StIcon { color: #1c1c1e; }
+.notchfolk-dock.notchfolk-dock-pale #dash .dash-item-container .app-grid-running-dot { background-color: #1c1c1e; }
+.notchfolk-dock.notchfolk-dock-pale #dash .dash-separator { background-color: rgba(0, 0, 0, 0.22); }
+
+/* Large type: begin (written by scripts/large-type.py, not by hand) */
+.notchfolk-page.notchfolk-large .notchfolk-pill-small { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-empty-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-empty-hint { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-entry { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-track-title { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-track-subtitle { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-time { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-volume-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-output-name { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-output-detail { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-side-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-side-artist { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-lyric-line { font-size: 20px; }
+.notchfolk-page.notchfolk-large .notchfolk-lyric-line.plain { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-lyrics-state-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-lyrics-state-hint { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-hint { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-name { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-kind { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-duration { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-control-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-time { font-size: 27px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-phase { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-stepper-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-stepper-value { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-round { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-note { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-start-pill-label { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-more-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-small { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-switch-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-title { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-progress { font-size: 47px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-progress-summary { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-action-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-scheduled-title { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-scheduled-count { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminder-scheduled-text { font-size: 14px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminder-scheduled-time { font-size: 12px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminder-title { font-size: 15px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-empty { font-size: 14.5px; }
+#notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-reminder-field, #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-reminder-field:focus { font-size: 15px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-ring-val { font-size: 27px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-ring-unit { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-goal-sub { font-size: 12px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-remaining { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-badge { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-food { font-size: 14px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-kcal { font-size: 13px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-empty { font-size: 13.5px; }
+#notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field, #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field:focus { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-date { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-eyebrow { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-next-name { font-size: 28px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-next-time { font-size: 20px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-next-countdown { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-mark-name { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-mark-time { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-mark.next .notchfolk-prayer-mark-name { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-source { font-size: 9px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-empty { font-size: 14px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-total { font-size: 38px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-goal { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-status { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-button-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-month-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-year { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-weekday { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-day { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-tall .notchfolk-cal-day { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-tall.notchfolk-cal-six-weeks .notchfolk-cal-day { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-day-name { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-today { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-add { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-action { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-field-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-form-entry, .notchfolk-page.notchfolk-large .notchfolk-cal-time-entry { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-time-error { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-preview { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-target-name { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-target-row-name { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-target-row-account { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-event-at { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-now-time { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-hidden { font-size: 12px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-event-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-event-time { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-city { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-meta { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-time { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-chip-city { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-chip-time { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-empty { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-accounts { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notifications-heading { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notifications-clear { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notifications-dnd-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-caption { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-delete-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-body { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-action { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-time { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-segment { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-shelf-field { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-shelf-hint { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-age { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-app { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-code { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-host { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-url { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-file-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-subtle { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-badge-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-feedback-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-shelf-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-shelf-name-lines { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-step-digit { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-step-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-hint, .notchfolk-page.notchfolk-large .notchfolk-phone-copy-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-status-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-note-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-code-text { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-name { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-plan { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-stamp { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-window { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-reset { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-percent { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-empty { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-name.small { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-plan-plain { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-window.small, .notchfolk-page.notchfolk-large .notchfolk-usage-percent.small { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-heading { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-total { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-name { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-time { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-name { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-status { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-none { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-name { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-status, .notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-none { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-devices-heading { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-tile-card .notchfolk-device-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-level { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-timer { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-hint { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-status { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-name { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-connection { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-battery-caption { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-charge { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-figure { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-action-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-voice-chat-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-chat-archive-when { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-chat-archive-count { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-status { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-period { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-metric-label { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-metric-value { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-section-title { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-activity-meta { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-top-tag { font-size: 9px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-top-name { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-model { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-tokens { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-state { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-time { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-empty { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-section-title { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-quakes-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-location { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-temperature { font-size: 65px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-summary { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-stat-title { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-stat-value { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-hour-time { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-hour-temp { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-day-name { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-day-high { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-day-low { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-quake-badge { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-quake-where { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-quake-meta { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-empty { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-card-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-card-value { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-card-detail { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-empty-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-empty-hint { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-more-title { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-info-name { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-info-value { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-storage-name { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-storage-value { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-detail { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-footer-value { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-caption-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-count { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-quiet { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-row-title { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-row-detail { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-row-figure { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-figure { font-size: 22.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-more { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-music-artist { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-music-album { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-music-title { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-timer-time { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-timer-label { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-card-calendar .notchfolk-cal-six-weeks .notchfolk-cal-day { font-size: 11px; }
+/* Large type: end */
 
 /* ── Glass theme ──────────────────────────────────────── */
 
@@ -1579,10 +2053,14 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-call-hint { color: rgba(255, 255, 255, 0.67); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-call-kind { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-call-control-label { color: rgba(255, 255, 255, 0.73); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-note,
 #notchfolkIsland.notchfolk-translucent .notchfolk-timer-phase,
-#notchfolkIsland.notchfolk-translucent .notchfolk-stepper-name { color: rgba(255, 255, 255, 0.7); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-stepper-name,
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-switch-name { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-task-add-icon { color: rgba(255, 255, 255, 0.67); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-task-remove { color: rgba(255, 255, 255, 0.8); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-reminders-title,
+#notchfolkIsland.notchfolk-translucent .notchfolk-reminders-progress { color: #ffffff; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-reminder-title.done { color: rgba(255, 255, 255, 0.58); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-reminder-remove { color: rgba(255, 255, 255, 0.67); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-reminder-remove:hover { color: #ffffff; }
@@ -1595,7 +2073,9 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-preview,
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-target-arrow { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-target-row-account { color: rgba(255, 255, 255, 0.64); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-cal-event-time { color: rgba(255, 255, 255, 0.77); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-cal-event-time,
+#notchfolkIsland.notchfolk-translucent .notchfolk-cal-event-at { color: rgba(255, 255, 255, 0.77); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-cal-event-time.notchfolk-cal-event-now { color: #30d158; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-world-meta,
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-world-chip-city,
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-empty { color: rgba(255, 255, 255, 0.7); }
@@ -1604,12 +2084,15 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-notification-body { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-notification-dismiss { color: rgba(255, 255, 255, 0.8); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-notification-time { color: rgba(255, 255, 255, 0.64); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-caption { color: rgba(255, 255, 255, 0.6); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-delete { color: #ff968d; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment { color: rgba(255, 255, 255, 0.73); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment:hover,
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment:checked { color: #ffffff; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-hint { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-hint.active { color: #ffffff; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-age { color: rgba(255, 255, 255, 0.67); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-clip-app { color: rgba(255, 255, 255, 0.76); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-url { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-subtle { color: rgba(255, 255, 255, 0.67); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-usage-plan { color: rgba(255, 255, 255, 0.8); }
@@ -1653,17 +2136,32 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-call-control:active,
 #notchfolkIsland.notchfolk-translucent .notchfolk-start-pill:active,
 #notchfolkIsland.notchfolk-translucent .notchfolk-voice-action:active { background-color: rgba(255, 255, 255, 0.26); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-call-control.notchfolk-call-open { color: #000000; background-color: #64dc82; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-call-control.notchfolk-call-open:hover { background-color: #84e59c; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-call-control.notchfolk-call-open:insensitive {
+  color: rgba(255, 255, 255, 0.5);
+  background-color: rgba(255, 255, 255, 0.14);
+}
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go,
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go:focus,
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-preset:checked { color: #000000; background-color: #ffffff; box-shadow: none; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go:hover { background-color: #e6e6e6; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go.break { background-color: #64dc82; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go.break:hover { background-color: #84e59c; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-voice-stop { background-color: rgba(255, 255, 255, 0.2); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-voice-send-mic { background-color: rgba(255, 255, 255, 0.16); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-voice-send-mic:hover { background-color: rgba(255, 255, 255, 0.24); }
-/* Small round buttons over a row or a picture, a step brighter so they stand off it. */
-#notchfolkIsland.notchfolk-translucent .notchfolk-notification-dismiss,
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-dismiss { background-color: rgba(255, 255, 255, 0.2); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-dismiss:hover { background-color: rgba(255, 255, 255, 0.28); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-action,
-#notchfolkIsland.notchfolk-translucent .notchfolk-corner-close { background-color: rgba(255, 255, 255, 0.2); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-notification-dismiss:hover,
+#notchfolkIsland.notchfolk-translucent .notchfolk-corner-close {
+  color: #ffffff;
+  background-color: rgba(28, 28, 30, 0.78);
+}
+#notchfolkIsland.notchfolk-translucent .notchfolk-corner-close { border-color: rgba(255, 255, 255, 0.32); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-action:hover,
-#notchfolkIsland.notchfolk-translucent .notchfolk-corner-close:hover { background-color: rgba(255, 255, 255, 0.28); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-corner-close:active { background-color: rgba(255, 255, 255, 0.34); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-corner-close:hover { background-color: rgba(58, 58, 60, 0.88); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-corner-close:active { background-color: rgba(74, 74, 78, 0.92); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-remove { background-color: rgba(70, 72, 80, 0.92); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-remove:hover { background-color: rgba(98, 100, 110, 0.95); }
 
@@ -1677,6 +2175,11 @@
 }
 #notchfolkIsland.notchfolk-translucent .notchfolk-notification-row:hover,
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip:hover { background-color: rgba(255, 255, 255, 0.12); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-row.critical { background-color: rgba(255, 69, 58, 0.22); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-row.critical:hover { background-color: rgba(255, 69, 58, 0.28); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-row.critical .notchfolk-notification-time { color: #ff8a84; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-row.low .notchfolk-notification-title { color: rgba(255, 255, 255, 0.72); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-notification-row.low .notchfolk-notification-body { color: rgba(255, 255, 255, 0.56); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-output-button:hover,
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-tile:hover,
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-target-row:hover,
@@ -1699,6 +2202,7 @@
 /* Pictures and tiles that wait for a picture: frosted. */
 #notchfolkIsland.notchfolk-translucent .notchfolk-art,
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-thumb,
+#notchfolkIsland.notchfolk-translucent .notchfolk-clip-thumb-box,
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-preview.thumbnail { background-color: rgba(255, 255, 255, 0.1); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-preview.thumbnail.whole { background-color: transparent; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-notification-glyph { background-color: rgba(255, 255, 255, 0.14); }
@@ -1725,6 +2229,10 @@
 /* A segmented control and a stepper: a frosted channel, the choice raised in it. */
 #notchfolkIsland.notchfolk-translucent .notchfolk-segmented,
 #notchfolkIsland.notchfolk-translucent .notchfolk-stepper { background-color: rgba(255, 255, 255, 0.08); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-row:hover,
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-row:focus { background-color: rgba(255, 255, 255, 0.13); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-switch { background-color: rgba(255, 255, 255, 0.22); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-switch:checked .notchfolk-switch { background-color: #30d158; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment:hover { background-color: rgba(255, 255, 255, 0.08); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment:checked {
   background-gradient-direction: none;
@@ -1762,7 +2270,9 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-reminder-strike { background-color: rgba(255, 255, 255, 0.6); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-reminder-check { border-color: rgba(255, 255, 255, 0.46); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-reminder-check:hover { border-color: rgba(255, 255, 255, 0.7); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-reminder-check:checked { border-color: #ff9f0a; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-reminder-check:checked { border-color: #ffffff; background-color: transparent; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-reminder-checkmark { color: #ffffff; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-reminder-scheduled-marker { background-color: #ffffff; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-reminder-check.faint { border-color: rgba(255, 255, 255, 0.22); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-level { background-color: rgba(255, 255, 255, 0.22); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-slider-track { background-color: rgba(255, 255, 255, 0.24); }
@@ -1857,12 +2367,8 @@
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-call-control:active,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-start-pill:active,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-voice-action:active { background-color: rgba(255, 255, 255, 0.2); }
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-notification-dismiss,
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-clip-action,
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-corner-close { background-color: rgba(255, 255, 255, 0.14); }
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-notification-dismiss:hover,
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-clip-action:hover,
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-corner-close:hover { background-color: rgba(255, 255, 255, 0.2); }
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-notification-dismiss { background-color: rgba(255, 255, 255, 0.14); }
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-notification-dismiss:hover { background-color: rgba(255, 255, 255, 0.2); }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-notification-row,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-cal-event,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-cal-world-row,
@@ -1876,6 +2382,7 @@
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-cal-target,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-art,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-clip-thumb,
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-clip-thumb-box,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-shelf-preview.thumbnail,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-notification-glyph { background-color: rgba(255, 255, 255, 0.08); }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-shelf-preview.thumbnail.whole { background-color: transparent; }
@@ -1988,6 +2495,21 @@
 .notchfolk-devices-dense .notchfolk-device-name { font-size: 13px; }
 .notchfolk-devices-dense .notchfolk-device-status, .notchfolk-devices-dense .notchfolk-device-none { font-size: 11px; }
 .notchfolk-devices-scroll { -st-vfade-offset: 16px; }
+.notchfolk-devices-scroll-tiles { -st-vfade-offset: 0px; -st-hfade-offset: 16px; }
+.notchfolk-devices-bar { height: 26px; padding: 0 0 6px 0; }
+.notchfolk-devices-heading { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; }
+.notchfolk-button-round.notchfolk-devices-bluetooth, .notchfolk-button-round.notchfolk-devices-bluetooth:focus { color: #ffffff; background-color: #0a84ff; }
+.notchfolk-button-round.notchfolk-devices-bluetooth:hover { background-color: #3b9dff; }
+.notchfolk-device-tile-card { padding: 0 6px; }
+.notchfolk-device-tile-box { spacing: 2px; }
+.notchfolk-device-tile-card .notchfolk-device-name { font-size: 12px; padding-top: 8px; }
+.notchfolk-device-level { font-size: 12px; color: rgba(255, 255, 255, 0.55); font-feature-settings: "tnum"; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-device-tile { background-color: rgba(255, 255, 255, 0.14); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-button-round.notchfolk-devices-bluetooth { background-color: #3584e4; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-button-round.notchfolk-devices-bluetooth:hover { background-color: #4a90e8; }
+#notchfolkIsland.notchfolk-accent-system .notchfolk-button-round.notchfolk-devices-bluetooth { color: -st-accent-fg-color; background-color: -st-accent-color; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-device-level { color: rgba(255, 255, 255, 0.7); }
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-device-tile { background-color: rgba(255, 255, 255, 0.1); }
 
 /* The camera page: a preview edge to edge, the shutter, the record toggle and
    the last capture floating over its foot. Nothing here pads the four sides:
@@ -2317,71 +2839,44 @@
 .notchfolk-weather-quake-meta { font-size: 11px; color: rgba(255, 255, 255, 0.74); }
 .notchfolk-weather-empty { font-size: 13px; color: rgba(255, 255, 255, 0.78); }
 
-/* The Vitals page: the machine's own pulse. Flat, on the island's own surface: the two
-   figures that matter at a glance, then a row per storage, then the network. A row's figure
-   stays bright; its detail (an amount, an arrow) is dimmer beside it. The storage meters
-   glide to each sample and the network graph slides left as it arrives (vitals.js). */
+/* Vitals: four metric cards, then Notchfolk's retained More rows. */
 .notchfolk-vitals-column { spacing: 4px; padding: 0 6px; }
-
-/* The pulse: the load big left, the sparkline across, the temperature big right. */
-.notchfolk-vitals-pulse { spacing: 10px; padding: 2px 4px; }
-.notchfolk-vitals-figure { spacing: 1px; }
-.notchfolk-vitals-figure-value {
-  font-size: 24px; font-weight: 700; letter-spacing: -0.6px;
-  font-feature-settings: "tnum"; color: #ffffff;
-}
-.notchfolk-vitals-figure-name {
-  font-size: 9px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.38);
-}
-.notchfolk-vitals-figure-note {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
-  text-transform: uppercase; font-feature-settings: "tnum";
-}
-.notchfolk-vitals-spark { height: 28px; }
-
-/* The info rows: the cores, the load, the GPU, the processes, and the network graph. */
+.notchfolk-vitals-cards { spacing: 8px; }
+.notchfolk-vitals-card { padding: 8px 10px 7px 10px; spacing: 1px; border-radius: 12px; background-color: #1c1c1e; }
+.notchfolk-vitals-card.unavailable { background-color: rgba(28, 28, 30, 0.6); }
+.notchfolk-vitals-card.unavailable .notchfolk-vitals-card-name,
+.notchfolk-vitals-card.unavailable .notchfolk-vitals-card-value,
+.notchfolk-vitals-card.unavailable .notchfolk-vitals-card-detail { color: rgba(255, 255, 255, 0.35); }
+.notchfolk-vitals-card-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
+.notchfolk-vitals-card-value { font-size: 16px; font-weight: 700; color: #ffffff; font-feature-settings: "tnum"; }
+.notchfolk-vitals-card-value.warm { color: #ffb748; }
+.notchfolk-vitals-card-value.hot { color: #ff6961; }
+.notchfolk-vitals-card-detail { font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.55); font-feature-settings: "tnum"; }
+.notchfolk-vitals-card-detail.warm { color: #ffb748; }
+.notchfolk-vitals-card-detail.hot { color: #ff6961; }
+.notchfolk-vitals-card-graph { height: 34px; margin-top: 4px; }
+.notchfolk-vitals-empty { spacing: 4px; padding: 0 12px; }
+.notchfolk-vitals-empty-title { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+.notchfolk-vitals-empty-hint { font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+.notchfolk-vitals-more-title { margin-top: 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255, 255, 255, 0.42); }
 .notchfolk-vitals-info-row { spacing: 8px; padding: 0 4px; }
-.notchfolk-vitals-netgraph { height: 24px; }
 .notchfolk-vitals-info-name {
-  width: 68px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+  width: 92px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
   text-transform: uppercase; color: rgba(255, 255, 255, 0.42);
 }
 .notchfolk-vitals-info-value {
   font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.78);
   font-feature-settings: "tnum"; text-align: right;
 }
-.notchfolk-vitals-info-proc {
-  font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.5);
-  font-feature-settings: "tnum";
-}
-/* The network's two rates: the figures in the row's own value style, a steady width so the
-   graph beside them does not jitter as the digits change, the arrows a quieter detail. */
-.notchfolk-vitals-net-values { spacing: 5px; }
-.notchfolk-vitals-arrow { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.5); }
-.notchfolk-vitals-rate {
-  min-width: 64px; font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.78);
-  font-feature-settings: "tnum"; text-align: right;
-}
-.notchfolk-vitals-cores { spacing: 2px; height: 18px; }
-.notchfolk-vitals-core-track {
-  width: 3px; height: 18px; border-radius: 1.5px;
-  background-color: rgba(255, 255, 255, 0.10);
-}
-.notchfolk-vitals-core-fill { width: 3px; border-radius: 1.5px; background-color: rgba(255, 255, 255, 0.55); }
-
-/* The storage rows. */
-.notchfolk-vitals-hairline { height: 1px; background-color: rgba(255, 255, 255, 0.07); margin: 4px 0; }
 .notchfolk-vitals-storage { spacing: 8px; padding: 0 4px; }
 .notchfolk-vitals-storage-name {
-  width: 68px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+  width: 92px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
   text-transform: uppercase; color: rgba(255, 255, 255, 0.42);
 }
 .notchfolk-vitals-storage-value {
   font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.78);
   font-feature-settings: "tnum";
 }
-/* The figure (the percent) keeps the value style; the amounts beside it are a quieter detail. */
 .notchfolk-vitals-values { spacing: 6px; }
 .notchfolk-vitals-detail {
   font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.5);
@@ -2392,17 +2887,24 @@
   height: 4px; border-radius: 2px;
   background-gradient-direction: horizontal; background-gradient-start: #ffce5c; background-gradient-end: #ff9f0a;
 }
-
-/* The footer. */
 .notchfolk-vitals-footer { spacing: 14px; padding: 0 4px; }
 .notchfolk-vitals-footer-value {
   font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.62);
   font-feature-settings: "tnum";
 }
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card { border: 1px solid rgba(255, 255, 255, 0.1); background-color: rgba(255, 255, 255, 0.08); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable { border-color: rgba(255, 255, 255, 0.06); background-color: rgba(255, 255, 255, 0.04); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card-name,
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card-detail,
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-empty-hint { color: rgba(255, 255, 255, 0.72); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable .notchfolk-vitals-card-name,
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable .notchfolk-vitals-card-value,
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable .notchfolk-vitals-card-detail { color: rgba(255, 255, 255, 0.45); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-bar-track { background-color: rgba(255, 255, 255, 0.16); }
 
 /* ── Home cards ─────────────────────────────────────────
  * One card per picked page, in the fixed tab order (homeRules.js sizes and places them). The full pages keep
- * their own layouts; these rules are scoped to Home. Large changes geometry, not NotchFolk's type size. */
+ * their own layouts; these rules are scoped to Home. Large changes geometry and the generated block scales type. */
 .notchfolk-home-card {
   padding: 10px;
   border-radius: 12px;
@@ -2441,16 +2943,9 @@
 .notchfolk-home-more { padding-top: 2px; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
 
 /* Music reuses the full page's cover, progress and transport actors. A large enough cover fills the card under
- * a thin shade; small art, a logo and the placeholder leave the card plain. */
+ * a thin shade; small art, a logo and the placeholder leave the card plain. Words and icons have no shadow. */
 .notchfolk-home-music { border-radius: 12px; }
 .notchfolk-home-music-shade { border-radius: 12px; background-color: rgba(0, 0, 0, 0.2); }
-.notchfolk-home-music.cover .notchfolk-home-music-artist,
-.notchfolk-home-music.cover .notchfolk-home-music-album,
-.notchfolk-home-music.cover .notchfolk-home-music-title,
-.notchfolk-home-music.cover .notchfolk-time { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-.notchfolk-home-music.cover .notchfolk-home-music-transport StIcon {
-  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-}
 .notchfolk-home-music .notchfolk-time { color: rgba(255, 255, 255, 0.85); }
 .notchfolk-home-music-player { padding: 10px 10px 8px; }
 .notchfolk-home-music-caption { height: 28px; spacing: 8px; }
@@ -2523,7 +3018,7 @@
 }
 .notchfolk-home-meter-fill.critical { background-color: #ff453a; }
 
-/* Large: more room and larger controls and days, with the type's size unchanged as on every NotchFolk page. */
+/* Large: more room and larger controls and days; the generated Large type block sizes the type. */
 .notchfolk-home-large .notchfolk-home-caption { height: 27px; }
 .notchfolk-home-large .notchfolk-home-music-caption { height: 32px; }
 .notchfolk-home-large .notchfolk-home-reminder { min-height: 23px; }
@@ -2564,5 +3059,30 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-timer-label { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-row-figure { color: rgba(255, 255, 255, 0.83); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-row-figure.critical { color: #ff968d; }
-#notchfolkIsland.notchfolk-translucent .notchfolk-home-count-reminders { color: #ffb340; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-count-reminders { color: #ffffff; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-meter-track { background-color: rgba(255, 255, 255, 0.16); }
+
+#notchfolkIsland.notchfolk-crystal .notchfolk-notification-row,
+#notchfolkIsland.notchfolk-crystal .notchfolk-cal-event,
+#notchfolkIsland.notchfolk-crystal .notchfolk-cal-world-row,
+#notchfolkIsland.notchfolk-crystal .notchfolk-clip,
+#notchfolkIsland.notchfolk-crystal .notchfolk-output-button.active,
+#notchfolkIsland.notchfolk-crystal .notchfolk-home-card,
+#notchfolkIsland.notchfolk-crystal .notchfolk-device-card,
+#notchfolkIsland.notchfolk-crystal .notchfolk-segmented,
+#notchfolkIsland.notchfolk-crystal .notchfolk-stepper,
+#notchfolkIsland.notchfolk-crystal .notchfolk-entry {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+#notchfolkIsland.notchfolk-crystal .notchfolk-notification-row:hover,
+#notchfolkIsland.notchfolk-crystal .notchfolk-clip:hover,
+#notchfolkIsland.notchfolk-crystal .notchfolk-home-card:hover { background-color: rgba(255, 255, 255, 0.15); }
+#notchfolkIsland.notchfolk-crystal .notchfolk-home-card { border-color: transparent; }
+#notchfolkIsland.notchfolk-crystal .notchfolk-notification-row.critical { background-color: rgba(255, 69, 58, 0.26); }
+#notchfolkIsland.notchfolk-crystal .notchfolk-notification-row.critical:hover { background-color: rgba(255, 69, 58, 0.32); }
+#notchfolkIsland.notchfolk-crystal .notchfolk-tab:checked {
+  background-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+#notchfolkIsland.notchfolk-crystal .notchfolk-cal-month-name { color: #ff7369; }

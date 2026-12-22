@@ -48,6 +48,37 @@ test('the top bar clock\'s text: time, day and time, date and time, or the date 
     assert.equal(barClockText('date', {day: 'Wed 18 Nov', time: '8:40', meridiem: 'AM'}), 'Wed 18 Nov  8:40 AM');
 });
 
+test('a kept GNOME clock replaces the bar-clock role without enabling Notchfolk’s saved clock', async () => {
+    const rules = await import('../../gnome-extension/src/clockRules.js');
+    assert.equal(typeof rules.notchfolkBarClockWanted, 'function');
+    assert.equal(typeof rules.barClockVisible, 'function');
+    assert.equal(rules.notchfolkBarClockWanted({side: 'right', clockShown: false, keepGnomeClock: false}), true);
+    assert.equal(rules.notchfolkBarClockWanted({side: 'right', clockShown: false, keepGnomeClock: true}), false);
+    assert.equal(rules.notchfolkBarClockWanted({side: 'right', clockShown: true, keepGnomeClock: false}), false);
+    assert.equal(rules.notchfolkBarClockWanted({side: 'off', clockShown: false, keepGnomeClock: false}), false);
+    assert.equal(rules.barClockVisible({keepGnomeClock: true, gnomeClockShown: true, notchfolkClockShown: false}), true);
+    assert.equal(rules.barClockVisible({keepGnomeClock: true, gnomeClockShown: false, notchfolkClockShown: true}), false);
+    assert.equal(rules.barClockVisible({keepGnomeClock: false, gnomeClockShown: true, notchfolkClockShown: false}), false);
+    assert.equal(rules.barClockVisible({keepGnomeClock: false, gnomeClockShown: false, notchfolkClockShown: true}), true);
+});
+
+test('a kept clock moves only from GNOME’s centre and restores or yields without stealing another placement', async () => {
+    const rules = await import('../../gnome-extension/src/clockRules.js');
+    assert.equal(typeof rules.keptClockAction, 'function');
+    const centerBox = {}, rightBox = {}, leftBox = {};
+    const home = {parent: centerBox, index: 1};
+    assert.equal(rules.keptClockAction({keepGnomeClock: true, clockShown: false, parent: centerBox, centerBox, rightBox, home: null}), 'aside');
+    assert.equal(rules.keptClockAction({keepGnomeClock: true, clockShown: false, parent: leftBox, centerBox, rightBox, home: null}), null);
+    assert.equal(rules.keptClockAction({keepGnomeClock: true, clockShown: true, parent: centerBox, centerBox, rightBox, home: null}), null);
+    assert.equal(rules.keptClockAction({keepGnomeClock: false, clockShown: false, parent: centerBox, centerBox, rightBox, home: null}), null);
+    assert.equal(rules.keptClockAction({keepGnomeClock: false, clockShown: false, parent: rightBox, centerBox, rightBox, home}), 'home');
+    assert.equal(rules.keptClockAction({keepGnomeClock: true, clockShown: true, parent: rightBox, centerBox, rightBox, home}), 'home');
+    assert.equal(rules.keptClockAction({keepGnomeClock: true, clockShown: false, parent: rightBox, centerBox, rightBox, home}), null);
+    assert.equal(rules.keptClockAction({keepGnomeClock: true, clockShown: false, parent: leftBox, centerBox, rightBox, home}), 'forget');
+    assert.equal(rules.keptClockAction({keepGnomeClock: false, clockShown: false, parent: leftBox, centerBox, rightBox, home}), 'forget');
+    assert.equal(rules.keptClockAction({keepGnomeClock: false, clockShown: false, parent: null, centerBox, rightBox, home}), null);
+});
+
 test('the bar clock fits only while its side has room beside the island', () => {
     // A 1920 px bar, a 200 px centre box, the island's 300 px footprint centred:
     // the room is min(1920 − 200, 1920 − 300) / 2 = 810 px.

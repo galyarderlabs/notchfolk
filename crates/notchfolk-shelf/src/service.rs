@@ -8,6 +8,7 @@ use gtk::{gio, glib, prelude::*};
 use gtk4 as gtk;
 
 use crate::shelf::ShelfWindow;
+use crate::zoom;
 
 const INTERFACE: &str = r#"
 <node>
@@ -55,6 +56,9 @@ const INTERFACE: &str = r#"
     </method>
     <method name="SetScale">
       <arg name="scale" type="i" direction="in"/>
+    </method>
+    <method name="SetZoom">
+      <arg name="zoom" type="d" direction="in"/>
     </method>
     <!-- A file is being dragged towards the island: show where it will
          land before the pointer gets to the window. -->
@@ -150,6 +154,14 @@ pub fn register(connection: &gio::DBusConnection, window: ShelfWindow) -> Result
                 }
                 _ => invocation
                     .return_error(gio::DBusError::InvalidArgs, "expected a scale of 1 to 4"),
+            },
+            "SetZoom" => match params.get::<(f64,)>() {
+                Some((zoom,)) if zoom::valid_zoom(zoom) => {
+                    window.set_zoom(zoom);
+                    invocation.return_value(None);
+                }
+                _ => invocation
+                    .return_error(gio::DBusError::InvalidArgs, "expected a zoom of 0.5 to 4"),
             },
             "Hide" => {
                 window.hide();

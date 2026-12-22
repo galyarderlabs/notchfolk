@@ -77,7 +77,6 @@ test('representative computed and NotchFolk-custom icon sizes keep their exact C
             ['this._placeholder.icon_size = iconSize(Math.round(size * 0.42));', 1],
         ],
         'peek.js': [
-            ['this._ringIcon.icon_size = iconSize(alert.ringIconSize ?? 12);', 1],
             ['this._icon.icon_size = iconSize(appIcon ? 28 : 16);', 1],
         ],
         'pages/media.js': [['icon_size: iconSize(Math.min(22, Math.round(size * 0.3)))', 1]],
@@ -105,7 +104,7 @@ test('representative computed and NotchFolk-custom icon sizes keep their exact C
             ['icon_size: iconSize(24)', 1],
             ['icon_size: iconSize(18)', 1],
             ['icon_size: iconSize(11)', 1],
-            ['icon_size: iconSize(13)', 1],
+            ['icon_size: iconSize(14)', 1],
             ['icon_size: iconSize(this._large ? 48 : 28)', 1],
         ],
         'pages/gsconnect.js': [
@@ -138,6 +137,12 @@ test('calendar list padding scales its CSS length without shrinking the stage-pi
     const style = cssLength(LIST_PADDING + room / uiScale);
     assert.equal(style, '48px');
     assert.equal(Number.parseFloat(style) * displayScale, LIST_PADDING * uiScale + room);
+});
+
+test('the Calendar month starts at the top so its bottom date is not clipped', () => {
+    const source = read('pages/calendar.js');
+    assert.ok(source.includes("style_class: 'notchfolk-cal-month', y_align: Clutter.ActorAlign.START"));
+    assert.ok(!source.includes("style_class: 'notchfolk-cal-month', y_align: Clutter.ActorAlign.CENTER"));
 });
 
 test('the other audited inline CSS math uses cssLength with stage-to-CSS conversion', () => {

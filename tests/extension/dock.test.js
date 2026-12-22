@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Galyarder Labs
+
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {runInNewContext} from 'node:vm';
+
+const read = path => readFileSync(new URL(`../../gnome-extension/${path}`, import.meta.url), 'utf8');
+const exists = path => existsSync(new URL(`../../gnome-extension/${path}`, import.meta.url));
+const schema = read('schemas/org.gnome.shell.extensions.notchfolk.gschema.xml');
+const prefs = read('prefs.js');
+const controller = read('src/controller.js');
+
+function key(name) {
+    const match = schema.match(new RegExp(`<key name="${name}"[\\s\\S]*?<\/key>`));
+    assert.ok(match, `${name} is in the schema`);
+    return match[0];
+}
+
+test('dock settings are opt-in and preserve independent look, colour, Trash, and magnification defaults', () => {
+    assert.match(key('dock'), /<default>false<\/default>/);
+    assert.match(key('dock-look'), /<default>'black'<\/default>/);
+    for (const choice of ['black', 'glass', 'clear', 'crystal', 'color'])
+        assert.match(key('dock-look'), new RegExp(`<choice value="${choice}"/>`));
+    assert.match(key('dock-tint'), /<default>0<\/default>/);
+    assert.match(key('dock-color'), /<default>'#1c1c1e'<\/default>/);
+    assert.match(key('dock-opacity'), /<default>100<\/default>/);
+    assert.match(key('dock-trash'), /<default>true<\/default>/);
+    assert.match(key('dock-magnify'), /<default>true<\/default>/);
+    assert.match(key('dock-hidden-docks'), /<default>\[\]<\/default>/);
+    assert.match(key('dock-blocked'), /<default>''<\/default>/);
+});
+
+test('dock settings are reachable while blocked and hidden-dock state remains internal', () => {
+    assert.ok(prefs.includes("switchRow(settings, 'dock'"));
+    assert.ok(prefs.includes("choiceRow(settings, 'dock-look'"));
+    assert.ok(prefs.includes("switchRow(settings, 'dock-trash'"));
+    assert.ok(prefs.includes("switchRow(settings, 'dock-magnify'"));
+    assert.ok(prefs.includes("glassRow(settings, window, 'dock-tint', 'dock-look')"));
+    assert.ok(prefs.includes('dockColorRow(settings, window)'));
+    assert.ok(prefs.includes("settings.bind('dock-opacity'"));
+    assert.ok(prefs.includes("settings.get_string('dock-blocked')"));
+    assert.ok(!prefs.includes("switchRow(settings, 'dock-blocked'"));
+    assert.ok(!prefs.includes("switchRow(settings, 'dock-hidden-docks'"));
+    const layout = readFileSync(new URL('./prefsLayout.test.js', import.meta.url), 'utf8');
+    assert.ok(layout.includes("['dock-blocked',"));
+    assert.ok(layout.includes("['dock-hidden-docks',"));
+});
+
+test('the dock reuses GNOME Dash and asks before disabling another dock', () => {
+    assert.ok(exists('src/dock.js'), 'src/dock.js exists');
+    const source = read('src/dock.js');
+    assert.ok(source.includes('export class Dock'));
+    assert.ok(source.includes('extends Dash'));
+    assert.ok(source.includes('class TrashItem'));
+    assert.ok(source.includes('ModalDialog'));
+    assert.ok(source.includes('OTHER_DOCKS'));
+    assert.ok(source.includes('dock-hidden-docks'));
+    assert.ok(source.includes('disableExtension'));
+    assert.ok(source.includes('enableExtension'));
+    assert.ok(source.includes('set_icon_geometry'));
+    assert.ok(source.includes('refresh()'));
+    assert.ok(!source.includes('isle-'), 'upstream identifiers are adapted to Notchfolk');
+});
+
+test('the controller refreshes and destroys the dock with a leaving-versus-reordering check', () => {
+    assert.ok(controller.includes("import {Dock} from './dock.js'"));
+    assert.ok(controller.includes('new Dock(this._settings, this._extension.uuid)'));
+    assert.ok(controller.includes('this._dock?.refresh()'));
+    assert.ok(controller.includes('this._dock.destroy(this._leaving())'));
+    assert.ok(controller.includes('this._dock?.destroy(this._leaving())'));
+    assert.ok(controller.includes('_leaving() {'));
+    assert.ok(controller.includes("global.settings.get_strv('enabled-extensions')"));
+    assert.ok(controller.includes("global.settings.get_strv('disabled-extensions')"));
+    assert.ok(controller.includes("global.settings.get_boolean('disable-user-extensions')"));
+});
+
+test('dock styling and the red Trash asset are packaged', () => {
+    const css = read('stylesheet.css');
+    for (const selector of ['.notchfolk-dock', '.notchfolk-dock-pale', '.notchfolk-dock-trash'])
+        assert.ok(css.includes(selector), `${selector} is styled`);
+    assert.ok(exists('icons/notchfolk-trash-red.svg'), 'the red Trash icon exists');
+});
+
+function method(source, name) {
+    const start = source.indexOf(`    ${name}(`);
+    assert.ok(start >= 0, `${name} exists`);
+    const ends = [source.indexOf('\n    /**', start), source.indexOf('\n    _', start + 5)].filter(end => end > start);
+    const end = Math.min(...ends);
+    assert.ok(Number.isFinite(end), `${name} has a complete body`);
+    return source.slice(start, end);
+}
+
+function overviewDash(visible, height) {
+    let currentVisible = visible;
+    let currentHeight = height;
+    let nextId = 1;
+    const listeners = new Map();
+    const emit = signal => [...listeners.entries()]
+        .filter(([id, entry]) => entry.signal === signal && listeners.has(id))
+        .forEach(([, entry]) => entry.callback());
+    return {
+        natural_height_set: true,
+        connect(signal, callback) {
+            const id = nextId++;
+            listeners.set(id, {signal, callback});
+            return id;
+        },
+        disconnect(id) {
+            listeners.delete(id);
+        },
+        get visible() {
+            return currentVisible;
+        },
+        set visible(value) {
+            if (currentVisible === value)
+                return;
+            currentVisible = value;
+            emit('notify::visible');
+        },
+        get height() {
+            return currentHeight;
+        },
+        hide() {
+            this.visible = false;
+        },
+        show() {
+            this.visible = true;
+        },
+        set_height(value) {
+            if (currentHeight === value && this.natural_height_set === (value >= 0))
+                return;
+            currentHeight = value;
+            this.natural_height_set = value >= 0;
+            emit('notify::height');
+            emit('notify::natural-height-set');
+        },
+    };
+}
+
+function overviewHarness(visible, height) {
+    const dash = overviewDash(visible, height);
+    const source = read('src/dock.js');
+    const overview = runInNewContext(`({${method(source, '_overview')}})._overview`, {Main: {overview: {dash}}});
+    const dock = {_room: {height: 40, margin: 6}};
+    return {dash, dock, overview};
+}
+
+test('overview restoration preserves an initially hidden dash and its height', () => {
+    const {dash, dock, overview} = overviewHarness(false, 72);
+    overview.call(dock, true);
+    assert.equal(dash.visible, false);
+    assert.equal(dash.height, 52);
+    overview.call(dock, false);
+    assert.equal(dash.visible, false);
+    assert.equal(dash.height, 72);
+});
+
+test('overview restoration does not overwrite visibility recently changed by another extension', () => {
+    const {dash, dock, overview} = overviewHarness(true, 72);
+    overview.call(dock, true);
+    assert.equal(dash.visible, false);
+    dash.show();
+    dash.hide();
+    overview.call(dock, true);
+    overview.call(dock, false);
+    assert.equal(dash.visible, false, 'the other extension’s newer hidden state wins');
+});
+
+test('overview restoration does not overwrite height recently changed by another extension', () => {
+    const {dash, dock, overview} = overviewHarness(true, 72);
+    overview.call(dock, true);
+    dash.set_height(99);
+    overview.call(dock, true);
+    overview.call(dock, false);
+    assert.equal(dash.height, 99);
+    assert.equal(dash.visible, true);
+});
+
+test('a blocked dock temporarily restores other docks without forgetting approval', () => {
+    const source = read('src/dock.js');
+    const sync = runInNewContext(`({${method(source, '_sync')}})._sync`);
+    const calls = [];
+    const dock = {
+        _blocked: 'panel',
+        _settings: {
+            get_boolean: key => key === 'dock',
+            get_string: () => 'panel',
+            set_string: () => assert.fail('an unchanged blocked reason is not rewritten'),
+        },
+        _take: () => calls.push(['take']),
+        _restoreOthers: forget => calls.push(['restore', forget]),
+    };
+    sync.call(dock);
+    assert.deepEqual(calls, [['take'], ['restore', false]]);
+});
+
+test('restoring other docks enables only inactive ones and keeps approval while blocked', () => {
+    const source = read('src/dock.js');
+    const enabled = [];
+    const extensions = new Map([
+        ['inactive-dock', {state: 0}],
+        ['active-dock', {state: 1}],
+    ]);
+    const restore = runInNewContext(`({${method(source, '_restoreOthers')}})._restoreOthers`, {
+        ACTIVE: 1,
+        Main: {extensionManager: {
+            lookup: uuid => extensions.get(uuid) ?? null,
+            enableExtension: uuid => enabled.push(uuid),
+        }},
+    });
+    const dock = {_settings: {
+        get_strv: () => ['inactive-dock', 'active-dock', 'missing-dock'],
+        set_strv: () => assert.fail('temporary restoration does not forget approval'),
+    }};
+    restore.call(dock, false);
+    assert.deepEqual(enabled, ['inactive-dock']);
+});
+
+test('a queued dock disable rechecks a newly blocked panel before acting', () => {
+    const source = read('src/dock.js');
+    let pending;
+    const disabled = [];
+    const context = {
+        GLib: {
+            PRIORITY_DEFAULT: 0,
+            SOURCE_REMOVE: false,
+            idle_add: (_priority, callback) => {
+                pending = callback;
+                return 1;
+            },
+        },
+        Main: {extensionManager: {disableExtension: uuid => disabled.push(uuid)}},
+    };
+    const disableLater = runInNewContext(`({${method(source, '_disableLater')}})._disableLater`, context);
+    const dock = {
+        _gone: false,
+        _blocked: 'panel',
+        _settings: {get_boolean: () => true},
+    };
+    disableLater.call(dock, ['dash-to-dock@micxgx.gmail.com']);
+    pending();
+    assert.deepEqual(disabled, []);
+});

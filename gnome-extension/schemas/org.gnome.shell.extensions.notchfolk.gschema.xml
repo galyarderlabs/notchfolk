@@ -15,10 +15,80 @@
         <choice value="black"/>
         <choice value="glass"/>
         <choice value="clear"/>
+        <choice value="crystal"/>
       </choices>
       <default>'black'</default>
       <summary>The island's look</summary>
-      <description>black: Notchfolk's own black island. glass: glass over what is behind it, blurred, its edge catching the light, with a tint slider. clear: clear glass letting most of what is behind show through while keeping the blur and light edge.</description>
+      <description>black: Notchfolk's own black island. glass: glass over what is behind it, blurred, its edge catching the light, with a tint slider. clear: clear glass letting most of what is behind show through while keeping the blur and light edge. crystal: rippled clear glass with no smoke, built into Notchfolk and independent of other extensions.</description>
+    </key>
+    <key name="blur-my-shell" type="b">
+      <default>false</default>
+      <summary>Blur pill with Blur My Shell</summary>
+      <description>Use Blur My Shell's Popups pipeline for eligible Glass and Clear Glass pills when it accepts them. Crystal and followed looks stay drawn by Notchfolk.</description>
+    </key>
+    <key name="dock" type="b">
+      <default>false</default>
+      <summary>Notchfolk's dock</summary>
+      <description>GNOME's own dash (favourites, running apps, Show Apps, their order and menus) shown on the desktop in a rounded shape at the bottom of the main display. Another extension's dock is disabled only after confirmation and restored afterwards.</description>
+    </key>
+    <key name="dock-look" type="s">
+      <choices>
+        <choice value="black"/>
+        <choice value="glass"/>
+        <choice value="clear"/>
+        <choice value="crystal"/>
+        <choice value="color"/>
+      </choices>
+      <default>'black'</default>
+      <summary>The dock's look</summary>
+      <description>Black, Glass, Clear Glass, Crystal, or a custom colour. This is independent of the island's look.</description>
+    </key>
+    <key name="dock-tint" type="i">
+      <range min="0" max="100"/>
+      <default>0</default>
+      <summary>The dock's glass tint</summary>
+      <description>With dock-look "glass": how dark the dock's glass is, from 0 (clear) to 100 (dark frosted glass), apart from the island's glass-tint.</description>
+    </key>
+    <key name="dock-trash" type="b">
+      <default>true</default>
+      <summary>Trash in the dock</summary>
+      <description>The Trash at the end of the dock, after a line: a click opens it in Files, and its icon shows whether anything is in it.</description>
+    </key>
+    <key name="dock-color" type="s">
+      <default>'#1c1c1e'</default>
+      <summary>The dock's colour</summary>
+      <description>With dock-look "color": the dock's colour, as #rrggbb. Anything else reads as black.</description>
+    </key>
+    <key name="dock-opacity" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>The dock's opacity</summary>
+      <description>With dock-look "color": how solid the colour is, in %. Under 100 what is behind the dock shows through it, blurred; at 0 it is clear glass.</description>
+    </key>
+    <key name="dock-magnify" type="b">
+      <default>true</default>
+      <summary>Lift the dock's icons under the pointer</summary>
+      <description>The icon under the pointer rises 4 px and is drawn 1.3 times its size, its neighbours half as much, following the pointer without changing the dock's length.</description>
+    </key>
+    <key name="dock-hidden-docks" type="as">
+      <default>[]</default>
+      <summary>Other docks turned off for Notchfolk's</summary>
+      <description>Internal state: the UUIDs of other extensions' docks the user approved hiding while Notchfolk's dock is on. Written by the extension only after confirmation.</description>
+    </key>
+    <key name="dock-blocked" type="s">
+      <default>''</default>
+      <summary>Why the dock cannot show</summary>
+      <description>Internal state written for Settings: "panel" while another extension's panel holds the top bar, else empty. This is not an editable preference.</description>
+    </key>
+    <key name="follow-blur-my-shell" type="b">
+      <default>false</default>
+      <summary>Follow Blur My Shell</summary>
+      <description>While Blur My Shell runs, use the blur and colour of the pipeline it gives the top bar for the island, Quick Settings, bar menus, and dock, and leave the bar's colour to it. Saved Notchfolk look settings are kept and apply again when following stops.</description>
+    </key>
+    <key name="overview-blur" type="b">
+      <default>false</default>
+      <summary>Blur the overview's background</summary>
+      <description>Behind Activities, draw the wallpaper blurred in place of the plain grey, cached rather than redrawn every frame. Left to Blur My Shell while that extension is active.</description>
     </key>
     <key name="open-size" type="s">
       <choices>
@@ -27,12 +97,17 @@
       </choices>
       <default>'standard'</default>
       <summary>How large the open island is</summary>
-      <description>"standard": 600 px wide, its pages 150 px tall. "large": 720 px wide and every page 210 px tall, each laid out for the room (a larger cover, timer ring and month, more rows and cards); the type keeps its size.</description>
+      <description>"standard": 600 px wide, its pages 150 px tall. "large": 720 px wide and every page 210 px tall, each laid out for the room (a larger cover, timer ring and month, more rows and cards), with page type 12% larger.</description>
     </key>
     <key name="icon-only-tabs" type="b">
       <default>false</default>
       <summary>Tabs show their icons only</summary>
       <description>When on, no tab in the open island's header says its page's name; the tabs look as ever, the open one's pill round its icon alone. The header then asks for less room. Screen readers still read each tab's name.</description>
+    </key>
+    <key name="preview-settings" type="b">
+      <default>true</default>
+      <summary>Preview changes from Settings</summary>
+      <description>When a setting changes here, the island opens on the affected page or Music mode for a few seconds, then closes unless the pointer is on it or the island is pinned. Shell-written state, shortcuts, and assistant choices never open a preview.</description>
     </key>
     <key name="capture-button" type="b">
       <default>false</default>
@@ -74,6 +149,11 @@
       <summary>AM or PM beside a 12-hour clock</summary>
       <description>Off, a 12-hour clock in the island and the top bar shows 8:40 alone. Times in lists (events, alerts) keep AM or PM.</description>
     </key>
+    <key name="clock-date" type="b">
+      <default>false</default>
+      <summary>The date beside the closed island's clock and activities</summary>
+      <description>On, Notchfolk's numeric date appears beside the clock, music, calls, and timer. Fresh installations leave it off; an upgrade from a version that always showed the date turns it on once, and later choices are preserved.</description>
+    </key>
     <key name="island-clock" type="b">
       <default>true</default>
       <summary>The clock in the closed island</summary>
@@ -87,7 +167,7 @@
       </choices>
       <default>'off'</default>
       <summary>Notchfolk's clock in the top bar</summary>
-      <description>"off": none. "left" or "right": Notchfolk's own clock at the end of that side of the top bar, after the items already there (it never moves another extension's); a click opens the island's Calendar page. It goes while GNOME's own clock shows in the island's place (the island on another display).</description>
+      <description>"off": none. "left" or "right": Notchfolk's own clock at the end of that side of the top bar, after the items already there (it never moves another extension's); a click opens the island's Calendar page. It goes while GNOME's own clock shows in the island's place (the island on another display), and while keep-gnome-clock is on without changing this saved choice.</description>
     </key>
     <key name="top-bar-clock-shows" type="s">
       <choices>
@@ -100,6 +180,11 @@
       <summary>What Notchfolk's clock in the top bar shows</summary>
       <description>"time": 20:40. "day": Wed 20:40. "date": Wed 18 Nov 20:40. "date-only": Wed 18 Nov, with no time (the island has it). The time 12- or 24-hour as clock-format says.</description>
     </key>
+    <key name="keep-gnome-clock" type="b">
+      <default>false</default>
+      <summary>Keep GNOME's own clock in the top bar</summary>
+      <description>On, GNOME's clock and calendar menu stay in the top bar, moved from the centre to just before the system menu so the island does not cover them. The original container and position are restored when this is off or Notchfolk is disabled; a clock another extension already moved is left where that extension put it. Notchfolk's own bar clock is suppressed without rewriting top-bar-clock, and the kept GNOME clock takes its place in the island-clock-with-bar rule.</description>
+    </key>
     <key name="glass-tint" type="i">
       <range min="0" max="100"/>
       <default>0</default>
@@ -110,17 +195,66 @@
       <range min="0" max="100"/>
       <default>0</default>
       <summary>Top bar opacity</summary>
-      <description>How black the top bar beside the island is, in %: 0 is glass, 100 is black and the island blends into it. Unset, top-bar-style decides.</description>
+      <description>How opaque the top bar beside the island is, in %: 0 is glass, 100 uses the full top-bar-tone colour (black lets the island blend into it). Unset, top-bar-style decides.</description>
     </key>
     <key name="top-bar-color" type="b">
       <default>true</default>
       <summary>Notchfolk colours the top bar</summary>
-      <description>On: the bar is as top-bar-opacity says (top-bar-style when that is unset), from glass to black, its text white. Off: Notchfolk leaves its colour, transparency and text to the theme or another extension, and only sizes it round the island; the island then hangs below the bar as a notch.</description>
+      <description>On: the bar is as top-bar-opacity and top-bar-tone say (top-bar-style when opacity is unset), from glass to black or white, with contrasting text. Off: Notchfolk leaves its colour, transparency and text to the theme or another extension, and only sizes it round the island; the island then hangs below the bar as a notch.</description>
+    </key>
+    <key name="top-bar-tone" type="s">
+      <choices>
+        <choice value="dark"/>
+        <choice value="light"/>
+      </choices>
+      <default>'dark'</default>
+      <summary>Whether the top bar is black or white at its opacity</summary>
+      <description>Dark means a black bar with white text. Light means a white bar with dark text from 35% opacity upward and wallpaper-dependent text below it. The island keeps its own look; overview and black-beside-window exceptions still apply.</description>
+    </key>
+    <key name="top-bar-items" type="b">
+      <default>false</default>
+      <summary>Notchfolk's items in the top bar</summary>
+      <description>Adds the Notchfolk menu, focused app, Window menu, workspace dots, and assistant sparkle. Each item has its own switch below this master. Existing clock and colour settings are independent.</description>
+    </key>
+    <key name="top-bar-menu" type="b">
+      <default>true</default>
+      <summary>Notchfolk menu in the top bar</summary>
+      <description>Settings, Lock, Suspend, Restart, and Power Off.</description>
+    </key>
+    <key name="top-bar-app" type="b">
+      <default>true</default>
+      <summary>Focused app in the top bar</summary>
+      <description>The focused app's name, with New Window and Quit actions.</description>
+    </key>
+    <key name="top-bar-window" type="b">
+      <default>true</default>
+      <summary>Window menu in the top bar</summary>
+      <description>Minimize, Maximize, Tile, Move to Workspace, and Close for the focused window.</description>
+    </key>
+    <key name="top-bar-workspaces" type="b">
+      <default>true</default>
+      <summary>Workspace dots in the top bar</summary>
+      <description>Click or scroll through workspaces. GNOME's workspace button is hidden only while these dots replace it.</description>
+    </key>
+    <key name="top-bar-assistant" type="b">
+      <default>true</default>
+      <summary>Assistant sparkle in the top bar</summary>
+      <description>Opens Notchfolk's assistant from the top bar.</description>
+    </key>
+    <key name="island-clock-with-bar" type="b">
+      <default>true</default>
+      <summary>The island's clock beside the top bar's</summary>
+      <description>Off, the closed island suppresses its duplicate clock while Notchfolk's bar clock is visible, or while keep-gnome-clock is on and GNOME's kept clock is visible. The island clock returns whenever that bar-clock role is absent.</description>
     </key>
     <key name="top-bar-black-with-windows" type="b">
       <default>false</default>
       <summary>Black top bar beside windows</summary>
       <description>With a see-through or grey top bar: while an app's window reaches the bar (maximized, tiled to the top or moved up there), the bar turns black, so the wallpaper doesn't show above it. The island stays where it is.</description>
+    </key>
+    <key name="top-bar-dark-text" type="b">
+      <default>false</default>
+      <summary>Dark top bar text on a light wallpaper</summary>
+      <description>With a see-through top bar, turn its text and one-colour icons dark while the wallpaper behind them is light. Brightness is read from the local wallpaper picture when it changes, never from the screen. Not in the overview, and restored when Notchfolk is disabled.</description>
     </key>
     <key name="compact-top-bar" type="b">
       <default>true</default>
@@ -146,6 +280,16 @@
       <summary>Closed island inside the top bar</summary>
       <description>Like a notch: the top bar is as tall as the closed island (plus the space below it), so it never covers windows. Alerts and the open island still hang below it for a moment.</description>
     </key>
+    <key name="standalone-island" type="b">
+      <default>false</default>
+      <summary>Hide the top bar</summary>
+      <description>Let windows use the whole display and open GNOME Quick Settings from the island. The panel's visibility, struts, and input region are restored when this is turned off or Notchfolk is disabled.</description>
+    </key>
+    <key name="album-covers" type="b">
+      <default>true</default>
+      <summary>Show songs' covers</summary>
+      <description>Off, a music note is shown where a song's cover would be: on the closed island, as a song starts, on Home and on the Music page. Lyrics take no colour from a disabled or absent cover.</description>
+    </key>
     <key name="lyrics-online" type="b">
       <default>true</default>
       <summary>Look up lyrics online</summary>
@@ -160,6 +304,11 @@
       <default>false</default>
       <summary>The seekbar waves with the music</summary>
       <description>While a song plays on the open player or lyrics, the played part of the seekbar waves as loud as the music, from cava (which must be installed). Cava runs only then; it listens on this computer and sends nothing anywhere.</description>
+    </key>
+    <key name="bars-follow-music" type="b">
+      <default>false</default>
+      <summary>The closed island's bars move with the music</summary>
+      <description>While a song plays, the bars on the closed island stand as high as the music is loud, low notes on the left, from cava (which must be installed). Cava runs only while the bars show; it listens on this computer and sends nothing anywhere.</description>
     </key>
     <key name="check-updates" type="b">
       <default>true</default>
@@ -261,6 +410,11 @@
     <key name="replace-osd" type="b">
       <default>true</default>
       <summary>Show volume and brightness in the island</summary>
+    </key>
+    <key name="volume-island-only" type="b">
+      <default>false</default>
+      <summary>Show the volume in the island only</summary>
+      <description>With more than one display and the island on one of them: a volume change shows in the island and nowhere else. Off, GNOME also shows its own on the other displays, where the user may be looking. Brightness, which is one display's, is not changed by this.</description>
     </key>
     <key name="system-alerts" type="b">
       <default>true</default>
@@ -373,6 +527,31 @@
       <summary>How often the daemon samples the vitals</summary>
       <description>In seconds: 1, 2, 5, or 10</description>
     </key>
+    <key name="vitals-cpu" type="b">
+      <default>true</default>
+      <summary>Show the CPU card</summary>
+      <description>Combined processor use, temperature and its last-minute graph.</description>
+    </key>
+    <key name="vitals-gpu" type="b">
+      <default>true</default>
+      <summary>Show the GPU card</summary>
+      <description>Graphics use and frequency as the driver reports them, with its last-minute graph.</description>
+    </key>
+    <key name="vitals-memory" type="b">
+      <default>true</default>
+      <summary>Show the memory card</summary>
+      <description>Used and total RAM, with its last-minute graph.</description>
+    </key>
+    <key name="vitals-network" type="b">
+      <default>true</default>
+      <summary>Show the network card</summary>
+      <description>Download and upload rates on physical interfaces, with their last-minute graphs.</description>
+    </key>
+    <key name="vitals-graphs" type="b">
+      <default>true</default>
+      <summary>Show Vitals graphs</summary>
+      <description>Each selected card's last sixty seconds of readings.</description>
+    </key>
     <key name="compact-karaoke" type="b">
       <default>false</default>
       <summary>The karaoke line in the closed island</summary>
@@ -402,6 +581,15 @@
       <default>false</default>
       <summary>The Devices page</summary>
       <description>Shows the Devices page: each connected Bluetooth device with its battery. Its tab shows only while a device is connected. Off until you turn it on.</description>
+    </key>
+    <key name="devices-layout" type="s">
+      <choices>
+        <choice value="list"/>
+        <choice value="tiles"/>
+      </choices>
+      <default>'list'</default>
+      <summary>How the Devices page lays the devices out</summary>
+      <description>list: a row per device, its battery drawn at the right. tiles: the devices side by side, each one's icon in a ring as long as its battery's level, the percentage under its name; more than five scroll sideways.</description>
     </key>
     <key name="phone-page" type="b">
       <default>true</default>
@@ -497,6 +685,43 @@
       <summary>Keep a history of what you copy</summary>
       <description>Text, links, images and files, stored only on this computer.</description>
     </key>
+    <key name="clipboard-layout" type="s">
+      <choices>
+        <choice value="horizontal"/>
+        <choice value="vertical"/>
+      </choices>
+      <default>'horizontal'</default>
+      <summary>Clipboard layout</summary>
+      <description>Horizontal cards share one row; vertical cards stack in one to three columns.</description>
+    </key>
+    <key name="clipboard-columns" type="i">
+      <range min="1" max="3"/>
+      <default>1</default>
+      <summary>Clipboard columns</summary>
+      <description>Number of columns in vertical layout.</description>
+    </key>
+    <key name="clipboard-width" type="i">
+      <range min="400" max="1200"/>
+      <default>600</default>
+      <summary>Clipboard width</summary>
+      <description>Width of the island while the Clipboard tab is open, in pixels.</description>
+    </key>
+    <key name="clipboard-height" type="i">
+      <range min="150" max="800"/>
+      <default>150</default>
+      <summary>Clipboard height</summary>
+      <description>Saved height in pixels. A vertical layout with no saved height presents 360 without changing this value.</description>
+    </key>
+    <key name="clipboard-paste-keyboard" type="b">
+      <default>true</default>
+      <summary>Paste when chosen with the keyboard</summary>
+      <description>Pressing Enter pastes into the active window; off only copies the item.</description>
+    </key>
+    <key name="clipboard-paste-mouse" type="b">
+      <default>false</default>
+      <summary>Paste when clicked</summary>
+      <description>Clicking an item pastes into the active window; off only copies the item.</description>
+    </key>
     <key name="clipboard-hide-while-sharing" type="b">
       <default>true</default>
       <summary>Hide the clipboard history while sharing</summary>
@@ -507,6 +732,12 @@
       <default>12</default>
       <summary>Maximum number of files on the Shelf</summary>
       <description>How many files the Shelf can hold at once, between 6 and 64.</description>
+    </key>
+    <key name="shelf-drag-distance" type="i">
+      <range min="20" max="300"/>
+      <default>120</default>
+      <summary>How near the island a dragged file opens the shelf</summary>
+      <description>In pixels at 100% scale, from the island's edge. The shelf closes again once the drag is 140 px further off than that.</description>
     </key>
     <key name="clipboard-ignored-apps" type="as">
       <default>['org.keepassxc.KeePassXC.desktop', 'com.bitwarden.desktop.desktop', 'bitwarden.desktop', '1password.desktop', 'org.gnome.World.Secrets.desktop', 'org.gnome.seahorse.Application.desktop', 'proton-pass.desktop']</default>
@@ -782,14 +1013,32 @@
         <choice value="hexagon"/>
         <choice value="drop"/>
         <choice value="ghost"/>
+        <choice value="cat"/>
+        <choice value="bunny"/>
+        <choice value="bull"/>
+        <choice value="star"/>
+        <choice value="shield"/>
+        <choice value="rocket"/>
+        <choice value="chat"/>
+        <choice value="lightbulb"/>
+        <choice value="brain"/>
+        <choice value="book"/>
+        <choice value="mug"/>
+        <choice value="magnifier"/>
+        <choice value="controller"/>
+        <choice value="witch-hat"/>
+        <choice value="paint-brush"/>
+        <choice value="sprout"/>
+        <choice value="watering-can"/>
       </choices>
       <default>'circle'</default>
       <summary>The assistant's shape</summary>
+      <description>One of its round shapes, or an object (a cat, a rocket, a mug…) drawn the same way.</description>
     </key>
     <key name="bot-color" type="s">
       <default>'cloud'</default>
       <summary>The assistant's colour</summary>
-      <description>One of Notchfolk's colours (cloud, ink, peach, coral, amber, mint, teal, sky, lavender, rose, graphite) or a colour as #rrggbb.</description>
+      <description>One of Notchfolk's colours (cloud, ink, peach, coral, amber, mint, teal, sky, lavender, rose, graphite), a colour as #rrggbb, or "natural": each object shape in its own colours (a round shape as cloud).</description>
     </key>
     <key name="bot-glow" type="s">
       <default>'match'</default>
@@ -953,6 +1202,13 @@
     <key name="prayer-alerted" type="as">
       <default>[]</default>
       <summary>Prayer reminders already shown today</summary>
+    </key>
+  </schema>
+  <schema id="org.gnome.shell.extensions.notchfolk.clock-date-probe" path="/org/gnome/shell/extensions/notchfolk/">
+    <key name="clock-date" type="b">
+      <default>true</default>
+      <summary>Internal clock-date migration probe</summary>
+      <description>Opposite-default schema used only to detect administered clock-date defaults during the one-time migration; not a user setting.</description>
     </key>
   </schema>
 </schemalist>

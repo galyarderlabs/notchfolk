@@ -16,7 +16,7 @@ import St from 'gi://St';
 
 import {BATTERY_COLORS, BATTERY_OUTLINE, batteryGeometry, batteryName, batteryState, boltWidth, drawBolt, shownPercent}
     from './batteryRules.js';
-import {loudestOf, waveLevel} from './cavaCore.js';
+import {barLevels, loudestOf, waveLevel} from './cavaCore.js';
 import {cssLength, iconSize, onUiScale, px, uiScale} from './compat.js';
 import {cutAtWord} from './linesRules.js';
 import * as Theme from './theme.js';
@@ -266,6 +266,21 @@ export function iconButton(iconName, styleClass, onClick, {size = 16, accessible
     return button;
 }
 
+const GEAR_ICON = 15;
+
+export function underGear(button, when = () => true) {
+    const hang = () => {
+        if (!button.get_stage())
+            return;
+        const x = when() ? Math.max(0, (button.width - px(GEAR_ICON)) / 2) : 0;
+        if (button.translation_x !== x)
+            button.translation_x = x;
+    };
+    button.connect('notify::width', hang);
+    onUiScale(button, hang);
+    return hang;
+}
+
 /** A small × over the top-left corner of an alert's icon, shown under the pointer (see `revealClose`), taking
  * no room. `out` (CSS px) sets it further out from the corner, for a round icon whose corner is empty. */
 export function cornerClose(onClick, {out = 8} = {}) {
@@ -444,8 +459,9 @@ export const Ring = GObject.registerClass({
             GObject.ParamFlags.READWRITE, 0, 1, 0),
     },
 }, class Ring extends St.Widget {
-    /** `size` in CSS pixels; `child` (a badge) sits in the middle and pops in with a sweep. */
-    _init({size, lineWidth = 2.5, color = [1, 1, 1], trackOpacity = 0.18, child = null}) {
+    /** `size` in CSS pixels; `child` (a badge) sits in the middle and pops in with a sweep; with `hand`, a hand from
+     * the middle points at the end of what is drawn, as a timer's dial, and the rest of the ring keeps its colour. */
+    _init({size, lineWidth = 2.5, color = [1, 1, 1], trackOpacity = 0.18, child = null, hand = false}) {
         super._init({
             layout_manager: new Clutter.BinLayout(),
             y_align: Clutter.ActorAlign.CENTER,
@@ -455,6 +471,7 @@ export const Ring = GObject.registerClass({
         this._lineWidth = lineWidth;
         this._color = color;
         this._trackOpacity = trackOpacity;
+        this._hand = hand;
         /** A sweep to run once on screen ({progress, delay}): off screen, ease() skips to the end. */
         this._pendingFill = null;
         this._sweeping = null;
@@ -588,7 +605,7 @@ export const Ring = GObject.registerClass({
         cr.setLineCap(1); // round
 
         // A track half as bright again on glass, which is lighter than black.
-        cr.setSourceRGBA(r, g, b, this._trackOpacity * (Theme.translucent() ? 1.5 : 1));
+        cr.setSourceRGBA(r, g, b, this._hand ? 0.34 : this._trackOpacity * (Theme.translucent() ? 1.5 : 1));
         cr.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);
         cr.stroke();
 
@@ -596,6 +613,16 @@ export const Ring = GObject.registerClass({
             const start = -Math.PI / 2;
             cr.setSourceRGBA(r, g, b, 1);
             cr.arc(width / 2, height / 2, radius, start, start + this._progress * 2 * Math.PI);
+            cr.stroke();
+        }
+        if (this._hand) {
+            // From just off the middle to short of the ring, so neither end touches.
+            const angle = -Math.PI / 2 + this._progress * 2 * Math.PI;
+            const inner = radius - lineWidth;
+            cr.setSourceRGBA(r, g, b, 1);
+            cr.setLineWidth(lineWidth * 0.85);
+            cr.moveTo(width / 2 + Math.cos(angle) * inner * 0.12, height / 2 + Math.sin(angle) * inner * 0.12);
+            cr.lineTo(width / 2 + Math.cos(angle) * inner * 0.72, height / 2 + Math.sin(angle) * inner * 0.72);
             cr.stroke();
         }
         cr.$dispose();
@@ -757,6 +784,8 @@ class Bar extends St.Widget {
     }
 });
 
+const BARS_EASE = 0.4;
+
 /** Equaliser bars that dance while music plays. */
 export const Bars = GObject.registerClass(
 class Bars extends St.BoxLayout {
@@ -765,6 +794,7 @@ class Bars extends St.BoxLayout {
         super._init({style_class: 'notchfolk-bars', y_align: Clutter.ActorAlign.CENTER});
         this._maxHeight = height;
         this._playing = false;
+        this._following = false;
         this._bars = [];
         /** Each bar's bounce: its scale goes `from` → `to` over `duration` ms from `start` (-1: the next frame). */
         this._bounces = [];
@@ -801,6 +831,21 @@ class Bars extends St.BoxLayout {
         return [0.45, 1, 0.7, 0.35, 0.8][index % 5];
     }
 
+    set levels(levels) {
+        const following = Boolean(levels);
+        if (following !== this._following) {
+            this._following = following;
+            if (following)
+                this._stop();
+            else if (this._playing)
+                this._bars.forEach((_bar, index) => this._bounce(index));
+        }
+        if (!following || !this._playing || !this.mapped)
+            return;
+        const heights = barLevels(levels, this._bars.length);
+        this._bars.forEach((bar, index) => (bar.scale_y += (heights[index] - bar.scale_y) * BARS_EASE));
+    }
+
     /** Animates the bars. Costs a redraw per frame, so only use when visible. */
     set playing(playing) {
         if (playing === this._playing)
@@ -825,7 +870,7 @@ class Bars extends St.BoxLayout {
         const bar = this._bars[index];
         const settings = St.Settings.get();
         // With animations off the bars rest where they are.
-        bounce.on = this._playing && bar.mapped && settings.enable_animations;
+        bounce.on = this._playing && !this._following && bar.mapped && settings.enable_animations;
         if (bounce.on) {
             bounce.from = bar.scale_y;
             bounce.to = 0.25 + Math.random() * 0.75;
@@ -1071,6 +1116,17 @@ export const smallCover = memoByFile(async path => {
     }
 });
 
+let coversShown = true;
+const arts = new Set();
+
+export function setCoversShown(shown) {
+    if (coversShown === shown)
+        return;
+    coversShown = shown;
+    for (const art of arts)
+        art.setPath(art._wanted);
+}
+
 /** Square cover art with rounded corners and a placeholder. */
 export const Art = GObject.registerClass({
     // The image changed; `showsIcon` may have too.
@@ -1084,7 +1140,7 @@ export const Art = GObject.registerClass({
         });
         this._size = size;
         this._radius = radius;
-        this._path = null;
+        this._wanted = '';
         /** `coverKey` of the cover shown: a player may write the next song's under the same name. */
         this._key = null;
         this._showsIcon = false;
@@ -1095,8 +1151,10 @@ export const Art = GObject.registerClass({
         });
         this.setPath('');
         onUiScale(this, scale => this.set_size(this._size * scale, this._size * scale));
+        arts.add(this);
         this.connect('destroy', () => {
             this._destroyed = true;
+            arts.delete(this);
             // Not a child while a cover shows.
             if (!this._placeholder.get_parent())
                 this._placeholder.destroy();
@@ -1110,15 +1168,17 @@ export const Art = GObject.registerClass({
         this._placeholder.icon_size = iconSize(Math.round(size * 0.42));
         this._radius = radius;
         this._key = null;
-        this.setPath(this._path);
+        this.setPath(this._wanted);
     }
 
     /** Shows the cover at `path`, once its small copy is ready (see `smallCover`); until then the last one. */
     setPath(path) {
+        this._wanted = path;
+        if (!coversShown)
+            path = '';
         const key = coverKey(path);
         if (key === this._key)
             return;
-        this._path = path;
         this._key = key;
         if (!path) {
             this._show(null);
@@ -1154,6 +1214,10 @@ export const Art = GObject.registerClass({
     /** Whether the image is an app's logo rather than a cover. */
     get showsIcon() {
         return this._showsIcon;
+    }
+
+    get showsCover() {
+        return !this._showsIcon && Boolean(this.style?.includes('background-size: cover'));
     }
 });
 

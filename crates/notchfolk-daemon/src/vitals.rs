@@ -5,14 +5,50 @@
 //! daemon already knows — and published to the island as the weather is. The plan:
 //! `docs/vitals-spec.md`.
 
+use notchfolk_core::vitals::{
+    CpuTimes, InterfaceCounters, Memory, NetworkRate, cpu_usage as core_cpu_usage,
+    network_rate_between, parse_cpu_line, parse_meminfo, parse_net_dev, parse_temperature,
+    pick_cpu_sensor,
+};
+use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::{Duration, Instant, SystemTime};
+use tokio::sync::Notify;
 use tokio::time::MissedTickBehavior;
-use zbus::interface;
 use zbus::object_server::InterfaceRef;
+use zbus::{fdo, interface};
 
-/// Sampled this often (the setting's own value); the page ticks with it.
-const SAMPLE: Duration = Duration::from_secs(2);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct SamplingConfig {
+    pub enabled: bool,
+    pub interval_seconds: u64,
+}
+
+impl Default for SamplingConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            interval_seconds: 2,
+        }
+    }
+}
+
+impl SamplingConfig {
+    fn parse(text: &str) -> Result<Self, String> {
+        let config: Self = serde_json::from_str(text).map_err(|err| err.to_string())?;
+        if ![1, 2, 5, 10].contains(&config.interval_seconds) {
+            return Err("interval_seconds must be one of 1, 2, 5 or 10".into());
+        }
+        Ok(config)
+    }
+
+    fn interval(self) -> Duration {
+        Duration::from_secs(self.interval_seconds)
+    }
+}
 
 /// The CPU's two reads sit this far apart (ms): the delta between them is the usage.
 const CPU_GAP: Duration = Duration::from_millis(250);
@@ -23,8 +59,9 @@ const NVIDIA_SMI_WITHIN: Duration = Duration::from_secs(5);
 /// Everything the vitals page shows, published as one JSON over D-Bus.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 pub struct Vitals {
-    /// The aggregate CPU usage, 0-100.
+    /// The aggregate CPU usage, 0-100; valid only when `cpu_available` is true.
     pub cpu_percent: f64,
+    pub cpu_available: bool,
     /// Each core's usage, 0-100, in `/proc/stat`'s own order.
     pub cpu_cores: Vec<f64>,
     /// Memory used and total (bytes).
@@ -35,9 +72,10 @@ pub struct Vitals {
     pub swap_total_bytes: u64,
     /// The hottest thermal zone that reads (°C); 0 when none does (a desktop).
     pub temperature_c: f64,
-    /// The network's rates since the last sample (bytes/s).
+    /// The network's rates since the last sample (bytes/s); valid only when `network_available` is true.
     pub network_down_bytes_per_s: f64,
     pub network_up_bytes_per_s: f64,
+    pub network_available: bool,
     /// The root filesystem's used and total (bytes).
     pub disk_used_bytes: u64,
     pub disk_total_bytes: u64,
@@ -59,21 +97,21 @@ pub struct Vitals {
 }
 
 impl Vitals {
-    /// One sample: every source read once, the deltas from the ones before. The CPU's two reads are a real
-    /// wait, so it yields to the runtime: the daemon serves the camera preview and D-Bus on one thread, and a
-    /// blocking wait here froze them for 250 ms every two seconds. The GPU's own tool, when that is how the
-    /// card reports, is run the same non-blocking way.
     async fn sample(
-        previous: Option<&Vitals>,
-        net_totals: Option<(u64, u64)>,
+        net_before: &mut Option<NetSample>,
+        interval: Duration,
+        temperature: &mut Temperature,
         gpu: &mut Gpu,
     ) -> Vitals {
-        let _ = previous;
-        let (cpu_percent, cpu_cores) = cpu_usage().await;
-        let (memory_used, memory_total) = memory();
+        let (cpu, cpu_cores) = cpu_usage().await;
+        let memory = memory();
         let (swap_used, swap_total) = swap();
-        let temperature = temperature();
-        let (down, up) = network(net_totals);
+        let temperature_c = temperature.sample().unwrap_or(0) as f64;
+        let net_now = NetSample::read();
+        let network = net_before
+            .as_ref()
+            .and_then(|before| net_now.rate_since(before, interval));
+        *net_before = Some(net_now);
         let (disk_used, disk_total) = disk();
         let uptime = uptime_seconds();
         let (load_1, load_5, load_15) = load_average();
@@ -89,76 +127,86 @@ impl Vitals {
             cpu_frequency_mhz: cpu_frequency,
             gpu_percent,
             gpu_frequency_mhz,
-            cpu_percent,
+            cpu_percent: cpu.unwrap_or(0.0),
+            cpu_available: cpu.is_some(),
             cpu_cores,
-            memory_used_bytes: memory_used,
-            memory_total_bytes: memory_total,
+            memory_used_bytes: memory.as_ref().map_or(0, |memory| memory.used_bytes),
+            memory_total_bytes: memory.as_ref().map_or(0, |memory| memory.total_bytes),
             swap_used_bytes: swap_used,
             swap_total_bytes: swap_total,
-            temperature_c: temperature,
-            network_down_bytes_per_s: down,
-            network_up_bytes_per_s: up,
+            temperature_c,
+            network_down_bytes_per_s: network.as_ref().map_or(0.0, |rate| rate.rx),
+            network_up_bytes_per_s: network.as_ref().map_or(0.0, |rate| rate.tx),
+            network_available: network.is_some(),
             disk_used_bytes: disk_used,
             disk_total_bytes: disk_total,
         }
     }
 }
 
-/// One CPU's usage between two reads of `/proc/stat`'s counters, as a percentage.
-fn core_usage(before: &[u64], after: &[u64]) -> f64 {
-    if before.len() != after.len() || before.len() < 5 {
-        return 0.0;
-    }
-    let before_total: u64 = before[0..5].iter().sum();
-    let after_total: u64 = after[0..5].iter().sum();
-    let before_idle = before[3] + before.get(4).copied().unwrap_or(0);
-    let after_idle = after[3] + after.get(4).copied().unwrap_or(0);
-    let total = after_total.saturating_sub(before_total);
-    let idle = after_idle.saturating_sub(before_idle);
-    if total == 0 {
-        return 0.0;
-    }
-    ((total - idle) as f64 / total as f64 * 100.0).clamp(0.0, 100.0)
+#[derive(Debug)]
+struct NetSample {
+    counters: BTreeMap<String, InterfaceCounters>,
+    monotonic: Instant,
+    wall: SystemTime,
 }
 
-/// Every CPU line in `/proc/stat` (aggregate first, then the cores), as counter vectors.
-fn cpu_counters() -> Vec<Vec<u64>> {
+impl NetSample {
+    fn read() -> Self {
+        let counters = std::fs::read_to_string("/proc/net/dev")
+            .map(|text| parse_net_dev(&text))
+            .unwrap_or_default();
+        Self {
+            counters,
+            monotonic: Instant::now(),
+            wall: SystemTime::now(),
+        }
+    }
+
+    fn rate_since(&self, before: &Self, interval: Duration) -> Option<NetworkRate> {
+        let monotonic = self
+            .monotonic
+            .checked_duration_since(before.monotonic)?
+            .as_secs_f64();
+        let wall = self.wall.duration_since(before.wall).ok()?.as_secs_f64();
+        network_rate_between(
+            &before.counters,
+            &self.counters,
+            monotonic,
+            wall,
+            interval.as_secs_f64(),
+        )
+    }
+}
+
+fn cpu_counters() -> Vec<CpuTimes> {
     std::fs::read_to_string("/proc/stat")
         .map(|text| {
             text.lines()
                 .filter(|line| line.starts_with("cpu"))
-                .map(|line| {
-                    line.split_whitespace()
-                        .skip(1)
-                        .filter_map(|number| number.parse().ok())
-                        .collect()
-                })
+                .filter_map(parse_cpu_line)
                 .collect()
         })
         .unwrap_or_default()
 }
 
-/// The CPU's usage: the aggregate and each core, from two reads a gap apart. The gap is a timer, not a
-/// blocking sleep, so the daemon keeps serving while it waits.
-async fn cpu_usage() -> (f64, Vec<f64>) {
+async fn cpu_usage() -> (Option<f64>, Vec<f64>) {
     let before = cpu_counters();
     tokio::time::sleep(CPU_GAP).await;
     let after = cpu_counters();
     let aggregate = before
         .first()
         .zip(after.first())
-        .map(|(before, after)| core_usage(before, after))
-        .unwrap_or(0.0);
+        .and_then(|(before, after)| core_cpu_usage(before, after));
     let cores = before
         .iter()
         .skip(1)
         .zip(after.iter().skip(1))
-        .map(|(before, after)| core_usage(before, after))
+        .filter_map(|(before, after)| core_cpu_usage(before, after))
         .collect();
     (aggregate, cores)
 }
 
-/// One number from `/proc/meminfo`, in bytes.
 fn meminfo(name: &str) -> u64 {
     std::fs::read_to_string("/proc/meminfo")
         .ok()
@@ -172,77 +220,61 @@ fn meminfo(name: &str) -> u64 {
         .unwrap_or(0)
 }
 
-/// Memory used and total (bytes): total minus what the kernel can reclaim at once.
-fn memory() -> (u64, u64) {
-    let total = meminfo("MemTotal:");
-    let available = meminfo("MemAvailable:");
-    (total.saturating_sub(available), total)
+fn memory() -> Option<Memory> {
+    std::fs::read_to_string("/proc/meminfo")
+        .ok()
+        .and_then(|text| parse_meminfo(&text))
 }
 
-/// Swap used and total (bytes).
 fn swap() -> (u64, u64) {
     let total = meminfo("SwapTotal:");
     let free = meminfo("SwapFree:");
     (total.saturating_sub(free), total)
 }
 
-/// The hottest thermal zone that reads (°C): `sysfs` reports milli-degrees.
-fn temperature() -> f64 {
-    let Ok(entries) = std::fs::read_dir("/sys/class/thermal") else {
-        return 0.0;
-    };
-    let mut hottest: f64 = 0.0;
-    let mut found = false;
-    for entry in entries.flatten() {
-        let Ok(text) = std::fs::read_to_string(entry.path().join("temp")) else {
-            continue;
-        };
-        let Ok(milli) = text.trim().parse::<f64>() else {
-            continue;
-        };
-        // 0 is the zone's own "no reading" (a disconnected sensor); negative is nonsense.
-        if milli <= 0.0 {
-            continue;
-        }
-        found = true;
-        hottest = hottest.max(milli / 1000.0);
+#[derive(Debug, Default)]
+struct Temperature {
+    path: Option<PathBuf>,
+    probed: bool,
+}
+
+impl Temperature {
+    fn sample(&mut self) -> Option<u64> {
+        self.sample_in(
+            Path::new("/sys/class/hwmon"),
+            Path::new("/sys/class/thermal"),
+        )
     }
-    if found { hottest } else { 0.0 }
-}
 
-/// The network's rates (bytes/s): `/proc/net/dev`'s counters, against the previous sample's.
-fn network(previous_totals: Option<(u64, u64)>) -> (f64, f64) {
-    let totals = net_counters();
-    let Some((before_down, before_up)) = previous_totals else {
-        return (0.0, 0.0);
-    };
-    let down = totals.0.saturating_sub(before_down) as f64 / SAMPLE.as_secs_f64();
-    let up = totals.1.saturating_sub(before_up) as f64 / SAMPLE.as_secs_f64();
-    (down, up)
-}
-
-/// Every interface's receive and transmit counters, summed (bytes).
-fn net_counters() -> (u64, u64) {
-    std::fs::read_to_string("/proc/net/dev")
-        .map(|text| {
-            let mut down: u64 = 0;
-            let mut up: u64 = 0;
-            for line in text.lines().skip(2) {
-                let Some((_name, numbers)) = line.split_once(':') else {
-                    continue;
-                };
-                let fields: Vec<u64> = numbers
-                    .split_whitespace()
-                    .filter_map(|number| number.parse().ok())
-                    .collect();
-                if fields.len() >= 9 {
-                    down += fields[0];
-                    up += fields[8];
-                }
+    fn sample_in(&mut self, hwmon: &Path, thermal: &Path) -> Option<u64> {
+        if self.path.is_none() {
+            if self.probed {
+                return None;
             }
-            (down, up)
-        })
-        .unwrap_or((0, 0))
+            self.path = probe_temperature(hwmon, thermal);
+            self.probed = true;
+        }
+        let path = self.path.clone()?;
+        let reading = read_text(&path).and_then(|text| parse_temperature(&text));
+        if reading.is_none() {
+            self.path = None;
+            self.probed = false;
+        }
+        reading
+    }
+}
+
+fn probe_temperature(hwmon: &Path, thermal: &Path) -> Option<PathBuf> {
+    fn probe(root: &Path, prefix: &str, name: &str, reading: &str) -> Option<PathBuf> {
+        let names = (0..16)
+            .map(|index| read_text(&root.join(format!("{prefix}{index}")).join(name)))
+            .collect::<Vec<_>>();
+        let refs = names.iter().map(|name| name.as_deref()).collect::<Vec<_>>();
+        let index = pick_cpu_sensor(&refs)?;
+        Some(root.join(format!("{prefix}{index}")).join(reading))
+    }
+    probe(hwmon, "hwmon", "name", "temp1_input")
+        .or_else(|| probe(thermal, "thermal_zone", "type", "temp"))
 }
 
 /// The root filesystem's used and total (bytes), through `libc`'s own `statvfs`.
@@ -367,11 +399,18 @@ impl Gpu {
     /// The GPU's busy share (0-100) and frequency (MHz), each `None` when the source does not report it.
     /// Probes once for a source; a source that stops reading is dropped so the next sample looks again.
     async fn sample(&mut self) -> (Option<f64>, Option<f64>) {
+        self.sample_with(probe_gpu).await
+    }
+
+    async fn sample_with(
+        &mut self,
+        probe: impl Fn() -> Option<GpuSource>,
+    ) -> (Option<f64>, Option<f64>) {
         if self.source.is_none() {
             if self.probed {
                 return (None, None);
             }
-            self.source = probe_gpu();
+            self.source = probe();
             self.probed = true;
             let Some(source) = self.source.clone() else {
                 return (None, None);
@@ -534,7 +573,7 @@ fn parse_gpu_busy(text: &str) -> Option<f64> {
     if !value.is_finite() {
         return None;
     }
-    Some(value.clamp(0.0, 100.0))
+    Some(value.round().clamp(0.0, 100.0))
 }
 
 /// A counter file's whole number (digits only, no sign or decimal); `None` for anything else.
@@ -549,7 +588,11 @@ fn idle_busy(before: u64, after: u64, milliseconds: f64) -> Option<f64> {
         return None;
     }
     let slept = after.checked_sub(before)?;
-    Some(((1.0 - slept as f64 / milliseconds) * 100.0).clamp(0.0, 100.0))
+    Some(
+        ((1.0 - slept as f64 / milliseconds) * 100.0)
+            .round()
+            .clamp(0.0, 100.0),
+    )
 }
 
 /// GPU load (0-100) estimated from its frequency: asleep (0 MHz) is none, its lowest is a little, its
@@ -563,9 +606,13 @@ fn frequency_busy(actual: f64, lowest: f64, highest: f64) -> Option<f64> {
     }
     let floor = lowest.min(highest);
     if highest <= floor {
-        return Some((actual / highest).min(1.0) * 100.0);
+        return Some(((actual / highest).min(1.0) * 100.0).round());
     }
-    Some(((actual - floor) / (highest - floor) * 100.0).clamp(1.0, 100.0))
+    Some(
+        ((actual - floor) / (highest - floor) * 100.0)
+            .round()
+            .clamp(1.0, 100.0),
+    )
 }
 
 /// NVIDIA's own tool, run off the runtime's thread: the first card's busy percent and frequency (MHz) from
@@ -597,50 +644,87 @@ async fn nvidia_smi_within(program: &Path, limit: Duration) -> Option<(f64, f64)
 /// card: (busy percent, frequency MHz). `None` when it did not answer with two numbers.
 fn parse_nvidia_smi(text: &str) -> Option<(f64, f64)> {
     let mut fields = text.lines().next()?.split(',');
-    let busy = fields.next()?.trim().parse::<f64>().ok()?.clamp(0.0, 100.0);
+    let busy = fields.next()?.trim().parse::<f64>().ok()?;
     let mhz = fields.next()?.trim().parse::<f64>().ok()?;
     if !busy.is_finite() || !mhz.is_finite() {
         return None;
     }
-    Some((busy, mhz))
+    Some((busy.round().clamp(0.0, 100.0), mhz.round()))
 }
 
 /// The vitals' own D-Bus interface, the shape the system's own state uses.
 #[derive(Debug, Default)]
 pub struct VitalsService {
     pub vitals: Vitals,
+    config: SamplingConfig,
+    wake: Arc<Notify>,
 }
 
 #[interface(name = "io.galyarderlabs.notchfolk.Vitals1")]
 impl VitalsService {
-    /// JSON `Vitals`.
+    async fn set_config(&mut self, config: &str) -> fdo::Result<()> {
+        self.config = SamplingConfig::parse(config)
+            .map_err(|err| fdo::Error::InvalidArgs(err.to_string()))?;
+        self.wake.notify_one();
+        Ok(())
+    }
+
     #[zbus(property)]
     fn vitals(&self) -> String {
         serde_json::to_string(&self.vitals).unwrap_or_default()
     }
 }
 
-/// Samples the vitals forever: the daemon's own task, started at boot.
 pub async fn run(iface: InterfaceRef<VitalsService>) {
-    let mut previous: Option<Vitals> = None;
-    let mut net_totals: Option<(u64, u64)> = None;
-    let mut gpu = Gpu::default();
-    let mut ticker = tokio::time::interval(SAMPLE);
-    ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
-    loop {
-        ticker.tick().await;
-        let sample = Vitals::sample(previous.as_ref(), net_totals, &mut gpu).await;
-        net_totals = Some(net_counters());
-        let changed = previous.as_ref() != Some(&sample);
-        previous = Some(sample);
-        if !changed {
+    let wake = iface.get().await.wake.clone();
+    let mut previous: Option<Vitals>;
+    let mut net_before: Option<NetSample>;
+    let mut temperature: Temperature;
+    let mut gpu: Gpu;
+    'config: loop {
+        previous = None;
+        net_before = None;
+        temperature = Temperature::default();
+        gpu = Gpu::default();
+        let config = iface.get().await.config;
+        if !config.enabled {
+            wake.notified().await;
             continue;
         }
-        let mut service = iface.get_mut().await;
-        service.vitals = previous.clone().unwrap();
-        let emitter = iface.signal_emitter();
-        if let Err(err) = service.vitals_changed(emitter).await {
-            log::warn!("could not publish vitals: {err}");
+        let mut ticker = tokio::time::interval(config.interval());
+        ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        loop {
+            tokio::select! {
+                _ = wake.notified() => continue 'config,
+                _ = ticker.tick() => {
+                    let outcome = {
+                        let sampling = Vitals::sample(
+                            &mut net_before,
+                            config.interval(),
+                            &mut temperature,
+                            &mut gpu,
+                        );
+                        tokio::select! {
+                            _ = wake.notified() => None,
+                            sample = sampling => Some(sample),
+                        }
+                    };
+                    let Some(sample) = outcome else {
+                        continue 'config;
+                    };
+                    let changed = previous.as_ref() != Some(&sample);
+                    previous = Some(sample);
+                    if !changed {
+                        continue;
+                    }
+                    let mut service = iface.get_mut().await;
+                    service.vitals = previous.clone().unwrap();
+                    let emitter = iface.signal_emitter();
+                    if let Err(err) = service.vitals_changed(emitter).await {
+                        log::warn!("could not publish vitals: {err}");
+                    }
+                }
+            }
         }
     }
 }
@@ -656,8 +740,10 @@ mod tests {
     #[tokio::test]
     async fn sampling_the_cpu_does_not_freeze_the_runtime() {
         let sample = tokio::spawn(async {
+            let mut net = None;
+            let mut temperature = Temperature::default();
             let mut gpu = Gpu::default();
-            Vitals::sample(None, None, &mut gpu).await
+            Vitals::sample(&mut net, Duration::from_secs(2), &mut temperature, &mut gpu).await
         });
         let mut worst = Duration::ZERO;
         for _ in 0..8 {
@@ -672,11 +758,161 @@ mod tests {
         );
     }
 
+    fn fixture(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("notchfolk-vitals-{name}-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn sampling_starts_disabled_and_accepts_only_the_supported_intervals() {
+        assert_eq!(
+            SamplingConfig::default(),
+            SamplingConfig {
+                enabled: false,
+                interval_seconds: 2
+            }
+        );
+        for interval in [1, 2, 5, 10] {
+            let config = SamplingConfig::parse(&format!(
+                "{{\"enabled\":true,\"interval_seconds\":{interval}}}"
+            ))
+            .unwrap();
+            assert!(config.enabled);
+            assert_eq!(config.interval_seconds, interval);
+        }
+        for text in [
+            "{}",
+            "{\"enabled\":true,\"interval_seconds\":0}",
+            "{\"enabled\":true,\"interval_seconds\":3}",
+            "{\"enabled\":true,\"interval_seconds\":11}",
+            "not json",
+        ] {
+            if text == "{}" {
+                assert_eq!(
+                    SamplingConfig::parse(text).unwrap(),
+                    SamplingConfig::default()
+                );
+            } else {
+                assert!(SamplingConfig::parse(text).is_err(), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn temperature_prefers_hwmon_then_cpu_sensors_and_reprobes_after_a_failed_read() {
+        let dir = fixture("temperature");
+        let hwmon = dir.join("hwmon");
+        let thermal = dir.join("thermal");
+        let acpitz = hwmon.join("hwmon0");
+        let coretemp = hwmon.join("hwmon1");
+        std::fs::create_dir_all(&acpitz).unwrap();
+        std::fs::create_dir_all(&coretemp).unwrap();
+        std::fs::write(acpitz.join("name"), "acpitz\n").unwrap();
+        std::fs::write(acpitz.join("temp1_input"), "30000\n").unwrap();
+        std::fs::write(coretemp.join("name"), "coretemp\n").unwrap();
+        std::fs::write(coretemp.join("temp1_input"), "54600\n").unwrap();
+        let mut temperature = Temperature::default();
+        assert_eq!(temperature.sample_in(&hwmon, &thermal), Some(55));
+        assert_eq!(temperature.path, Some(coretemp.join("temp1_input")));
+        std::fs::write(coretemp.join("temp1_input"), "unreadable\n").unwrap();
+        assert_eq!(temperature.sample_in(&hwmon, &thermal), None);
+        assert_eq!(temperature.path, None);
+        assert!(!temperature.probed);
+        std::fs::write(coretemp.join("temp1_input"), "55000\n").unwrap();
+        assert_eq!(temperature.sample_in(&hwmon, &thermal), Some(55));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn temperature_falls_back_to_prioritized_thermal_zones() {
+        let dir = fixture("thermal");
+        let hwmon = dir.join("hwmon");
+        let thermal = dir.join("thermal");
+        let acpitz = thermal.join("thermal_zone0");
+        let k10temp = thermal.join("thermal_zone1");
+        std::fs::create_dir_all(&acpitz).unwrap();
+        std::fs::create_dir_all(&k10temp).unwrap();
+        std::fs::write(acpitz.join("type"), "acpitz\n").unwrap();
+        std::fs::write(acpitz.join("temp"), "40000\n").unwrap();
+        std::fs::write(k10temp.join("type"), "k10temp\n").unwrap();
+        std::fs::write(k10temp.join("temp"), "50000\n").unwrap();
+        let mut temperature = Temperature::default();
+        assert_eq!(temperature.sample_in(&hwmon, &thermal), Some(50));
+        assert_eq!(temperature.path, Some(k10temp.join("temp")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn gpu_reprobes_after_a_malformed_read() {
+        let dir = fixture("gpu-reprobe");
+        let path = dir.join("gpu_busy_percent");
+        std::fs::write(&path, "7.6\n").unwrap();
+        let mut gpu = Gpu::default();
+        let probe = || Some(GpuSource::Busy(path.clone()));
+        assert_eq!(gpu.sample_with(probe).await, (Some(8.0), None));
+        std::fs::write(&path, "n/a\n").unwrap();
+        assert_eq!(gpu.sample_with(probe).await, (None, None));
+        assert!(gpu.source.is_none());
+        assert!(!gpu.probed);
+        std::fs::write(&path, "42\n").unwrap();
+        assert_eq!(gpu.sample_with(probe).await, (Some(42.0), None));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn gpu_counter_reset_is_unavailable_then_takes_a_fresh_baseline() {
+        let dir = fixture("gpu-reset");
+        let path = dir.join("rc6_residency_ms");
+        std::fs::write(&path, "1000\n").unwrap();
+        let mut gpu = Gpu::default();
+        let probe = || Some(GpuSource::Idle(path.clone()));
+        assert_eq!(gpu.sample_with(probe).await, (None, None));
+        tokio::time::sleep(Duration::from_millis(5)).await;
+        assert_eq!(gpu.sample_with(probe).await, (Some(100.0), None));
+        std::fs::write(&path, "10\n").unwrap();
+        assert_eq!(gpu.sample_with(probe).await, (None, None));
+        assert!(gpu.source.is_some());
+        tokio::time::sleep(Duration::from_millis(5)).await;
+        assert_eq!(gpu.sample_with(probe).await, (Some(100.0), None));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn network_timestamps_reject_suspend_and_use_measured_elapsed_time() {
+        let monotonic = Instant::now();
+        let wall = SystemTime::now();
+        let before = NetSample {
+            counters: BTreeMap::from([("eth0".into(), InterfaceCounters { rx: 1000, tx: 500 })]),
+            monotonic,
+            wall,
+        };
+        let after = NetSample {
+            counters: BTreeMap::from([("eth0".into(), InterfaceCounters { rx: 3048, tx: 1524 })]),
+            monotonic: monotonic + Duration::from_secs(2),
+            wall: wall + Duration::from_secs(2),
+        };
+        assert_eq!(
+            after.rate_since(&before, Duration::from_secs(2)),
+            Some(NetworkRate {
+                rx: 1024.0,
+                tx: 512.0
+            })
+        );
+        let suspended = NetSample {
+            wall: wall + Duration::from_secs(30),
+            ..after
+        };
+        assert_eq!(suspended.rate_since(&before, Duration::from_secs(2)), None);
+    }
+
     /// AMD's busy file is a whole percentage; a file with no number reads as no GPU, not as 0.
     #[test]
     fn gpu_busy_parses_and_clamps() {
         assert_eq!(parse_gpu_busy("42\n"), Some(42.0));
-        assert_eq!(parse_gpu_busy("7.6"), Some(7.6));
+        assert_eq!(parse_gpu_busy("7.6"), Some(8.0));
         assert_eq!(parse_gpu_busy("101"), Some(100.0));
         assert_eq!(parse_gpu_busy("-4"), Some(0.0));
         assert_eq!(parse_gpu_busy("n/a"), None);
@@ -699,6 +935,7 @@ mod tests {
     fn idle_counter_gives_the_busy_share() {
         assert_eq!(idle_busy(1000, 3000, 2000.0), Some(0.0));
         assert_eq!(idle_busy(1000, 2500, 2000.0), Some(25.0));
+        assert_eq!(idle_busy(0, 1, 3.0), Some(67.0));
         assert_eq!(idle_busy(1000, 1000, 2000.0), Some(100.0));
         // The counter ahead of the clock reads as fully busy, not as a negative.
         assert_eq!(idle_busy(1000, 3100, 2000.0), Some(0.0));
@@ -723,6 +960,7 @@ mod tests {
     #[test]
     fn nvidia_smi_reads_the_first_card() {
         assert_eq!(parse_nvidia_smi("37, 1500\n"), Some((37.0, 1500.0)));
+        assert_eq!(parse_nvidia_smi("7.6, 1499.6\n"), Some((8.0, 1500.0)));
         assert_eq!(parse_nvidia_smi("12, 800\n80, 1200\n"), Some((12.0, 800.0)));
         assert_eq!(parse_nvidia_smi("101, 1500"), Some((100.0, 1500.0)));
         assert_eq!(
@@ -843,14 +1081,22 @@ mod tests {
     /// The D-Bus JSON carries the GPU figures, `null` when no card reports them: the shape the page reads,
     /// and distinct from an idle card's 0.
     #[test]
-    fn the_json_carries_the_gpu_figures() {
+    fn the_json_carries_availability_and_the_gpu_figures() {
         let mut vitals = Vitals::default();
         let json = serde_json::to_value(&vitals).unwrap();
         assert!(json["gpu_percent"].is_null());
         assert!(json["gpu_frequency_mhz"].is_null());
+        assert_eq!(json["cpu_available"], serde_json::json!(false));
+        assert_eq!(json["network_available"], serde_json::json!(false));
+        assert_eq!(json["cpu_percent"], serde_json::json!(0.0));
+        vitals.cpu_available = true;
+        vitals.network_available = true;
         vitals.gpu_percent = Some(0.0);
         vitals.gpu_frequency_mhz = Some(1500.0);
         let json = serde_json::to_value(&vitals).unwrap();
+        assert_eq!(json["cpu_available"], serde_json::json!(true));
+        assert_eq!(json["network_available"], serde_json::json!(true));
+        assert_eq!(json["cpu_percent"], serde_json::json!(0.0));
         assert_eq!(json["gpu_percent"], serde_json::json!(0.0));
         assert_eq!(json["gpu_frequency_mhz"], serde_json::json!(1500.0));
     }

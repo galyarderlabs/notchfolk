@@ -2,6 +2,8 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
+import {AI} from './palette.js';
+
 // The island's look: Notchfolk's own black, or glass over what is behind it. What Cairo paints in the island's
 // colour asks here; CSS does the rest. Settings loads it too: no shell imports.
 
@@ -28,6 +30,10 @@ const LOOKS = {
         edge: {color: [1, 1, 1], top: 0.38, bottom: 0.24},
         blur: {radius: 22, brightness: 1, small: 1.2, large: 1.45, lo: 0.10, span: 0.90, gamma: 1, deep: 0.25,
             knee: 0.55, sheen: 0.04, glow: 0.06, lens: 24, band: 26, spread: 0.8, rim: 0.55, rimWidth: 1.1}},
+    crystal: {fill: [0, 0, 0, 0], solid: [0.2, 0.21, 0.23],
+        edge: {color: [1, 1, 1], top: 0.16, bottom: 0.1},
+        blur: {radius: 12, brightness: 1, small: 1, large: 1, lo: 0, span: 1, gamma: 1, deep: 0.6, knee: 0.3,
+            sheen: 0, glow: 0, lens: 22, band: 54, spread: 0.117, rim: 0, rimWidth: 1, frost: 0.1, ripple: 0.5, grain: 0.1}},
 };
 
 // Glass at its darkest (Settings' tint at 100): dark smoked glass, as GNOME's blurred menus look: what is behind
@@ -39,21 +45,21 @@ const DARK_GLASS = {fill: [0.02, 0.025, 0.03, 0.3], solid: [0.06, 0.07, 0.07],
         lens: 0, band: 20, spread: 0, rim: 0, rimWidth: 1.1}};
 
 let current = 'black';
+let followed = null;
 /** Glass with Settings' tint applied (see `setTheme`). */
 let tinted = LOOKS.glass;
 
 const mix = (a, b, t) => a + (b - a) * t;
 
-/** Sets the look by its Settings name (anything unknown is black), glass `tint` 0 (clear) to 100 (dark). */
-export function setTheme(name, tint = 0) {
-    current = name in LOOKS ? name : 'black';
+/** Glass at `tint`, 0 (clear) to 100 (dark). */
+function glassAt(tint) {
     const t = Math.min(1, Math.max(0, tint / 100));
     // Not one blend: the smoke's grey comes early and the sheen goes early, the backdrop's tone late, so along the
     // slider the glass only ever greys and settles (a plain blend dipped darker than both ends halfway).
     const early = Math.sqrt(t), late = t * t;
     const ease = {sheen: early, glow: early};
     const clear = LOOKS.glass, dark = DARK_GLASS;
-    tinted = {
+    return {
         fill: clear.fill.map((v, i) => mix(v, dark.fill[i], i < 3 ? early : t)),
         solid: clear.solid.map((v, i) => mix(v, dark.solid[i], early)),
         edge: {...clear.edge, top: mix(clear.edge.top, dark.edge.top, t), bottom: mix(clear.edge.bottom, dark.edge.bottom, t)},
@@ -61,12 +67,57 @@ export function setTheme(name, tint = 0) {
     };
 }
 
-/** The look in use, glass with its tint. */
-const look = () => current === 'glass' ? tinted : LOOKS[current];
+/** Sets the look by its Settings name (anything unknown is black), glass `tint` 0 (clear) to 100 (dark). */
+export function setTheme(name, tint = 0) {
+    current = name in LOOKS ? name : 'black';
+    tinted = glassAt(tint);
+}
 
-/** Whether the island shows what is behind it (glass or clear glass), with all on it made to match. */
+/** The look `name` for a surface with its own look, such as the dock; Blur My Shell's while followed. */
+export function lookOf(name, tint = 0) {
+    return followed ?? (name === 'glass' ? glassAt(tint) : LOOKS[name] ?? LOOKS.black);
+}
+
+/** The look in use, glass with its tint. */
+const look = () => followed ?? (current === 'glass' ? tinted : LOOKS[current]);
+
+const LIGHT_TINT_MOST = 0.18;
+
+export function setFollowed(from) {
+    if (!from) {
+        followed = null;
+        return;
+    }
+    const [r, g, b, a] = from.color ?? [0, 0, 0, 0];
+    const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
+    const span = Math.max(0.2, from.brightness);
+    followed = {
+        name: 'followed',
+        fill: [r, g, b, light ? Math.min(a, LIGHT_TINT_MOST) : a],
+        solid: [0.1, 0.11, 0.12].map(v => mix(v * span, light ? v : (r + g + b) / 3, a / 2)),
+        edge: {color: [1, 1, 1], top: 0.09, bottom: 0.05},
+        blur: {radius: Math.max(1, from.radius), brightness: 1, small: 1, large: 1, lo: 0, span, gamma: 1,
+            deep: Math.min(0.5, span), knee: 0.3, sheen: 0, glow: 0, lens: 0, band: 20, spread: 0, rim: 0, rimWidth: 1.1},
+        dark: span * (1 - (light ? 0 : a)),
+        pale: light && a >= 0.35 && from.brightness >= 0.8,
+    };
+}
+
+export function name() {
+    return followed ? 'followed' : current;
+}
+
+export function followedPale() {
+    return Boolean(followed?.pale);
+}
+
+export function followedLight() {
+    return followed ? followed.dark : 1;
+}
+
+/** Whether the island shows what is behind it, with all on it made to match. */
 export function translucent() {
-    return current === 'glass' || current === 'clear';
+    return look().blur !== null;
 }
 
 /** The island's colour as RGBA in 0..1; glass lets the blur behind show through. */
@@ -87,7 +138,13 @@ export function edge() {
 /** A signal colour (green, red, orange…) as RGB for the island: on black as it is, lifted a quarter towards white on
  * glass, whose lighter grey would dull it (an icon, a ring, a badge). */
 export function semantic(rgb) {
-    return current === 'black' ? rgb : rgb.map(c => c + (1 - c) * 0.25);
+    return !translucent() ? rgb : rgb.map(c => c + (1 - c) * 0.25);
+}
+
+export function toneColor(tone, colors) {
+    if (Object.hasOwn(AI, tone ?? ''))
+        return AI[tone];
+    return semantic(Object.hasOwn(colors, tone ?? '') ? colors[tone] : colors.neutral);
 }
 
 /** How what is behind the island is blurred and toned (see above and glass.js), or null for not at all. */

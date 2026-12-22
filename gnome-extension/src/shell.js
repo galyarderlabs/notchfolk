@@ -15,30 +15,34 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
+import {BarBackdrop} from './barBackdrop.js';
 import {alongTop, centreRoom} from './barRules.js';
-import {barClockDayFormat, barClockFits, barClockText} from './clockRules.js';
+import {barClockDayFormat, barClockFits, barClockText, barClockVisible, keptClockAction, notchfolkBarClockWanted} from './clockRules.js';
 import {clutterBackend, uiScale} from './compat.js';
 import * as Format from './format.js';
 import {normalized, restyle} from './panelStyle.js';
 import {sendSuperV, watchRecorder} from './shortcutRecorder.js';
+import * as Theme from './theme.js';
 import {watchClock} from './wallClock.js';
 
 // The bar's colour (glass 0% to black 100%) is a declaration in its inline style, which other extensions write
 // too: Notchfolk edits only its own (panelStyle.js) and puts it back if another extension takes it out.
 /** More changes of the bar's style than this in a second are a fight with another extension. */
 const MAX_RESTYLES_PER_SECOND = 5;
-/** Below this opacity (%) the bar's text needs its shadow to read on the wallpaper. */
-const SHADOW_BELOW = 50;
+const SEE_THROUGH_BELOW = 50;
+/** A light bar at this opacity (%) or more takes dark text: under it the wallpaper decides, as on glass. */
+const LIGHT_TEXT_FROM = 35;
 /** Style class keeping the bar's text white in GNOME's light style too. */
 const BAR_CLASS = 'notchfolk-panel';
-/** Style class giving the glass bar's text a shadow to read on any wallpaper. */
-const GLASS_BAR_CLASS = 'notchfolk-glass-bar';
+const LIGHT_BAR_CLASS = 'notchfolk-light-bar';
 /** Style class making the top bar slimmer; see stylesheet.css. */
 const COMPACT_BAR_CLASS = 'notchfolk-compact-bar';
 /** Style class making the top bar as tall as the closed island. */
 const NOTCH_BAR_CLASS = 'notchfolk-notch-bar';
 /** Style class making the top bar taller round a pill inside it, as tall as a notched display's (see stylesheet.css). */
 const PILL_BAR_CLASS = 'notchfolk-pill-bar';
+/** Style class adding 2 px to the bar and island with Settings → Size → Large. */
+const LARGE_BAR_CLASS = 'notchfolk-large-bar';
 /** The space left below the island inside the bar (Settings): the island is this much shorter, the bar
  * keeps its height, so its other buttons stay centred (#14). */
 const GAP_PX = 4;
@@ -64,6 +68,7 @@ export class TopBar extends Signals.EventEmitter {
         this._own = new Set();
         this._toggle = () => this._onToggle();
         this._dateMenu = Main.panel.statusArea.dateMenu;
+        this._keepClock = settings.get_boolean('keep-gnome-clock');
         this._clockFocus = this._dateMenu.can_focus;
         this._clockShown = false;
         this._closeLater = 0;
@@ -73,29 +78,42 @@ export class TopBar extends Signals.EventEmitter {
         /** The island's whole span in the bar, shoulders included (see `reserveWidth`), in stage px. */
         this._reserved = -1;
         this._spacer = null;
+        this._home = null;
+        this._syncingKeptClock = false;
         this._movedAway = this._clockMovedAway();
+        this._syncKeptClock();
         this._syncDateMenu();
         // Another extension may move GNOME's clock to the bar's left or right (#62): it is then that extension's,
         // shown where it put it, and the island's room in the centre is kept by a spacer of NotchFolk's instead.
         this._clockParentSet = this._dateMenu.container.connect('parent-set', () => this._onClockMoved());
 
         this._settingsChanged = [
-            ...['top-bar-style', 'top-bar-opacity', 'top-bar-color', 'island-theme'].map(key => settings.connect(`changed::${key}`, () => {
+            ...['top-bar-style', 'top-bar-opacity', 'top-bar-color', 'top-bar-tone', 'island-theme'].map(key => settings.connect(`changed::${key}`, () => {
                 this._yielded = false;
                 const blended = this._blended;
                 this._syncWindowWatch(false);
                 this._applyStyle();
+                if (['top-bar-style', 'top-bar-opacity', 'top-bar-tone'].includes(key))
+                    this._syncBackdrop();
                 // Only black all the way changes where the island sits; the shades between just restyle the bar.
                 if (this.blendsIn !== blended)
                     this.emit('style-changed');
             })),
             settings.connect('changed::compact-top-bar', () => this._applyStyle()),
+            settings.connect('changed::keep-gnome-clock', () => {
+                this._keepClock = this._settings.get_boolean('keep-gnome-clock');
+                this._syncKeptClock();
+                this._syncBarClock();
+            }),
             settings.connect('changed::top-bar-clock', () => this._syncBarClock({again: true})),
             // The 12/24-hour and seconds settings reach it as every clock of Notchfolk's (`refreshClocks`).
             settings.connect('changed::top-bar-clock-shows', () => this._tickBarClock()),
             settings.connect('changed::top-bar-black-with-windows', () => this._syncWindowWatch()),
+            settings.connect('changed::top-bar-dark-text', () => this._syncBackdrop()),
+            settings.connect('changed::standalone-island', () => this._applyStyle()),
             settings.connect('changed::island-in-top-bar', () => this._applyStyle()),
             settings.connect('changed::island-shape', () => this._applyStyle()),
+            settings.connect('changed::open-size', () => this._applyStyle()),
             // The bar keeps its height: the island is laid out again for its own.
             settings.connect('changed::notch-gap', () => {
                 const gap = this._gap;
@@ -109,8 +127,15 @@ export class TopBar extends Signals.EventEmitter {
         ({atTop: this._atTop, offset: this._offset, height: this._barHeight} = this._readBar());
         this._applyStyle();
         this._styleChanged = Main.panel.connect('notify::style', () => this._onPanelStyle());
+        this._toneOverview = ['showing', 'hidden'].map(signal => Main.overview.connect(signal, () => {
+            if (this._settings.get_string('top-bar-tone') !== 'light')
+                return;
+            this._syncColor();
+            this._syncLight();
+        }));
         this._windowWatch = [];
         this._syncWindowWatch();
+        this._syncBackdrop();
         // GNOME 50 and later drag a maximized window from the bar with any button: after a right click on the bar
         // the window followed the pointer (#27). Only the primary button, as up to GNOME 49; given back on disable.
         this._dragGesture = Main.panel._clickGesture ?? null;
@@ -118,10 +143,17 @@ export class TopBar extends Signals.EventEmitter {
         if (this._dragButtonWas === 0)
             this._dragGesture.required_button = PRIMARY_BUTTON;
 
-        // Laid out anew: its height is the one laid out now.
+        // Laid out anew: its height is the one laid out now. Told before the next frame, not within this layout:
+        // the island takes another size from it, which nothing may while being laid out.
         this._heightChanged = Main.panel.connect('notify::height', () => {
-            this._barHeight = Main.panel.height;
-            this.emit('height-changed');
+            if (this._heightLater)
+                return;
+            this._heightLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+                this._heightLater = 0;
+                this._barHeight = Main.panel.height;
+                this.emit('height-changed');
+                return GLib.SOURCE_REMOVE;
+            });
         });
         // Moved, or put elsewhere: its box to the bottom (Just Perfection) or into the overview alone, or the bar
         // itself into another extension's panel (Dash to Panel), which moves it within (its margins).
@@ -339,8 +371,10 @@ export class TopBar extends Signals.EventEmitter {
             this._unwatchWindows();
         }
         this._windowAtBar = wanted && windowReachesBar();
-        if (show)
+        if (show) {
             this._syncColor();
+            this._syncLight();
+        }
     }
 
     /** Lets go of the windows' signals. */
@@ -364,6 +398,29 @@ export class TopBar extends Signals.EventEmitter {
         });
     }
 
+    _syncBackdrop() {
+        const light = this._settings.get_string('top-bar-tone') === 'light';
+        const wanted = this._settings.get_boolean('top-bar-dark-text') ||
+            (light && this.opacity < LIGHT_TEXT_FROM);
+        if (wanted && !this._backdrop) {
+            this._backdrop = new BarBackdrop(() => this._syncLight());
+            this._overviewIds = ['showing', 'hidden'].map(signal => Main.overview.connect(signal, () => this._syncLight()));
+        } else if (!wanted && this._backdrop) {
+            this._backdrop.destroy();
+            this._backdrop = null;
+            this._overviewIds.forEach(id => Main.overview.disconnect(id));
+            this._overviewIds = null;
+        }
+        this._syncLight();
+    }
+
+    _syncLight() {
+        const clear = !Main.overview.visible && !Main.overview.animationInProgress;
+        const light = this._color !== null && clear && (this._lightTone && this._color >= LIGHT_TEXT_FROM ||
+            Boolean(this._backdrop?.light) && this._color < SEE_THROUGH_BELOW);
+        setStyleClasses(Main.panel, {[LIGHT_BAR_CLASS]: light || clear && this._atTop && Theme.followedPale()});
+    }
+
     /** Recolours the bar only when a window starts or stops reaching it. */
     _showWindowAtBar() {
         const atBar = windowReachesBar();
@@ -371,12 +428,33 @@ export class TopBar extends Signals.EventEmitter {
             return;
         this._windowAtBar = atBar;
         this._syncColor();
+        this._syncLight();
+    }
+
+    /** Whether Settings make the bar light (white at its opacity) rather than black; black beside a window all the
+     * same, if Settings say so. Nor over the overview, which is dark behind the bar whatever the wallpaper. */
+    get _lightTone() {
+        return this._settings.get_string('top-bar-tone') === 'light' && !this._windowAtBar && !Main.overview.visible;
     }
 
     /** Whether the bar is as black as the island; otherwise the island hangs from the screen's top edge.
      * A glass island never is, nor one by a bar Notchfolk doesn't colour (its colour isn't known). */
     get blendsIn() {
-        return this.colors && this.opacity >= 100 && this._settings.get_string('island-theme') === 'black';
+        return this.colors && !this._lightTone && this.opacity >= 100 && this._settings.get_string('island-theme') === 'black';
+    }
+
+    /** The room kept for the island in the bar's centre (see `reserveWidth`), in stage px; negative until told. */
+    get reserved() {
+        return this._reserved;
+    }
+
+    /** Whether the active bar-clock role shows in the bar now. */
+    get barClockShown() {
+        return barClockVisible({
+            keepGnomeClock: this._keepClock,
+            gnomeClockShown: this._dateMenuShown,
+            notchfolkClockShown: Boolean(this._barClock?.container.visible),
+        });
     }
 
     /** Keeps the top bar's centre clear for the island, `footprint` px wide with its shoulders: GNOME's clock there
@@ -389,6 +467,7 @@ export class TopBar extends Signals.EventEmitter {
         this._reserved = span;
         this._syncReserved();
         this._fitLater();
+        this.emit('reserved-changed');
     }
 
     /** The room kept in the centre: the island's, grown by what the centre's other items (another extension's) put
@@ -422,6 +501,7 @@ export class TopBar extends Signals.EventEmitter {
     /** Shows GNOME's own clock in the top bar while the island is on another display. */
     set clockShown(shown) {
         this._clockShown = shown;
+        this._syncKeptClock();
         this._syncDateMenu();
         // One clock in the bar: GNOME's, while it shows in the island's place.
         this._syncBarClock();
@@ -450,8 +530,78 @@ export class TopBar extends Signals.EventEmitter {
                 this._movedAway = moved;
                 this._syncDateMenu();
             }
+            this._syncKeptClock();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    _syncKeptClock() {
+        if (this._syncingKeptClock)
+            return;
+        this._syncingKeptClock = true;
+        try {
+            const box = this._dateMenu.container;
+            const action = keptClockAction({
+                keepGnomeClock: this._keepClock,
+                clockShown: this._clockShown,
+                parent: box?.get_parent() ?? null,
+                centerBox: Main.panel._centerBox,
+                rightBox: Main.panel._rightBox,
+                home: this._home,
+            });
+            if (action === 'aside')
+                this._moveAside();
+            else if (action === 'home')
+                this._moveHome();
+            else if (action === 'forget')
+                this._forgetKeptClock();
+        } finally {
+            this._syncingKeptClock = false;
+        }
+    }
+
+    _moveAside() {
+        const box = this._dateMenu.container;
+        const right = Main.panel._rightBox;
+        if (this._home || !box || !right)
+            return;
+        const parent = box.get_parent();
+        if (!parent || parent !== Main.panel._centerBox)
+            return;
+        this._dateMenu.menu.close();
+        this._home = {parent, index: parent.get_children().indexOf(box)};
+        parent.remove_child(box);
+        const system = Main.panel.statusArea.quickSettings?.container;
+        const before = system?.get_parent() === right ? right.get_children().indexOf(system) : -1;
+        if (before >= 0)
+            right.insert_child_at_index(box, before);
+        else
+            right.add_child(box);
+        this._movedAway = this._clockMovedAway();
+        this._syncDateMenu();
+    }
+
+    _moveHome() {
+        if (!this._home)
+            return;
+        const box = this._dateMenu.container;
+        const {parent, index} = this._home;
+        if (!box || box.get_parent() !== Main.panel._rightBox)
+            return;
+        this._dateMenu.menu.close();
+        this._home = null;
+        this._spacer?.destroy();
+        this._spacer = null;
+        box.get_parent().remove_child(box);
+        parent.insert_child_at_index(box, Math.min(index, parent.get_n_children()));
+        this._movedAway = this._clockMovedAway();
+        this._syncDateMenu();
+    }
+
+    _forgetKeptClock() {
+        this._home = null;
+        this._movedAway = this._clockMovedAway();
+        this._syncDateMenu();
     }
 
     /** GNOME's clock shown or hidden as `_dateMenuShown` says; the island's room kept by it in the centre, or by a
@@ -476,6 +626,7 @@ export class TopBar extends Signals.EventEmitter {
         // The island on another display: no room to keep in this bar's centre.
         else if (this._clockShown)
             this._spacer?.set_width(0);
+        this._tellClock();
     }
 
     /** Notchfolk's own clock in the bar where Settings put it (#62), left or right, after what is there already: an
@@ -483,13 +634,19 @@ export class TopBar extends Signals.EventEmitter {
      * `again`: made anew, in its new place. */
     _syncBarClock({again = false} = {}) {
         const side = this._settings.get_string('top-bar-clock');
-        const wanted = side !== 'off' && !this._clockShown;
+        const wanted = notchfolkBarClockWanted({
+            side,
+            clockShown: this._clockShown,
+            keepGnomeClock: this._keepClock,
+        });
         if (this._barClock && (!wanted || again)) {
             this._barClock.destroy();
             this._barClock = null;
         }
-        if (!wanted || this._barClock)
+        if (!wanted || this._barClock) {
+            this._tellClock();
             return;
+        }
         const button = new PanelMenu.Button(0.5, 'Notchfolk clock', true);
         button.add_style_class_name('notchfolk-bar-clock');
         button.accessible_name = 'Calendar';
@@ -526,6 +683,7 @@ export class TopBar extends Signals.EventEmitter {
         Main.panel.addToStatusArea(BAR_CLOCK_ROLE, button, box.get_n_children(), side);
         this._tickBarClock();
         this._fitLater();
+        this._tellClock();
     }
 
     /** Looks at whether the bar's clock fits once the bar is laid out (not while it is being laid out). On idle,
@@ -559,6 +717,15 @@ export class TopBar extends Signals.EventEmitter {
         });
         if (clock.visible !== fits)
             clock.visible = fits;
+        this._tellClock();
+    }
+
+    /** `clock-changed` as Notchfolk's clock in the bar comes or goes: the island's own gives way to it (Settings). */
+    _tellClock() {
+        if (this.barClockShown === this._clockTold)
+            return;
+        this._clockTold = this.barClockShown;
+        this.emit('clock-changed');
     }
 
     /** The bar's clock as Settings say: "14:05", "Wed 14:05", "Wed 18 Nov 14:05" or the date alone, 12-hour as the
@@ -590,8 +757,9 @@ export class TopBar extends Signals.EventEmitter {
     _applyStyle() {
         this._blended = this.blendsIn;
         this._syncColor();
-        const inBar = this._settings.get_boolean('island-in-top-bar');
-        this._gap = inBar && this._settings.get_boolean('notch-gap') ? GAP_PX : 0;
+        const standalone = this._settings.get_boolean('standalone-island');
+        const inBar = standalone || this._settings.get_boolean('island-in-top-bar');
+        this._gap = inBar && !standalone && this._settings.get_boolean('notch-gap') ? GAP_PX : 0;
         const styled = this._atTop;
         // The bar's height changes with these; `height-changed` re-lays out the island. Its colour left to the theme
         // or another extension (#63): nor its text's white and shadow, which go with Notchfolk's colours. Its height
@@ -602,14 +770,30 @@ export class TopBar extends Signals.EventEmitter {
             [COMPACT_BAR_CLASS]: styled && this._settings.get_boolean('compact-top-bar'),
             [NOTCH_BAR_CLASS]: styled && inBar,
             [PILL_BAR_CLASS]: styled && inBar && this._settings.get_string('island-shape') === 'pill',
-            [GLASS_BAR_CLASS]: colored && this.opacity < SHADOW_BELOW,
+            [LARGE_BAR_CLASS]: styled && inBar && this._settings.get_string('open-size') === 'large',
         });
+        this._syncLight();
     }
 
     /** Whether Notchfolk colours the bar (Settings), from glass to black; off, it keeps the colour the theme or
      * another extension gives it. */
     get colors() {
-        return this._settings.get_boolean('top-bar-color');
+        return this._settings.get_boolean('top-bar-color') && Theme.name() !== 'followed';
+    }
+
+    refreshColors() {
+        const followed = Theme.name() === 'followed';
+        if (followed === this._followed) {
+            this._syncLight();
+            return;
+        }
+        this._followed = followed;
+        this._yielded = false;
+        const blended = this._blended;
+        this._syncWindowWatch(false);
+        this._applyStyle();
+        if (this.blendsIn !== blended)
+            this.emit('style-changed');
     }
 
     /** The bar's opacity in % as Notchfolk colours it; null off the top, or with its colour left to others
@@ -645,6 +829,8 @@ export class TopBar extends Signals.EventEmitter {
             return null;
         if (opacity <= 0)
             return 'background-color: transparent';
+        if (this._lightTone)
+            return `background-color: rgba(255, 255, 255, ${opacity / 100})`;
         return opacity >= 100 ? 'background-color: #000000' : `background-color: rgba(0, 0, 0, ${opacity / 100})`;
     }
 
@@ -678,6 +864,8 @@ export class TopBar extends Signals.EventEmitter {
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         Main.panel.disconnect(this._heightChanged);
         Main.panel.disconnect(this._styleChanged);
+        this._toneOverview?.forEach(id => Main.overview.disconnect(id));
+        this._toneOverview = null;
         this._unwatchWindows();
         this._barMoved.forEach(([source, id]) => source.disconnect(id));
         if (this._holderWatch)
@@ -701,6 +889,9 @@ export class TopBar extends Signals.EventEmitter {
         if (this._centringLater)
             global.compositor.get_laters().remove(this._centringLater);
         this._centringLater = 0;
+        if (this._heightLater)
+            global.compositor.get_laters().remove(this._heightLater);
+        this._heightLater = 0;
         if (this._fitting)
             GLib.source_remove(this._fitting);
         this._fitting = 0;
@@ -714,14 +905,19 @@ export class TopBar extends Signals.EventEmitter {
         this._clockShown = true;
         this._movedAway = false;
         this._syncClockMenu();
+        this._moveHome();
         this._restoreToggle();
         this._unwatchRecorder();
+        this._backdrop?.destroy();
+        this._backdrop = null;
+        this._overviewIds?.forEach(id => Main.overview.disconnect(id));
+        this._overviewIds = null;
 
         // No colour of Notchfolk's: the theme's again.
         this._syncColor(null);
         setStyleClasses(Main.panel, {
             [BAR_CLASS]: false, [COMPACT_BAR_CLASS]: false, [NOTCH_BAR_CLASS]: false, [PILL_BAR_CLASS]: false,
-            [GLASS_BAR_CLASS]: false,
+            [LARGE_BAR_CLASS]: false, [LIGHT_BAR_CLASS]: false,
         });
         this._dateMenu.set_width(-1);
         this._dateMenu.opacity = 255;

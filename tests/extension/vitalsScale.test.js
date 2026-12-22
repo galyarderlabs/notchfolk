@@ -7,9 +7,17 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {
+    cpuTemperatureLevel,
+    formatBytes,
+    formatBytesOf,
+    formatRate,
+    loadLevel,
+    metricAvailable,
     meterDuration,
     networkLevel,
     networkPeak,
+    networkScale,
+    pushHistory,
     storageLevel,
     temperatureBand,
     temperatureColor,
@@ -79,4 +87,68 @@ test('the temperature level carries its colour and its word', () => {
     assert.equal(temperatureBand(temperatureLevel(60)), 'Warm');
     assert.equal(temperatureBand(temperatureLevel(75)), 'Hot');
     assert.equal(temperatureBand(temperatureLevel(0)), 'No sensor');
+});
+
+test('byte counts and rates use binary units and reject invalid values', () => {
+    assert.equal(formatBytes(0), '0 B');
+    assert.equal(formatBytes(512), '512 B');
+    assert.equal(formatBytes(1024), '1.0 KB');
+    assert.equal(formatBytes(1536), '1.5 KB');
+    assert.equal(formatBytes(15.5 * 1024 ** 3), '15.5 GB');
+    assert.equal(formatBytes(-1), '—');
+    assert.equal(formatBytes(NaN), '—');
+    assert.equal(formatRate(1024), '1.0 KB/s');
+    assert.equal(formatRate(-1), '—');
+    assert.equal(formatBytesOf(4.9 * 1024 ** 3, 15.5 * 1024 ** 3), '4.9 / 15.5 GB');
+    assert.equal(formatBytesOf(512 * 1024 ** 2, 2 * 1024 ** 3), '0.5 / 2.0 GB');
+    assert.equal(formatBytesOf(1, NaN), '—');
+});
+
+test('the network scale never drops below 64 KiB/s', () => {
+    assert.equal(networkScale([]), 64 * 1024);
+    assert.equal(networkScale([303, 115, 0]), 64 * 1024);
+    assert.equal(networkScale([2 * 1024 ** 2, 10]), 2 * 1024 ** 2);
+    assert.ok(networkLevel(303, networkScale([303, 115])) < 0.01);
+});
+
+test('ported load and CPU temperature thresholds stay separate from More metrics', () => {
+    assert.equal(loadLevel(0.69), 'calm');
+    assert.equal(loadLevel(0.7), 'warm');
+    assert.equal(loadLevel(0.9), 'hot');
+    assert.equal(loadLevel(NaN), 'calm');
+    assert.equal(cpuTemperatureLevel(79), 'calm');
+    assert.equal(cpuTemperatureLevel(80), 'warm');
+    assert.equal(cpuTemperatureLevel(95), 'hot');
+    assert.equal(cpuTemperatureLevel(NaN), 'calm');
+    assert.equal(storageLevel(0.75), 'warm');
+    assert.equal(temperatureLevel(60), 'warm');
+});
+
+test('timestamped history holds sixty seconds at every supported interval', () => {
+    for (const [interval, count] of [[1, 60], [2, 30], [5, 12], [10, 6]]) {
+        let history = [];
+        for (let index = 0; index < count + 5; index++)
+            history = pushHistory(history, index, index * interval * 1000, interval);
+        assert.equal(history.length, count, `${interval}s interval`);
+        assert.equal(history.at(-1).value, count + 4);
+        assert.ok(history[0].at >= (count + 4) * interval * 1000 - 60000);
+    }
+});
+
+test('history clears only after a gap over sixty seconds and omits invalid samples', () => {
+    const first = pushHistory([], 10, 0, 2);
+    assert.equal(pushHistory(first, 20, 60000, 2).length, 2);
+    assert.deepEqual(pushHistory(first, 20, 60001, 2), [{at: 60001, value: 20}]);
+    assert.deepEqual(pushHistory(first, NaN, 2000, 2), first);
+    assert.deepEqual(pushHistory(first, 20, NaN, 2), first);
+});
+
+test('availability distinguishes an idle zero from an invalid sample and supports older daemons', () => {
+    assert.equal(metricAvailable(true, 0), true);
+    assert.equal(metricAvailable(false, 0), false);
+    assert.equal(metricAvailable(true, NaN), false);
+    assert.equal(metricAvailable(undefined, 0), true);
+    assert.equal(metricAvailable(undefined, NaN), false);
+    assert.equal(metricAvailable(undefined, null), false);
+    assert.equal(metricAvailable(true, null), false);
 });

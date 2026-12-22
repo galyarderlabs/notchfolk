@@ -75,3 +75,66 @@ export function networkLevel(rate, peak) {
         return 0;
     return Math.min(1, rate / peak);
 }
+
+export function metricAvailable(flag, value) {
+    return flag === undefined ? Number.isFinite(value) : flag === true && Number.isFinite(value);
+}
+
+export const NETWORK_SCALE_FLOOR = 64 * 1024;
+
+export function networkScale(samples) {
+    return Math.max(NETWORK_SCALE_FLOOR, networkPeak(samples));
+}
+
+export function loadLevel(share) {
+    if (!(share >= 0.7))
+        return 'calm';
+    return share >= 0.9 ? 'hot' : 'warm';
+}
+
+export function cpuTemperatureLevel(degrees) {
+    if (!(degrees >= 80))
+        return 'calm';
+    return degrees >= 95 ? 'hot' : 'warm';
+}
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+
+export function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0)
+        return '—';
+    let value = bytes;
+    let unit = 0;
+    while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+    const digits = unit === 0 || value >= 100 ? 0 : 1;
+    return `${value.toFixed(digits)} ${BYTE_UNITS[unit]}`;
+}
+
+export function formatBytesOf(used, total) {
+    const whole = formatBytes(total);
+    if (whole === '—' || !Number.isFinite(used) || used < 0)
+        return '—';
+    const unit = whole.split(' ')[1];
+    const value = used / 1024 ** BYTE_UNITS.indexOf(unit);
+    return `${value.toFixed(unit === 'B' || value >= 100 ? 0 : 1)} / ${whole}`;
+}
+
+export function formatRate(bytesPerSecond) {
+    const size = formatBytes(bytesPerSecond);
+    return size === '—' ? size : `${size}/s`;
+}
+
+export function pushHistory(history, value, at, intervalSeconds) {
+    if (!Number.isFinite(at))
+        return history;
+    const interval = [1, 2, 5, 10].includes(intervalSeconds) ? intervalSeconds : 2;
+    const capacity = Math.round(60000 / (interval * 1000));
+    const recent = history.filter(point => Number.isFinite(point?.at) && Number.isFinite(point?.value) &&
+        point.value >= 0 && at >= point.at && at - point.at <= 60000);
+    if (Number.isFinite(value) && value >= 0)
+        recent.push({at, value});
+    return recent.slice(-capacity);
+}

@@ -1,8 +1,8 @@
 # Migrating from Isle to Notchfolk
 
-Notchfolk still installs under Isle's names (see the README note); the release that
-renames the runtime identifiers ships `notchfolk-migrate-from-isle.sh` with the
-package, and that script carries a user's Isle state over in one run.
+Notchfolk's rebranded installation ships `notchfolk-migrate-from-isle.sh` with the
+package. Run it after installing Notchfolk to carry an existing Isle user's state
+over in one run; `--dry-run` reports the operations without changing them.
 
 ## The identifiers it maps
 
@@ -20,12 +20,23 @@ runtime rebrand must match them (and any change there is a one-line edit here):
 
 ## What it does, in order
 
-1. **Settings.** Every key of the old schema is read and written to the new one,
-   only when the new schema has the same key with the same type; anything
-   renamed or dropped stays with the old schema's file instead of guessing. If
-   the old schema is already gone (the installer removed the old extension
-   folder), it falls back to copying the values straight from dconf, which
-   needs no schema.
+1. **Settings.** Every old key is read before any write. A generic key migrates
+   only when Notchfolk has the same key and type and its current effective value
+   equals the schema default. Isle's System keys use the explicit Vitals mapping
+   below with the same guard. Non-default, missing, and different-type targets
+   are preserved; malformed source values leave the target unchanged. Dropped
+   keys are not copied. Values are validated in an isolated memory backend
+   before the real write. A target dconf snapshot
+   identifies explicit user values, including values equal to the default, and
+   preserves them. If that snapshot cannot be read, settings migration skips
+   rather than guessing which target values are safe to replace.
+   If the old schema is already gone, the script reads one raw dconf snapshot and
+   applies the same guards through Notchfolk's installed schema. It never bulk
+   `dconf load` values into the target. Only root keys are considered; nested
+   groups and values that fail isolated validation stay with the old schema.
+   Reading one snapshot avoids early-pipe closes on large dumps and keeps every
+   decision on identical data. If Notchfolk's schema is absent, raw keys are
+   skipped rather than written without type information.
 2. **Services.** The old user units are stopped, disabled and removed (backed
    up), so no two daemons answer at once; the new units start only if the
    rebranded build already installed them.
@@ -46,6 +57,24 @@ runtime rebrand must match them (and any change there is a one-line edit here):
    visible.
 6. **The old extension.** Only reported: the rebranded installer owns disabling
    and removing it, so the script never touches another installation's files.
+
+### System → Vitals settings
+
+| Isle key | Notchfolk key | Guard |
+|---|---|---|
+| `system-cpu` | `vitals-cpu` | Boolean target still at its default |
+| `system-gpu` | `vitals-gpu` | Boolean target still at its default |
+| `system-memory` | `vitals-memory` | Boolean target still at its default |
+| `system-network` | `vitals-network` | Boolean target still at its default |
+| `system-network-graph` | `vitals-graphs` | Boolean target still at its default |
+| `system-interval` | `vitals-sample-seconds` | Integer target still at its default |
+| `shortcut-system` | `shortcut-vitals` | String-array target still at its default |
+| `system-enabled` | none | Skipped: Vitals has no master switch; page visibility is controlled by `hidden-pages` |
+
+These mappings apply both when both schemas are installed and when only raw
+`dconf` data remains. The raw fallback uses the same target-type/default guards
+and has no bulk-load path that could bypass them or overwrite a non-default
+Notchfolk value.
 
 ## Running it
 

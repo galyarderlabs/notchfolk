@@ -64,16 +64,25 @@ class WindowPreview extends St.Widget {
 
         // The copy is cropped and scaled by hand.
         this._view = new St.Widget({layout_manager: new Clutter.FixedLayout(), x_expand: true, y_expand: true});
-        this._placeholder = new St.BoxLayout({
+        // Without the copy: the window drawn as its frame, a bar with three dots over the app's icon.
+        this._placeholder = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-call-placeholder', x_expand: true, y_expand: true});
+        const bar = new St.BoxLayout({style_class: 'notchfolk-call-frame-bar', x_expand: true});
+        for (let dot = 0; dot < 3; dot++)
+            bar.add_child(new St.Widget({style_class: 'notchfolk-call-frame-dot', y_align: Clutter.ActorAlign.CENTER}));
+        const body = new St.BoxLayout({
             ...VERTICAL,
-            style_class: 'notchfolk-call-placeholder',
+            style_class: 'notchfolk-call-frame-body',
+            x_expand: true,
+            y_expand: true,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._appIcon = new St.Icon({icon_size: iconSize(40), x_align: Clutter.ActorAlign.CENTER});
+        this._appIcon = new St.Icon({icon_size: iconSize(32), x_align: Clutter.ActorAlign.CENTER});
         this._hint = label('', 'notchfolk-call-hint', {x_align: Clutter.ActorAlign.CENTER});
-        this._placeholder.add_child(this._appIcon);
-        this._placeholder.add_child(this._hint);
+        body.add_child(this._appIcon);
+        body.add_child(this._hint);
+        this._placeholder.add_child(bar);
+        this._placeholder.add_child(body);
         // Rounds the corners by painting them in the island's colour, with a hairline edge.
         this._corners = new St.DrawingArea({x_expand: true, y_expand: true});
         this._corners.connect('repaint', area => this._repaintCorners(area));
@@ -249,28 +258,28 @@ class CallPage extends Page {
         this.add_child(this._previewButton);
 
         const side = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER, style_class: 'notchfolk-call-side'});
+        // The service and, opposite it, how long the call has run: the same size, the time in green as in the
+        // closed island.
         const head = new St.BoxLayout({style_class: 'notchfolk-call-head'});
-        this._appIcon = new St.Icon({icon_size: iconSize(20), y_align: Clutter.ActorAlign.CENTER});
-        this._name = label('', 'notchfolk-call-name');
+        this._name = label('', 'notchfolk-call-name', {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._name.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        head.add_child(this._appIcon);
+        this._duration = label('0:00', 'notchfolk-call-duration', {y_align: Clutter.ActorAlign.CENTER});
         head.add_child(this._name);
+        head.add_child(this._duration);
         side.add_child(head);
 
-        // "Video call · 12:34", the time in green as in the closed island.
-        const status = new St.BoxLayout({style_class: 'notchfolk-call-status'});
+        // "Video call · Chrome".
         this._kind = label('', 'notchfolk-call-kind');
-        this._duration = label('0:00', 'notchfolk-call-duration');
-        status.add_child(this._kind);
-        status.add_child(label('·', 'notchfolk-call-kind'));
-        status.add_child(this._duration);
-        side.add_child(status);
+        this._kind.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        side.add_child(this._kind);
 
+        // Mute on the left; going to the call's window on the right, under the time.
         const controls = new St.BoxLayout({style_class: 'notchfolk-call-controls'});
         this._mute = this._control('notchfolk-mic-symbolic', 'Mute', () => call.toggleMuted());
-        this._show = this._control('notchfolk-open-symbolic', 'Open', () => this._open());
-        controls.add_child(this._mute.box);
-        controls.add_child(this._show.box);
+        this._show = this._control('notchfolk-open-symbolic', 'Open call', () => this._open(), 'notchfolk-call-open');
+        controls.add_child(this._mute.button);
+        controls.add_child(new St.Widget({x_expand: true}));
+        controls.add_child(this._show.button);
         side.add_child(controls);
         this.add_child(side);
 
@@ -290,21 +299,22 @@ class CallPage extends Page {
         return this._call.active;
     }
 
-    /** A round button with its caption below. */
-    _control(iconName, caption, onClick) {
+    /** A pill button: its sign, then its caption. */
+    _control(iconName, caption, onClick, styleClass = '') {
+        const sign = new St.Icon({gicon: icon(iconName), icon_size: iconSize(13), y_align: Clutter.ActorAlign.CENTER});
+        const text = label(caption, 'notchfolk-call-control-label', {y_align: Clutter.ActorAlign.CENTER});
+        const box = new St.BoxLayout({style_class: 'notchfolk-call-control-box'});
+        box.add_child(sign);
+        box.add_child(text);
         const button = new St.Button({
-            style_class: 'notchfolk-call-control',
-            child: new St.Icon({gicon: icon(iconName), icon_size: iconSize(18)}),
+            style_class: `notchfolk-call-control ${styleClass}`.trim(),
+            child: box,
             can_focus: true,
             accessible_name: caption,
-            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
         });
         soundOnClick(button, () => onClick());
-        const text = label(caption, 'notchfolk-call-control-label', {x_align: Clutter.ActorAlign.CENTER});
-        const box = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-call-control-box'});
-        box.add_child(button);
-        box.add_child(text);
-        return {box, button, text};
+        return {button, sign, text};
     }
 
     /** Raises the call's window and closes the island. */
@@ -325,12 +335,15 @@ class CallPage extends Page {
             return;
         }
         const gicon = call.gicon ?? icon('notchfolk-phone-symbolic');
-        this._appIcon.gicon = gicon;
+        this._gicon = gicon;
         this._name.text = call.name;
-        this._kind.text = call.video ? 'Video call' : 'Voice call';
+        // The app the call runs in, unless the call is named after it already.
+        const app = call.app?.get_name();
+        const kind = call.video ? 'Video call' : 'Voice call';
+        this._kind.text = app && app !== call.name ? `${kind} · ${app}` : kind;
 
         const muted = call.muted;
-        this._mute.button.child.gicon = icon(muted ? 'notchfolk-mic-off-symbolic' : 'notchfolk-mic-symbolic');
+        this._mute.sign.gicon = icon(muted ? 'notchfolk-mic-off-symbolic' : 'notchfolk-mic-symbolic');
         if (muted)
             this._mute.button.add_style_pseudo_class('checked');
         else
@@ -379,7 +392,7 @@ class CallPage extends Page {
     /** Swaps the live copy for the icon. */
     onDeactivate() {
         // The live copy only exists while it is shown.
-        this._preview.update({gicon: this._appIcon.gicon});
+        this._preview.update({gicon: this._gicon});
     }
 
     /** Lets go of the call and settings signals. */

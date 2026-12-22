@@ -3,7 +3,10 @@
 set -euo pipefail
 
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}/notchfolk"
+HERE="$(dirname "$(readlink -f "$0")")"
+PREFIX="$(readlink -f "$HERE/..")"
 SERVER="$DATA/mcp/server.py"
+[ -f "$SERVER" ] || SERVER="$PREFIX/lib/notchfolk/mcp/server.py"
 [ -f "$SERVER" ] || SERVER="/usr/lib/notchfolk/mcp/server.py"
 PYTHON="$DATA/mcp-venv/bin/python"
 if [ ! -x "$PYTHON" ] || [ ! -f "$SERVER" ]; then

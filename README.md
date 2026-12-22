@@ -154,8 +154,8 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Everyday tools.</b><br>Calories
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/bot-looks.png" alt="The bot in eight shapes and several colours, with matching glows" width="100%"><br>
-<b>A bot of your own.</b>
+<img src="docs/images/bot-looks.png" alt="The assistant mascot in different shapes and colours, with matching glows" width="100%"><br>
+<b>A bot of your own.</b><br>25 shapes and Natural colours
 </td>
 </tr>
 <tr>
@@ -220,6 +220,14 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 </table>
 
+### Current desktop surfaces
+
+- **Look, bar, and dock:** Crystal and Clear Glass, optional Blur My Shell and overview blur, a standalone island with native Quick Settings, configurable top-bar items and menus, and an opt-in dock with Trash, running indicators, and magnification.
+- **Closed island and Home:** split activity pills, an optional date beside every activity, clickable status icons, a closed timer dial, crossed-out DND, and balanced two-row Home cards.
+- **Pages:** redesigned Timer, Calendar, Call, Devices, Notifications, Apps, Clipboard, and Vitals; vertical Clipboard with independent keyboard/mouse paste; cached cover retry and visible-only cava visualizations.
+- **Settings:** nine purpose-built pages with a Notchfolk About header, optional GNOME clock preservation, and bounded previews that cover every public setting explicitly.
+- **Installation:** the regular user installer plus a local-checkout Nix flake with NixOS and Home Manager modules.
+
 ## Usage
 
 Rest the pointer on the notch to open the island. Every gesture, shortcut
@@ -235,7 +243,8 @@ and page is in the [usage guide](docs/usage.md).
 - For the Terminal page: `tmux` and GTK 4's VTE runtime
   (`sudo apt install tmux libvte-2.91-gtk4-0` on Ubuntu).
 - For the voice assistant (optional): a microphone and
-  one of Claude Code, Codex, Grok, opencode, Mistral Vibe or Antigravity signed in (Codex and the npm
+  one of Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode, Mistral Vibe,
+  Antigravity, or an OpenAI-compatible endpoint signed in (Codex and the npm
   install of Claude Code need Node.js 18 or newer); see
   [assistant guide](docs/assistant.md). To have the answers spoken aloud, `ffmpeg`
   (`sudo pacman -S ffmpeg`, `sudo apt install ffmpeg`), which turns the router's audio
@@ -268,6 +277,28 @@ not appear.
 > look is the same on every desktop: a slim top bar with no colour of its
 > own, and the island as a black notch.
 
+## Troubleshooting
+
+**A Bluetooth headset shows "No battery info".** Notchfolk reads the battery
+from BlueZ, and many headsets (Sony WH-1000XM series, for one) only report it
+over the hands-free profile. If your PipeWire setup limits Bluetooth roles to
+`a2dp_source`, that profile is off and BlueZ has no battery to give. Check with
+`busctl --system introspect org.bluez /org/bluez/hci0/dev_XX_XX_XX_XX_XX_XX | grep Battery`
+(use your headset's address). If nothing prints, add the gateway roles in
+`~/.config/wireplumber/wireplumber.conf.d/51-bt-roles.conf`:
+
+```ini
+monitor.bluez.properties = {
+  bluez5.roles = [ a2dp_source hfp_ag hsp_ag ]
+}
+```
+
+Then run `systemctl --user restart wireplumber` and reconnect the headset. The
+headset roles (`hfp_hf`, `hsp_hs`) do not help here: the headset is the
+hands-free unit, so the computer must be the gateway. With the profile on, an
+app that opens the microphone may switch the headset to its call profile; turn
+that off with `wpctl settings bluetooth.autoswitch-to-headset-profile false`.
+
 ## Documentation
 
 - [Usage and settings](docs/usage.md) — every gesture and shortcut, the
@@ -277,6 +308,8 @@ not appear.
   agent approvals and AI plan usage
 - [Installation guide](docs/install.md) — step by step, packages, AUR,
   offline install and other ways to install
+- [NixOS and Home Manager](NIXOS.md) — the flake, declarative modules,
+  updating and removal
 - [MCP server](docs/mcp.md) — the optional MCP server and its permissions
 - [Data and network](docs/data-and-network.md) — what is kept where and what
   leaves your computer; also [SECURITY.md](SECURITY.md)
@@ -321,7 +354,10 @@ takes its expressions from [bloub](https://github.com/jeremy-prt/bloub) by
 Jérémy Perret, under the MIT License
 ([notice](gnome-extension/NOTICE-bloub.txt)). The calendar icon takes its shape
 from [Lucide](https://lucide.dev)'s "calendar-days", under the ISC License
-([notice](gnome-extension/NOTICE-lucide.txt)).
+([notice](gnome-extension/NOTICE-lucide.txt)). Crystal's shader includes
+[webgl-noise](https://github.com/ashima/webgl-noise) under the MIT License and
+GPL-licensed effects attributed to Blur My Shell
+([notice](gnome-extension/NOTICE-crystal.txt)).
 
 ---
 

@@ -11,16 +11,19 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {timerColor} from '../compact.js';
 import {VERTICAL, iconSize, px} from '../compat.js';
+import {BATTERY_SIZES} from '../batteryRules.js';
 import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT, TABS} from '../expanded.js';
 import * as Format from '../format.js';
 import {GAP, PAGE_TOP, cardWidth, cardWidths, homeLayout, placeCards} from '../homeRules.js';
 import {MonthGrid, startOfDay} from '../monthGrid.js';
 import {notificationIcon, plainBody} from '../notifications.js';
 import {showsClosed} from '../playback.js';
-import {LOW_BATTERY, Lines, Ring, deviceIcon, icon, iconButton, label, setButtonIcon, wrapLines} from '../widgets.js';
+import {BatteryPill, Lines, Ring, deviceIcon, icon, iconButton, label, setButtonIcon, wrapLines} from '../widgets.js';
 import {notificationBadge} from './notifications.js';
 import {Page} from './page.js';
 import {DEFAULT_STATE, remainingMs} from './timer.js';
+import {leftOf} from '../timerRules.js';
+import {loadLevel, metricAvailable} from '../vitalsScale.js';
 import {Bar, mark} from './usage.js';
 
 /** The timer card's ring (CSS px), on Standard and Large: with its buttons under it, as tall as the card's inside. */
@@ -149,6 +152,18 @@ class MonthColumn extends St.BoxLayout {
     vfunc_get_preferred_width(forHeight) {
         const [least, natural] = super.vfunc_get_preferred_width(forHeight);
         return [least, Math.max(natural, px(MONTH_WIDEST))];
+    }
+
+    /** Puts `title` over the first column: its left edge on the left edge of a two-digit date there (the last
+     * week's first day always is one), wherever the card's width leaves the month. Moved, not laid out again. */
+    vfunc_allocate(box) {
+        super.vfunc_allocate(box);
+        const day = this.title && this.get_last_child()?.get_last_child()?.get_first_child()?.get_first_child()?.child
+            ?.get_first_child();
+        if (!day)
+            return;
+        const inset = (box.get_width() / 7 - day.width) / 2;
+        this.title.translation_x = Math.round(box.x1 - this.title.allocation.x1 + Math.max(0, inset));
     }
 });
 
@@ -472,7 +487,7 @@ export const HomePage = GObject.registerClass({
             const idle = state.phase === 'idle';
             const remaining = remainingMs(state);
             ring.color = timerColor(state.phase);
-            ring.progress = idle || !state.duration_ms ? 0 : 1 - remaining / state.duration_ms;
+            ring.progress = idle ? 0 : leftOf(state, Format.nowMs());
             time.text = Format.duration(remaining);
             const verb = state.running ? 'Pause' : idle ? 'Start' : 'Resume';
             setButtonIcon(toggle.button, state.running ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic');
@@ -485,6 +500,7 @@ export const HomePage = GObject.registerClass({
         };
         const resize = large => ring.resize(large ? RING.large : RING.standard);
         resize(this._large);
+        body.syncTheme = update;
         return {body, caption: false, update, resize, stop: () => this.cancel('focus')};
     }
 
@@ -498,6 +514,7 @@ export const HomePage = GObject.registerClass({
         title.add_child(year);
         const body = new MonthColumn({...VERTICAL, x_expand: true, x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER});
+        body.title = title;
         body.add_child(monthGrid.weekdays);
         body.add_child(monthGrid.grid);
         let shown;
@@ -732,21 +749,40 @@ export const HomePage = GObject.registerClass({
         body.add_child(none);
         const update = () => {
             const vitals = this.daemon.state.vitals;
-            meters.visible = Boolean(vitals);
-            none.visible = !vitals;
             if (!vitals) {
+                meters.visible = false;
+                none.visible = true;
+                none.text = 'No vitals yet';
                 temperature.text = '';
                 return;
             }
-            const memory = vitals.memory_total_bytes > 0 ? vitals.memory_used_bytes / vitals.memory_total_bytes : 0;
-            const readings = {cpu: vitals.cpu_percent / 100, memory};
-            for (const {name, value, meter} of parts) {
-                meter.share = readings[name];
-                value.text = `${Math.round(readings[name] * 100)}%`;
+            const cpu = metricAvailable(vitals.cpu_available, vitals.cpu_percent)
+                ? vitals.cpu_percent / 100 : null;
+            const memory = Number.isFinite(vitals.memory_total_bytes) && vitals.memory_total_bytes > 0 &&
+                Number.isFinite(vitals.memory_used_bytes) && vitals.memory_used_bytes >= 0
+                ? vitals.memory_used_bytes / vitals.memory_total_bytes : null;
+            const readings = {cpu, memory};
+            for (const {name, box, value, meter} of parts) {
+                const reading = readings[name];
+                box.visible = reading !== null;
+                if (reading === null) {
+                    meter.share = 0;
+                    value.text = '—';
+                    value.style = null;
+                    continue;
+                }
+                meter.share = reading;
+                value.text = `${Math.round(reading * 100)}%`;
+                const level = loadLevel(reading);
+                value.style = level === 'hot' ? 'color: #ff6961;' : level === 'warm' ? 'color: #ffb748;' : null;
             }
-            const celsius = Number(vitals.temperature_c ?? 0);
+            none.visible = parts.every(({box}) => !box.visible);
+            none.text = 'CPU and memory are unavailable';
+            meters.visible = !none.visible;
+            const celsius = vitals.temperature_c;
             const unit = this._settings.get_string('vitals-temperature-unit') === 'F' ? 'F' : 'C';
-            temperature.text = celsius > 0 ? `${Math.round(unit === 'F' ? celsius * 9 / 5 + 32 : celsius)}°${unit}` : '';
+            temperature.text = Number.isFinite(celsius) && celsius > 0
+                ? `${Math.round(unit === 'F' ? celsius * 9 / 5 + 32 : celsius)}°${unit}` : '';
         };
         return {body, aside: temperature, update};
     }
@@ -811,7 +847,7 @@ export const HomePage = GObject.registerClass({
             // Bluetooth with its batteries first, then USB, as the Devices page lists them.
             const devices = [...(system?.bluetooth ?? []), ...(system?.usb ?? [])];
             const shown = devices.slice(0, MAX_ROWS);
-            const key = shown.map(device => [device.path, device.name, device.icon, device.kind, device.battery]);
+            const key = shown.map(device => [device.path, device.name, device.icon, device.kind, device.battery, device.charging]);
             for (const device of renew(rows, key) ? shown : []) {
                 const row = new St.BoxLayout({style_class: 'notchfolk-home-device'});
                 const glyph = device.kind ? USB_ICONS[device.kind] ?? 'drive-removable-media-symbolic' : deviceIcon(device.icon);
@@ -819,11 +855,14 @@ export const HomePage = GObject.registerClass({
                     style_class: 'notchfolk-home-device-icon', y_align: Clutter.ActorAlign.CENTER}));
                 row.add_child(line(device.name, 'notchfolk-home-row-title', {x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
                 const percent = device.battery ?? null;
-                const figure = device.kind ? USB_KINDS[device.kind] ?? 'USB' : percent === null ? '' : `${percent}%`;
-                const level = label(figure, 'notchfolk-home-row-figure', {y_align: Clutter.ActorAlign.CENTER});
-                if (percent !== null && percent <= LOW_BATTERY)
-                    level.add_style_class_name('critical');
-                row.add_child(level);
+                if (percent !== null) {
+                    const battery = new BatteryPill(BATTERY_SIZES.home);
+                    battery.setLevel(percent, device.charging);
+                    row.add_child(battery);
+                } else if (device.kind) {
+                    row.add_child(label(USB_KINDS[device.kind] ?? 'USB', 'notchfolk-home-row-figure',
+                        {y_align: Clutter.ActorAlign.CENTER}));
+                }
                 rows.add_child(row);
             }
             none.visible = devices.length === 0;

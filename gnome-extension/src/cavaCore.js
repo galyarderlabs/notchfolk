@@ -76,3 +76,44 @@ export function levelAt(levels, t) {
     const next = levels[Math.min(i + 1, levels.length - 1)];
     return levels[i] + (next - levels[i]) * (at - i);
 }
+
+const BAR_FLOOR = 0.2;
+
+export function barLevels(levels, count) {
+    if (!levels?.length || count < 1)
+        return Array.from({length: Math.max(0, count)}, () => BAR_FLOOR);
+    return Array.from({length: count}, (_, bar) => {
+        const from = Math.floor(bar * levels.length / count);
+        const to = Math.max(from + 1, Math.floor((bar + 1) * levels.length / count));
+        let sum = 0;
+        for (let i = from; i < to; i++)
+            sum += levels[Math.min(i, levels.length - 1)];
+        return BAR_FLOOR + (1 - BAR_FLOOR) * Math.min(1, Math.sqrt(Math.max(0, sum / (to - from))));
+    });
+}
+
+const SILENT = 0.02;
+export const SILENT_MS = 1500;
+
+export function listener() {
+    let hearing = false;
+    let since = null;
+    return (levels, now) => {
+        if (!levels) {
+            hearing = false;
+            return null;
+        }
+        if (Math.max(...levels) >= SILENT) {
+            hearing = true;
+            since = null;
+            return levels;
+        }
+        if (!hearing)
+            return null;
+        since ??= now;
+        if (now - since < SILENT_MS)
+            return levels;
+        hearing = false;
+        return null;
+    };
+}

@@ -56,12 +56,6 @@ function fillsCard(path, large) {
     return Math.max(music * scale / (width * fit), (page - PAGE_TOP) * scale / (height * fit)) <= BANNER_ZOOM;
 }
 
-/** Whether `art` currently shows a cover, not its placeholder or an app's logo. NotchFolk's Art predates upstream's
- * `showsCover` getter, so read the same public state here rather than changing every existing user of Art. */
-function showsCover(art) {
-    return !art.showsIcon && art.style?.includes('background-size: cover');
-}
-
 /** Lays its child out as wide as with the lyrics shown, also while laid out ahead behind the narrower
  * player (see `warmUp`): the lines wrap there once, not again in the first frame they show. */
 const LyricsWidthLayout = GObject.registerClass(
@@ -105,6 +99,10 @@ export const MediaPage = GObject.registerClass({
         this._waveSetting = settings.connect('changed::seekbar-wave', () => {
             this._syncWaveLook();
             this._syncWave();
+        });
+        this._coversSetting = settings.connect('changed::album-covers', () => {
+            this._updateTint(settings.get_boolean('album-covers') ? this.daemon.state.nowPlaying?.art_path ?? '' : '');
+            this._syncCard();
         });
         /** 'player', 'lyrics' or 'audio' (volume and outputs). */
         this._mode = 'player';
@@ -453,7 +451,17 @@ export const MediaPage = GObject.registerClass({
 
     /** Opens `mode`, or goes back to the player if it is open already. */
     _toggleMode(mode) {
-        this._mode = this._mode === mode ? 'player' : mode;
+        this.showMode(this._mode === mode ? 'player' : mode);
+    }
+
+    get mode() {
+        return this._mode;
+    }
+
+    showMode(mode) {
+        if (mode === this._mode)
+            return;
+        this._mode = mode;
         this._syncWatching();
         this._update();
         this.emit('width-changed');
@@ -510,7 +518,7 @@ export const MediaPage = GObject.registerClass({
         sideArtist.text = nowPlaying.artist || nowPlaying.identity;
         for (const art of this._arts)
             art.setPath(nowPlaying.art_path);
-        this._updateTint(nowPlaying.art_path);
+        this._updateTint(this._settings.get_boolean('album-covers') ? nowPlaying.art_path : '');
 
         const playIcon = nowPlaying.status === 'Playing' ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic';
         this._dismiss.visible = nowPlaying.status !== 'Playing';
@@ -550,7 +558,7 @@ export const MediaPage = GObject.registerClass({
         const appIcon = nowPlaying ? Playback.playerApp(nowPlaying)?.get_icon() ?? null : null;
         for (const {badge, icon: badgeIcon} of this._badges) {
             badgeIcon.gicon = appIcon;
-            badge.visible = Boolean(appIcon) && !this._arts[0].showsIcon;
+            badge.visible = Boolean(appIcon) && this._arts[0].showsCover;
         }
     }
 
@@ -600,6 +608,15 @@ export const MediaPage = GObject.registerClass({
 
     /** Takes the lyrics' tint from the cover at `path`, once per cover. */
     _updateTint(path) {
+        if (!path) {
+            if (this._tintPath === '' && !this._tint)
+                return;
+            this._tintPath = '';
+            this._tint = null;
+            if (this._shown('lyrics'))
+                this.emit('tint-changed');
+            return;
+        }
         // A player may write the next song's cover under the same name: its time tells them apart.
         const key = coverKey(path);
         if (key === this._tintPath)
@@ -720,14 +737,14 @@ export const MediaPage = GObject.registerClass({
             card.artist.text = nowPlaying.artist || nowPlaying.identity;
             card.album.text = nowPlaying.album || (nowPlaying.artist ? nowPlaying.identity : '');
             card.album.visible = card.album.text !== '';
-            card.small.visible = showsCover(card.small) || card.small.showsIcon;
+            card.small.visible = !this._settings.get_boolean('album-covers') || card.small.showsCover || card.small.showsIcon;
             card.fallback.visible = !card.small.visible;
             if (card.fallback.visible)
                 card.fallback.gicon = Playback.playerApp(nowPlaying)?.get_icon() ?? icon('notchfolk-music');
         }
         // A cover fills the card only when it is large enough to fill it cleanly; a small one, a logo, the placeholder
         // or none leaves it plain, the cover in its corner.
-        const cover = hasTrack && showsCover(card.banner) && fillsCard(nowPlaying.art_path, this.pageHeight > PAGE_HEIGHT);
+        const cover = hasTrack && card.banner.showsCover && fillsCard(nowPlaying.art_path, this.pageHeight > PAGE_HEIGHT);
         card.banner.visible = card.shade.visible = cover;
         if (cover)
             card.frame.add_style_class_name('cover');
@@ -800,6 +817,7 @@ export const MediaPage = GObject.registerClass({
     /** Stops listening to the audio outputs, and notchfolkd reading the player. */
     _onDestroy() {
         this._settings.disconnect(this._waveSetting);
+        this._settings.disconnect(this._coversSetting);
         this._cava.destroy();
         this._audioIds.forEach(id => this._audio.disconnect(id));
         if (this._watching)

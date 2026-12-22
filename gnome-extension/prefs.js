@@ -17,10 +17,12 @@ import PangoCairo from 'gi://PangoCairo';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {DesktopAppInfo} from './src/appInfo.js';
-import {Bot, COLORS, SHAPES, paletteFor} from './src/bot.js';
+import {BMS_UUID} from './src/bmsRules.js';
+import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
+import {prefsPageName} from './src/prefsLayout.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
 import {catalogModels, hermesModels, hermesProviders, hermesThinkingModel, thinkingChoices, thinkingModel} from './src/thinking.js';
 import * as WorldClocks from './src/worldClocks.js';
@@ -37,17 +39,17 @@ const SAVE_DELAY_MS = 400;
 
 // Runs in a process of its own when Settings opens, never inside GNOME Shell.
 export default class NotchfolkPreferences extends ExtensionPreferences {
-    // Island, Clipboard, Timer, Assistant, AI Usage and About, in that order.
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window.set_default_size(560, 680);
         window.add(this._islandPage(settings, window));
-        window.add(this._clipboardPage(settings, window));
-        window.add(this._timerPage(settings, window));
+        window.add(this._barPage(settings, window));
+        window.add(this._pagesPage(settings, window));
+        window.add(this._alertsPage(settings));
+        window.add(this._worldPage(settings, window));
         window.add(this._voicePage(settings, window));
         window.add(this._usagePage(settings, window));
-        window.add(this._routerPage(settings));
-        window.add(this._mcpPage());
+        window.add(this._integrationsPage(settings));
         window.add(this._aboutPage(settings, window));
         // A page asked for by the island (its Update button: About), once, also while open.
         const showAsked = () => {
@@ -55,7 +57,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             if (!asked)
                 return false;
             settings.reset('prefs-page');
-            window.visible_page_name = asked;
+            const name = prefsPageName(asked);
+            if (!name)
+                return false;
+            window.visible_page_name = name;
             return true;
         };
         // Asked while open (perhaps behind other windows): brought forward too.
@@ -70,8 +75,18 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     // The version, where to get help, a bug report to paste, and a way back to the defaults.
     _aboutPage(settings, window) {
         const page = new Adw.PreferencesPage({title: 'About', name: 'about', icon_name: 'help-about-symbolic'});
-        const about = new Adw.PreferencesGroup({title: `Notchfolk ${this.metadata['version-name'] ?? ''}`.trim(),
-            description: 'A modified version of Isle by zickrian; © 2026 zickrian and Galyarder Labs, free software under the GPL.'});
+        const header = new Gtk.Box({spacing: 14, margin_bottom: 4});
+        const logo = Gio.File.new_for_path(GLib.build_filenamev([this.path, 'notchfolk-logo.png']));
+        header.append(new Gtk.Image({gicon: new Gio.FileIcon({file: logo}), pixel_size: 56,
+            accessible_role: Gtk.AccessibleRole.PRESENTATION}));
+        const names = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 2, valign: Gtk.Align.CENTER});
+        names.append(new Gtk.Label({label: 'Notchfolk', css_classes: ['title-2'], xalign: 0}));
+        names.append(new Gtk.Label({label: this.metadata['version-name'] ?? '', css_classes: ['dim-label'], xalign: 0}));
+        header.append(names);
+        const top = new Adw.PreferencesGroup();
+        top.add(header);
+        page.add(top);
+        const about = new Adw.PreferencesGroup();
         const link = (title, subtitle, url) => {
             const row = new Adw.ActionRow({title, subtitle, activatable: true});
             row.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic'}));
@@ -108,22 +123,24 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         }));
         reset.add(resetRow);
         page.add(reset);
+        const credits = new Adw.PreferencesGroup();
+        credits.add(new Gtk.Label({label: '© 2026 zickrian and Galyarder Labs; free software under the GPL.',
+            css_classes: ['dim-label', 'caption'], wrap: true, justify: Gtk.Justification.CENTER}));
+        page.add(credits);
         return page;
     }
 
     // AI plan usage: only the providers signed in on this computer are listed.
     _usagePage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'AI Usage', icon_name: 'power-profile-performance-symbolic'});
+        const page = new Adw.PreferencesPage({title: 'AI Usage', name: 'ai-usage', icon_name: 'power-profile-performance-symbolic'});
         const found = usageProviders(settings);
         const group = new Adw.PreferencesGroup({
             title: 'AI Usage',
             description: found.length
                 ? 'How much of your plans\' limits is used, on a Usage page in the open island, with a warning ' +
-                  'as one nears its end. Found from the apps you are signed in to; nothing else to set up.'
+                  'as one nears its end. Turn the Usage tab on under Pages. Found from the apps you are signed in to.'
                 : 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code and your plan shows up here.',
         });
-        const enabled = switchRow(settings, 'usage-enabled', 'Show AI usage', 'The Usage page and its warnings');
-        group.add(enabled);
         const rows = found.map(({key, title, subtitle}) => switchRow(settings, key, title, subtitle));
         const warn = spinRow(settings, 'usage-warn', 'Warn at', 'Share of a limit, in %', 50, 99);
         const critical = spinRow(settings, 'usage-critical', 'Warn again at', 'Share of a limit, in %', 50, 100);
@@ -146,7 +163,6 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             settings.bind('usage-enabled', row, 'sensitive', Gio.SettingsBindFlags.GET);
             group.add(row);
         }
-        enabled.sensitive = found.length > 0;
         page.add(group);
 
         // How the plans show: one at a time, or all on the page at once (Settings → AI Usage → Layout).
@@ -168,29 +184,29 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             page.add(orderGroup);
         }
 
-        // Only the AIs found on this computer; none, and the group is not there at all.
-        const agents = agentsFound();
-        if (agents.length) {
-            const agentGroup = new Adw.PreferencesGroup({
-                title: 'AI Agents',
-                description: 'Answer your coding agents from the island when they ask, and know when they are done. ' +
-                    'On by default; off, Notchfolk stops getting that agent\'s alerts.',
-            });
-            for (const {provider, title, subtitle} of agents) {
-                agentGroup.add(switchRow(settings, `agent-alerts-${provider}`, title, subtitle));
-            }
-            page.add(agentGroup);
-        }
         return page;
     }
 
+    _agentsGroup(settings) {
+        const agents = agentsFound();
+        if (!agents.length)
+            return null;
+        const group = new Adw.PreferencesGroup({
+            title: 'AI Agents',
+            description: 'Answer your coding agents from the island when they ask, and know when they are done. ' +
+                'On by default; off, Notchfolk stops getting that agent\'s alerts.',
+        });
+        for (const {provider, title, subtitle} of agents)
+            group.add(switchRow(settings, `agent-alerts-${provider}`, title, subtitle));
+        return group;
+    }
+
     // Router usage from the local gateway, a remote server or a compatible proxy.
-    _routerPage(settings) {
-        const page = new Adw.PreferencesPage({title: 'Router', icon_name: 'network-transmit-receive-symbolic'});
+    _addRouter(page, settings) {
         const group = new Adw.PreferencesGroup({
             title: 'Router',
             description: 'Three modes: Local uses this computer’s gateway token; Remote uses a dashboard password; ' +
-                'a compatible proxy uses an API key at /notch?period=…. Turn the feature on under Island → Pages. ' +
+                'a compatible proxy uses an API key at /notch?period=…. Turn the feature on under Pages. ' +
                 'Remote secrets stay in GNOME Keyring and require HTTPS.',
         });
         group.add(choiceRow(settings, 'router-connection', 'Connection',
@@ -357,12 +373,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         page.connect('destroy', () => modeChanged.forEach(id => settings.disconnect(id)));
         syncMode();
         page.add(group);
-        return page;
     }
 
     // The external MCP server: keys for AI agents outside Notchfolk, and its service.
-    _mcpPage() {
-        const page = new Adw.PreferencesPage({title: 'MCP', icon_name: 'application-x-executable-symbolic'});
+    _addMcp(page) {
         const group = new Adw.PreferencesGroup({
             title: 'External AI agents',
             description: 'Notchfolk\'s optional MCP server lets AI agents outside Notchfolk (Claude Code, Codex, ' +
@@ -706,22 +720,19 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         worldGroup.add(office);
 
         page.add(worldGroup);
-        return page;
     }
 
     // The assistant: which AI and model, speech, the conversation, and its look.
     _voicePage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Assistant', icon_name: 'audio-input-microphone-symbolic'});
+        const page = new Adw.PreferencesPage({title: 'Assistant', name: 'assistant', icon_name: 'audio-input-microphone-symbolic'});
         const installed = AI_PROVIDERS.filter(provider => provider.available?.() ?? Boolean(findProgram(provider.command)));
         const group = new Adw.PreferencesGroup({
             title: 'Voice Assistant',
             description: 'Press the shortcut (or the ✦ in the open island) and speak. Speech is recognised by an ' +
                 'OpenAI-compatible router over the network, or on this computer with local Whisper (set up once with ' +
                 'notchfolk-setup-voice in a terminal); the request goes to the AI you pick, with your own sign-in and plan, ' +
-                'Hermes local API, OMP’s configured provider, or a compatible endpoint.',
+                'Hermes local API, OMP’s configured provider, or a compatible endpoint. Turn AI Assistant on under Pages.',
         });
-        group.add(switchRow(settings, 'voice-assistant', 'AI Assistant',
-            'The shortcut and the ✦ in the open island. Off: Notchfolk never asks an AI'));
         const shortcut = shortcutRow(settings, 'voice-shortcut', 'Shortcut', 'Opens the assistant and listens');
         settings.bind('voice-assistant', shortcut, 'sensitive', Gio.SettingsBindFlags.GET);
         group.add(shortcut);
@@ -1284,9 +1295,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     }
 
     // History on or off, clearing it, and the apps whose copies are never kept.
-    _clipboardPage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Clipboard', icon_name: 'edit-paste-symbolic'});
-
+    _addClipboard(page, settings, window) {
         const history = new Adw.PreferencesGroup({
             title: 'Clipboard History',
             description: 'Everything stays on this computer.',
@@ -1297,18 +1306,35 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const hiding = switchRow(settings, 'clipboard-hide-while-sharing', 'Hide clipboard history while sharing',
             'While you share or record your screen, nothing copied shows in the island. Off, it stays visible; anyone watching can see it.');
         history.add(hiding);
+        history.add(choiceRow(settings, 'clipboard-layout', 'Layout', 'How copied items are arranged', [
+            ['horizontal', 'Horizontal'],
+            ['vertical', 'Vertical'],
+        ]));
+        const columns = choiceRow(settings, 'clipboard-columns', 'Columns', 'Cards per row in vertical layout', [
+            [1, '1'], [2, '2'], [3, '3'],
+        ]);
+        history.add(columns);
+        history.add(spinRow(settings, 'clipboard-width', 'Width', 'Clipboard island width in pixels', 400, 1200, 20));
+        history.add(spinRow(settings, 'clipboard-height', 'Height',
+            'Saved pixels; a new vertical layout presents 360 until you choose a height', 150, 800, 20));
+        history.add(switchRow(settings, 'clipboard-paste-keyboard', 'Auto-paste with keyboard',
+            'Pressing Enter pastes into the active window; when off, it only copies'));
+        history.add(switchRow(settings, 'clipboard-paste-mouse', 'Auto-paste on click',
+            'Clicking an item pastes into the active window; when off, it only copies'));
         // Its shortcut is set with the others' (Island → Shortcuts), so a page never has two: said here.
         const describe = () => {
             const off = settings.get_strv('hidden-pages').includes('shelf');
+            columns.visible = settings.get_string('clipboard-layout') === 'vertical';
             keep.sensitive = !off;
             hiding.sensitive = !off && settings.get_boolean('clipboard-history');
             const shortcut = superVPage(settings) === 'shelf' && !settings.get_strv('shortcut-shelf').length ? 'Super+V'
                 : settings.get_strv('shortcut-shelf')[0] ? Gtk.accelerator_get_label(...parsedAccelerator(settings.get_strv('shortcut-shelf')[0]))
                     : null;
-            history.description = off ? 'Off while the Shelf page is off (Island → Pages).'
+            history.description = off ? 'Off while the Shelf page is off (Pages).'
                 : `${shortcut ? `${shortcut} opens it` : 'No shortcut opens it'} (Island → Shortcuts). Everything stays on this computer.`;
         };
-        const described = ['hidden-pages', 'super-v', 'shortcut-shelf', 'clipboard-history'].map(key => settings.connect(`changed::${key}`, describe));
+        const described = ['hidden-pages', 'super-v', 'shortcut-shelf', 'clipboard-history', 'clipboard-layout']
+            .map(key => settings.connect(`changed::${key}`, describe));
         window.connect('close-request', () => {
             described.forEach(id => settings.disconnect(id));
             return false;
@@ -1333,14 +1359,15 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             description: 'The files tray kept on the island.',
         });
         shelf.add(spinRow(settings, 'shelf-capacity', 'Maximum files', 'How many files the Shelf can hold at once', 6, 64, 1));
+        shelf.add(spinRow(settings, 'shelf-drag-distance', 'Open for a dragged file within',
+            'How near the island a dragged file opens the Shelf, in pixels', 20, 300, 1));
         page.add(shelf);
-        return page;
     }
 
     _dailyLifeGroup(settings) {
         const group = new Adw.PreferencesGroup({
             title: 'Daily Life',
-            description: 'Prayer times use Indonesia’s Kemenag method. Configure these tabs here and show or hide them under Pages above.',
+            description: 'Prayer times use Indonesia’s Kemenag method. Configure these tabs here and show or hide them on the Pages page.',
         });
         const city = new Adw.EntryRow({title: 'Prayer city'});
         const country = new Adw.EntryRow({title: 'Prayer country'});
@@ -1355,90 +1382,91 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         return group;
     }
 
-    // Look, pages, world clocks, alerts and calls.
     _islandPage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Island', icon_name: 'preferences-desktop-appearance-symbolic'});
-
+        const page = new Adw.PreferencesPage({title: 'Island', name: 'island', icon_name: 'preferences-desktop-appearance-symbolic'});
         const look = new Adw.PreferencesGroup({title: 'Appearance'});
-        look.add(choiceRow(settings, 'island-theme', 'Island', 'Black, glass, or clear glass that shows what is behind it, blurred', [
+        const theme = choiceRow(settings, 'island-theme', 'Island', 'Black, or glass that shows what is behind it: smoked, clear, or rippled crystal', [
             ['black', 'Black'],
             ['glass', 'Glass'],
             ['clear', 'Clear Glass'],
-        ]));
-        look.add(glassRow(settings, window));
+            ['crystal', 'Crystal'],
+        ]);
+        look.add(theme);
+        const glass = glassRow(settings, window);
+        look.add(glass);
+        controlledByBlur(settings, window, [theme, glass]);
+        look.add(followRow(settings, window));
+        const blurLookup = new Gio.Cancellable();
+        look.add(blurMyShellRow(settings, blurLookup));
         look.add(choiceRow(settings, 'island-shape', 'Shape', 'Joined to the top of the screen, or floating free', [
             ['notch', 'Notch'],
             ['pill', 'Pill'],
         ]));
-        look.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
-            'Turn off to let your theme or another extension style the bar'));
-        look.add(topBarRow(settings, window));
-        look.add(blackBesideWindowsRow(settings, window));
-        look.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
-        look.add(switchRow(settings, 'island-in-top-bar', 'Island inside the top bar',
-            'Like a notch: the closed island never covers windows'));
-        // One of the two, as the notch sits: below the bar, or inside it. A pill sizes itself.
+        const placement = switchRow(settings, 'island-in-top-bar', 'Island inside the top bar',
+            'Like a notch: the closed island never covers windows');
+        look.add(placement);
         const depth = spinRow(settings, 'notch-depth', 'Island height', 'How far the closed island hangs below the top bar, in pixels', 24, 40);
         look.add(depth);
         const gap = switchRow(settings, 'notch-gap', 'Space below the island',
             'A little room between the closed island and the windows below');
         look.add(gap);
-        // Split pills only shape the pill; the notch keeps every activity in the island.
         const split = switchRow(settings, 'split-pills', 'Split pills',
             'Split activities into their own pills');
         look.add(split);
         const byShape = () => {
             const notch = settings.get_string('island-shape') === 'notch';
-            const inBar = settings.get_boolean('island-in-top-bar');
+            const standalone = settings.get_boolean('standalone-island');
+            placement.sensitive = !standalone;
+            const inBar = standalone || settings.get_boolean('island-in-top-bar');
             depth.visible = notch && !inBar;
-            gap.visible = notch && inBar;
+            gap.visible = notch && inBar && !standalone;
             split.visible = !notch;
         };
-        const shapeChanged = ['island-shape', 'island-in-top-bar'].map(key => settings.connect(`changed::${key}`, byShape));
+        const shapeChanged = ['island-shape', 'island-in-top-bar', 'standalone-island'].map(key => settings.connect(`changed::${key}`, byShape));
         window.connect('close-request', () => {
+            blurLookup.cancel();
             shapeChanged.forEach(id => settings.disconnect(id));
             return false;
         });
         byShape();
-        // Every clock row together: the format, then the island's clock, then the top bar's.
-        look.add(choiceRow(settings, 'clock-format', 'Time format', '12- or 24-hour, wherever Notchfolk shows the time', [
-            ['system', 'As GNOME'],
-            ['24h', '24-hour (20:40)'],
-            ['12h', '12-hour (8:40 PM)'],
-        ]));
-        look.add(choiceRow(settings, 'clock-seconds', 'Seconds', 'Whether the clock shows seconds', [
-            ['system', 'As system'],
-            ['show', 'Show'],
-            ['hide', 'Hide'],
-        ]));
-        look.add(meridiemRow(settings));
-        look.add(switchRow(settings, 'island-clock', 'Clock in the island',
-            'Turn off for an empty island; the open island still shows the time'));
-        look.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
-            'An extra clock at the left or right end of the bar. Click it to open the calendar', [
-                ['off', 'Off'],
-                ['left', 'Left'],
-                ['right', 'Right'],
-            ]));
-        look.add(barClockShowsRow(settings));
         look.add(choiceRow(settings, 'open-size', 'Size', 'The open island, every page', [
             ['standard', 'Standard'],
             ['large', 'Large'],
         ]));
         look.add(switchRow(settings, 'icon-only-tabs', 'Icon-only tabs',
             'Tabs show their icons only, for a clean, simple island'));
+        look.add(switchRow(settings, 'preview-settings', 'Preview changes',
+            'While a setting changes here, the island opens on what it changes for a few seconds, then closes'));
         look.add(switchRow(settings, 'capture-button', 'Capture button',
             'A screenshot button in the open island, beside the AI sparkle'));
-        look.add(terminalFontRow(settings, window));
-        look.add(externalTerminalRow(settings, window));
-        look.add(switchRow(settings, 'privacy-indicators', 'Privacy indicators', 'Dots when the camera, microphone or screen sharing is in use'));
-        look.add(helloRow(settings));
-        look.add(choiceRow(settings, 'island-monitor', 'Display', 'With more than one display, where the island is', [
+        page.add(look);
+
+        const clock = new Adw.PreferencesGroup({title: 'Clock'});
+        clock.add(choiceRow(settings, 'clock-format', 'Time format', '12- or 24-hour, wherever Notchfolk shows the time', [
+            ['system', 'As GNOME'],
+            ['24h', '24-hour (20:40)'],
+            ['12h', '12-hour (8:40 PM)'],
+        ]));
+        clock.add(choiceRow(settings, 'clock-seconds', 'Seconds', 'Whether the clock shows seconds', [
+            ['system', 'As system'],
+            ['show', 'Show'],
+            ['hide', 'Hide'],
+        ]));
+        clock.add(meridiemRow(settings));
+        clock.add(switchRow(settings, 'island-clock', 'Clock in the island',
+            'Turn off for an empty island; the open island still shows the time'));
+        clock.add(clockDateRow(settings));
+        page.add(clock);
+
+        const behaviour = new Adw.PreferencesGroup({title: 'Behaviour'});
+        behaviour.add(switchRow(settings, 'privacy-indicators', 'Privacy indicators', 'Dots when the camera, microphone or screen sharing is in use'));
+        behaviour.add(helloRow(settings));
+        behaviour.add(choiceRow(settings, 'island-monitor', 'Display', 'With more than one display, where the island is', [
             ['primary', 'Main display'],
             ['active', 'Display in use'],
             ['all', 'All displays'],
         ]));
-        look.add(choiceRow(settings, 'open-on', 'Open', 'How the closed island opens', [
+        behaviour.add(choiceRow(settings, 'open-on', 'Open', 'How the closed island opens', [
             ['hover', 'On hover'],
             ['click', 'On click'],
         ]));
@@ -1450,23 +1478,21 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const openOnChanged = settings.connect('changed::open-on', byHover);
         delay.connect('destroy', () => settings.disconnect(openOnChanged));
         byHover();
-        look.add(delay);
-        look.add(switchRow(settings, 'hover-tabs', 'Switch tabs on hover',
+        behaviour.add(delay);
+        behaviour.add(switchRow(settings, 'hover-tabs', 'Switch tabs on hover',
             'Rest the pointer on a tab to turn to its page'));
-        look.add(choiceRow(settings, 'auto-hide', 'Auto-hide', 'Hide the closed island; alerts still show, and pointing at its place brings it back', [
+        behaviour.add(choiceRow(settings, 'auto-hide', 'Auto-hide', 'Hide the closed island; alerts still show, and pointing at its place brings it back', [
             ['off', 'Off'],
             ['always', 'Always'],
             ['top-bar', 'With the top bar'],
             ['windows', 'Beside windows'],
         ]));
-        // The wait only counts where the island hides on its own: not with a bar that hides.
         const hideDelay = spinRow(settings, 'auto-hide-delay', 'Hide after', 'Seconds without the pointer on the island', 1, 60);
         const waits = () => (hideDelay.sensitive = ['always', 'windows'].includes(settings.get_string('auto-hide')));
         const waitsChanged = settings.connect('changed::auto-hide', waits);
         hideDelay.connect('destroy', () => settings.disconnect(waitsChanged));
         waits();
-        look.add(hideDelay);
-        // How Auto-hide's hidden island rests; over a full-screen app it is always out of sight (no tab over the app).
+        behaviour.add(hideDelay);
         const rest = choiceRow(settings, 'auto-hide-rest', 'Rest as', 'Where the hidden island waits for the pointer', [
             ['hidden', 'Out of sight'],
             ['tab', 'A small tab'],
@@ -1475,62 +1501,195 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const restsChanged = settings.connect('changed::auto-hide', rests);
         rest.connect('destroy', () => settings.disconnect(restsChanged));
         rests();
-        look.add(rest);
-        look.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
+        behaviour.add(rest);
+        behaviour.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
             'Push the pointer up against the top of a full-screen app to show the island'));
-        page.add(look);
-        page.add(vitalsGroup(settings));
-        page.add(pagesGroup(settings, window));
-        page.add(homeCardsGroup(settings, window));
+        page.add(behaviour);
         page.add(compactGroup(settings));
         page.add(shortcutsGroup(settings));
-        page.add(appUsageGroup(settings, window));
-        page.add(worldClocksGroup(settings, window));
-        page.add(weatherGroup(settings, window));
-        page.add(this._dailyLifeGroup(settings));
+        return page;
+    }
 
-        const alerts = new Adw.PreferencesGroup({title: 'Alerts'});
-        // On: in the island; off: left to GNOME's own banners (`gnome-banners`).
-        const notifications = new Adw.SwitchRow({title: 'Notifications',
+    _barPage(settings, window) {
+        const page = new Adw.PreferencesPage({title: 'Bar & Dock', name: 'bar-dock', icon_name: 'view-dual-symbolic'});
+        const bar = new Adw.PreferencesGroup({title: 'Top Bar'});
+        bar.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
+        bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
+            'Let windows use the full display and open GNOME Quick Settings from the island'));
+        bar.add(switchRow(settings, 'top-bar-items', 'Notchfolk items',
+            'Add the menu, focused app, Window menu, workspace dots, and assistant sparkle'));
+        page.add(bar);
+        const items = new Adw.PreferencesGroup({title: 'Top Bar Items',
+            description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
+        const rows = [
+            switchRow(settings, 'top-bar-menu', 'Notchfolk menu', 'Settings, Lock, Suspend, Restart, and Power Off'),
+            switchRow(settings, 'top-bar-app', 'Focused app', 'The app in use, with New Window and Quit'),
+            switchRow(settings, 'top-bar-window', 'Window menu', 'Minimize, Maximize, Tile, Move to Workspace, and Close'),
+            switchRow(settings, 'top-bar-workspaces', 'Workspace dots', 'Click or scroll to switch workspaces'),
+            switchRow(settings, 'top-bar-assistant', 'Assistant sparkle', 'Open Notchfolk’s assistant from the bar'),
+        ];
+        for (const row of rows) {
+            settings.bind('top-bar-items', row, 'sensitive', Gio.SettingsBindFlags.GET);
+            items.add(row);
+        }
+        page.add(items);
+        const colour = new Adw.PreferencesGroup({title: 'Top Bar Colour'});
+        colour.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
+            'Turn off to let your theme or another extension style the bar'));
+        const tone = choiceRow(settings, 'top-bar-tone', 'Colour', 'Black with white text, or white with dark text', [
+            ['dark', 'Black'],
+            ['light', 'White'],
+        ]);
+        settings.bind('top-bar-color', tone, 'sensitive', Gio.SettingsBindFlags.GET);
+        colour.add(tone);
+        colour.add(topBarRow(settings, window));
+        colour.add(blackBesideWindowsRow(settings, window));
+        colour.add(darkTextRow(settings, window));
+        controlledByBlur(settings, window, [colour]);
+        page.add(colour);
+        const clock = new Adw.PreferencesGroup({title: 'Top Bar Clock'});
+        clock.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
+            'An extra clock at the left or right end of the bar. Click it to open the calendar', [
+                ['off', 'Off'],
+                ['left', 'Left'],
+                ['right', 'Right'],
+            ]));
+        clock.add(barClockShowsRow(settings));
+        clock.add(switchRow(settings, 'keep-gnome-clock', 'Keep GNOME’s clock',
+            'Keep GNOME’s clock and calendar in the top bar, out from under the island; Notchfolk’s extra bar clock is suppressed while this is on'));
+        clock.add(switchRow(settings, 'island-clock-with-bar', 'Keep the island’s clock too',
+            'Turn off for the time only once, in the top bar, while GNOME’s kept clock or Notchfolk’s bar clock is shown'));
+        page.add(clock);
+        const dock = new Adw.PreferencesGroup({title: 'Dock'});
+        const dockOn = switchRow(settings, 'dock', 'Notchfolk’s dock', DOCK_ABOUT);
+        const dockLook = choiceRow(settings, 'dock-look', 'Look', 'Black, glass that blurs what is behind it, or a colour of your own', [
+            ['black', 'Black'],
+            ['glass', 'Glass'],
+            ['clear', 'Clear Glass'],
+            ['crystal', 'Crystal'],
+            ['color', 'Colour'],
+        ]);
+        const dockGlass = glassRow(settings, window, 'dock-tint', 'dock-look');
+        const dockColor = dockColorRow(settings, window);
+        const dockOpacity = Adw.SpinRow.new_with_range(0, 100, 5);
+        dockOpacity.title = 'Opacity';
+        dockOpacity.subtitle = 'Under 100% the dock blurs what is behind it';
+        settings.bind('dock-opacity', dockOpacity, 'value', Gio.SettingsBindFlags.DEFAULT);
+        const magnify = switchRow(settings, 'dock-magnify', 'Magnify under the pointer',
+            'Icons grow from their foot as the pointer passes; the dock keeps its length');
+        const trash = switchRow(settings, 'dock-trash', 'Trash', 'At the end of the dock: a click opens it');
+        for (const row of [dockOn, dockLook, dockGlass, dockColor, dockOpacity, magnify, trash])
+            dock.add(row);
+        controlledByBlur(settings, window, [dockLook, dockGlass, dockColor, dockOpacity], 'dock');
+        const ownColour = () => {
+            dockColor.visible = dockOpacity.visible = settings.get_string('dock-look') === 'color';
+        };
+        const lookChanged = settings.connect('changed::dock-look', ownColour);
+        const sync = () => {
+            dockOn.subtitle = settings.get_string('dock-blocked') ? DOCK_BLOCKED : DOCK_ABOUT;
+            magnify.sensitive = settings.get_boolean('dock');
+        };
+        const changed = ['dock', 'dock-blocked'].map(key => settings.connect(`changed::${key}`, sync));
+        window.connect('close-request', () => {
+            settings.disconnect(lookChanged);
+            changed.forEach(id => settings.disconnect(id));
+            return false;
+        });
+        ownColour();
+        sync();
+        page.add(dock);
+        const overview = new Adw.PreferencesGroup({title: 'Overview'});
+        overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
+            'Behind Activities, your wallpaper blurred in place of the plain grey. Drawn once, not every frame; left to Blur My Shell while that is on'));
+        page.add(overview);
+        return page;
+    }
+
+    _pagesPage(settings, window) {
+        const page = new Adw.PreferencesPage({title: 'Pages', name: 'pages', icon_name: 'view-grid-symbolic'});
+        page.add(pagesGroup(settings, window));
+        page.add(homeCardsGroup(settings, window));
+        const notifications = new Adw.PreferencesGroup({title: 'Notifications Layout'});
+        notifications.add(switchRow(settings, 'tall-notifications', 'Taller page',
+            'The Notifications page opens taller than the others, by up to three notifications'));
+        const fit = switchRow(settings, 'tall-notifications-fit', 'Only as tall as needed',
+            'The taller page grows with the notifications there are; off, it is always at its tallest');
+        settings.bind('tall-notifications', fit, 'sensitive', Gio.SettingsBindFlags.GET);
+        notifications.add(fit);
+        page.add(notifications);
+        const devices = new Adw.PreferencesGroup({title: 'Devices'});
+        const devicesLayout = choiceRow(settings, 'devices-layout', 'Layout',
+            'Side by side, each device\'s icon sits in a ring as long as its battery\'s level', [
+                ['list', 'A row each'],
+                ['tiles', 'Side by side'],
+            ]);
+        settings.bind('devices-page', devicesLayout, 'sensitive', Gio.SettingsBindFlags.GET);
+        devices.add(devicesLayout);
+        page.add(devices);
+        page.add(vitalsGroup(settings));
+        const terminal = new Adw.PreferencesGroup({title: 'Terminal'});
+        terminal.add(terminalFontRow(settings, window));
+        terminal.add(externalTerminalRow(settings, window));
+        page.add(terminal);
+        this._addTimer(page, settings, window);
+        this._addClipboard(page, settings, window);
+        page.add(appUsageGroup(settings, window));
+        return page;
+    }
+
+    _alertsPage(settings) {
+        const page = new Adw.PreferencesPage({title: 'Alerts', name: 'alerts', icon_name: 'preferences-system-notifications-symbolic'});
+        const notifications = new Adw.PreferencesGroup({title: 'Notifications'});
+        const banners = new Adw.SwitchRow({title: 'Notifications',
             subtitle: 'Apps’ notifications in the island, with their buttons, as GNOME shows them'});
-        settings.bind('gnome-banners', notifications, 'active', Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        alerts.add(notifications);
+        settings.bind('gnome-banners', banners, 'active', Gio.SettingsBindFlags.INVERT_BOOLEAN);
+        notifications.add(banners);
         const showFor = choiceRow(settings, 'notification-seconds', 'Show for',
             'How long an app’s notification stays in the island; the pointer on it holds it',
             [4, 5, 6, 7, 8].map(seconds => [seconds, `${seconds} seconds`]));
         settings.bind('gnome-banners', showFor, 'sensitive',
             Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        alerts.add(showFor);
-        alerts.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
-        alerts.add(switchRow(settings, 'alerts-over-fullscreen', 'Over full-screen apps',
+        notifications.add(showFor);
+        notifications.add(switchRow(settings, 'alerts-over-fullscreen', 'Over full-screen apps',
             'Alerts show over a video or game, then hide again; off, they wait until it leaves full screen'));
-        alerts.add(switchRow(settings, 'tall-notifications', 'Taller page',
-            'The Notifications page opens taller than the others, by up to three notifications'));
-        const fit = switchRow(settings, 'tall-notifications-fit', 'Only as tall as needed',
-            'The taller page grows with the notifications there are; off, it is always at its tallest');
-        settings.bind('tall-notifications', fit, 'sensitive', Gio.SettingsBindFlags.GET);
-        alerts.add(fit);
-        alerts.add(switchRow(settings, 'alert-power', 'Charging and battery', 'Plugged in, unplugged, full and low'));
-        alerts.add(switchRow(settings, 'alert-network', 'Network', 'When the connection drops'));
-        alerts.add(switchRow(settings, 'alert-bluetooth', 'Bluetooth', 'Devices connecting, with their battery'));
-        alerts.add(switchRow(settings, 'alert-bluetooth-battery', 'Bluetooth battery',
+        page.add(notifications);
+
+        const system = new Adw.PreferencesGroup({title: 'System'});
+        system.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
+        const islandOnly = switchRow(settings, 'volume-island-only', 'Volume in the island only',
+            'With several displays: not on the other displays as well');
+        settings.bind('replace-osd', islandOnly, 'sensitive', Gio.SettingsBindFlags.GET);
+        system.add(islandOnly);
+        system.add(switchRow(settings, 'alert-power', 'Charging and battery', 'Plugged in, unplugged, full and low'));
+        system.add(switchRow(settings, 'alert-network', 'Network', 'When the connection drops'));
+        system.add(switchRow(settings, 'alert-bluetooth', 'Bluetooth', 'Devices connecting, with their battery'));
+        system.add(switchRow(settings, 'alert-bluetooth-battery', 'Bluetooth battery',
             'A device’s battery low, at 20, 10 and 5%'));
-        alerts.add(switchRow(settings, 'alert-caps-lock', 'Caps Lock', 'When it turns on or off'));
-        alerts.add(switchRow(settings, 'event-alerts', 'Calendar events',
-            'Before each event with a time, with Join for a Meet, Zoom or Teams link'));
-        const eventMinutes = spinRow(settings, 'event-alert-minutes', 'Minutes before an event', null, 1, 60);
-        settings.bind('event-alerts', eventMinutes, 'sensitive', Gio.SettingsBindFlags.GET);
-        alerts.add(eventMinutes);
-        alerts.add(switchRow(settings, 'track-peek', 'New song', 'Briefly show the song when the track changes'));
-        alerts.add(switchRow(settings, 'lyrics-online', 'Lyrics', 'Look up the playing song’s lyrics on LRCLIB'));
+        system.add(switchRow(settings, 'alert-caps-lock', 'Caps Lock', 'When it turns on or off'));
+        system.add(switchRow(settings, 'island-sounds', 'Island sounds', 'Soft sounds for island actions, water logs and meals - one switch for all of them'));
+        page.add(system);
+
+        const music = new Adw.PreferencesGroup({title: 'Music'});
+        music.add(switchRow(settings, 'track-peek', 'New song', 'Briefly show the song when the track changes'));
+        music.add(switchRow(settings, 'album-covers', 'Album covers', 'Off, a music note in their place'));
+        music.add(switchRow(settings, 'lyrics-online', 'Lyrics', 'Look up the playing song’s lyrics on LRCLIB'));
         const netease = switchRow(settings, 'lyrics-netease', 'Lyrics from NetEase too',
             'When LRCLIB has none; sends the song’s title and artist to music.163.com');
         settings.bind('lyrics-online', netease, 'sensitive', Gio.SettingsBindFlags.GET);
-        alerts.add(netease);
-        alerts.add(seekbarWaveRow(settings));
-        alerts.add(switchRow(settings, 'island-sounds', 'Island sounds', 'Soft sounds for island actions, water logs and meals - one switch for all of them'));
-        alerts.add(switchRow(settings, 'chimes', 'Sounds', 'Chime when a focus session or break ends, and for reminders'));
-        page.add(alerts);
+        music.add(netease);
+        music.add(seekbarWaveRow(settings));
+        music.add(cavaRow(settings, 'bars-follow-music', 'Bars move with the music',
+            'The closed island’s bars rise with the song, from cava, only while they show'));
+        page.add(music);
+
+        const calendar = new Adw.PreferencesGroup({title: 'Calendar and Timer'});
+        calendar.add(switchRow(settings, 'event-alerts', 'Calendar events',
+            'Before each event with a time, with Join for a Meet, Zoom or Teams link'));
+        const eventMinutes = spinRow(settings, 'event-alert-minutes', 'Minutes before an event', null, 1, 60);
+        settings.bind('event-alerts', eventMinutes, 'sensitive', Gio.SettingsBindFlags.GET);
+        calendar.add(eventMinutes);
+        calendar.add(switchRow(settings, 'chimes', 'Sounds', 'Chime when a focus session or break ends, and for reminders'));
+        page.add(calendar);
 
         const calls = new Adw.PreferencesGroup({
             title: 'Calls',
@@ -1545,9 +1704,26 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         return page;
     }
 
+    _worldPage(settings, window) {
+        const page = new Adw.PreferencesPage({title: 'World & Daily Life', name: 'world-daily-life', icon_name: 'weather-clear-symbolic'});
+        page.add(worldClocksGroup(settings, window));
+        page.add(weatherGroup(settings, window));
+        page.add(this._dailyLifeGroup(settings));
+        return page;
+    }
+
+    _integrationsPage(settings) {
+        const page = new Adw.PreferencesPage({title: 'Integrations', name: 'integrations', icon_name: 'application-x-executable-symbolic'});
+        this._addRouter(page, settings);
+        this._addMcp(page);
+        const agents = this._agentsGroup(settings);
+        if (agents)
+            page.add(agents);
+        return page;
+    }
+
     // Lengths live in notchfolkd, so this page needs it running; changes are saved as typing pauses.
-    _timerPage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Timer', icon_name: 'alarm-symbolic'});
+    _addTimer(page, settings, window) {
         const focus = new Adw.PreferencesGroup({title: 'While Focusing'});
         focus.add(switchRow(settings, 'focus-dnd', 'Do Not Disturb', 'Silence notifications during focus sessions, and restore them afterwards'));
         page.add(focus);
@@ -1572,7 +1748,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 title: 'The timer settings aren’t available right now',
                 subtitle: 'Notchfolk isn’t running in the background. Log out and back in, or install Notchfolk again.',
             }));
-            return page;
+            return;
         }
 
         let saveId = 0;
@@ -1654,14 +1830,12 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         group.add(number('sessions_before_long_break', 'Sessions before a long break', 1, 12));
         group.add(toggle('auto_start_breaks', 'Start breaks automatically', null));
         group.add(toggle('auto_start_focus', 'Start focus automatically', 'After a break ends'));
-        return page;
     }
 }
 
 /** The assistant's shape and colours as Settings has them (see bot.js). */
-function lookOf(settings) {
-    return {shape: settings.get_string('bot-shape'),
-        palette: paletteFor(settings.get_string('bot-color'), settings.get_string('bot-glow'))};
+function lookOf(settings, shape = settings.get_string('bot-shape')) {
+    return {shape, palette: paletteFor(settings.get_string('bot-color'), settings.get_string('bot-glow'), shape)};
 }
 
 /** A Gdk.RGBA as "#rrggbb", as the colour keys store it. */
@@ -1784,10 +1958,10 @@ function lookGroup(settings) {
 
     const tiles = [];
     const shapes = pickerRow(settings, 'bot-shape', 'Shape', Object.entries(SHAPES).map(([shape, {label}]) => {
-        const tile = botTile(34, {...lookOf(settings), shape});
+        const tile = botTile(34, lookOf(settings, shape));
         tiles.push([shape, tile]);
         return [shape, tile.area, label];
-    }), {perLine: 4, least: 4});
+    }), {perLine: 8, least: 4});
     group.add(shapes);
 
     // A colour of your own: the picker's own button, showing the colour once there is one.
@@ -1815,8 +1989,15 @@ function lookGroup(settings) {
                 }
             });
     });
-    const colors = pickerRow(settings, 'bot-color', 'Colour', Object.entries(COLORS).map(([color, {label}]) =>
-        [color, botTile(26, {shape: 'circle', palette: paletteFor(color)}).area, label]), {custom: customColor, perLine: 6, least: 4});
+    const naturalLook = () => {
+        const shape = SHAPES[settings.get_string('bot-shape')]?.natural ? settings.get_string('bot-shape') : 'sprout';
+        return {shape, palette: paletteFor(NATURAL, 'match', shape)};
+    };
+    const naturalTile = botTile(26, naturalLook());
+    const colors = pickerRow(settings, 'bot-color', 'Colour', [
+        [NATURAL, naturalTile.area, 'Natural: each object’s own colours'],
+        ...Object.entries(COLORS).map(([color, {label}]) => [color, botTile(26, {shape: 'circle', palette: paletteFor(color)}).area, label]),
+    ], {custom: customColor, perLine: 6, least: 4});
     syncCustom();
     group.add(colors);
 
@@ -1855,7 +2036,8 @@ function lookGroup(settings) {
         bot.palette = look.palette;
         bot.setShape(look.shape);
         for (const [shape, tile] of tiles)
-            tile.update({...look, shape});
+            tile.update(lookOf(settings, shape));
+        naturalTile.update(naturalLook());
         syncCustom();
         syncGlow();
     }));
@@ -1896,8 +2078,12 @@ function lockSwitch(row, locked) {
 /** The seekbar's wave, from cava: greyed out, saying so, while cava isn't installed (looked for each time
  * Settings open). */
 function seekbarWaveRow(settings) {
-    const row = switchRow(settings, 'seekbar-wave', 'Seekbar moves with the music',
+    return cavaRow(settings, 'seekbar-wave', 'Seekbar moves with the music',
         'The played part swells as loud as the song, from cava, only while the player is open');
+}
+
+function cavaRow(settings, key, title, subtitle) {
+    const row = switchRow(settings, key, title, subtitle);
     if (GLib.find_program_in_path('cava') === null) {
         lockSwitch(row, true);
         row.subtitle = 'Needs cava: install it from your distribution’s packages (for example, sudo apt install cava)';
@@ -2061,8 +2247,165 @@ function terminalFontRow(settings, window) {
     return row;
 }
 
+const CONTROLLED = 'Controlled by Blur My Shell';
+const EXTENSION_ACTIVE = 1;
+
+function followRow(settings, window) {
+    const about = 'Island and top bar use its colour and blur';
+    const row = new Adw.SwitchRow({title: 'Follow Blur My Shell', subtitle: about});
+    let writing = false;
+    const show = () => {
+        writing = true;
+        row.active = row.sensitive && settings.get_boolean('follow-blur-my-shell');
+        writing = false;
+    };
+    row.connect('notify::active', () => {
+        if (!writing && row.active !== settings.get_boolean('follow-blur-my-shell'))
+            settings.set_boolean('follow-blur-my-shell', row.active);
+    });
+    const changed = settings.connect('changed::follow-blur-my-shell', show);
+    const cancellable = new Gio.Cancellable();
+    const service = 'org.gnome.Shell.Extensions';
+    const path = '/org/gnome/Shell/Extensions';
+    let bus = null, listening = 0;
+    const apply = state => {
+        row.visible = state !== undefined;
+        row.sensitive = state === null || state === EXTENSION_ACTIVE;
+        row.subtitle = state === null || state === EXTENSION_ACTIVE ? about
+            : state === undefined ? 'Blur My Shell is not installed' : 'Blur My Shell is turned off: turn it on in Extensions first';
+        show();
+    };
+    const look = () => bus.call(service, path, service, 'GetExtensionInfo', new GLib.Variant('(s)', [BMS_UUID]),
+        new GLib.VariantType('(a{sv})'), Gio.DBusCallFlags.NONE, 2000, cancellable, (connection, result) => {
+            try {
+                const info = connection.call_finish(result).get_child_value(0).recursiveUnpack();
+                apply(info.state);
+            } catch {
+                if (!cancellable.is_cancelled())
+                    apply(null);
+            }
+        });
+    try {
+        bus = Gio.DBus.session;
+        listening = bus.signal_subscribe(service, service, 'ExtensionStateChanged', path, null, Gio.DBusSignalFlags.NONE,
+            (_bus, _sender, _path, _iface, _signal, parameters) => parameters.get_child_value(0).unpack() === BMS_UUID && look());
+        look();
+    } catch {
+        apply(null);
+    }
+    window.connect('close-request', () => {
+        cancellable.cancel();
+        settings.disconnect(changed);
+        if (listening)
+            bus.signal_unsubscribe(listening);
+        return false;
+    });
+    show();
+    return row;
+}
+
+function controlledByBlur(settings, window, widgets, usable = null) {
+    const own = widgets.map(widget => ('subtitle' in widget ? widget.subtitle : widget.description) ?? '');
+    const sync = () => {
+        const followed = settings.get_boolean('follow-blur-my-shell');
+        widgets.forEach((widget, index) => {
+            widget.sensitive = !followed && (!usable || settings.get_boolean(usable));
+            const text = followed ? CONTROLLED : own[index];
+            if ('subtitle' in widget)
+                widget.subtitle = text;
+            else
+                widget.description = text;
+        });
+    };
+    const changed = ['follow-blur-my-shell', ...usable ? [usable] : []].map(key => settings.connect(`changed::${key}`, sync));
+    window.connect('close-request', () => {
+        changed.forEach(id => settings.disconnect(id));
+        return false;
+    });
+    sync();
+}
+
+function blurMyShellRow(settings, cancellable) {
+    const row = switchRow(settings, 'blur-my-shell', 'Blur pill with Blur My Shell',
+        'Use Blur My Shell’s Popups pipeline for Glass and Clear Glass pills');
+    let bus;
+    try {
+        bus = Gio.DBus.session;
+    } catch {
+        return row;
+    }
+    const extensions = 'org.gnome.Shell.Extensions';
+    bus.call(extensions, '/org/gnome/Shell/Extensions', extensions, 'GetExtensionInfo',
+        new GLib.Variant('(s)', [BMS_UUID]), new GLib.VariantType('(a{sv})'),
+        Gio.DBusCallFlags.NONE, 2000, cancellable, (connection, result) => {
+            let info;
+            try {
+                info = connection.call_finish(result).get_child_value(0);
+            } catch {
+                return;
+            }
+            if (!cancellable.is_cancelled() && info.n_children() === 0) {
+                row.visible = false;
+                Gio.Settings.unbind(row, 'active');
+                row.active = false;
+                row.sensitive = false;
+                row.subtitle = 'Requires Blur My Shell';
+            }
+        });
+    return row;
+}
+
+const DOCK_ABOUT = 'GNOME’s dash at the bottom of the screen: same apps, order and menus';
+const DOCK_BLOCKED = 'Off for now: another extension has replaced the top bar. It shows once that is turned off';
+
+/** The dock's own colour (dock-color, #rrggbb), picked from a swatch on the row. */
+function dockColorRow(settings, window) {
+    const row = new Adw.ActionRow({title: 'Colour', subtitle: 'The dock’s own colour'});
+    const button = new Gtk.ColorDialogButton({dialog: new Gtk.ColorDialog({title: 'Dock colour', with_alpha: false}),
+        valign: Gtk.Align.CENTER});
+    row.add_suffix(button);
+    row.activatable_widget = button;
+    let syncing = false;
+    const sync = () => {
+        const rgba = new Gdk.RGBA();
+        if (!rgba.parse(settings.get_string('dock-color')))
+            rgba.parse('#000000');
+        syncing = true;
+        button.rgba = rgba;
+        syncing = false;
+    };
+    button.connect('notify::rgba', () => {
+        if (!syncing && hexOf(button.rgba) !== settings.get_string('dock-color'))
+            settings.set_string('dock-color', hexOf(button.rgba));
+    });
+    const changed = settings.connect('changed::dock-color', sync);
+    window.connect('close-request', () => {
+        settings.disconnect(changed);
+        return false;
+    });
+    sync();
+    return row;
+}
+
+function darkTextRow(settings, window) {
+    const row = switchRow(settings, 'top-bar-dark-text', 'Dark text on a light wallpaper',
+        'A see-through top bar’s text and icons turn dark while the wallpaper behind them is light');
+    const sync = () => {
+        const opacity = settings.get_user_value('top-bar-opacity') ? settings.get_int('top-bar-opacity')
+            : settings.get_string('top-bar-style') === 'black' ? 100 : 0;
+        row.sensitive = opacity < 50 && settings.get_boolean('top-bar-color');
+    };
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
+    window.connect('close-request', () => {
+        changed.forEach(id => settings.disconnect(id));
+        return false;
+    });
+    sync();
+    return row;
+}
+
 /** How dark the Glass look is, Clear to Dark; shown only while the island is glass. */
-function glassRow(settings, window) {
+function glassRow(settings, window, key = 'glass-tint', look = 'island-theme') {
     const row = new Adw.ActionRow({title: 'Glass'});
     const scale = new Gtk.Scale({
         adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, page_increment: 25}),
@@ -2085,20 +2428,20 @@ function glassRow(settings, window) {
         // Stored in steps of 5; the knob stays under the pointer meanwhile.
         const value = Math.round(scale.get_value() / 5) * 5;
         describe(value);
-        if (settings.get_int('glass-tint') !== value)
-            settings.set_int('glass-tint', value);
+        if (settings.get_int(key) !== value)
+            settings.set_int(key, value);
     });
     const sync = () => {
-        const value = settings.get_int('glass-tint');
+        const value = settings.get_int(key);
         if (Math.round(scale.get_value() / 5) * 5 !== value) {
             syncing = true;
             scale.set_value(value);
             syncing = false;
         }
         describe(value);
-        row.visible = settings.get_string('island-theme') === 'glass';
+        row.visible = settings.get_string(look) === 'glass';
     };
-    const changed = ['glass-tint', 'island-theme'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = [key, look].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;
@@ -2107,7 +2450,7 @@ function glassRow(settings, window) {
     return row;
 }
 
-/** The top bar beside the island, from glass to black, on a slider. */
+/** The top bar beside the island, from glass to its chosen black or white tone, on a slider. */
 function topBarRow(settings, window) {
     const row = new Adw.ActionRow({title: 'Top bar'});
     const scale = new Gtk.Scale({
@@ -2118,15 +2461,18 @@ function topBarRow(settings, window) {
     const ends = new Gtk.Box({spacing: 6, valign: Gtk.Align.CENTER});
     ends.append(new Gtk.Label({label: 'Glass', css_classes: ['dim-label', 'caption']}));
     ends.append(scale);
-    ends.append(new Gtk.Label({label: 'Black', css_classes: ['dim-label', 'caption']}));
+    const full = new Gtk.Label({css_classes: ['dim-label', 'caption']});
+    ends.append(full);
     row.add_suffix(ends);
     row.activatable_widget = scale;
+    const light = () => settings.get_string('top-bar-tone') === 'light';
     // Unset, the older Glass or Black choice says (as TopBar.opacity in shell.js).
     const current = () => settings.get_user_value('top-bar-opacity') ? settings.get_int('top-bar-opacity')
         : settings.get_string('top-bar-style') === 'black' ? 100 : 0;
     const describe = value => {
-        row.subtitle = value <= 0 ? 'See-through glass' : value >= 100 ? 'The island blends into the bar'
-            : `${value}% black`;
+        full.label = light() ? 'White' : 'Black';
+        row.subtitle = value <= 0 ? 'See-through glass' : light() ? `${value}% white`
+            : value >= 100 ? 'The island blends into the bar' : `${value}% black`;
     };
     let syncing = false;
     scale.connect('value-changed', () => {
@@ -2152,7 +2498,7 @@ function topBarRow(settings, window) {
         // Notchfolk's colour only: left to others, the slider has nothing to set.
         row.sensitive = settings.get_boolean('top-bar-color');
     };
-    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color', 'top-bar-tone'].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;
@@ -2355,7 +2701,12 @@ function compactGroup(settings) {
 /** The machine's vitals: what the closed island shows, the unit, how often to sample. */
 function vitalsGroup(settings) {
     const group = new Adw.PreferencesGroup({title: 'Vitals',
-        description: 'The machine\u2019s own pulse - CPU, memory, temperature, network, disk. The Vitals page shows them all; one may live in the closed island.'});
+        description: 'CPU, memory, GPU and network cards with sixty-second graphs. Disk, swap, load, processes, frequency and uptime stay under More. Sampling runs only while a Vitals consumer is visible.'});
+    group.add(switchRow(settings, 'vitals-cpu', 'CPU', 'Combined use across all processors, and their temperature'));
+    group.add(switchRow(settings, 'vitals-gpu', 'GPU', 'Use and frequency as AMD, Intel or NVIDIA graphics report them'));
+    group.add(switchRow(settings, 'vitals-memory', 'Memory', 'Used and total RAM, and its share'));
+    group.add(switchRow(settings, 'vitals-network', 'Network', 'Download and upload speeds on physical interfaces'));
+    group.add(switchRow(settings, 'vitals-graphs', 'Graphs', 'Each selected card\'s last sixty seconds'));
     const closedVital = new Adw.ComboRow({title: 'In the closed island',
         model: Gtk.StringList.new(['None', 'Temperature', 'CPU']),
         selected: Math.max(0, ['none', 'temperature', 'cpu'].indexOf(settings.get_string('vitals-closed-island')))});
@@ -2413,7 +2764,7 @@ function pagesGroup(settings, window) {
         usage.subtitle = 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code to see your plan';
     }
     const router = switchRow(settings, 'router-enabled', 'Router',
-        'Gateway usage; configure the connection on the Router settings page');
+        'Gateway usage; configure the connection on the Integrations page');
     router.add_prefix(new Gtk.Image({icon_name: 'network-transmit-receive-symbolic'}));
     // Not a page but the ✦ beside the tabs: turning it off is how to use Notchfolk without any AI.
     const assistant = switchRow(settings, 'voice-assistant', 'AI Assistant', 'The ✦ in the open island and its shortcut');
@@ -2628,10 +2979,8 @@ function worldClocksGroup(settings, window) {
 function weatherGroup(settings, window) {
     const group = new Adw.PreferencesGroup({
         title: 'Weather',
-        description: 'Choose a city or follow the GNOME World Clock nearest your time zone. See current conditions, humidity, wind, sunrise and sunset, an hourly curve, a five-day forecast, and nearby earthquakes. Weather refreshes every 30 minutes while the page is open.',
+        description: 'Choose a city or follow the GNOME World Clock nearest your time zone. Turn the Weather tab on under Pages. See current conditions, humidity, wind, sunrise and sunset, an hourly curve, a five-day forecast, and nearby earthquakes. Weather refreshes every 30 minutes while the page is open.',
     });
-    group.add(switchRow(settings, 'weather-enabled', 'Weather page', 'The Weather page, with its tab in the open island'));
-
     const city = new Adw.ActionRow({title: 'Weather location', activatable: true});
     city.add_prefix(new Gtk.Image({icon_name: 'weather-clear-symbolic'}));
     const reset = new Gtk.Button({icon_name: 'edit-clear-symbolic', valign: Gtk.Align.CENTER,
@@ -2671,6 +3020,16 @@ function weatherGroup(settings, window) {
     settings.bind('weather-enabled', tempUnit, 'sensitive', Gio.SettingsBindFlags.GET);
     group.add(tempUnit);
     return group;
+}
+
+function clockDateRow(settings) {
+    const row = switchRow(settings, 'clock-date', 'Date in the island',
+        'Show the numeric date beside the clock, music, calls, and timer');
+    const sync = () => (row.sensitive = settings.get_boolean('island-clock'));
+    const changed = settings.connect('changed::island-clock', sync);
+    row.connect('destroy', () => settings.disconnect(changed));
+    sync();
+    return row;
 }
 
 /** Show AM/PM, there only while the clock is 12-hour: Notchfolk's choice, or GNOME's with As GNOME. */

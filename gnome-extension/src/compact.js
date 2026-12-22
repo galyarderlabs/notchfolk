@@ -13,11 +13,16 @@ import St from 'gi://St';
 
 import {paletteFor} from './bot.js';
 import {BotIcon} from './botIcon.js';
-import {capsuleActivities, fitSigns} from './barRules.js';
+import {capsuleActivities, fitSigns, statusPageAt} from './barRules.js';
+import * as Cava from './cava.js';
+import {listener} from './cavaCore.js';
+import {clockDateVisible} from './clockDate.js';
 import {iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
-import * as Palette from './palette.js';
 import * as Playback from './playback.js';
+import * as Theme from './theme.js';
+import {leftOf, timerColor as phaseColor} from './timerRules.js';
+import {metricAvailable} from './vitalsScale.js';
 import {watchClock} from './wallClock.js';
 import {Art, Bars, PrivacyDots, RecordingDot, Ring, icon, restsAt, label, soundOnClick} from './widgets.js';
 
@@ -80,9 +85,9 @@ const SONG_TITLE_MAX = 200;
 const KARAOKE_IDLE_MS = 1000;
 /** How often the focus ring is redrawn; it moves too slowly to need more. */
 const RING_REFRESH_S = 5;
-/** The focus timer's colour: white while focusing, green on a break. */
+/** The focus timer's colour on the look currently behind it. */
 export function timerColor(phase) {
-    return phase === 'focus' || phase === 'idle' ? Palette.WHITE : Palette.GREEN;
+    return phaseColor(phase, Theme.translucent());
 }
 
 
@@ -107,6 +112,7 @@ export const CompactView = GObject.registerClass({
         this._pillHeight = 0;
         /** Split pills (Settings): a second and third activity each take a round capsule beside the pill. */
         this._split = false;
+        this._clockOnly = false;
         this._fitted = null;
         this._voiceEnabled = false;
         this._timeouts = {};
@@ -125,7 +131,7 @@ export const CompactView = GObject.registerClass({
         this._left = new St.BoxLayout({style_class: 'notchfolk-compact-side notchfolk-compact-clock-side', x_expand: false,
             y_align: Clutter.ActorAlign.CENTER});
         this._clock = label('', 'notchfolk-compact-clock');
-        this._moon = new St.Icon({gicon: icon('notchfolk-moon'), icon_size: iconSize(14), style_class: 'notchfolk-dnd-moon', y_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._moon = new St.Icon({gicon: icon('notchfolk-bell-off'), icon_size: iconSize(14), style_class: 'notchfolk-dnd-moon', y_align: Clutter.ActorAlign.CENTER, visible: false});
         this._clockBox = new St.BoxLayout({style_class: 'notchfolk-compact-clock-box', x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER});
         this._clockBox.add_child(this._moon);
         this._clockBox.add_child(this._clock);
@@ -133,7 +139,7 @@ export const CompactView = GObject.registerClass({
         this._restDate = label('', 'notchfolk-compact-rest-date', {y_align: Clutter.ActorAlign.CENTER});
 
         this._timerIcon = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: iconSize(10), y_align: Clutter.ActorAlign.CENTER});
-        this._ring = new Ring({size: 20, lineWidth: 3, child: this._timerIcon});
+        this._ring = new Ring({size: 20, lineWidth: 3, hand: true, child: this._timerIcon});
         this._recordingDot = new RecordingDot();
         this._recordingTime = label('', 'notchfolk-compact-status-time notchfolk-compact-recording-time');
         this._callIcon = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: iconSize(15), style_class: 'notchfolk-call-icon', y_align: Clutter.ActorAlign.CENTER});
@@ -147,11 +153,11 @@ export const CompactView = GObject.registerClass({
         // Split pills' own signs for a second and third activity in a round capsule beside the pill (see `_refresh`
         // and `_putIn`): the timer's ring, a song's cover (the ring's size, round), a call's green phone. A recording
         // leads whenever it is on, so it never needs a capsule of its own.
-        this._secondRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3});
+        this._secondRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3, hand: true});
         this._secondArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
         this._secondPhone = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: iconSize(SIZES.hanging.call),
             style_class: 'notchfolk-call-icon'});
-        this._thirdRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3});
+        this._thirdRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3, hand: true});
         this._thirdArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
         for (const sign of [this._secondRing, this._secondArt, this._secondPhone, this._thirdRing, this._thirdArt])
             sign.set({x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
@@ -283,12 +289,25 @@ export const CompactView = GObject.registerClass({
                 this._refresh();
         });
         this._settingsChanged = settings.connect('changed::privacy-indicators', () => this._refresh());
+        this._vitalChanged = settings.connect('changed::vitals-closed-island', () => this._refresh());
         // Which live statuses the closed island shows (Settings → Island): off, the status leaves the
         // sides; the recording dot and the service-down warning stay whatever the switches say.
         this._compactChanged = COMPACT_STATUSES.map(kind =>
             settings.connect(`changed::compact-${kind}`, () => this._refresh()));
         this._karaokeChanged = settings.connect('changed::compact-karaoke', () => this._refresh());
         this._songTitleChanged = settings.connect('changed::compact-song-title', () => this._refresh());
+        this._clockDateChanged = settings.connect('changed::clock-date', () => {
+            this._tickClock();
+            this._refresh();
+        });
+        this._followsMusic = false;
+        const heard = listener();
+        this._onLevels = levels => {
+            if (!this._destroyed)
+                this._bars.levels = heard(levels, GLib.get_monotonic_time() / 1000);
+        };
+        this._barsChanged = settings.connect('changed::bars-follow-music', () => this._syncBars());
+        this._bars.connect('notify::mapped', () => this._syncBars());
         /** Whether the song's title and artist hold the clock's and the date's places (see `_refresh`). */
         this._showsSong = false;
         this._songShown = false;
@@ -296,6 +315,7 @@ export const CompactView = GObject.registerClass({
          * faded out as they last were (see `clockAway`). */
         this._clockAway = false;
         this._clockFaded = false;
+        this._dnd = false;
         this._pagesChanged = settings.connect('changed::hidden-pages', () => this._refresh());
         this._privacyChanged = privacy.connect('changed', () => this._refresh());
         this._callChanged = call.connect('changed', () => this._refresh());
@@ -323,6 +343,11 @@ export const CompactView = GObject.registerClass({
         this.connect('destroy', () => this._onDestroy());
     }
 
+    /** The theme changed (the island asks, see its `refreshTheme`): the timer's colours follow it. */
+    syncTheme() {
+        this._refresh();
+    }
+
     /** The clock and its date kept clear, their room kept, with Settings' Clock in the island off (#62): the island
      * as wide as ever, with nothing in it but what comes and goes. One label each here, not upstream's split time
      * and AM/PM labels; the open island's header keeps its clock. */
@@ -331,6 +356,7 @@ export const CompactView = GObject.registerClass({
             return;
         this._clockAway = away;
         this._syncClockOpacity(true);
+        this._syncDnd();
     }
 
     /** The clock and its date faded out or in, their room kept either way: out while the clock is away and they show
@@ -366,11 +392,21 @@ export const CompactView = GObject.registerClass({
             this._musicStatus, this._splitMicOff].filter(item => item.visible);
         const rightWidth = rightItems.reduce((total, item) => total + item.get_preferred_width(-1)[1], 0) +
             gap * Math.max(0, rightItems.length - 1);
+        const clockOnly = !this._clockAway && !this._showsSong && !this._karaokeActive && !this.splitWidth &&
+            leftItems.length === 1 && leftItems[0] === this._clockBox && rightItems.every(item => item === this._restDate);
+        if (clockOnly !== this._clockOnly) {
+            this._clockOnly = clockOnly;
+            if (clockOnly)
+                this._row.add_style_class_name('notchfolk-compact-clock-only');
+            else
+                this._row.remove_style_class_name('notchfolk-compact-clock-only');
+        }
+        const outerGap = px(clockOnly ? 4 : 12);
         // The karaoke line takes exactly the width of the line being sung: the island narrows and
         // widens with each line, so the wave stays at the notch's right edge and the line shows
         // whole. The button is measured, not its label: its own padding is part of the row's slot.
         // Only a line wider than the screen has room for is cut; the cover and the wave keep their corners.
-        const sides = leftWidth + rightWidth + 4 * px(12) + Math.abs(leftWidth - rightWidth);
+        const sides = leftWidth + rightWidth + 4 * outerGap + Math.abs(leftWidth - rightWidth);
         const room = this._screenWidth ? this._screenWidth - sides - 2 * px(24) : Infinity;
         // The island's width follows the line, within a band: a line much shorter than the last one
         // is drawn in the room the last one took, so the notch does not pump on every short line.
@@ -396,7 +432,7 @@ export const CompactView = GObject.registerClass({
         // centre, side, pad.
         // Split pills: the capsules' container after the row's end takes its width and one more of the row's gaps.
         const extra = this.splitWidth ? this.splitWidth + px(12) : 0;
-        return Math.ceil(4 * px(12) + leftWidth + rightWidth +
+        return Math.ceil(4 * outerGap + leftWidth + rightWidth +
             this._rowPad.width + this._rowEndPad.width + centre) + extra;
     }
 
@@ -418,12 +454,14 @@ export const CompactView = GObject.registerClass({
         // Gaps match `.notchfolk-compact-status` (see `preferredWidth`).
         const gap = px(this._inBar ? 10 : 12);
         const widths = statuses.map(item => item.get_preferred_width(-1)[1] + gap);
-        // The signature covers which statuses are on; the widths cover their sizes changing without
-        // the set changing (a ticking timer, a colder morning): both bring the sides out of level, so
-        // either re-spreads. Widths measured before St has laid the last text change out are close
-        // enough to keep the sides steady.
+        // The signature covers which statuses are on and the widths of those statuses and the flanking
+        // clock, date and privacy dots: any of them can bring the sides out of level, so any change
+        // re-spreads. Widths measured before St has laid the last text change out are close enough to
+        // keep the sides steady.
         const ids = statuses.map(item => this._statusItems.indexOf(item)).join(',');
-        const signature = `${ids}:${widths.join(',')}`;
+        const flanks = [this._clockBox, this._restDate, this._privacyDots]
+            .map(item => item.visible ? item.get_preferred_width(-1)[1] : 0).join(',');
+        const signature = `${ids}:${widths.join(',')}:${flanks}`;
         if (signature === this._statusSignature)
             return;
         // A different set of chips on reshapes the spread; the same set only re-measuring
@@ -556,11 +594,17 @@ export const CompactView = GObject.registerClass({
         this._refresh();
     }
 
-    /** Shows a moon before the time while Do Not Disturb is on. */
+    /** Shows a crossed-out bell before the time while Do Not Disturb is on and the clock is present. */
     set doNotDisturb(on) {
-        if (on === this._moon.visible)
+        this._dnd = Boolean(on);
+        this._syncDnd();
+    }
+
+    _syncDnd() {
+        const visible = Boolean(this._dnd) && !this._clockAway;
+        if (visible === this._moon.visible)
             return;
-        this._moon.visible = on;
+        this._moon.visible = visible;
         this._refresh();
     }
 
@@ -632,6 +676,16 @@ export const CompactView = GObject.registerClass({
             return;
         this._split = enabled;
         this._refresh();
+    }
+
+    pageUnder(x, y) {
+        const signs = [
+            ['focus', [this._ring, this._secondRing, this._thirdRing, this._timerTime, this._timerStatus]],
+            ['music', [this._musicArt, this._secondArt, this._thirdArt, this._bars, this._musicStatus]],
+            ['call', [this._callIcon, this._secondPhone, this._callStatus, this._callTime, this._micOff, this._splitMicOff]],
+            ['notifications', [this._moon, this._notificationStatus]],
+        ];
+        return statusPageAt(signs, x, y);
     }
 
     /** A split capsule's width in stage pixels: as wide as the pill is tall, so the capsule is round. */
@@ -788,14 +842,17 @@ export const CompactView = GObject.registerClass({
         // The vitals' own number: none, the temperature, or the CPU - a visitor beside the wave.
         const vitalWanted = this._settings.get_string('vitals-closed-island');
         const vitals = this._daemon.state?.vitals;
-        if (vitalWanted === 'none' || !vitals) {
+        const temperature = vitals?.temperature_c;
+        const available = vitalWanted === 'temperature'
+            ? Number.isFinite(temperature) && temperature > 0
+            : vitals && metricAvailable(vitals.cpu_available, vitals.cpu_percent);
+        if (vitalWanted === 'none' || !vitals || !available) {
             this._vitalLabel.visible = false;
         } else {
             this._vitalLabel.visible = true;
             this._vitalLabel.text = vitalWanted === 'temperature'
-                ? `${Math.round(vitals.temperature_c)}°` : `${Math.round(vitals.cpu_percent)}%`;
+                ? `${Math.round(temperature)}°` : `${Math.round(vitals.cpu_percent)}%`;
         }
-        this._restDate.visible = !this._isServiceDown;
         // The karaoke: the sung line in the centre while the switch is on, a song plays and
         // its lyrics are synced - the clock and the date wait, the art and the wave already
         // in their corners. Anything else leaves the closed island as it is.
@@ -812,7 +869,6 @@ export const CompactView = GObject.registerClass({
         this._karaokeButton.visible = this._karaokeActive;
         this._assistantButton.visible = !this._karaokeActive;
         this._clockBox.visible = !this._karaokeActive && !this._isServiceDown;
-        this._restDate.visible = !this._isServiceDown && !this._karaokeActive;
         // The line is on screen before the width is measured: a blank centre would measure its floor.
         if (this._karaokeActive && !this._karaokeText.text)
             this._karaokeText.text = this._karaokeLines[0]?.text ?? '';
@@ -821,6 +877,7 @@ export const CompactView = GObject.registerClass({
         // the clock and the date wait, as they do for the karaoke line, which keeps the centre to itself.
         this._showsSong = !this._isServiceDown && playing && hasTrack && !this._karaokeActive
             && this._settings.get_boolean('compact-song-title');
+        this._syncDateVisibility(recording);
         this._syncSongTexts(nowPlaying);
         // The dots' own update() decides their visibility from what is on; the switch
         // decides by handing it an empty set when off.
@@ -840,6 +897,7 @@ export const CompactView = GObject.registerClass({
             // Sharing with a phone stays visible even when other privacy indicators are off.
             phone: Boolean(this._daemon.state.share?.active),
         } : {});
+        this._spreadStatuses(statuses);
 
         const opacity = playing ? 255 : PAUSED_OPACITY;
         if (!restsAt(this._bars, 'opacity', opacity))
@@ -891,13 +949,13 @@ export const CompactView = GObject.registerClass({
             return;
         }
         const remaining = pomodoro.running ? Math.max(0, pomodoro.ends_at_ms - Format.nowMs()) : pomodoro.remaining_ms;
-        this._timerTime.text = Format.duration(remaining);
+        this._timerTime.text = Format.duration(Math.ceil(remaining / 1000) * 1000);
         const [r, g, b] = timerColor(pomodoro.phase);
         const style = `color: rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)});`;
         if (this._timerTime.style !== style)
             this._timerTime.style = style;
         if (pomodoro.running)
-            this._later('timer', remaining % 1000 || 1000, () => this._tickTimer());
+            this._later('timer', remaining % 1000 + 20, () => this._tickTimer());
         else
             this._cancel('timer');
     }
@@ -924,11 +982,10 @@ export const CompactView = GObject.registerClass({
             this._cancel('ring');
             return;
         }
-        const remaining = pomodoro.running
-            ? Math.max(0, pomodoro.ends_at_ms - Format.nowMs())
-            : pomodoro.remaining_ms;
-        // Progress is elapsed, so the selected chip or capsule ring fills as the timer runs.
-        ring.progress = 1 - remaining / pomodoro.duration_ms;
+        const now = Format.nowMs();
+        const remaining = pomodoro.running ? Math.max(0, pomodoro.ends_at_ms - now) : pomodoro.remaining_ms;
+        // The selected chip or capsule ring drains as the phase runs.
+        ring.progress = leftOf(pomodoro, now);
         // The next minute turns on the ring's next refresh, or a moment after it if that comes first.
         if (pomodoro.running)
             this._later('ring', Math.min(RING_REFRESH_S * 1000, remaining % 60000 + 50), () => this._refreshRing());
@@ -972,8 +1029,17 @@ export const CompactView = GObject.registerClass({
 
     /** Bars dance only when on screen, the user is here and the song plays. */
     _syncBars() {
-        this._bars.playing = this.mapped && !this._idle &&
+        const playing = this.mapped && !this._idle &&
             !this._settings.get_strv('hidden-pages').includes('music') && Playback.isPlaying(this._daemon.state.nowPlaying);
+        this._bars.playing = playing;
+        const follows = playing && this._bars.mapped && this._settings.get_boolean('bars-follow-music');
+        if (follows === this._followsMusic)
+            return;
+        this._followsMusic = follows;
+        if (follows)
+            Cava.listen(this._onLevels);
+        else
+            Cava.unlisten(this._onLevels);
     }
 
     /** Shows how long the screen has been recording, once a second while on screen. */
@@ -1041,6 +1107,16 @@ export const CompactView = GObject.registerClass({
         }
     }
 
+    _syncDateVisibility(recording) {
+        this._restDate.visible = clockDateVisible({
+            enabled: this._settings.get_boolean('clock-date'),
+            recording,
+            showsSong: this._showsSong,
+            karaoke: this._karaokeActive,
+            serviceDown: this._isServiceDown,
+        });
+    }
+
     /** The clock and the date, or - while `_showsSong` - the song's title and artist in their places. */
     _syncSongTexts(nowPlaying) {
         if (this._showsSong) {
@@ -1083,7 +1159,7 @@ export const CompactView = GObject.registerClass({
         // drops it here too. Times in lists keep AM or PM; they go through Format.timeOfDay, not clockParts.
         const {time, meridiem} = Format.clockParts();
         this._clock.text = meridiem ? `${time} ${meridiem}` : time;
-        const date = Format.numericDate();
+        const date = this._settings.get_boolean('clock-date') ? Format.numericDate() : '';
         if (date !== this._restDate.text) {
             this._restDate.text = date;
             if (this.mapped) {
@@ -1154,8 +1230,8 @@ export const CompactView = GObject.registerClass({
 
     /** The assistant's shape and colours, from Settings (see bot.js). */
     _botLook() {
-        return {shape: this._settings.get_string('bot-shape'),
-            palette: paletteFor(this._settings.get_string('bot-color'), this._settings.get_string('bot-glow'))};
+        const shape = this._settings.get_string('bot-shape');
+        return {shape, palette: paletteFor(this._settings.get_string('bot-color'), this._settings.get_string('bot-glow'), shape)};
     }
 
     /** Stops timers and signals, and destroys the signs not in a slot right now. */
@@ -1171,11 +1247,15 @@ export const CompactView = GObject.registerClass({
             this._cancel(name);
         this._daemon.disconnect(this._daemonChanged);
         this._settings.disconnect(this._settingsChanged);
+        this._settings.disconnect(this._vitalChanged);
         this._settings.disconnect(this._openOnChanged);
         for (const id of this._compactChanged)
             this._settings.disconnect(id);
         this._settings.disconnect(this._karaokeChanged);
         this._settings.disconnect(this._songTitleChanged);
+        this._settings.disconnect(this._clockDateChanged);
+        this._settings.disconnect(this._barsChanged);
+        Cava.unlisten(this._onLevels);
         this._cancelKaraokeTick();
         this._settings.disconnect(this._pagesChanged);
         for (const id of this._botLookChanged)

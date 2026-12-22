@@ -45,3 +45,9 @@ export function blendsIntoBar({onBar, blendsIn, pill, barHidden}) {
 export function restsAsTab(rest, overFullscreen) {
     return rest === 'tab' && !overFullscreen;
 }
+
+/** The standalone island's hover target follows its settled width on its own display. */
+export function atIslandEdge(monitor, width, depth, x, y) {
+    return y >= monitor.y && y < monitor.y + depth &&
+        Math.abs(x - (monitor.x + monitor.width / 2)) < width / 2;
+}

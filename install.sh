@@ -22,6 +22,70 @@ step() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 
 [ "$(id -u)" -ne 0 ] || { echo "Run this as yourself, without sudo: Notchfolk installs to your own home folder." >&2; exit 1; }
 # One install at a time (an update clicked in Settings and one run in a terminal): the second stops.
+HAD_DATA=0
+[ ! -d "$DATA/notchfolk" ] || HAD_DATA=1
+# An update keeps the user's choices; only a first install sets Notchfolk's look.
+# Settings still saved (Notchfolk uninstalled, now back) count as an update too.
+if [ -d "$DATA/gnome-shell/extensions/$UUID" ] || [ -x "$BINDIR/notchfolkd" ] ||
+    [ -n "$(dconf list /org/gnome/shell/extensions/notchfolk/ 2>/dev/null)" ]; then
+    FIRST=0
+else
+    FIRST=1
+fi
+
+settle_clock_date() {
+    local marker="$DATA/notchfolk/clock-date-default" value=true
+    local temporary="$DATA/notchfolk/.clock-date-default.new.$$"
+    [ ! -e "$marker" ] || return 0
+    if [ "$1" = 1 ] && [ "$2" = 0 ]; then
+        value=false
+    fi
+    install -d -m 700 "$DATA/notchfolk"
+    install -m 600 /dev/null "$temporary"
+    printf '%s\n' "$value" > "$temporary"
+    if ln "$temporary" "$marker" 2>/dev/null; then
+        rm -f "$temporary"
+    else
+        rm -f "$temporary"
+        [ -e "$marker" ]
+    fi
+}
+
+publish_fresh_clock_date() {
+    [ "$FIRST" = 1 ] && [ "$HAD_DATA" = 0 ] || return 0
+    [ ! -d "$DATA/notchfolk" ] || return 0
+    local staging="$DATA/.notchfolk-clock-date"
+    local temporary="$staging/.clock-date-default.new.$$" entry
+    mkdir -p "$DATA"
+    if [ -e "$staging" ]; then
+        [ -d "$staging" ] || return 1
+        if [ -e "$staging/clock-date-default" ] &&
+            [ "$(cat "$staging/clock-date-default")" != false ]; then
+            return 1
+        fi
+        for entry in "$staging"/* "$staging"/.[!.]* "$staging"/..?*; do
+            [ -e "$entry" ] || continue
+            case "$entry" in
+                "$staging/clock-date-default"|"$staging/.clock-date-default.new."*) ;;
+                *) return 1 ;;
+            esac
+        done
+    else
+        mkdir -m 700 "$staging"
+    fi
+    install -d -m 700 "$staging"
+    install -m 600 /dev/null "$temporary"
+    printf 'false\n' > "$temporary"
+    if ln "$temporary" "$staging/clock-date-default" 2>/dev/null; then
+        rm -f "$temporary"
+    else
+        rm -f "$temporary"
+        [ -e "$staging/clock-date-default" ]
+    fi
+    mv -T "$staging" "$DATA/notchfolk"
+}
+publish_fresh_clock_date
+
 mkdir -p "$DATA/notchfolk"
 if command -v flock >/dev/null; then
     exec 9>"$DATA/notchfolk/install.lock"
@@ -33,20 +97,14 @@ put() {
     mv -f "$2.new" "$2"
 }
 VERSION="$(grep -oE '"version-name": *"[^"]*"' gnome-extension/metadata.json | cut -d'"' -f4)"
-# An update keeps the user's choices; only a first install sets Notchfolk's look.
-# Settings still saved (Notchfolk uninstalled, now back) count as an update too.
-if [ -d "$DATA/gnome-shell/extensions/$UUID" ] || [ -x "$BINDIR/notchfolkd" ] ||
-    [ -n "$(dconf list /org/gnome/shell/extensions/notchfolk/ 2>/dev/null)" ]; then
-    FIRST=0
-else
-    FIRST=1
-fi
 
 # Installs a service file from data/, pointing it at the installed binaries.
 install_service() {
     sed "s|@BINDIR@|$BINDIR|" "data/$1" > "$WORK/$1"
     install -Dm644 "$WORK/$1" "$2/$1"
 }
+
+settle_clock_date "$FIRST" "$HAD_DATA"
 
 SHELF=0
 TERMINAL=0

@@ -9,6 +9,7 @@ import {dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
+import {BATTERY_SIZES} from '../../gnome-extension/src/batteryRules.js';
 import {CARD_PAGES, DEFAULT_HOME_CARDS} from '../../gnome-extension/src/homeRules.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -48,6 +49,35 @@ test('the schema default and prefs rows use the pure Home card contract', () => 
     const keys = Object.fromEntries([...body.matchAll(/(\w+): '([^']+)'/g)].map(match => [match[1], match[2]]));
     assert.deepEqual(keys, {apps: 'app-usage', devices: 'devices-page', phone: 'phone-page', weather: 'weather-enabled',
         usage: 'usage-enabled', router: 'router-enabled'});
+});
+
+test('Home rows may reach three quarters of the display while Notifications keeps half', () => {
+    const controller = source('gnome-extension/src/controller.js');
+    assert.ok(controller.includes('const HOME_SHARE = 0.75;'));
+    const start = controller.indexOf('    _syncNotificationsRoom() {');
+    const end = controller.indexOf('\n    /**', start);
+    const sync = controller.slice(start, end);
+    assert.ok(sync.includes('this._expanded.pageRoom = down(HOME_SHARE)'));
+    assert.ok(sync.includes('? down(1 / 2) : null'));
+});
+
+test('Home aligns its month title with the first two-digit date column', () => {
+    const home = source('gnome-extension/src/pages/home.js');
+    assert.ok(home.includes('body.title = title;'));
+    assert.ok(home.includes('vfunc_allocate(box) {'));
+    assert.ok(home.includes('const inset = (box.get_width() / 7 - day.width) / 2;'));
+    assert.ok(home.includes('this.title.translation_x = Math.round(box.x1 - this.title.allocation.x1 + Math.max(0, inset));'));
+});
+
+test('Home draws device batteries and keeps Music glass shade without text or icon shadows', () => {
+    assert.deepEqual(BATTERY_SIZES.home, [26, 12]);
+    const home = source('gnome-extension/src/pages/home.js');
+    assert.ok(home.includes('new BatteryPill(BATTERY_SIZES.home)'));
+    assert.ok(home.includes('battery.setLevel(percent, device.charging)'));
+    const css = source('gnome-extension/stylesheet.css');
+    assert.ok(css.includes('.notchfolk-home-music-shade { border-radius: 12px; background-color: rgba(0, 0, 0, 0.2); }'));
+    assert.ok(!css.includes('.notchfolk-home-music.cover .notchfolk-home-music-artist,'));
+    assert.ok(!css.includes('.notchfolk-home-music.cover .notchfolk-home-music-transport StIcon'));
 });
 
 test('reminder strikes measure text at resource scale on both the full page and Home', () => {

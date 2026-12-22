@@ -10,6 +10,13 @@ const HEIGHT_SHARE = 0.75;
 const WIDTH_SHARE = 0.5;
 const LEAST = 0.8;
 
+/** The displays whose logical sizes the island must fit. Primary-only ignores every secondary display; without a
+ * primary monitor it falls back to all of them. */
+export function zoomDisplays(monitors, primaryMonitor, mode, scale = 1) {
+    const held = mode === 'primary' && primaryMonitor ? [primaryMonitor] : monitors;
+    return held.map(monitor => [monitor.width / scale, monitor.height / scale]);
+}
+
 /** How many times its CSS sizes the island is drawn (`displays`: [width, height] in logical px): GNOME's Text Size
  * `text`, no larger than lets the open island at its widest and tallest. */
 export function textZoom(text, displays, {widest, tallest, usual}) {

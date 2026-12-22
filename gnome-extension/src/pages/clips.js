@@ -13,8 +13,8 @@ import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import {CARD_PICTURE, LARGE_PICTURE, thumbSize} from '../clipRules.js';
-import {VERTICAL, iconSize, onUiScale, uiScale} from '../compat.js';
+import {CARD_PICTURE, LARGE_PICTURE, stepSelection, thumbSize} from '../clipRules.js';
+import {VERTICAL, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import * as Format from '../format.js';
 import {icon, iconButton, label, scrollSideways, wrapLines} from '../widgets.js';
 import {SHELF_CAPACITY} from './files.js';
@@ -29,6 +29,93 @@ const CARDS_PER_IDLE = 6;
 const FEEDBACK_MS = 900;
 /** Looks like code: braces, semicolons at line ends, arrows, tags, indents. */
 const CODE_PATTERN = /[{};]\s*$|=>|<\/?[a-z][\w-]*>|^\s{2,}\S|\b(function|const|def|class|import|return)\b/m;
+const GAP = 8;
+
+const ClipsGrid = GObject.registerClass(
+class ClipsGrid extends Clutter.LayoutManager {
+    _init() {
+        super._init();
+        this._vertical = false;
+        this._columns = 1;
+    }
+
+    set vertical(vertical) {
+        if (vertical === this._vertical)
+            return;
+        this._vertical = vertical;
+        this.layout_changed();
+    }
+
+    set columns(columns) {
+        if (columns === this._columns)
+            return;
+        this._columns = columns;
+        this.layout_changed();
+    }
+
+    _visible(container) {
+        return container.get_children().filter(child => child.visible);
+    }
+
+    _cardHeight(cards, cellWidth) {
+        return cards.length > 0 ? cards[0].get_preferred_height(cellWidth)[1] : 0;
+    }
+
+    vfunc_get_preferred_width(container, forHeight) {
+        if (this._vertical)
+            return [0, 0];
+        const cards = this._visible(container);
+        if (cards.length === 0)
+            return [0, 0];
+        const gap = px(GAP);
+        const [, cardWidth] = cards[0].get_preferred_width(forHeight);
+        return [0, cards.length * cardWidth + (cards.length - 1) * gap];
+    }
+
+    vfunc_get_preferred_height(container, forWidth) {
+        const cards = this._visible(container);
+        if (cards.length === 0)
+            return [0, 0];
+        const gap = px(GAP);
+        if (!this._vertical) {
+            const height = this._cardHeight(cards, -1);
+            return [height, height];
+        }
+        const cols = this._columns;
+        const cellWidth = forWidth >= 0 ? Math.max(0, (forWidth - gap * (cols - 1)) / cols) : -1;
+        const rowHeight = this._cardHeight(cards, cellWidth);
+        const rows = Math.ceil(cards.length / cols);
+        const height = rows * rowHeight + (rows - 1) * gap;
+        return [height, height];
+    }
+
+    vfunc_allocate(container, box) {
+        const cards = this._visible(container);
+        if (cards.length === 0)
+            return;
+        const gap = px(GAP);
+        if (!this._vertical) {
+            const [, cardWidth] = cards[0].get_preferred_width(-1);
+            const cardHeight = this._cardHeight(cards, cardWidth);
+            cards.forEach((card, index) => {
+                const x = box.x1 + index * (cardWidth + gap);
+                card.allocate(Clutter.ActorBox.new(Math.round(x), box.y1, Math.round(x + cardWidth), box.y1 + cardHeight));
+            });
+            return;
+        }
+        const cols = this._columns;
+        const width = box.get_width();
+        const cell = Math.max(0, (width - gap * (cols - 1)) / cols);
+        const rowHeight = this._cardHeight(cards, cell);
+        cards.forEach((card, index) => {
+            const col = index % cols;
+            const row = Math.floor(index / cols);
+            const x = box.x1 + col * (cell + gap);
+            const y = box.y1 + row * (rowHeight + gap);
+            card.allocate(Clutter.ActorBox.new(Math.round(x), Math.round(y), Math.round(x + cell), Math.round(y + rowHeight)));
+        });
+    }
+});
 
 /** The app that an item was copied from, if it is still installed. */
 function appFor(appId) {
@@ -83,6 +170,8 @@ export const ClipsView = GObject.registerClass({
         this._searches = 0;
         this._selected = 0;
         this._keyboard = false;
+        this._vertical = false;
+        this._columns = 1;
         /** Every item, pinned first; the cards of those that match `kind` and `query` show. */
         this._all = [];
         this._shown = [];
@@ -93,7 +182,8 @@ export const ClipsView = GObject.registerClass({
         /** Whether the cards are drawn for Large's taller page (see `large`). */
         this._large = false;
 
-        this._strip = new St.BoxLayout({style_class: 'notchfolk-clips'});
+        this._layout = new ClipsGrid();
+        this._strip = new St.Viewport({style_class: 'notchfolk-clips', layout_manager: this._layout});
         this._scroll = new St.ScrollView({
             style_class: 'notchfolk-clips-scroll',
             hscrollbar_policy: St.PolicyType.EXTERNAL,
@@ -134,6 +224,43 @@ export const ClipsView = GObject.registerClass({
      * is drawn again at the next `update`. */
     set large(large) {
         this._large = large;
+    }
+
+    set vertical(vertical) {
+        vertical = Boolean(vertical);
+        if (vertical === this._vertical)
+            return;
+        this._vertical = vertical;
+        this._layout.vertical = vertical;
+        if (vertical) {
+            this._strip.add_style_class_name('notchfolk-clips-vertical');
+            this._scroll.add_style_class_name('notchfolk-clips-scroll-vertical');
+            this._scroll.hscrollbar_policy = St.PolicyType.NEVER;
+            this._scroll.vscrollbar_policy = St.PolicyType.EXTERNAL;
+        } else {
+            this._strip.remove_style_class_name('notchfolk-clips-vertical');
+            this._scroll.remove_style_class_name('notchfolk-clips-scroll-vertical');
+            this._scroll.hscrollbar_policy = St.PolicyType.EXTERNAL;
+            this._scroll.vscrollbar_policy = St.PolicyType.NEVER;
+        }
+        for (const card of this._cards.values())
+            card.destroy();
+        this._cards.clear();
+        this._filter();
+    }
+
+    set columns(columns) {
+        columns = Math.min(3, Math.max(1, Math.trunc(columns) || 1));
+        if (columns === this._columns)
+            return;
+        this._columns = columns;
+        this._layout.columns = columns;
+        if (this._vertical) {
+            for (const card of this._cards.values())
+                card.destroy();
+            this._cards.clear();
+            this._filter();
+        }
     }
 
     /** Shows only items of `kind` ('text', 'link', 'image', 'files'), or all. */
@@ -234,7 +361,8 @@ export const ClipsView = GObject.registerClass({
             card.visible = ids.has(id);
 
         this._cancelPending();
-        this._addCards(FIRST_CARDS, FIRST_CARDS);
+        const first = this._vertical ? FIRST_CARDS * this._columns : FIRST_CARDS;
+        this._addCards(first, first);
         if (this._undrawn()) {
             this._pending = GLib.idle_add(GLib.PRIORITY_LOW, () => {
                 this._addCards(CARDS_PER_IDLE);
@@ -319,24 +447,38 @@ export const ClipsView = GObject.registerClass({
         this._syncSelection();
     }
 
-    /** Moves the keyboard selection by `step` cards. */
+    /** Moves the keyboard selection by `{dx, dy}` (or a flat `step`) across the cards shown. */
     moveSelection(step) {
         if (this._shown.length === 0)
             return;
-        this._selected = Math.min(this._shown.length - 1, Math.max(0, this._selected + step));
+        const delta = typeof step === 'number' ? {dx: step} : step;
+        this._selected = stepSelection(this._selected, this._shown.length, delta, {
+            vertical: this._vertical,
+            columns: this._columns,
+        });
         // Arrowing faster than the cards are drawn.
         this._addCards(Infinity, this._selected + 1);
         // Keep the selected card in view.
-        // Cards just drawn have no position yet; all are the same width.
         const first = this._cards.get(this._shown[0].id);
-        const spacing = this._strip.get_theme_node().get_length('spacing');
-        const width = first.width;
-        const x = this._selected * (width + spacing);
-        const adjustment = this._scroll.hadjustment;
-        if (x < adjustment.value)
-            adjustment.ease(x, {duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-        else if (x + width > adjustment.value + adjustment.page_size)
-            adjustment.ease(x + width - adjustment.page_size, {duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        const spacing = px(GAP);
+        if (this._vertical) {
+            const height = first.height;
+            const row = Math.floor(this._selected / this._columns);
+            const y = row * (height + spacing);
+            const adjustment = this._scroll.vadjustment;
+            if (y < adjustment.value)
+                adjustment.ease(y, {duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            else if (y + height > adjustment.value + adjustment.page_size)
+                adjustment.ease(y + height - adjustment.page_size, {duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        } else {
+            const width = first.width;
+            const x = this._selected * (width + spacing);
+            const adjustment = this._scroll.hadjustment;
+            if (x < adjustment.value)
+                adjustment.ease(x, {duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            else if (x + width > adjustment.value + adjustment.page_size)
+                adjustment.ease(x + width - adjustment.page_size, {duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        }
     }
 
     /** Chooses the selected card, as Enter does. */
@@ -366,6 +508,8 @@ export const ClipsView = GObject.registerClass({
 
     /** Any wheel direction moves the strip sideways, once it overflows. */
     _onScroll(event) {
+        if (this._vertical)
+            return Clutter.EVENT_PROPAGATE;
         return scrollSideways(this._scroll, event);
     }
 
@@ -373,12 +517,13 @@ export const ClipsView = GObject.registerClass({
 
     /** Body, hover actions, header and a feedback layer, stacked. */
     _card(item) {
+        const modeClass = this._vertical ? 'notchfolk-clip-vertical' : 'notchfolk-clip-horizontal';
         const card = new St.Widget({
-            style_class: `notchfolk-clip notchfolk-clip-${item.kind}`,
+            style_class: `notchfolk-clip ${modeClass} notchfolk-clip-${item.kind}`,
             layout_manager: new Clutter.BinLayout(),
             reactive: true,
             track_hover: true,
-            x_expand: false,
+            x_expand: this._vertical,
             y_expand: false,
             // At its own height, from the row's top: a taller page doesn't stretch it.
             y_align: Clutter.ActorAlign.START,
@@ -387,9 +532,10 @@ export const ClipsView = GObject.registerClass({
         });
         card.set_pivot_point(0.5, 0.5);
         card.add_child(this._body(item));
+        const header = this._header(item, card);
+        card.add_child(header);
         const actions = this._actions(item, card);
         card.add_child(actions);
-        card.add_child(this._header(item, card));
 
         const feedback = new St.BoxLayout({
             style_class: 'notchfolk-clip-feedback',
@@ -407,7 +553,11 @@ export const ClipsView = GObject.registerClass({
         card.add_child(feedback);
         card._feedback = feedback;
 
-        card.connect('notify::hover', () => actions.ease({opacity: card.hover ? 255 : 0, duration: 120}));
+        card.connect('notify::hover', () => {
+            actions.ease({opacity: card.hover ? 255 : 0, duration: 120});
+            if (header._atEnd)
+                header._age.ease({opacity: card.hover ? 0 : 255, duration: 120});
+        });
         card.connect('button-release-event', (_actor, event) => {
             if (event.get_button() !== Clutter.BUTTON_PRIMARY)
                 return Clutter.EVENT_PROPAGATE;
@@ -452,23 +602,31 @@ export const ClipsView = GObject.registerClass({
         });
     }
 
-    /** Pin, app icon and age in the top-left corner. */
+    /** Pin, source app and age along the top; over a picture, a pill in the corner. */
     _header(item, card) {
+        const app = appFor(item.app_id);
+        const named = Boolean(app) && (item.kind !== 'image' || this._vertical);
         const header = new St.BoxLayout({
             style_class: 'notchfolk-clip-header',
             x_expand: true,
             y_expand: true,
-            x_align: Clutter.ActorAlign.START,
+            x_align: named ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.START,
             y_align: Clutter.ActorAlign.START,
         });
-        const app = appFor(item.app_id);
         if (item.pinned)
             header.add_child(new St.Icon({gicon: icon('notchfolk-pin-fill'), icon_size: iconSize(11), style_class: 'notchfolk-clip-pin', y_align: Clutter.ActorAlign.CENTER}));
         if (app)
-            header.add_child(new St.Icon({gicon: app.get_icon(), icon_size: iconSize(13), y_align: Clutter.ActorAlign.CENTER}));
+            header.add_child(new St.Icon({gicon: app.get_icon(), icon_size: iconSize(14), y_align: Clutter.ActorAlign.CENTER}));
+        if (named) {
+            const name = label(app.get_name(), 'notchfolk-clip-app', {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+            name.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            header.add_child(name);
+        }
+        header._atEnd = named;
         const age = GLib.DateTime.new_from_unix_local(Math.floor(item.at_ms / 1000));
         const ageLabel = label(Format.ago(age), 'notchfolk-clip-age', {y_align: Clutter.ActorAlign.CENTER});
         card._age = [ageLabel, age];
+        header._age = ageLabel;
         header.add_child(ageLabel);
         return header;
     }
@@ -477,11 +635,41 @@ export const ClipsView = GObject.registerClass({
     _body(item) {
         switch (item.kind) {
         case 'image': {
-            const body = new St.Widget({style_class: 'notchfolk-clip-thumb', x_expand: true, y_expand: true});
             // Large's own thumbnail once notchfolkd has made it; the card's until then.
             const [thumb, thumbWidth, thumbHeight] = this._large && item.large_thumb
                 ? [item.large_thumb, item.large_thumb_width, item.large_thumb_height]
                 : [item.thumb, item.thumb_width, item.thumb_height];
+            if (this._vertical) {
+                const layers = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
+                const preview = new St.Widget({
+                    style_class: 'notchfolk-clip-thumb-box',
+                    x_expand: true,
+                    y_expand: true,
+                    x_align: Clutter.ActorAlign.START,
+                    y_align: Clutter.ActorAlign.CENTER,
+                });
+                if (thumb) {
+                    const uri = GLib.filename_to_uri(thumb, null).replace(/"/g, '%22');
+                    preview.style = `background-image: url("${uri}");`;
+                }
+                layers.add_child(preview);
+                const meta = new St.BoxLayout({style_class: 'notchfolk-clip-body notchfolk-clip-files-row', x_expand: true, y_expand: true});
+                if (this._columns >= 3 && item.width && item.height) {
+                    const dimensions = label(`${item.width}×${item.height}`, 'notchfolk-clip-file-name', {y_align: Clutter.ActorAlign.CENTER});
+                    dimensions.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+                    meta.add_child(dimensions);
+                } else {
+                    meta.add_child(label('Image', 'notchfolk-clip-file-name', {y_align: Clutter.ActorAlign.CENTER}));
+                    if (item.width && item.height) {
+                        const dimensions = label(`${item.width} × ${item.height}`, 'notchfolk-clip-subtle', {y_align: Clutter.ActorAlign.CENTER});
+                        dimensions.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+                        meta.add_child(dimensions);
+                    }
+                }
+                layers.add_child(meta);
+                return layers;
+            }
+            const body = new St.Widget({style_class: 'notchfolk-clip-thumb', x_expand: true, y_expand: true});
             if (thumb) {
                 const uri = GLib.filename_to_uri(thumb, null).replace(/"/g, '%22');
                 // Sized for the screen's pixels: 2 per CSS px on a 200% display, by St's scale or the monitor's.
@@ -508,9 +696,24 @@ export const ClipsView = GObject.registerClass({
             return layers;
         }
         case 'files': {
-            const box = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-clip-body', x_expand: true, y_expand: true});
             const names = item.preview.split('\n');
             const [type] = Gio.content_type_guess(names[0], null);
+            if (this._vertical) {
+                const row = new St.BoxLayout({style_class: 'notchfolk-clip-body notchfolk-clip-files-row', x_expand: true, y_expand: true});
+                row.add_child(new St.Icon({
+                    gicon: Gio.content_type_get_icon(type),
+                    icon_size: iconSize(20),
+                    style_class: 'notchfolk-clip-file-icon',
+                    y_align: Clutter.ActorAlign.CENTER,
+                }));
+                const name = label(names[0], 'notchfolk-clip-file-name', {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+                name.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
+                row.add_child(name);
+                if (names.length > 1)
+                    row.add_child(label(`+${names.length - 1} more`, 'notchfolk-clip-subtle', {y_align: Clutter.ActorAlign.CENTER}));
+                return row;
+            }
+            const box = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-clip-body', x_expand: true, y_expand: true});
             // Large's taller card: a larger icon, and the names at its foot, where an image's size sits.
             box.add_child(new St.Icon({
                 gicon: Gio.content_type_get_icon(type),
@@ -543,7 +746,7 @@ export const ClipsView = GObject.registerClass({
             // Leading blank lines and long runs of spaces waste the card.
             const shown = code ? item.preview.replace(/^\s*\n/, '') : item.preview.replace(/\s+/g, ' ').trim();
             // The card's height for its lines: else the text asks for one line and is cut there.
-            const text = label(shown.slice(0, 160), code ? 'notchfolk-clip-text notchfolk-clip-code' : 'notchfolk-clip-text',
+            const text = label(shown.slice(0, this._vertical ? 300 : 160), code ? 'notchfolk-clip-text notchfolk-clip-code' : 'notchfolk-clip-text',
                 {y_expand: true, y_align: Clutter.ActorAlign.FILL});
             wrapLines(text, Pango.EllipsizeMode.END);
             box.add_child(text);

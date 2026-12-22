@@ -85,14 +85,17 @@ test('Large draws taller, wider clipboard cards', () => {
 
 test('clipboard cards are drawn for the size the page is at', () => {
     const clips = read('src/pages/clips.js');
-    assert.ok(clips.includes("import {CARD_PICTURE, LARGE_PICTURE, thumbSize} from '../clipRules.js';"),
-        'clips.js imports both pictures');
+    assert.ok(clips.includes('CARD_PICTURE') && clips.includes('LARGE_PICTURE') && clips.includes('thumbSize'),
+        'clips.js keeps both pictures and their sizing rule');
     assert.ok(clips.includes('set large(large) {'), 'clips.js has the large setter');
     assert.ok(clips.includes("this._large ? 'large' : 'standard'"),
         'the card key includes the size, so a toggle redraws every card');
+    assert.ok(clips.includes('item.large_thumb'), 'Large keeps its own thumbnail path');
     assert.ok(clips.includes('thumbSize(thumbWidth, thumbHeight, density, this._large ? LARGE_PICTURE : CARD_PICTURE)'),
-        'the thumbnail is sized for the card’s own picture');
-    const shelf = method(read('src/pages/shelf.js'), 'onPageHeight(height) {');
-    assert.match(shelf, /this\._clips\.large = height > PAGE_HEIGHT;/, 'the page tells the cards its size');
+        'the horizontal thumbnail is sized for the card’s own picture');
+    const shelf = method(read('src/pages/shelf.js'), 'onPageHeight(_height) {');
+    assert.match(shelf, /const large = this\.has_style_class_name\('notchfolk-large'\);/,
+        'custom clipboard height does not impersonate the Large setting');
+    assert.match(shelf, /this\._clips\.large = large;/, 'the actual Large class tells the cards its size');
     assert.match(shelf, /notchfolk-shelf-large/, 'the page carries the stylesheet’s Large class');
 });

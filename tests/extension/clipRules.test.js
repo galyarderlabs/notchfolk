@@ -11,7 +11,10 @@ import {dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-import {CARD_PICTURE, HIDE_WHILE_SHARING, LARGE_PICTURE, clipsVisibility, thumbSize} from '../../gnome-extension/src/clipRules.js';
+import {
+    CARD_PICTURE, HIDE_WHILE_SHARING, LARGE_PICTURE,
+    clipsVisibility, clipboardHeight, pasteForInput, stepSelection, thumbSize,
+} from '../../gnome-extension/src/clipRules.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schema = readFileSync(resolve(root, 'gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml'), 'utf8');
@@ -121,8 +124,8 @@ test('Settings offers the switch, greyed out while the Shelf page or the history
 });
 
 test('the Shelf gate goes through clipsVisibility and follows both keys', () => {
-    assert.ok(shelf.includes("import {HIDE_WHILE_SHARING, clipsVisibility} from '../clipRules.js';"),
-        'shelf.js does not import the gate from clipRules.js');
+    assert.ok(shelf.includes("import {HIDE_WHILE_SHARING, clipboardHeight, clipsVisibility, pasteForInput} from '../clipRules.js';"),
+        'shelf.js does not import the clipboard rules from clipRules.js');
     assert.ok(shelf.includes("['clipboard-history', HIDE_WHILE_SHARING]"),
         'shelf.js does not refresh the cards when either key changes');
     assert.ok(shelf.includes('hideWhileSharing: this._settings.get_boolean(HIDE_WHILE_SHARING)'),
@@ -145,4 +148,95 @@ test('other sensitive surfaces keep their automatic protection while sharing', (
     const call = readFileSync(resolve(root, 'gnome-extension/src/pages/call.js'), 'utf8');
     assert.ok(call.includes("return {hint: 'Hidden while sharing'};"),
         'the call preview no longer hides while sharing');
+});
+
+test('stepSelection moves linearly in horizontal and one-column vertical modes', () => {
+    assert.equal(stepSelection(0, 5, {dx: -1}, {vertical: false, columns: 3}), 0);
+    assert.equal(stepSelection(0, 5, {dx: 1}, {vertical: false, columns: 3}), 1);
+    assert.equal(stepSelection(2, 5, {dy: -1}, {vertical: false, columns: 3}), 1);
+    assert.equal(stepSelection(2, 5, {dy: 1}, {vertical: false, columns: 3}), 3);
+    assert.equal(stepSelection(2, 5, {dy: 1}, {vertical: true, columns: 1}), 3);
+    assert.equal(stepSelection(4, 5, {dy: 1}, {vertical: true, columns: 1}), 4);
+});
+
+test('stepSelection navigates two and three column grids including incomplete final rows', () => {
+    const grid3 = {vertical: true, columns: 3};
+    assert.equal(stepSelection(0, 7, {dx: 1}, grid3), 1);
+    assert.equal(stepSelection(2, 7, {dx: 1}, grid3), 3);
+    assert.equal(stepSelection(3, 7, {dx: -1}, grid3), 2);
+    assert.equal(stepSelection(2, 7, {dy: -1}, grid3), 2);
+    assert.equal(stepSelection(2, 7, {dy: 1}, grid3), 5);
+    assert.equal(stepSelection(5, 7, {dy: 1}, grid3), 6);
+    assert.equal(stepSelection(4, 7, {dy: 1}, grid3), 6);
+    assert.equal(stepSelection(6, 7, {dy: 1}, grid3), 6);
+    assert.equal(stepSelection(6, 7, {dy: -1}, grid3), 3);
+    const grid2 = {vertical: true, columns: 2};
+    assert.equal(stepSelection(0, 5, {dy: 1}, grid2), 2);
+    assert.equal(stepSelection(1, 5, {dy: 1}, grid2), 3);
+    assert.equal(stepSelection(3, 5, {dy: 1}, grid2), 4);
+    assert.equal(stepSelection(4, 5, {dy: -1}, grid2), 2);
+    assert.equal(stepSelection(4, 5, {dy: 1}, grid2), 4);
+});
+
+test('stepSelection clamps empty, invalid, and out-of-range selections', () => {
+    assert.equal(stepSelection(0, 0, {dx: 1}, {vertical: true, columns: 2}), 0);
+    assert.equal(stepSelection(4, -2, {dy: 1}, {vertical: true, columns: 2}), 0);
+    assert.equal(stepSelection(99, 5, {dx: 1}, {vertical: true, columns: 3}), 4);
+    assert.equal(stepSelection(-4, 5, {dx: -1}, {vertical: true, columns: 3}), 0);
+    assert.equal(stepSelection(1, 5, {dy: 1}, {vertical: true, columns: 0}), 2);
+});
+
+test('clipboardHeight presents 360 vertically without rewriting a saved horizontal choice', () => {
+    assert.equal(clipboardHeight({vertical: false, hasSavedValue: false, fallbackHeight: 150}), 150);
+    assert.equal(clipboardHeight({vertical: true, hasSavedValue: false, fallbackHeight: 150}), 360);
+    assert.equal(clipboardHeight({vertical: true, hasSavedValue: false, fallbackHeight: 210}), 360);
+    assert.equal(clipboardHeight({vertical: true, hasSavedValue: true, savedHeight: 150, fallbackHeight: 150}), 150);
+    assert.equal(clipboardHeight({vertical: false, hasSavedValue: true, savedHeight: 500, fallbackHeight: 150}), 500);
+    assert.equal(clipboardHeight({vertical: true, hasSavedValue: true, savedHeight: 500, fallbackHeight: 150}), 500);
+});
+
+test('pasteForInput keeps keyboard and mouse choices independent', () => {
+    assert.equal(pasteForInput(true, {keyboard: true, mouse: false}), true);
+    assert.equal(pasteForInput(true, {keyboard: false, mouse: true}), false);
+    assert.equal(pasteForInput(false, {keyboard: true, mouse: false}), false);
+    assert.equal(pasteForInput(false, {keyboard: false, mouse: true}), true);
+});
+
+test('clipboard layout schema is additive with the approved defaults and ranges', () => {
+    const block = key => schema.match(new RegExp(`<key name="${key}"[\\s\\S]*?</key>`))?.[0];
+    const layout = block('clipboard-layout');
+    assert.ok(layout);
+    assert.match(layout, /type="s"/);
+    assert.match(layout, /<choice value="horizontal"\/>/);
+    assert.match(layout, /<choice value="vertical"\/>/);
+    assert.match(layout, /<default>'horizontal'<\/default>/);
+    for (const [key, min, max, fallback] of [
+        ['clipboard-columns', 1, 3, 1],
+        ['clipboard-width', 400, 1200, 600],
+        ['clipboard-height', 150, 800, 150],
+    ]) {
+        const keyBlock = block(key);
+        assert.ok(keyBlock, key);
+        assert.match(keyBlock, /type="i"/);
+        assert.match(keyBlock, new RegExp(`<range min="${min}" max="${max}"/>`));
+        assert.match(keyBlock, new RegExp(`<default>${fallback}</default>`));
+    }
+    const keyboard = block('clipboard-paste-keyboard');
+    assert.ok(keyboard);
+    assert.match(keyboard, /type="b"/);
+    assert.match(keyboard, /<default>true<\/default>/);
+    const mouse = block('clipboard-paste-mouse');
+    assert.ok(mouse);
+    assert.match(mouse, /type="b"/);
+    assert.match(mouse, /<default>false<\/default>/);
+});
+
+test('Settings exposes every clipboard option without rewriting the saved height', () => {
+    assert.ok(prefs.includes("choiceRow(settings, 'clipboard-layout'"));
+    assert.ok(prefs.includes("choiceRow(settings, 'clipboard-columns'"));
+    assert.ok(prefs.includes("spinRow(settings, 'clipboard-width'"));
+    assert.ok(prefs.includes("spinRow(settings, 'clipboard-height'"));
+    assert.ok(prefs.includes("switchRow(settings, 'clipboard-paste-keyboard'"));
+    assert.ok(prefs.includes("switchRow(settings, 'clipboard-paste-mouse'"));
+    assert.doesNotMatch(prefs, /set_int\('clipboard-height'|reset\('clipboard-height'/);
 });
