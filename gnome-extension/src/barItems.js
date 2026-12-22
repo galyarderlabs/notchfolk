@@ -58,6 +58,7 @@ export class BarItems extends Signals.EventEmitter {
         this._items = {};
         this._skins = [];
         this._watch = [];
+        this._laters = {};
         /** Other extensions' items Notchfolk keeps behind "+n" now. */
         this._tucked = new Set();
         this._page = 0;
@@ -137,6 +138,7 @@ export class BarItems extends Signals.EventEmitter {
             listen(box, 'child-removed', () => this._placeLater());
         }
         listen(Main.panel, 'notify::width', () => this._fitLater());
+        listen(Main.panel, 'destroy', () => this._endLaters());
         this._reserved = this._topBar.connect('reserved-changed', () => this._fitLater());
         this._place();
         this._fitLater();
@@ -359,8 +361,7 @@ export class BarItems extends Signals.EventEmitter {
     }
 
     _later(name, run) {
-        this._laters ??= {};
-        if (this._laters[name])
+        if (this._ended || this._laters[name])
             return;
         // On idle, not while the bar is being laid out.
         this._laters[name] = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
@@ -368,6 +369,16 @@ export class BarItems extends Signals.EventEmitter {
             run();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    _dropLaters() {
+        Object.values(this._laters).forEach(id => GLib.source_remove(id));
+        this._laters = {};
+    }
+
+    _endLaters() {
+        this._ended = true;
+        this._dropLaters();
     }
 
     _fitLater() {
@@ -495,9 +506,7 @@ export class BarItems extends Signals.EventEmitter {
         if (!this._built)
             return;
         this._built = false;
-        for (const id of Object.values(this._laters ?? {}))
-            GLib.source_remove(id);
-        this._laters = {};
+        this._dropLaters();
         this._watch.splice(0).forEach(([source, id]) => source.disconnect(id));
         if (this._reserved !== undefined && this._reserved !== null)
             this._topBar.disconnect(this._reserved);

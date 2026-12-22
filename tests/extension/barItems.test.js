@@ -91,8 +91,12 @@ test('partial construction cleanup does not disconnect an unassigned reservation
     const end = source.indexOf('\n    }', start);
     assert.ok(end > start);
     const method = source.slice(start, end + '\n    }'.length);
-    const clear = runInNewContext(`({${method}})._clear`, {GLib: {source_remove: () => {}}});
+    const dropStart = source.indexOf('    _dropLaters() {');
+    const dropEnd = source.indexOf('\n    }', dropStart);
+    const drop = source.slice(dropStart, dropEnd + '\n    }'.length);
+    const methods = runInNewContext(`({${method},${drop}})`, {GLib: {source_remove: () => {}}});
     const bar = {
+        ...methods,
         _built: true,
         _laters: {},
         _watch: [],
@@ -105,7 +109,7 @@ test('partial construction cleanup does not disconnect an unassigned reservation
         _restoreActivities: () => {},
         emit: () => {},
     };
-    assert.doesNotThrow(() => clear.call(bar));
+    assert.doesNotThrow(() => methods._clear.call(bar));
     assert.equal(bar._built, false);
 });
 
