@@ -292,13 +292,28 @@ Every method is GNOME Shell's: the history names every app the user ran.
 
 ## io.galyarderlabs.notchfolk.Vitals1
 
-The machine's vitals, sampled every 2 s from `/proc`, `sysfs` and `df` — uptime,
-load, processes and the CPU's frequency included — published as the weather is.
+The machine's vitals from `/proc`, `sysfs` and the root filesystem — uptime,
+load, processes, CPU frequency and GPU figures included — published as the weather is.
+Sampling is demand-driven, not fixed at 2 s from boot: the daemon starts disabled and
+the extension enables it only while a visible Vitals page, Home Vitals card or
+closed-island vital needs it on any display.
 
 | Member | Type | Description |
 |---|---|---|
-| `Vitals` | property `s` | JSON `Vitals`: `{cpu_percent, cpu_cores[], memory_used_bytes, memory_total_bytes, swap_used_bytes, swap_total_bytes, temperature_c, network_down_bytes_per_s, network_up_bytes_per_s, disk_used_bytes, disk_total_bytes, uptime_seconds, load_1, load_5, load_15, process_count, cpu_frequency_mhz}`. |
-| `VitalsChanged` | signal | Emitted when a sample differs from the one before it. |
+| `SetConfig(s config)` | method | JSON `{enabled: boolean, interval_seconds: integer}`. Only 1, 2, 5 and 10 seconds are accepted; malformed JSON or another interval returns `InvalidArgs`. A configuration change cancels in-flight work and resets CPU/network/GPU/temperature baselines. Disabling stops polling; enabling takes a fresh baseline, so the first network rate is unavailable. |
+| `Vitals` | property `s` | JSON `Vitals`: `{cpu_percent, cpu_available, cpu_cores[], memory_used_bytes, memory_total_bytes, swap_used_bytes, swap_total_bytes, temperature_c, network_down_bytes_per_s, network_up_bytes_per_s, network_available, disk_used_bytes, disk_total_bytes, uptime_seconds, load_1, load_5, load_15, process_count, cpu_frequency_mhz, gpu_percent, gpu_frequency_mhz}`. |
+| `VitalsChanged` | signal | Emitted when a new sample differs from the one before it. |
+
+`cpu_available` and `network_available` are additive booleans; the existing numeric
+fields remain for compatibility. Their zero placeholders mean unavailable when the
+corresponding flag is false, while a finite zero with a true flag is a real idle
+reading. Older daemons may omit the flags, in which case consumers may accept finite
+numeric values. Memory is valid only with a positive total and finite non-negative
+used value, and temperature only above zero. `gpu_percent` and `gpu_frequency_mhz`
+are nullable: null means unsupported/unreadable, whereas `gpu_percent: 0` is an idle
+GPU. Frequency is independent and may be null when the source reports only busy time.
+Consumers must not coerce null or malformed values into zero. See `docs/vitals-spec.md`
+for counter, virtual-interface, stale-clock and sensor-priority rules.
 
 ## io.galyarderlabs.notchfolk.Assistant1
 

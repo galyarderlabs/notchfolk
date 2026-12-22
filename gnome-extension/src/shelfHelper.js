@@ -59,8 +59,6 @@ const CANNOT_START = [
     Gio.DBusError.SPAWN_CHILD_SIGNALED,
 ];
 
-/** How close (in CSS pixels) a drag must come to the island to open the shelf. */
-const DRAG_PROXIMITY = 120;
 /** How soon a new place for the window is looked at again; see `sync`. */
 const RECHECK_MS = 24;
 /** The helper's window fades in over the island's own tiles for this long (ms), then takes over from them. Shown at
@@ -73,8 +71,8 @@ const DRAWN_WAIT_MS = 300;
 const DRAWN_RECENT_US = 500 * 1000;
 /** How long the Files tab may take to settle before the window is placed without another change. */
 const SETTLE_MS = 2000;
-/** A drag that opened the shelf and then goes this far off closes it again. */
-const DRAG_AWAY = 260;
+/** A drag that opened the shelf closes again this much further off than it opened. */
+const DRAG_AWAY = 140;
 /** What a drag of files offers; browsers' tabs and bookmarks carry a URI list too, and are left alone. */
 const FILE_TYPES = ['text/uri-list', 'x-special/gnome-copied-files'];
 const NOT_FILES = /tab|x-moz-place/;
@@ -116,6 +114,7 @@ export class ShelfHelper extends Signals.EventEmitter {
         super();
         this._island = island;
         this._page = page;
+        this.dragDistance = 120;
         this._proxy = null;
         this._shownRect = null;
         /** Where the files sit in the shown window (the whole window but while a file is dragged in). */
@@ -619,12 +618,12 @@ export class ShelfHelper extends Signals.EventEmitter {
                 this.prepare();
             }
             const distance = this._distanceToIsland(x, y);
-            if (!this._dragNear && distance < px(DRAG_PROXIMITY)) {
+            if (!this._dragNear && distance < px(this.dragDistance)) {
                 this._dragNear = true;
                 this._setDropping(true);
                 this.emit('drag-near');
                 this.sync();
-            } else if (this._dragNear && distance > px(DRAG_AWAY)) {
+            } else if (this._dragNear && distance > px(this.dragDistance + DRAG_AWAY)) {
                 this._dragNear = false;
                 this._setDragOver(false);
                 this._setDropping(false);

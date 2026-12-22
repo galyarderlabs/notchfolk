@@ -142,6 +142,7 @@ const INTERFACES = {
     },
     vitals: {
         xml: node('Vitals1', `
+            <method name="SetConfig"><arg name="config" type="s" direction="in"/></method>
             <signal name="VitalsChanged"/>
             <property name="Vitals" type="s" access="read"/>`),
         properties: {Vitals: 'vitals'},

@@ -528,8 +528,13 @@ and only whole rows that fit stay, with "+N more" where a list continues.
 - **Devices**: up to three Bluetooth and USB devices in the full page's order, with a drawn 26×12 px
   battery and its percentage inside (green while charging, red when low), or the USB device kind when
   no level is reported, or "No devices connected".
-- **Vitals**: CPU and memory meters with percentages and the temperature in the chosen unit, read from
-  the daemon's existing samples; Home adds no sampler of its own.
+- **Vitals**: CPU and memory meters with percentages and the temperature in the chosen unit. The full
+  page presents CPU, Memory, GPU and Network as four cards with detail lines and timestamped 60-second
+  graphs; its **More** section retains disk, swap, load averages, process count, CPU frequency, uptime
+  and battery. Home and the closed island use the same availability rules, showing a dash rather than
+  turning an invalid sample into zero. The daemon samples only while the full page, this Home card or
+  a closed-island vital is visible on any display, at the configured 1/2/5/10-second interval; Home
+  adds no sampler of its own.
 
 In Black the cards are one step lighter than the island. In Glass and Clear Glass they are a second,
 lighter layer of the same glass with a 1 px hairline inside and no blur of their own, with the same

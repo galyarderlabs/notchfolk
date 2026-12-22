@@ -488,6 +488,7 @@ export class Controller {
         this._dock = new Dock(this._settings, this._extension.uuid);
         this._shelf = this._expanded.pageNamed('shelf');
         this._shelfHelper = new ShelfHelper(this._island, this._shelf);
+        this._syncDragDistance();
         this._terminalPage = this._expanded.pageNamed('terminal');
         this._terminal = new TerminalHelper(this._island, this._terminalPage, () => this._monitor);
         this._terminal.connect('opening', () => this._prepareTerminal());
@@ -549,6 +550,7 @@ export class Controller {
         this._island.connect('auto-hide-settled', () => this._syncScanout());
         // Hidden by a fullscreen window meanwhile: what waited shows now.
         this._island.connect('notify::visible', () => {
+            this._syncVitals();
             this._syncScanout();
             this._syncAutoHide();
             // On every display, a fullscreen window sends it to another display, rather than hiding it: what it
@@ -566,6 +568,8 @@ export class Controller {
             if (!this._alert)
                 this._nextAlert();
         });
+        this._island.connect('notify::mapped', () => this._syncVitals());
+        this._compact.connect('notify::mapped', () => this._syncVitals());
         this._sessionModeChanged = Main.sessionMode.connect('updated', () => this._syncSessionMode());
         this._wasLocked = Main.sessionMode.isLocked;
         this._syncSessionMode();
@@ -701,6 +705,11 @@ export class Controller {
             page.connect('cold', () => this._scheduleWarm());
         }
         const expanded = new ExpandedView(this._daemon, this._privacy, this._call, this._settings, pages);
+        for (const name of ['vitals', 'home']) {
+            const page = expanded.pageNamed(name);
+            for (const signal of ['notify::visible', 'notify::mapped'])
+                page.connect(signal, () => this._syncVitals());
+        }
         // The tabs in the order Settings gives (Settings → Island → Pages), else Notchfolk's own.
         expanded.order = this._tabOrder();
         expanded.connect('page-changed', () => {
@@ -713,10 +722,12 @@ export class Controller {
                 this._shelfHelper?.prepare();
             this._shelfHelper?.sync();
             this._terminal?.sync();
+            this._syncVitals();
         });
         expanded.connect('page-settled', () => {
             this._shelfHelper?.sync();
             this._terminal?.sync();
+            this._syncVitals();
         });
         expanded.pageNamed('terminal').connect('height-changed', () => expanded.syncHeight());
         expanded.connect('page-activated', (_view, name) => {
@@ -894,6 +905,7 @@ export class Controller {
         this._settingsChanged.push(this._settings.connect('changed::island-shape', () => this._updateGeometry()));
         // Split pills: a second and third activity in round capsules of their own beside the pill.
         this._settingsChanged.push(this._settings.connect('changed::split-pills', () => this._updateGeometry()));
+        this._settingsChanged.push(this._settings.connect('changed::shelf-drag-distance', () => this._syncDragDistance()));
         // A pill inside the bar or below it: its open header moves, and the taller Notifications page's room with it.
         for (const key of ['island-in-top-bar', 'tall-notifications', 'tall-notifications-fit'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncNotificationsRoom()));
@@ -948,6 +960,8 @@ export class Controller {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncEventAlerts()));
         for (const key of ['hidden-pages', 'world-clocks', 'app-usage', 'devices-page', 'phone-page', 'weather-enabled', 'open-size'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncPages()));
+        for (const key of ['home-cards', 'vitals-closed-island', 'vitals-sample-seconds'])
+            this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncVitals()));
         this._settingsChanged.push(this._settings.connect('changed::page-order', () => {
             this._expanded.order = this._tabOrder();
             // The open island fits its tabs again, as it would opened anew.
@@ -1053,7 +1067,9 @@ export class Controller {
         });
         // notchfolkd forgets the settings when it restarts; they are sent again whenever it appears.
         daemon.connect('appeared', (_daemon, name) => {
-            if (name === 'usage')
+            if (name === 'vitals')
+                this._syncVitals(true);
+            else if (name === 'usage')
                 this._syncUsage();
             else if (name === 'updates')
                 this._syncUpdates();
@@ -1284,12 +1300,17 @@ export class Controller {
                 onShown: shown => {
                     this._renderMirror(shown);
                     this._syncAutoHide();
+                    this._syncVitals();
                 },
                 onClose: () => this._alert && !this._expandWanted && this._dismissAlert(true),
                 fullscreenOn: shownOn => this._fullscreenOn(shownOn),
             });
             mirror.island.connect('auto-hide-settled', () => this._syncScanout());
             mirror.island.connect('pushed', () => this._onPushed(mirror));
+            for (const actor of [mirror.island, mirror.compact]) {
+                for (const signal of ['notify::visible', 'notify::mapped'])
+                    actor.connect(signal, () => this._syncVitals());
+            }
             for (const [name, value] of Object.entries(this._compactState))
                 mirror.compact[name] = value;
             this._styleIsland(mirror.island);
@@ -1816,6 +1837,7 @@ export class Controller {
         // Settings → Appearance → Size: the open island and every page larger, each laid out for it.
         this._expanded.large = this._settings.get_string('open-size') === 'large';
         this._syncNotificationsRoom();
+        this._syncVitals();
     }
 
     /** Settings → Alerts → Taller page (#94): the Notifications page grows down to the middle of the display, at
@@ -1868,6 +1890,43 @@ export class Controller {
                 island.remove_style_class_name(name);
         }
         island.refreshTheme(this._settings.get_boolean('blur-my-shell') && ['glass', 'clear'].includes(look));
+    }
+
+    _syncDragDistance() {
+        this._shelfHelper.dragDistance = this._settings.get_int('shelf-drag-distance');
+    }
+
+    _vitalsSamplingNeeded() {
+        const expandedShown = this._presentation === 'expanded' && this._island?.visible && this._island?.mapped;
+        const page = this._expanded?.pageNamed('vitals');
+        const home = this._expanded?.pageNamed('home');
+        const pageNeeded = expandedShown && page?.active && page?.visible && page?.mapped;
+        const homeNeeded = expandedShown && home?.showsCard('vitals') && home?.visible && home?.mapped;
+        const closedWanted = this._settings.get_string('vitals-closed-island') !== 'none';
+        const primaryClosed = this._presentation === 'compact' && this._island?.visible && this._island?.mapped &&
+            this._compact?.visible && this._compact?.mapped;
+        const mirrorClosed = this._mirrors.some(mirror => mirror.shown && !this._mirrorShowsAlert(mirror) &&
+            mirror.island.visible && mirror.island.mapped && mirror.compact.visible && mirror.compact.mapped);
+        return Boolean(pageNeeded || homeNeeded || (closedWanted && (primaryClosed || mirrorClosed)));
+    }
+
+    _syncVitals(force = false) {
+        if (this._destroying || !this._settings || !this._expanded || !this._daemon)
+            return;
+        const enabled = this._vitalsSamplingNeeded();
+        const chosen = this._settings.get_int('vitals-sample-seconds');
+        const interval = [1, 2, 5, 10].includes(chosen) ? chosen : 2;
+        const config = JSON.stringify({enabled, interval_seconds: interval});
+        if (!force && config === this._vitalsConfig)
+            return;
+        this._vitalsConfig = config;
+        this._daemon.attemptQuietly('vitals', 'SetConfig', config);
+    }
+
+    _stopVitalsSampling() {
+        this._vitalsConfig = null;
+        this._daemon?.attemptQuietly('vitals', 'SetConfig',
+            JSON.stringify({enabled: false, interval_seconds: 2}));
     }
 
     /** Times the app in front while the Apps page's switch is on; clears when asked. */
@@ -2153,6 +2212,7 @@ export class Controller {
             this._shelfHelper.prepare();
         this._shelfHelper.sync();
         this._terminal?.sync();
+        this._syncVitals();
     }
 
     /** The closed island's size on a display with the top bar (`onBar`) or without, `compact` styled for it. */
@@ -4419,6 +4479,7 @@ export class Controller {
         this._setKeyboard(false);
         for (const name of [...this._timeouts.keys()])
             this._cancel(name);
+        this._stopVitalsSampling();
         this._destroying = true;
         this._saving?.cancel();
 
@@ -4545,6 +4606,7 @@ export class Controller {
             part?.destroy();
         this._shelfHelper?.destroy();
         this._terminal?.destroy();
+        this._stopVitalsSampling();
         // No island to answer agents' asks: they ask in their terminals.
         this._sayPresent(false);
         this._dock?.destroy(this._leaving());

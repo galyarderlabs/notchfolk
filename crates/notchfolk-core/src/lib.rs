@@ -17,6 +17,7 @@ pub mod shelf;
 pub mod speech;
 pub mod todo;
 pub mod track;
+pub mod vitals;
 pub mod voice;
 pub mod water;
 

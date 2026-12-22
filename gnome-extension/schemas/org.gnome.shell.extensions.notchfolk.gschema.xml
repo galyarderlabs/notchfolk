@@ -512,6 +512,31 @@
       <summary>How often the daemon samples the vitals</summary>
       <description>In seconds: 1, 2, 5, or 10</description>
     </key>
+    <key name="vitals-cpu" type="b">
+      <default>true</default>
+      <summary>Show the CPU card</summary>
+      <description>Combined processor use, temperature and its last-minute graph.</description>
+    </key>
+    <key name="vitals-gpu" type="b">
+      <default>true</default>
+      <summary>Show the GPU card</summary>
+      <description>Graphics use and frequency as the driver reports them, with its last-minute graph.</description>
+    </key>
+    <key name="vitals-memory" type="b">
+      <default>true</default>
+      <summary>Show the memory card</summary>
+      <description>Used and total RAM, with its last-minute graph.</description>
+    </key>
+    <key name="vitals-network" type="b">
+      <default>true</default>
+      <summary>Show the network card</summary>
+      <description>Download and upload rates on physical interfaces, with their last-minute graphs.</description>
+    </key>
+    <key name="vitals-graphs" type="b">
+      <default>true</default>
+      <summary>Show Vitals graphs</summary>
+      <description>Each selected card's last sixty seconds of readings.</description>
+    </key>
     <key name="compact-karaoke" type="b">
       <default>false</default>
       <summary>The karaoke line in the closed island</summary>
@@ -655,6 +680,12 @@
       <default>12</default>
       <summary>Maximum number of files on the Shelf</summary>
       <description>How many files the Shelf can hold at once, between 6 and 64.</description>
+    </key>
+    <key name="shelf-drag-distance" type="i">
+      <range min="20" max="300"/>
+      <default>120</default>
+      <summary>How near the island a dragged file opens the shelf</summary>
+      <description>In pixels at 100% scale, from the island's edge. The shelf closes again once the drag is 140 px further off than that.</description>
     </key>
     <key name="clipboard-ignored-apps" type="as">
       <default>['org.keepassxc.KeePassXC.desktop', 'com.bitwarden.desktop.desktop', 'bitwarden.desktop', '1password.desktop', 'org.gnome.World.Secrets.desktop', 'org.gnome.seahorse.Application.desktop', 'proton-pass.desktop']</default>

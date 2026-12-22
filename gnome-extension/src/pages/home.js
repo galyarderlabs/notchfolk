@@ -23,6 +23,7 @@ import {notificationBadge} from './notifications.js';
 import {Page} from './page.js';
 import {DEFAULT_STATE, remainingMs} from './timer.js';
 import {leftOf} from '../timerRules.js';
+import {loadLevel, metricAvailable} from '../vitalsScale.js';
 import {Bar, mark} from './usage.js';
 
 /** The timer card's ring (CSS px), on Standard and Large: with its buttons under it, as tall as the card's inside. */
@@ -748,21 +749,40 @@ export const HomePage = GObject.registerClass({
         body.add_child(none);
         const update = () => {
             const vitals = this.daemon.state.vitals;
-            meters.visible = Boolean(vitals);
-            none.visible = !vitals;
             if (!vitals) {
+                meters.visible = false;
+                none.visible = true;
+                none.text = 'No vitals yet';
                 temperature.text = '';
                 return;
             }
-            const memory = vitals.memory_total_bytes > 0 ? vitals.memory_used_bytes / vitals.memory_total_bytes : 0;
-            const readings = {cpu: vitals.cpu_percent / 100, memory};
-            for (const {name, value, meter} of parts) {
-                meter.share = readings[name];
-                value.text = `${Math.round(readings[name] * 100)}%`;
+            const cpu = metricAvailable(vitals.cpu_available, vitals.cpu_percent)
+                ? vitals.cpu_percent / 100 : null;
+            const memory = Number.isFinite(vitals.memory_total_bytes) && vitals.memory_total_bytes > 0 &&
+                Number.isFinite(vitals.memory_used_bytes) && vitals.memory_used_bytes >= 0
+                ? vitals.memory_used_bytes / vitals.memory_total_bytes : null;
+            const readings = {cpu, memory};
+            for (const {name, box, value, meter} of parts) {
+                const reading = readings[name];
+                box.visible = reading !== null;
+                if (reading === null) {
+                    meter.share = 0;
+                    value.text = '—';
+                    value.style = null;
+                    continue;
+                }
+                meter.share = reading;
+                value.text = `${Math.round(reading * 100)}%`;
+                const level = loadLevel(reading);
+                value.style = level === 'hot' ? 'color: #ff6961;' : level === 'warm' ? 'color: #ffb748;' : null;
             }
-            const celsius = Number(vitals.temperature_c ?? 0);
+            none.visible = parts.every(({box}) => !box.visible);
+            none.text = 'CPU and memory are unavailable';
+            meters.visible = !none.visible;
+            const celsius = vitals.temperature_c;
             const unit = this._settings.get_string('vitals-temperature-unit') === 'F' ? 'F' : 'C';
-            temperature.text = celsius > 0 ? `${Math.round(unit === 'F' ? celsius * 9 / 5 + 32 : celsius)}°${unit}` : '';
+            temperature.text = Number.isFinite(celsius) && celsius > 0
+                ? `${Math.round(unit === 'F' ? celsius * 9 / 5 + 32 : celsius)}°${unit}` : '';
         };
         return {body, aside: temperature, update};
     }

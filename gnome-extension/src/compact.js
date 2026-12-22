@@ -21,6 +21,7 @@ import * as Format from './format.js';
 import * as Playback from './playback.js';
 import * as Theme from './theme.js';
 import {leftOf, timerColor as phaseColor} from './timerRules.js';
+import {metricAvailable} from './vitalsScale.js';
 import {watchClock} from './wallClock.js';
 import {Art, Bars, PrivacyDots, RecordingDot, Ring, icon, restsAt, label, soundOnClick} from './widgets.js';
 
@@ -287,6 +288,7 @@ export const CompactView = GObject.registerClass({
                 this._refresh();
         });
         this._settingsChanged = settings.connect('changed::privacy-indicators', () => this._refresh());
+        this._vitalChanged = settings.connect('changed::vitals-closed-island', () => this._refresh());
         // Which live statuses the closed island shows (Settings → Island): off, the status leaves the
         // sides; the recording dot and the service-down warning stay whatever the switches say.
         this._compactChanged = COMPACT_STATUSES.map(kind =>
@@ -833,12 +835,16 @@ export const CompactView = GObject.registerClass({
         // The vitals' own number: none, the temperature, or the CPU - a visitor beside the wave.
         const vitalWanted = this._settings.get_string('vitals-closed-island');
         const vitals = this._daemon.state?.vitals;
-        if (vitalWanted === 'none' || !vitals) {
+        const temperature = vitals?.temperature_c;
+        const available = vitalWanted === 'temperature'
+            ? Number.isFinite(temperature) && temperature > 0
+            : vitals && metricAvailable(vitals.cpu_available, vitals.cpu_percent);
+        if (vitalWanted === 'none' || !vitals || !available) {
             this._vitalLabel.visible = false;
         } else {
             this._vitalLabel.visible = true;
             this._vitalLabel.text = vitalWanted === 'temperature'
-                ? `${Math.round(vitals.temperature_c)}°` : `${Math.round(vitals.cpu_percent)}%`;
+                ? `${Math.round(temperature)}°` : `${Math.round(vitals.cpu_percent)}%`;
         }
         this._restDate.visible = !this._isServiceDown;
         // The karaoke: the sung line in the centre while the switch is on, a song plays and
@@ -1224,6 +1230,7 @@ export const CompactView = GObject.registerClass({
             this._cancel(name);
         this._daemon.disconnect(this._daemonChanged);
         this._settings.disconnect(this._settingsChanged);
+        this._settings.disconnect(this._vitalChanged);
         this._settings.disconnect(this._openOnChanged);
         for (const id of this._compactChanged)
             this._settings.disconnect(id);

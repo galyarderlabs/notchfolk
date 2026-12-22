@@ -22,10 +22,17 @@ runtime rebrand must match them (and any change there is a one-line edit here):
 
 1. **Settings.** Every key of the old schema is read and written to the new one,
    only when the new schema has the same key with the same type; anything
-   renamed or dropped stays with the old schema's file instead of guessing. If
-   the old schema is already gone (the installer removed the old extension
-   folder), it falls back to copying the values straight from dconf, which
-   needs no schema.
+   renamed or dropped stays with the old schema's file instead of guessing.
+   Isle's System keys are the explicit exception: they map to Vitals as listed
+   below, and only when the target exists with the expected type and still has
+   its default value (read through an isolated memory backend, without resetting
+   the user's settings). A chosen, missing or different-type target is preserved.
+   If the old schema is already gone, the script reads one raw dconf snapshot,
+   validates each mapped value against the target type in the isolated memory
+   backend, and applies the same guarded System→Vitals mapping. It filters those
+   old keys out of the remaining `dconf load` and copies only the other values;
+   reading one snapshot also avoids early-pipe closes on large dumps and keeps
+   the mapping and copy on identical data.
 2. **Services.** The old user units are stopped, disabled and removed (backed
    up), so no two daemons answer at once; the new units start only if the
    rebranded build already installed them.
@@ -46,6 +53,24 @@ runtime rebrand must match them (and any change there is a one-line edit here):
    visible.
 6. **The old extension.** Only reported: the rebranded installer owns disabling
    and removing it, so the script never touches another installation's files.
+
+### System → Vitals settings
+
+| Isle key | Notchfolk key | Guard |
+|---|---|---|
+| `system-cpu` | `vitals-cpu` | Boolean target still at its default |
+| `system-gpu` | `vitals-gpu` | Boolean target still at its default |
+| `system-memory` | `vitals-memory` | Boolean target still at its default |
+| `system-network` | `vitals-network` | Boolean target still at its default |
+| `system-network-graph` | `vitals-graphs` | Boolean target still at its default |
+| `system-interval` | `vitals-sample-seconds` | Integer target still at its default |
+| `shortcut-system` | `shortcut-vitals` | String-array target still at its default |
+| `system-enabled` | none | Skipped: Vitals has no master switch; page visibility is controlled by `hidden-pages` |
+
+These mappings apply both when both schemas are installed and when only raw
+`dconf` data remains. The old mapped keys are not copied again by the fallback,
+so they cannot bypass the target-type/default guards or overwrite a chosen
+Notchfolk value.
 
 ## Running it
 

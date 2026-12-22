@@ -1342,6 +1342,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             description: 'The files tray kept on the island.',
         });
         shelf.add(spinRow(settings, 'shelf-capacity', 'Maximum files', 'How many files the Shelf can hold at once', 6, 64, 1));
+        shelf.add(spinRow(settings, 'shelf-drag-distance', 'Open for a dragged file within',
+            'How near the island a dragged file opens the Shelf, in pixels', 20, 300, 1));
         page.add(shelf);
     }
 
@@ -2677,7 +2679,12 @@ function compactGroup(settings) {
 /** The machine's vitals: what the closed island shows, the unit, how often to sample. */
 function vitalsGroup(settings) {
     const group = new Adw.PreferencesGroup({title: 'Vitals',
-        description: 'The machine\u2019s own pulse - CPU, memory, temperature, network, disk. The Vitals page shows them all; one may live in the closed island.'});
+        description: 'CPU, memory, GPU and network cards with sixty-second graphs. Disk, swap, load, processes, frequency and uptime stay under More. Sampling runs only while a Vitals consumer is visible.'});
+    group.add(switchRow(settings, 'vitals-cpu', 'CPU', 'Combined use across all processors, and their temperature'));
+    group.add(switchRow(settings, 'vitals-gpu', 'GPU', 'Use and frequency as AMD, Intel or NVIDIA graphics report them'));
+    group.add(switchRow(settings, 'vitals-memory', 'Memory', 'Used and total RAM, and its share'));
+    group.add(switchRow(settings, 'vitals-network', 'Network', 'Download and upload speeds on physical interfaces'));
+    group.add(switchRow(settings, 'vitals-graphs', 'Graphs', 'Each selected card\'s last sixty seconds'));
     const closedVital = new Adw.ComboRow({title: 'In the closed island',
         model: Gtk.StringList.new(['None', 'Temperature', 'CPU']),
         selected: Math.max(0, ['none', 'temperature', 'cpu'].indexOf(settings.get_string('vitals-closed-island')))});

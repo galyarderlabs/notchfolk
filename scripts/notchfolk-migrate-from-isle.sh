@@ -178,32 +178,101 @@ if ! $DRY_RUN; then
     fi
 fi
 
+schema_type() {
+    local range
+    range=$(gsettings range "$1" "$2" 2>/dev/null) || return 1
+    case "$range" in
+        'type '*) printf '%s\n' "${range#type }" ;;
+        *) printf '%s\n' "$range" ;;
+    esac
+}
+
+target_is_default() {
+    local key=$1 expected=$2 current default target_type
+    target_type=$(schema_type "$NEW_SCHEMA" "$key") || return 1
+    [ "$target_type" = "$expected" ] || return 1
+    current=$(gsettings get "$NEW_SCHEMA" "$key" 2>/dev/null) || return 1
+    default=$(GSETTINGS_BACKEND=memory gsettings get "$NEW_SCHEMA" "$key" 2>/dev/null)
+    [ -n "$default" ] && [ "$current" = "$default" ]
+}
+
+migrate_system_value() {
+    local old=$1 type=$2 value=$3 key expected
+    case "$old" in
+        'system-enabled')
+            say "skip: system-enabled has no Notchfolk master-key equivalent; Vitals uses hidden-pages"
+            return 0
+            ;;
+        'system-cpu') key='vitals-cpu'; expected='b' ;;
+        'system-gpu') key='vitals-gpu'; expected='b' ;;
+        'system-memory') key='vitals-memory'; expected='b' ;;
+        'system-network') key='vitals-network'; expected='b' ;;
+        'system-network-graph') key='vitals-graphs'; expected='b' ;;
+        'system-interval') key='vitals-sample-seconds'; expected='i' ;;
+        'shortcut-system') key='shortcut-vitals'; expected='as' ;;
+        *) return 1 ;;
+    esac
+    if [ -n "$type" ] && [ "$type" != "$expected" ]; then
+        say "skip: $old is $type, not the expected $expected; $key stays unchanged"
+        return 0
+    fi
+    if ! target_is_default "$key" "$expected"; then
+        say "skip: $key is absent, has a different type, or already has a chosen value"
+        return 0
+    fi
+    if [ -z "$type" ] && ! GSETTINGS_BACKEND=memory gsettings set "$NEW_SCHEMA" "$key" "$value" 2>/dev/null; then
+        say "skip: $old has no valid $expected value in dconf; $key stays unchanged"
+        return 0
+    fi
+    run gsettings set "$NEW_SCHEMA" "$key" "$value"
+    return 0
+}
+
 # Settings: every key's value and type, read before write, never touching keys Notchfolk dropped.
 if gsettings list-schemas 2>/dev/null | grep -Fxq "$NEW_SCHEMA" \
     && gsettings list-schemas 2>/dev/null | grep -Fxq "$OLD_SCHEMA"; then
-    new_types=$(gsettings list-recursively "$NEW_SCHEMA")
-    while IFS=' ' read -r key type value; do
+    while IFS=' ' read -r _ key value; do
         [ -n "$key" ] || continue
-        want=$(printf '%s\n' "$new_types" | awk -v k="$key" '$1 == k {print $2}')
-        if [ "$want" = "$type" ]; then
+        type=$(schema_type "$OLD_SCHEMA" "$key") || type=
+        if migrate_system_value "$key" "$type" "$value"; then
+            continue
+        fi
+        want=$(schema_type "$NEW_SCHEMA" "$key") || want=
+        if [ -n "$want" ] && [ "$want" = "$type" ]; then
             run gsettings set "$NEW_SCHEMA" "$key" "$value"
         else
             say "skip: $key is ${want:-absent} in $NEW_SCHEMA; its value stays with the old schema"
         fi
-    done <<EOF
-$(gsettings list-recursively "$OLD_SCHEMA")
-EOF
+    done < <(gsettings list-recursively "$OLD_SCHEMA")
 else
-    # The installer removes the old extension folder, which takes the old compiled
-    # schema with it — so the schema check above usually fails on a real machine,
-    # while the values still sit in dconf. dconf needs no schema, so copy them raw.
+    # The old schema is often absent after installation. Read its raw dconf values,
+    # but map System keys only when the new schema verifies their type and default.
     say "note: settings schemas are not both present ($OLD_SCHEMA and $NEW_SCHEMA); trying dconf instead"
     if command -v dconf >/dev/null \
-        && dconf dump "/org/gnome/shell/extensions/$OLD_APP/" | grep -q '^[^[]'; then
+        && old_dump=$(dconf dump "/org/gnome/shell/extensions/$OLD_APP/") \
+        && grep -q '^[^[]' <<< "$old_dump"; then
+        while IFS= read -r line; do
+            case "$line" in
+                *=*)
+                    key=${line%%=*}
+                    value=${line#*=}
+                    migrate_system_value "$key" "" "$value" || true
+                    ;;
+            esac
+        done <<< "$old_dump"
         if $DRY_RUN; then
-            say "would: copy settings with dconf dump/load (no schemas needed)"
+            say "would: copy the remaining settings with dconf dump/load"
         else
-            dconf dump "/org/gnome/shell/extensions/$OLD_APP/" | dconf load "/org/gnome/shell/extensions/$NEW_APP/"
+            printf '%s\n' "$old_dump" | sed \
+                -e '/^system-enabled=/d' \
+                -e '/^system-cpu=/d' \
+                -e '/^system-gpu=/d' \
+                -e '/^system-memory=/d' \
+                -e '/^system-network=/d' \
+                -e '/^system-network-graph=/d' \
+                -e '/^system-interval=/d' \
+                -e '/^shortcut-system=/d' \
+                | dconf load "/org/gnome/shell/extensions/$NEW_APP/"
         fi
     else
         say "skip: no settings stored under $OLD_SCHEMA (or dconf is not installed)"
