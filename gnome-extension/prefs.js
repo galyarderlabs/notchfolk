@@ -1552,8 +1552,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 ['right', 'Right'],
             ]));
         clock.add(barClockShowsRow(settings));
+        clock.add(switchRow(settings, 'keep-gnome-clock', 'Keep GNOME’s clock',
+            'Keep GNOME’s clock and calendar in the top bar, out from under the island; Notchfolk’s extra bar clock is suppressed while this is on'));
         clock.add(switchRow(settings, 'island-clock-with-bar', 'Keep the island’s clock too',
-            'Turn off for the time only once, in the top bar, while it has a clock'));
+            'Turn off for the time only once, in the top bar, while GNOME’s kept clock or Notchfolk’s bar clock is shown'));
         page.add(clock);
         const dock = new Adw.PreferencesGroup({title: 'Dock'});
         const dockOn = switchRow(settings, 'dock', 'Notchfolk’s dock', DOCK_ABOUT);

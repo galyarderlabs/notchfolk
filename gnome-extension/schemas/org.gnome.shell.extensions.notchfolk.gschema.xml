@@ -157,7 +157,7 @@
       </choices>
       <default>'off'</default>
       <summary>Notchfolk's clock in the top bar</summary>
-      <description>"off": none. "left" or "right": Notchfolk's own clock at the end of that side of the top bar, after the items already there (it never moves another extension's); a click opens the island's Calendar page. It goes while GNOME's own clock shows in the island's place (the island on another display).</description>
+      <description>"off": none. "left" or "right": Notchfolk's own clock at the end of that side of the top bar, after the items already there (it never moves another extension's); a click opens the island's Calendar page. It goes while GNOME's own clock shows in the island's place (the island on another display), and while keep-gnome-clock is on without changing this saved choice.</description>
     </key>
     <key name="top-bar-clock-shows" type="s">
       <choices>
@@ -169,6 +169,11 @@
       <default>'time'</default>
       <summary>What Notchfolk's clock in the top bar shows</summary>
       <description>"time": 20:40. "day": Wed 20:40. "date": Wed 18 Nov 20:40. "date-only": Wed 18 Nov, with no time (the island has it). The time 12- or 24-hour as clock-format says.</description>
+    </key>
+    <key name="keep-gnome-clock" type="b">
+      <default>false</default>
+      <summary>Keep GNOME's own clock in the top bar</summary>
+      <description>On, GNOME's clock and calendar menu stay in the top bar, moved from the centre to just before the system menu so the island does not cover them. The original container and position are restored when this is off or Notchfolk is disabled; a clock another extension already moved is left where that extension put it. Notchfolk's own bar clock is suppressed without rewriting top-bar-clock, and the kept GNOME clock takes its place in the island-clock-with-bar rule.</description>
     </key>
     <key name="glass-tint" type="i">
       <range min="0" max="100"/>
@@ -229,7 +234,7 @@
     <key name="island-clock-with-bar" type="b">
       <default>true</default>
       <summary>The island's clock beside the top bar's</summary>
-      <description>Off, the closed island suppresses its duplicate clock while Notchfolk's bar clock is visible. The island clock returns whenever the bar clock is absent.</description>
+      <description>Off, the closed island suppresses its duplicate clock while Notchfolk's bar clock is visible, or while keep-gnome-clock is on and GNOME's kept clock is visible. The island clock returns whenever that bar-clock role is absent.</description>
     </key>
     <key name="top-bar-black-with-windows" type="b">
       <default>false</default>

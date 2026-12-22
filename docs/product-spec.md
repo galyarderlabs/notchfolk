@@ -180,6 +180,17 @@ when it is not in effect (however another extension spells or orders the style),
 keeps other extensions' declarations as they are, puts its colour back if
 another extension takes it out, and takes out only its own when it stops.
 
+**Keep GNOME's clock** (Settings → Bar & Dock → Top Bar Clock, off by default)
+keeps GNOME's own clock and calendar menu usable. Notchfolk moves the clock
+only when it is still in GNOME's centre box, placing it in the right box
+immediately before Quick Settings while a spacer reserves the island's room.
+The original parent and index are restored when the option is turned off or
+Notchfolk is disabled. A clock another extension already moved stays in that
+extension's parent; if another extension takes it elsewhere later, Notchfolk
+forgets its restoration record rather than pulling the clock back. While the
+option is on, Notchfolk's extra bar clock is suppressed without rewriting its
+saved choice, and the kept GNOME clock fills the bar-clock role below.
+
 **Top bar items** are off by default. Their master switch adds the Notchfolk
 menu (Settings, Lock, Suspend, Restart, Power Off), focused app and its window
 actions, workspace dots, and assistant sparkle; each has its own switch. The
@@ -189,7 +200,10 @@ paging “+n” button; GNOME's workspace button is hidden only while Notchfolk'
 dots replace it. The menus use the current island look, including Follow Blur
 My Shell, and all moved or hidden items are restored on disable. With
 **Keep the island's clock too** off, the closed island suppresses its duplicate
-clock only while Notchfolk's bar clock is visible, and restores it otherwise.
+clock only while the active bar-clock role is visible—Notchfolk's own clock,
+or GNOME's kept clock while Keep GNOME's clock is on—and restores it otherwise.
+Thus Keep GNOME's clock never adds Notchfolk's extra clock as another duplicate;
+turning Keep the island's clock too off leaves only the one bar clock.
 
 **Dock** is off by default. It reuses GNOME's Dash on the main display, keeping
 favourites, running apps, their order and menus, and Show Apps rather than

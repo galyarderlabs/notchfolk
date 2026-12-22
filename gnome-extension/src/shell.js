@@ -17,7 +17,7 @@ import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
 import {BarBackdrop} from './barBackdrop.js';
 import {alongTop, centreRoom} from './barRules.js';
-import {barClockDayFormat, barClockFits, barClockText} from './clockRules.js';
+import {barClockDayFormat, barClockFits, barClockText, barClockVisible, keptClockAction, notchfolkBarClockWanted} from './clockRules.js';
 import {clutterBackend, uiScale} from './compat.js';
 import * as Format from './format.js';
 import {normalized, restyle} from './panelStyle.js';
@@ -68,6 +68,7 @@ export class TopBar extends Signals.EventEmitter {
         this._own = new Set();
         this._toggle = () => this._onToggle();
         this._dateMenu = Main.panel.statusArea.dateMenu;
+        this._keepClock = settings.get_boolean('keep-gnome-clock');
         this._clockFocus = this._dateMenu.can_focus;
         this._clockShown = false;
         this._closeLater = 0;
@@ -77,7 +78,10 @@ export class TopBar extends Signals.EventEmitter {
         /** The island's whole span in the bar, shoulders included (see `reserveWidth`), in stage px. */
         this._reserved = -1;
         this._spacer = null;
+        this._home = null;
+        this._syncingKeptClock = false;
         this._movedAway = this._clockMovedAway();
+        this._syncKeptClock();
         this._syncDateMenu();
         // Another extension may move GNOME's clock to the bar's left or right (#62): it is then that extension's,
         // shown where it put it, and the island's room in the centre is kept by a spacer of NotchFolk's instead.
@@ -96,6 +100,11 @@ export class TopBar extends Signals.EventEmitter {
                     this.emit('style-changed');
             })),
             settings.connect('changed::compact-top-bar', () => this._applyStyle()),
+            settings.connect('changed::keep-gnome-clock', () => {
+                this._keepClock = this._settings.get_boolean('keep-gnome-clock');
+                this._syncKeptClock();
+                this._syncBarClock();
+            }),
             settings.connect('changed::top-bar-clock', () => this._syncBarClock({again: true})),
             // The 12/24-hour and seconds settings reach it as every clock of Notchfolk's (`refreshClocks`).
             settings.connect('changed::top-bar-clock-shows', () => this._tickBarClock()),
@@ -439,9 +448,13 @@ export class TopBar extends Signals.EventEmitter {
         return this._reserved;
     }
 
-    /** Whether Notchfolk's own clock shows in the bar now. */
+    /** Whether the active bar-clock role shows in the bar now. */
     get barClockShown() {
-        return Boolean(this._barClock?.container.visible);
+        return barClockVisible({
+            keepGnomeClock: this._keepClock,
+            gnomeClockShown: this._dateMenuShown,
+            notchfolkClockShown: Boolean(this._barClock?.container.visible),
+        });
     }
 
     /** Keeps the top bar's centre clear for the island, `footprint` px wide with its shoulders: GNOME's clock there
@@ -488,6 +501,7 @@ export class TopBar extends Signals.EventEmitter {
     /** Shows GNOME's own clock in the top bar while the island is on another display. */
     set clockShown(shown) {
         this._clockShown = shown;
+        this._syncKeptClock();
         this._syncDateMenu();
         // One clock in the bar: GNOME's, while it shows in the island's place.
         this._syncBarClock();
@@ -516,8 +530,78 @@ export class TopBar extends Signals.EventEmitter {
                 this._movedAway = moved;
                 this._syncDateMenu();
             }
+            this._syncKeptClock();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    _syncKeptClock() {
+        if (this._syncingKeptClock)
+            return;
+        this._syncingKeptClock = true;
+        try {
+            const box = this._dateMenu.container;
+            const action = keptClockAction({
+                keepGnomeClock: this._keepClock,
+                clockShown: this._clockShown,
+                parent: box?.get_parent() ?? null,
+                centerBox: Main.panel._centerBox,
+                rightBox: Main.panel._rightBox,
+                home: this._home,
+            });
+            if (action === 'aside')
+                this._moveAside();
+            else if (action === 'home')
+                this._moveHome();
+            else if (action === 'forget')
+                this._forgetKeptClock();
+        } finally {
+            this._syncingKeptClock = false;
+        }
+    }
+
+    _moveAside() {
+        const box = this._dateMenu.container;
+        const right = Main.panel._rightBox;
+        if (this._home || !box || !right)
+            return;
+        const parent = box.get_parent();
+        if (!parent || parent !== Main.panel._centerBox)
+            return;
+        this._dateMenu.menu.close();
+        this._home = {parent, index: parent.get_children().indexOf(box)};
+        parent.remove_child(box);
+        const system = Main.panel.statusArea.quickSettings?.container;
+        const before = system?.get_parent() === right ? right.get_children().indexOf(system) : -1;
+        if (before >= 0)
+            right.insert_child_at_index(box, before);
+        else
+            right.add_child(box);
+        this._movedAway = this._clockMovedAway();
+        this._syncDateMenu();
+    }
+
+    _moveHome() {
+        if (!this._home)
+            return;
+        const box = this._dateMenu.container;
+        const {parent, index} = this._home;
+        if (!box || box.get_parent() !== Main.panel._rightBox)
+            return;
+        this._dateMenu.menu.close();
+        this._home = null;
+        this._spacer?.destroy();
+        this._spacer = null;
+        box.get_parent().remove_child(box);
+        parent.insert_child_at_index(box, Math.min(index, parent.get_n_children()));
+        this._movedAway = this._clockMovedAway();
+        this._syncDateMenu();
+    }
+
+    _forgetKeptClock() {
+        this._home = null;
+        this._movedAway = this._clockMovedAway();
+        this._syncDateMenu();
     }
 
     /** GNOME's clock shown or hidden as `_dateMenuShown` says; the island's room kept by it in the centre, or by a
@@ -542,6 +626,7 @@ export class TopBar extends Signals.EventEmitter {
         // The island on another display: no room to keep in this bar's centre.
         else if (this._clockShown)
             this._spacer?.set_width(0);
+        this._tellClock();
     }
 
     /** Notchfolk's own clock in the bar where Settings put it (#62), left or right, after what is there already: an
@@ -549,7 +634,11 @@ export class TopBar extends Signals.EventEmitter {
      * `again`: made anew, in its new place. */
     _syncBarClock({again = false} = {}) {
         const side = this._settings.get_string('top-bar-clock');
-        const wanted = side !== 'off' && !this._clockShown;
+        const wanted = notchfolkBarClockWanted({
+            side,
+            clockShown: this._clockShown,
+            keepGnomeClock: this._keepClock,
+        });
         if (this._barClock && (!wanted || again)) {
             this._barClock.destroy();
             this._barClock = null;
@@ -816,6 +905,7 @@ export class TopBar extends Signals.EventEmitter {
         this._clockShown = true;
         this._movedAway = false;
         this._syncClockMenu();
+        this._moveHome();
         this._restoreToggle();
         this._unwatchRecorder();
         this._backdrop?.destroy();

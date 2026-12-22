@@ -44,3 +44,21 @@ export function clockSecondsShown(setting, gnomeShows = false) {
         return setting === 'show';
     return gnomeShows;
 }
+
+export function notchfolkBarClockWanted({side, clockShown, keepGnomeClock}) {
+    return side !== 'off' && !clockShown && !keepGnomeClock;
+}
+
+export function barClockVisible({keepGnomeClock, gnomeClockShown, notchfolkClockShown}) {
+    return keepGnomeClock ? Boolean(gnomeClockShown) : Boolean(notchfolkClockShown);
+}
+
+export function keptClockAction({keepGnomeClock, clockShown, parent, centerBox, rightBox, home}) {
+    if (home && parent && parent !== rightBox)
+        return 'forget';
+    if (home && (!keepGnomeClock || clockShown))
+        return parent === rightBox ? 'home' : null;
+    if (!home && keepGnomeClock && !clockShown && parent && parent === centerBox)
+        return 'aside';
+    return null;
+}
