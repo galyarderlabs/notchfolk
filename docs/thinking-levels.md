@@ -31,6 +31,28 @@ Success is a user being able to choose, for example, Low for a quick answer or H
 | Hermes | Hermes supports `reasoning_effort`, but its gateway/provider transports and supported ranges differ | Add the field to the existing local API request only after the gateway/model capability is verified; otherwise preserve the current request |
 | OpenAI-compatible API | There is no uniform reasoning-effort contract across compatible endpoints | Keep the row hidden unless the endpoint/model advertises a verified capability; never inject a guessed `reasoning_effort` field |
 
+## Verified mapping details
+
+### Claude Code
+
+The [official effort table](https://code.claude.com/docs/en/model-config.md#adjust-effort-level) is the source for these canonical model-ID mappings:
+
+| Model | Advertised levels | Model default |
+|---|---|---|
+| Fable 5.2 | `low`, `medium`, `high`, `xhigh`, `max` | `medium` |
+| Other Fable models | `low`, `medium`, `high`, `xhigh`, `max` | `high` |
+| Opus 4.7 and later | `low`, `medium`, `high`, `xhigh`, `max` | `xhigh` on 4.7; `medium` on 5.5 and later; `high` otherwise |
+| Opus 4.6 | `low`, `medium`, `high`, `max` | `high` |
+| Sonnet 5 and later | `low`, `medium`, `high`, `xhigh`, `max` | `medium` on 5.5 and later; `high` otherwise |
+| Sonnet 4.6 | `low`, `medium`, `high`, `max` | `high` |
+| Haiku 5.5 | `low`, `medium`, `high`, `xhigh`, `max` | `medium` |
+
+Aliases inherit capabilities from the actual target model ID in Claude Code's cached catalog, never from the alias name. A custom default model is added to the capability catalog only when its canonical ID has a verified mapping. Without a usable catalog target, or for an unknown/provider-specific ID, the row stays hidden and new conversations keep the legacy `--effort medium` behavior.
+
+Provider default omits `--effort`; a resumed conversation also omits it so the existing session keeps its level. A verified level is passed only for a new conversation. Unknown capabilities retain the legacy flag, while a known-but-unadvertised saved level falls back to Provider default without rewriting Settings.
+
+**Limit for Checkpoint 3 review:** Settings lists model-supported levels, not plan/organization-capped levels. Notchfolk does not read `maxEffortLevel` or organization effort limits into its catalog. Claude Code applies caps visible to the CLI, so the actual effort can be lower than the selected row; Notchfolk does not claim to verify those caps. The [CLI reference](https://code.claude.com/docs/en/cli-reference.md) also documents that environment/session policy can take precedence over `--effort`.
+
 ## Interface contract
 
 ### Saved settings

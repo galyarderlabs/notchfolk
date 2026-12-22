@@ -391,6 +391,8 @@ impl Brain {
             Provider::Claude => Brain::Claude(Claude::start(
                 &program,
                 model,
+                &thinking,
+                capabilities.as_ref(),
                 resume,
                 workspace,
                 instructions,

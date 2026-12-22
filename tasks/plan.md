@@ -36,10 +36,10 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 ### Checkpoint 2: After Tasks 5-7
 - [x] agy, opencode, and OMP mappings have red-green regression tests.
 - [x] Unsupported levels fall back without rewriting saved choices.
-- [ ] Review with the human before static/API provider mappings.
+- [x] Human approved the dynamic-catalog slice before static/API provider mappings; the actual GNOME UI check is still pending.
 
 ### Phase 3: CLI provider mappings
-- [ ] Task 8: Implement verified Claude Code effort mapping.
+- [x] Task 8: Implement verified Claude Code effort mapping.
 - [ ] Task 9: Implement verified Codex effort mapping.
 - [ ] Task 10: Implement verified Grok effort mapping and flag compatibility.
 

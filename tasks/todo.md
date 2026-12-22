@@ -192,21 +192,25 @@ Branch: `vibe/thinking-level-289acc`
 
 - [x] agy, opencode, and OMP mappings have red-green regression tests.
 - [x] Unsupported levels fall back without rewriting saved choices.
-- [ ] Human reviews the dynamic-catalog slice before static/API mappings.
+- [x] Human approved the dynamic-catalog slice before static/API mappings; the actual GNOME UI check is still pending.
 
 ## Task 8: Implement verified Claude Code effort mapping
 
-**Description:** Replace Claude's fixed effort only with levels verified for the selected model/plan; preserve `medium` and hide the row when the mapping is unknown.
+**Description:** Replace Claude's fixed effort only with levels verified for the selected model; preserve `medium` and hide the row when the mapping is unknown, and record the plan-cap limitation.
 
 **Acceptance criteria:**
-- [ ] Every offered level traces to official documentation or an advertised catalog.
-- [ ] `--effort` receives only a verified level; Provider default follows the approved legacy rule.
-- [ ] Unknown model/plan capabilities preserve current `medium` behavior and hide the row.
-- [ ] Existing Claude launch and model-refusal tests pass.
+- [x] Every offered level traces to official documentation or an advertised catalog.
+- [x] `--effort` receives only a verified level; Provider default follows the approved legacy rule.
+- [x] Unknown model capabilities preserve current `medium` behavior and hide the row.
+- [x] Existing Claude launch and model-refusal tests pass.
+- [x] Plan/organization caps are documented as CLI-enforced and not mirrored by Settings.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::claude assistant::models` passes.
-- [ ] Source citations for the mapping are recorded in `docs/thinking-levels.md`.
+- [x] Focused Claude tests: 5 passed; model tests: 21 passed, 1 ignored; model-refusal tests: 3 passed.
+- [x] Full daemon suite: 481 passed, 0 failed, 9 ignored; extension suite: 371 passed, 0 failed.
+- [x] Clippy, rustfmt, ESLint, and schema validation pass.
+- [x] Inverting the advertised-capability guard makes the focused launch-policy test fail; the original file was restored and the full suite rerun.
+- [x] Source citations and the cap limitation are recorded in `docs/thinking-levels.md`.
 
 **Dependencies:** Checkpoint 2 approval
 

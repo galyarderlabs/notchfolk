@@ -638,6 +638,63 @@ fn read_claude() -> Catalog {
     )
 }
 
+fn claude_thinking(id: &str) -> ThinkingCapabilities {
+    const ALL: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+    const LEGACY: [&str; 4] = ["low", "medium", "high", "max"];
+    let capabilities = |levels: &[&str], default: &str| ThinkingCapabilities {
+        levels: levels.iter().map(|level| (*level).to_owned()).collect(),
+        default: default.to_owned(),
+    };
+    let id = id.split('[').next().unwrap_or_default();
+    let Some((family, version)) = id.strip_prefix("claude-").and_then(|id| id.split_once('-'))
+    else {
+        return ThinkingCapabilities::default();
+    };
+    let mut parts = version.split('-');
+    let Some(major) = parts.next().and_then(|part| part.parse::<u32>().ok()) else {
+        return ThinkingCapabilities::default();
+    };
+    let minor = match parts.next() {
+        Some(part) => match part.parse::<u8>() {
+            Ok(minor) => minor,
+            Err(_) => return ThinkingCapabilities::default(),
+        },
+        None => 0,
+    };
+    match family {
+        "fable" if major >= 5 => capabilities(
+            &ALL,
+            if (major, minor) == (5, 2) {
+                "medium"
+            } else {
+                "high"
+            },
+        ),
+        "opus" if (major, minor) >= (4, 7) => capabilities(
+            &ALL,
+            if (major, minor) == (4, 7) {
+                "xhigh"
+            } else if (major, minor) >= (5, 5) {
+                "medium"
+            } else {
+                "high"
+            },
+        ),
+        "opus" if (major, minor) == (4, 6) => capabilities(&LEGACY, "high"),
+        "sonnet" if major >= 5 => capabilities(
+            &ALL,
+            if (major, minor) >= (5, 5) {
+                "medium"
+            } else {
+                "high"
+            },
+        ),
+        "sonnet" if (major, minor) == (4, 6) => capabilities(&LEGACY, "high"),
+        "haiku" if (major, minor) == (5, 5) => capabilities(&ALL, "medium"),
+        _ => ThinkingCapabilities::default(),
+    }
+}
+
 /// Claude's aliases this plan has, each named as the model it means now ("opus": "Opus 5.5"), and the
 /// account's default (Fable's stands as Opus). Without a catalog, the aliases by family name.
 fn claude_catalog(cached: &Value, plan: String) -> Catalog {
@@ -684,7 +741,7 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
         })
         .collect();
     let name_of = |m: &Value| m["name"].as_str().unwrap_or_default().to_owned();
-    let models: Vec<Model> = if listed.is_empty() {
+    let mut models: Vec<Model> = if listed.is_empty() {
         CLAUDE_ALIASES
             .iter()
             .map(|alias| Model {
@@ -696,10 +753,14 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
     } else {
         targets
             .iter()
-            .map(|(alias, m)| Model {
-                id: (*alias).into(),
-                name: name_of(m),
-                ..Model::default()
+            .map(|(alias, m)| {
+                let thinking = claude_thinking(m["id"].as_str().unwrap_or_default());
+                Model {
+                    id: (*alias).into(),
+                    name: name_of(m),
+                    thinking_levels: thinking.levels,
+                    thinking_default: thinking.default,
+                }
             })
             .collect()
     };
@@ -720,6 +781,15 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
             model(wanted).map(name_of).unwrap_or_default(),
         )
     };
+    let thinking = claude_thinking(&default);
+    if !thinking.levels.is_empty() && !models.iter().any(|model| model.id == default) {
+        models.push(Model {
+            id: default.clone(),
+            name: default_name.clone(),
+            thinking_levels: thinking.levels,
+            thinking_default: thinking.default,
+        });
+    }
     Catalog {
         plan,
         default,
@@ -1302,6 +1372,69 @@ mod tests {
         assert_eq!(older.default, "claude-sonnet-4-6");
         assert_eq!(older.default_name, "Sonnet 4.6");
         assert!(older.allows("claude-sonnet-4-6"));
+    }
+
+    #[test]
+    fn claude_efforts_follow_the_documented_model_versions() {
+        let all = ["low", "medium", "high", "xhigh", "max"];
+        let legacy = ["low", "medium", "high", "max"];
+        for (id, levels, default) in [
+            ("claude-fable-5-1", &all[..], "high"),
+            ("claude-fable-5-2", &all[..], "medium"),
+            ("claude-opus-4-5", &[][..], ""),
+            ("claude-opus-4-6", &legacy[..], "high"),
+            ("claude-opus-4-7", &all[..], "xhigh"),
+            ("claude-opus-4-7-20260101", &all[..], "xhigh"),
+            ("claude-opus-4-8", &all[..], "high"),
+            ("claude-opus-5", &all[..], "high"),
+            ("claude-opus-5-5", &all[..], "medium"),
+            ("claude-opus-5-6", &all[..], "medium"),
+            ("claude-sonnet-4-5", &[][..], ""),
+            ("claude-sonnet-4-6", &legacy[..], "high"),
+            ("claude-sonnet-5", &all[..], "high"),
+            ("claude-sonnet-5-5", &all[..], "medium"),
+            ("claude-sonnet-5-6", &all[..], "medium"),
+            ("claude-haiku-4-5", &[][..], ""),
+            ("claude-haiku-5-5", &all[..], "medium"),
+            ("claude-opus-five", &[][..], ""),
+            ("another-provider/model", &[][..], ""),
+        ] {
+            let thinking = claude_thinking(id);
+            assert_eq!(thinking.levels, levels, "{id}");
+            assert_eq!(thinking.default, default, "{id}");
+        }
+
+        let catalog = claude_catalog(&claude_cached("claude-opus-5-5"), "Team".into());
+        for alias in ["opus", "sonnet", "haiku"] {
+            let model = catalog
+                .models
+                .iter()
+                .find(|model| model.id == alias)
+                .unwrap();
+            assert_eq!(model.thinking_levels, all, "{alias}");
+            assert_eq!(model.thinking_default, "medium", "{alias}");
+        }
+        let older = claude_catalog(&claude_cached("claude-sonnet-4-6"), String::new());
+        let custom = older
+            .models
+            .iter()
+            .find(|model| model.id == "claude-sonnet-4-6")
+            .unwrap();
+        assert_eq!(custom.thinking_levels, legacy);
+        assert_eq!(custom.thinking_default, "high");
+        assert!(
+            claude_catalog(&Value::Null, "API key".into())
+                .models
+                .iter()
+                .all(|model| model.thinking_levels.is_empty())
+        );
+        let unknown = claude_catalog(&claude_cached("another-provider/model"), String::new());
+        assert!(
+            !unknown
+                .models
+                .iter()
+                .any(|model| model.id == unknown.default)
+        );
     }
 
     #[test]
