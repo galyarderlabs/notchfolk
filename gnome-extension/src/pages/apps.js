@@ -6,13 +6,16 @@
 // The extension times focus changes and notchfolkd keeps the days (see appUsage.js and AppUsage1).
 
 import Clutter from 'gi://Clutter';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
+import {barColor, iconColor} from '../appsRules.js';
 import {VERTICAL, iconSize} from '../compat.js';
 import * as Format from '../format.js';
+import * as Theme from '../theme.js';
 import {icon, label, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
@@ -22,6 +25,29 @@ const PERIODS = [
     {name: 'month', label: '30 days', total: 'in 30 days'},
 ];
 
+const colors = new Map();
+let iconTheme = null;
+
+function colorOf(app) {
+    const id = app?.get_id();
+    if (!id)
+        return null;
+    if (!colors.has(id)) {
+        let color = null;
+        try {
+            iconTheme ??= new St.IconTheme();
+            const path = iconTheme.lookup_by_gicon(app.get_icon(), 32, 0)?.get_filename();
+            const pixbuf = path ? GdkPixbuf.Pixbuf.new_from_file_at_size(path, 32, 32) : null;
+            if (pixbuf?.has_alpha && pixbuf.n_channels === 4)
+                color = iconColor(pixbuf.get_pixels(), pixbuf.width, pixbuf.height, pixbuf.rowstride);
+        } catch {
+            color = null;
+        }
+        colors.set(id, color);
+    }
+    return colors.get(id);
+}
+
 // A row's bar: the fill is `share` (0..1) of the width.
 const Bar = GObject.registerClass(class Bar extends St.Widget {
     _init(share) {
@@ -29,6 +55,12 @@ const Bar = GObject.registerClass(class Bar extends St.Widget {
         this._share = share;
         this._fill = new St.Widget({style_class: 'notchfolk-apps-fill'});
         this.add_child(this._fill);
+    }
+
+    set color(color) {
+        const style = `background-color: ${color};`;
+        if (this._fill.style !== style)
+            this._fill.style = style;
     }
 
     set share(share) {
@@ -72,6 +104,10 @@ export const AppsPage = GObject.registerClass({
         this._stats = null;
 
         this.add_child(this._buildBar());
+        this.connect('destroy', () => {
+            colors.clear();
+            iconTheme = null;
+        });
         this.add_child(this._buildList());
 
         this._update();
@@ -166,11 +202,22 @@ export const AppsPage = GObject.registerClass({
         const key = JSON.stringify([this._period, apps.map(app => [app.id, app.name])]);
         if (key === this._key) {
             apps.forEach((app, i) => this._rows[i].update(app, most));
-            return;
+        } else {
+            this._key = key;
+            this._list.destroy_all_children();
+            this._rows = apps.map(app => this._row(app, most));
+            this._paint();
         }
-        this._key = key;
-        this._list.destroy_all_children();
-        this._rows = apps.map(app => this._row(app, most));
+    }
+
+    _paint() {
+        const glass = Theme.translucent();
+        this._rows.forEach((row, place) => row.paint(barColor(row.iconColor, place, glass)));
+    }
+
+    syncTheme() {
+        this._paint();
+        this._update();
     }
 
     /** Adds one app's row: its icon, name, a bar against the most used, and its time; returns its updater. */
@@ -193,6 +240,10 @@ export const AppsPage = GObject.registerClass({
         row.add_child(time);
         this._list.add_child(row);
         return {
+            iconColor: colorOf(shellApp),
+            paint(color) {
+                bar.color = color;
+            },
             update: (next, top) => {
                 bar.share = Math.max(0, next.ms) / top;
                 time.text = Format.hoursMinutes(next.ms);

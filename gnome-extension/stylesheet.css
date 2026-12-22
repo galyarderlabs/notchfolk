@@ -1544,6 +1544,7 @@
 
 .notchfolk-clip-header { padding: 7px 9px; spacing: 5px; }
 .notchfolk-clip-age { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+.notchfolk-clip-app { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
 .notchfolk-clip-body { padding: 28px 10px 8px 10px; spacing: 2px; }
 .notchfolk-clip-text { font-size: 12px; }
 .notchfolk-clip-code { font-family: monospace; font-size: 12px; }
@@ -1727,7 +1728,8 @@
 .notchfolk-apps-list { spacing: 8px; }
 .notchfolk-apps-row { spacing: 10px; }
 .notchfolk-apps-name { font-size: 13px; color: rgba(255, 255, 255, 0.92); }
-.notchfolk-apps-track { width: 120px; height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1); }
+.notchfolk-apps-track { width: 250px; height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1); }
+.notchfolk-page.notchfolk-large .notchfolk-apps-track { width: 320px; }
 .notchfolk-apps-fill { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.8); }
 .notchfolk-apps-time { font-size: 12px; color: rgba(255, 255, 255, 0.6); min-width: 44px; text-align: right; }
 
@@ -1876,6 +1878,7 @@
 .notchfolk-page.notchfolk-large .notchfolk-shelf-field { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-shelf-hint { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-clip-age { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-app { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-clip-text { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-clip-code { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-clip-host { font-size: 14.5px; }
@@ -2067,6 +2070,7 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-hint { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-hint.active { color: #ffffff; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-age { color: rgba(255, 255, 255, 0.67); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-clip-app { color: rgba(255, 255, 255, 0.76); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-url { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-subtle { color: rgba(255, 255, 255, 0.67); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-usage-plan { color: rgba(255, 255, 255, 0.8); }

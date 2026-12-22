@@ -739,10 +739,10 @@ with a phone.
   cards (136 × 96): text
   (three lines; code in a monospace font), links (site and address), images
   (thumbnail with its size) and files (icon, name, "+2 more"). Each card shows
-  the app it came from and how long ago. Click a card to copy it ("Copied"
-  flashes on it). On hover: pin (pinned items stay at the front and are
+  the source app's icon and, except on image cards, its ellipsized name, plus
+  how long ago. Click a card to copy it ("Copied" flashes on it). On hover: pin (pinned items stay at the front and are
   never cleared), a hand-off (text to Reminders; images and files to the Files
-  tab) and ×. The bar holds type filters (text, links,
+  tab) and ×; these actions stay above the header, and the age yields where they overlap. The bar holds type filters (text, links,
   images, files; the chosen one lit, the others dimmed), search (a round
   button that opens into a field, closing again when left empty) and
   Clear all (asks once more; pinned items are kept). Opened with Super+V, the search
@@ -954,8 +954,11 @@ Settings → Pages is on; off, nothing is timed and the page has no tab. On the
 left the title, then how long the period's apps were in front ("2h 34m
 today"); on the right a segmented **Today** / **7 days** / **30 days**
 switch. Below, one row per app, most used first: its icon (a generic one for
-an app without a desktop file), name, a thin white bar against the most used
-app, and its time ("1h 12m", or "<1m" under a minute). Empty: "No usage yet
+an app without a desktop file), name, a longer thin bar against the most used
+app, and its time ("1h 12m", or "<1m" under a minute). On Black the bar takes
+the vivid colour of the app's icon, lifted for contrast, or white when the icon
+has no colour; on glass looks the bars are white and dim down the ranking, with
+the most-used app brightest. Empty: "No usage yet
 · Time in the app in front shows up here". Only the application in front is
 timed, whether or not there is keyboard or pointer input; it stops when focus
 moves to another application, when no window is in front, when the screen

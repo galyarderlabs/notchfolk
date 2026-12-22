@@ -104,7 +104,7 @@ test('representative computed and NotchFolk-custom icon sizes keep their exact C
             ['icon_size: iconSize(24)', 1],
             ['icon_size: iconSize(18)', 1],
             ['icon_size: iconSize(11)', 1],
-            ['icon_size: iconSize(13)', 1],
+            ['icon_size: iconSize(14)', 1],
             ['icon_size: iconSize(this._large ? 48 : 28)', 1],
         ],
         'pages/gsconnect.js': [
