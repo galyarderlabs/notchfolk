@@ -22,8 +22,8 @@ import {Page} from './page.js';
 /** A limit warns (an alert) and then turns red at these shares; Settings may move them (see `setMarks`). */
 const MARKS = {warn: 80, critical: 95};
 /** Each provider's colour, for its bars. */
-const ACCENTS = {claude: [0.85, 0.47, 0.34], codex: [0.06, 0.64, 0.5], grok: [0.93, 0.94, 0.96],
-    agy: [0.19, 0.53, 1], opencode: [0.95, 0.93, 0.93], qwen: [0.41, 0.31, 0.94]};
+const ACCENTS = {claude: Palette.AI.claude, codex: Palette.AI.codex, grok: Palette.AI.grok,
+    agy: Palette.AI.agy, opencode: Palette.AI.opencode, qwen: Palette.AI.qwen};
 const FALLBACK = Palette.BLUE;
 /** With every provider on the page: its width for a provider's name in a row (px), the most limits each shows, and
  * the page height from which three providers still have room for when each limit resets. */

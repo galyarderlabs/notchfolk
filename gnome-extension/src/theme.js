@@ -2,6 +2,8 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
+import {AI} from './palette.js';
+
 // The island's look: Notchfolk's own black, or glass over what is behind it. What Cairo paints in the island's
 // colour asks here; CSS does the rest. Settings loads it too: no shell imports.
 
@@ -88,6 +90,12 @@ export function edge() {
  * glass, whose lighter grey would dull it (an icon, a ring, a badge). */
 export function semantic(rgb) {
     return current === 'black' ? rgb : rgb.map(c => c + (1 - c) * 0.25);
+}
+
+export function toneColor(tone, colors) {
+    if (Object.hasOwn(AI, tone ?? ''))
+        return AI[tone];
+    return semantic(Object.hasOwn(colors, tone ?? '') ? colors[tone] : colors.neutral);
 }
 
 /** How what is behind the island is blurred and toned (see above and glass.js), or null for not at all. */

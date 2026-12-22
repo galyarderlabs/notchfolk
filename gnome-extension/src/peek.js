@@ -58,12 +58,12 @@ const TONE_COLORS = {
     water: Palette.BLUE,
     prayer: [0.96, 0.74, 0.34],
     // The plans' colours on the Usage page (see pages/usage.js).
-    claude: [0.85, 0.47, 0.34],
-    codex: [0.06, 0.64, 0.5],
-    grok: [0.93, 0.94, 0.96],
-    agy: [0.19, 0.53, 1],
-    opencode: [0.95, 0.93, 0.93],
-    qwen: [0.41, 0.31, 0.94],
+    claude: Palette.AI.claude,
+    codex: Palette.AI.codex,
+    grok: Palette.AI.grok,
+    agy: Palette.AI.agy,
+    opencode: Palette.AI.opencode,
+    qwen: Palette.AI.qwen,
     warn: Palette.ORANGE,
     break: Palette.BLUE,
     calendar: Palette.BLUE,
@@ -225,7 +225,7 @@ export const PeekView = GObject.registerClass({
             this._forget();
         // Its button stays under its words while it updates in place, the same button under the pointer.
         under = Boolean(alert.action) && (under || alert.key === this._underKey);
-        const rgb = Theme.semantic(TONE_COLORS[alert.tone] ?? TONE_COLORS.neutral);
+        const rgb = Theme.toneColor(alert.tone, TONE_COLORS);
         const color = css(rgb);
         const gicon = alert.gicon ? ownIcon(alert.gicon) : icon(alert.icon ?? 'dialog-information-symbolic');
         const hasRing = alert.ring !== undefined && alert.ring !== null;

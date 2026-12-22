@@ -116,7 +116,8 @@ the accent. Small times and captions (a notification's or a chat's time,
 a command's output) are white at 46% on Black, the least that reads at
 4.5:1, and 64% on Glass. A control that can't act is dimmed to 35% opacity
 on Black, 41% on Glass, and takes the new look's dimming at once when the
-look changes.
+look changes. Usage bars and AI alert tones share the plan's exact mark colours; those AI colours stay
+unchanged on Glass and Clear Glass, while an unknown alert tone falls back to neutral.
 
 Closed, the island sits inside the 32 px bar (against 26 px of bar when it
 hangs below instead), 28 px tall, so it stops just short of maximised
