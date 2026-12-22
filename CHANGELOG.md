@@ -8,6 +8,10 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Added
+
+- **Per-provider thinking levels.** Settings → Assistant can offer the thinking levels a selected provider/model actually advertises, with Medium initially when available and an explicit Provider default. Unsupported saved choices fall back without being rewritten, unknown capabilities keep the row hidden and legacy behavior, and changes apply to new conversations only. Hermes supports exact advertised provider/model routes through `model_options.reasoning_effort`; generic OpenAI-compatible/BYOK endpoints remain legacy because no uniform capability contract is verified. See `docs/thinking-levels.md` for sources and provider limits.
+
 ## [1.8.0] - 2026-12-21
 
 ### Added

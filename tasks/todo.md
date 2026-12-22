@@ -349,14 +349,14 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Record the final verified behavior and any provider limitations in the repository's leading spec and public contracts.
 
 **Acceptance criteria:**
-- [ ] `docs/product-spec.md` describes the row, defaults, fallback, and new-conversation behavior.
-- [ ] `docs/dbus-api.md` documents additive optional context/catalog fields and absent-versus-empty semantics.
-- [ ] `docs/assistant.md` and `docs/thinking-levels.md` list verified provider support and blockers with sources.
-- [ ] `CHANGELOG.md` has a curated Unreleased entry; no release version is changed.
+- [x] `docs/product-spec.md` describes the row, defaults, fallback, and new-conversation behavior.
+- [x] `docs/dbus-api.md` documents additive optional context/catalog fields and absent-versus-empty semantics.
+- [x] `docs/assistant.md` and `docs/thinking-levels.md` list verified provider support and blockers with sources.
+- [x] `CHANGELOG.md` has a curated Unreleased entry; no release version is changed.
 
 **Verification:**
-- [ ] Documentation links and cited official sources are reviewed.
-- [ ] `git diff --check` passes.
+- [x] Links added by this task resolve and the cited official sources are reviewed; actual GNOME and authenticated provider-runtime checks remain explicitly pending.
+- [x] `git diff --check` passes. Two pre-existing root-relative migration links in `CHANGELOG.md` were left unchanged as out of scope.
 
 **Dependencies:** Checkpoint 4
 

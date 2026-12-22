@@ -212,10 +212,9 @@ Use the existing Rust and `node:test` suites, with a red-green-refactor test for
 - No new host or user-data flow is introduced; Hermes' documented catalog replacement and preserved legacy `ListModels` path are recorded above.
 - All new behavior has regression tests; full workspace and extension CI pass.
 
-## Open questions
+## Remaining verification
 
-1. Confirm that changes apply to **new conversations only**. Applying them to the next turn of an active conversation would require a separate per-provider session-update design.
-2. For providers without machine-readable per-model capabilities, the mapping must be verified before their row appears. No unverified static level list is approved by this spec.
+New-conversation-only behavior and advertised-capability-only mappings are approved decisions, not open questions. The provider mappings and fallback contracts have automated tests. Actual GNOME Settings and authenticated provider-runtime checks remain pending; no manual result is claimed.
 
 ## Official sources
 

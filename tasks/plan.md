@@ -59,7 +59,7 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 - [x] Human approved the API-provider behavior and BYOK blocker before final documentation and delivery.
 
 ### Phase 5: Documentation and delivery
-- [ ] Task 13: Update product spec, D-Bus/assistant docs, feature spec, and changelog.
+- [x] Task 13: Update product spec, D-Bus/assistant docs, feature spec, and changelog.
 - [ ] Task 14: Run full verification, review the complete diff, and deliver the branch/draft PR.
 
 ### Checkpoint 5: Complete
