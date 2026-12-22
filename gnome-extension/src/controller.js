@@ -33,6 +33,7 @@ import {Island} from './island.js';
 import {EdgeReveal, hidePanel} from './standalone.js';
 import {QuickSettingsLink} from './quickSettings.js';
 import {MirrorIsland} from './mirror.js';
+import {paced} from './motion.js';
 import {AudioOutputs} from './audio.js';
 import {BarItems} from './barItems.js';
 import {Dock} from './dock.js';
@@ -70,6 +71,8 @@ const WARM_ALERT = {key: 'warm', title: '\u2007'.repeat(8), subtitle: '\u2007'.r
     value: '\u2007'.repeat(3), tone: 'neutral'};
 /** And again this long after the island closes, or a page changes out of sight, while it stays closed... */
 const WARM_AFTER_CLOSE_MS = 1500;
+const CAPTURE_WAIT_MS = 450;
+const CAPTURE_TRIES = 60;
 /** After an unlock, the warm-up waits this long instead: the Shell is still settling
  * and the user's pointer is often already at the bar; the page layouts must not
  * compete with that first interaction (ms). */
@@ -816,11 +819,7 @@ export class Controller {
         // The capture button: the island closes and GNOME's screenshot tool opens, the shot then shown in the island.
         expanded.connect('capture-requested', () => {
             this.collapse();
-            this._later('capture', 450, () => {
-                // The screenshot selector freezes the stage, including any unfinished spring.
-                this._island.settle();
-                this._capture();
-            });
+            this._later('capture', paced(CAPTURE_WAIT_MS), () => this._captureAtRest());
         });
         // Settings open in their own window; the island gets out of its way.
         expanded.connect('settings-requested', () => {
@@ -828,6 +827,21 @@ export class Controller {
             this._extension.openPreferences();
         });
         return expanded;
+    }
+
+    _captureAtRest(tries = CAPTURE_TRIES) {
+        if (tries > 0 && !this._island.nearRest) {
+            this._later('capture', 16, () => this._captureAtRest(tries - 1));
+            return;
+        }
+        this._island.settle({views: true});
+        const drawn = () => {
+            global.stage.disconnect(this._captureDrawn);
+            this._captureDrawn = 0;
+            this._later('capture', 0, () => this._capture());
+        };
+        this._captureDrawn ||= global.stage.connect('after-paint', drawn);
+        global.stage.queue_redraw();
     }
 
     /** GNOME's own screenshot tool; the shot taken shows as an alert (see Alerts.captureTaken). No daemon interface:
@@ -869,7 +883,7 @@ export class Controller {
                 return;
             this._expanded.pages.forEach(page => page.markCold());
             if (this._presentation === 'compact')
-                this._later('warm', WARM_AFTER_CLOSE_MS, () => this._warmUp(true));
+                this._later('warm', paced(WARM_AFTER_CLOSE_MS), () => this._warmUp(true));
         });
         // Before the field under it sees the press: see `_onFieldPress`.
         island.connect('captured-event', (_actor, event) => this._onFieldPress(event));
@@ -2171,7 +2185,7 @@ export class Controller {
         if (presentation !== 'compact')
             this._putAwayWarm();
         else if (this._warmHeld !== null && !this._timeouts.has('warm'))
-            this._later('warm', WARM_AFTER_CLOSE_MS, () => this._warmUp(this._warmHeld));
+            this._later('warm', paced(WARM_AFTER_CLOSE_MS), () => this._warmUp(this._warmHeld));
         // A display without the top bar: the island hangs from its top edge. Sizes are in stage pixels; CSS ones
         // (padding) are divided by `scale` and passed through cssLength: St applies the display's scale, and
         // cssLength applies Text Size's zoom, as the zoomed stylesheet does.
@@ -2483,7 +2497,7 @@ export class Controller {
         // Just unlocked: the Shell is still settling, the pointer often already at the
         // bar - the page layouts wait for it to calm instead of competing with it.
         const sinceUnlock = this._unlockedAt === undefined ? Infinity : now - this._unlockedAt;
-        this._later('warm', Math.max(WARM_AFTER_CLOSE_MS, WARM_GAP_MS - sinceLast,
+        this._later('warm', Math.max(paced(WARM_AFTER_CLOSE_MS), WARM_GAP_MS - sinceLast,
             WARM_AFTER_UNLOCK_MS - sinceUnlock), () => this._warmUp(false));
     }
 
@@ -3181,7 +3195,7 @@ export class Controller {
         this._expanded?.resetPin();
         // Once closed and settled, what changed meanwhile is laid out for next time (see `_warmUp`); the
         // alert and voice views keep their layout, unless the theme changed.
-        this._later('warm', WARM_AFTER_CLOSE_MS, () => this._warmUp(!this._viewsWarm));
+        this._later('warm', paced(WARM_AFTER_CLOSE_MS), () => this._warmUp(!this._viewsWarm));
         if (this._voiceOpen) {
             this._closeVoice();
             this._nextAlert();
@@ -4586,6 +4600,9 @@ export class Controller {
             monitor.remove_watch(this._batteryIdleWatch);
         if (this._activeWatch)
             monitor.remove_watch(this._activeWatch);
+        if (this._captureDrawn)
+            global.stage.disconnect(this._captureDrawn);
+        this._captureDrawn = 0;
 
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         Main.layoutManager.disconnect(this._monitorsChanged);

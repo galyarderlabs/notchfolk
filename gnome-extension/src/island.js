@@ -21,7 +21,7 @@ import {backdropFrame} from './glassRules.js';
 import {RIM_FUNCTIONS, RIM_UNIFORMS, rimCode, rimUniforms} from './glow.js';
 import {effectPoint, shaderEffect} from './shader.js';
 import {clipBoxes, pickBoxes} from './shapeRules.js';
-import {GENTLE} from './motion.js';
+import {GENTLE, paced} from './motion.js';
 import {Spring, SpringDriver} from './spring.js';
 import {terminalFitsShape, terminalMaterialGeometry} from './terminalRules.js';
 import * as Theme from './theme.js';
@@ -887,7 +887,7 @@ export const Island = GObject.registerClass({
             if (!view)
                 return;
             if (animate) {
-                view.ease({opacity: 0, duration: FADE_OUT, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                view.ease({opacity: 0, duration: paced(FADE_OUT), mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                     onStopped: finished => finished && this._tabbed && view.hide()});
             } else {
                 view.opacity = 0;
@@ -906,7 +906,7 @@ export const Island = GObject.registerClass({
         view.show();
         this._placeView(view);
         if (animate)
-            view.ease({opacity: 255, delay: FADE_IN_DELAY, duration: FADE_IN, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            view.ease({opacity: 255, delay: paced(FADE_IN_DELAY), duration: paced(FADE_IN), mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         else
             view.opacity = 255;
     }
@@ -1044,12 +1044,18 @@ export const Island = GObject.registerClass({
         }
     }
 
+    get nearRest() {
+        return this._springs.every(spring => Math.abs(spring.value - spring.target) <= px(1.5));
+    }
+
     /** Takes the shape it is heading for at once: moved to another display, where the shape it had is no longer
      * the one to grow from. With `views`, the shown view's fade and slide end too, the others hidden: a copy of
      * the island (see mirror.js) shown again after a while out of sight. Not on an island that warms views up. */
     settle({views = false} = {}) {
         for (const spring of this._springs)
             spring.reset(spring.target);
+        this._splitTimeline?.stop();
+        this._splitParted = 1;
         if (views) {
             for (const view of this._views) {
                 view.remove_all_transitions();
@@ -1120,7 +1126,7 @@ export const Island = GObject.registerClass({
     nudge() {
         if (!St.Settings.get().enable_animations)
             return;
-        this._width.velocity += px(NUDGE_VELOCITY);
+        this._width.velocity += px(NUDGE_VELOCITY) * GENTLE.pace;
         this._driver.start();
     }
 
@@ -1135,7 +1141,7 @@ export const Island = GObject.registerClass({
         const offset = view.translation_x + before - (view.x + this._islandX + this._stageX);
         if (offset === 0)
             return;
-        slideBy(view, 'x', offset, 0, {duration: GLIDE_MS});
+        slideBy(view, 'x', offset, 0, {duration: paced(GLIDE_MS)});
     }
 
     /** Where `view` sits on screen: centred on the monitor, in whole pixels. */
@@ -1162,10 +1168,10 @@ export const Island = GObject.registerClass({
         // Down as the island takes room, up as it gives it; never sideways, it hangs from the top.
         if (previous) {
             previous.remove_all_transitions();
-            slideBy(previous, 'y', previous.translation_y, growing ? shift : -shift, {duration: FADE_OUT});
+            slideBy(previous, 'y', previous.translation_y, growing ? shift : -shift, {duration: paced(FADE_OUT)});
             previous.ease({
                 opacity: 0,
-                duration: FADE_OUT,
+                duration: paced(FADE_OUT),
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                 onStopped: finished => {
                     if (!finished)
@@ -1186,10 +1192,10 @@ export const Island = GObject.registerClass({
         view.show();
         if (!returning)
             view.opacity = 0;
-        const delay = previous && !returning ? FADE_IN_DELAY : 0;
-        view.ease({opacity: 255, delay, duration: FADE_IN, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        const delay = previous && !returning ? paced(FADE_IN_DELAY) : 0;
+        view.ease({opacity: 255, delay, duration: paced(FADE_IN), mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         // Settles as the shape does.
-        slideBy(view, 'y', from, 0, {delay, duration: FADE_IN + 80});
+        slideBy(view, 'y', from, 0, {delay, duration: paced(FADE_IN + 80)});
     }
 
     /** Sizes and places everything from the springs' current values; runs every animation frame. */

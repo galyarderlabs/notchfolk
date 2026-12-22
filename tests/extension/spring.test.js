@@ -26,7 +26,7 @@ test('the default island spring approaches its target without crossing it', () =
 
 test('width, height, radius, shoulder, and gap all use the non-overshooting island spring', () => {
     const island = read('src/island.js');
-    assert.ok(island.includes("import {GENTLE} from './motion.js';"));
+    assert.ok(island.includes("import {GENTLE, paced} from './motion.js';"));
     assert.ok(island.includes("import {Spring, SpringDriver} from './spring.js';"));
     assert.ok(!island.includes("import {GENTLE, ISLAND, Spring, SpringDriver} from './spring.js';"));
     assert.ok(island.includes('this._width.setTarget(size.width, GENTLE);'));

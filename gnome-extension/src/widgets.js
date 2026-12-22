@@ -19,6 +19,7 @@ import {BATTERY_COLORS, BATTERY_OUTLINE, batteryGeometry, batteryName, batterySt
 import {barLevels, loudestOf, waveLevel} from './cavaCore.js';
 import {cssLength, iconSize, onUiScale, px, uiScale} from './compat.js';
 import {cutAtWord} from './linesRules.js';
+import {paced} from './motion.js';
 import * as Theme from './theme.js';
 import {islandSound} from './sounds.js';
 
@@ -1311,7 +1312,7 @@ export function playMotion(actor, motion, {delay = 0} = {}) {
     actor.set_pivot_point(0.5, 0.5);
     if (motion === 'rise') {
         actor.set({translation_y: px(5), opacity: 0});
-        delay = Math.min(delay, RISE_DELAY);
+        delay = Math.min(delay, paced(RISE_DELAY));
     }
     const run = () => {
         const scale = uiScale();

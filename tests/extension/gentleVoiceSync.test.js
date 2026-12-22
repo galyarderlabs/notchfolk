@@ -38,7 +38,7 @@ test('motion.js owns the single non-overshooting island config', () => {
 
 test('morph and _aim use GENTLE for width and height while preserving local island behavior', () => {
     const island = read('src/island.js');
-    assert.ok(island.includes("import {GENTLE} from './motion.js';"));
+    assert.ok(island.includes("import {GENTLE, paced} from './motion.js';"));
     assert.ok(island.includes("import {Spring, SpringDriver} from './spring.js';"));
     const morph = method(island, 'morph(size, view) {');
     assert.match(morph, /this\._width\.setTarget\(size\.width, GENTLE\);/);

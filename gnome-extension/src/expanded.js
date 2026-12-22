@@ -15,6 +15,7 @@ import {timerColor} from './compact.js';
 import {VERTICAL, displayScale, iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import {islandRoom} from './homeRules.js';
+import {paced} from './motion.js';
 import {resolvedPageHeight} from './notificationRules.js';
 import * as Playback from './playback.js';
 import {watchClock} from './wallClock.js';
@@ -438,7 +439,7 @@ export const ExpandedView = GObject.registerClass({
     _onTabHover({page, tab}) {
         this._cancelHoverTab();
         if (!tab.hover || !this._active || !this._settings.get_boolean('hover-tabs') || page === this.page ||
-            GLib.get_monotonic_time() / 1000 - this._activeSince < HOVER_TAB_AFTER_OPEN_MS)
+            GLib.get_monotonic_time() / 1000 - this._activeSince < paced(HOVER_TAB_AFTER_OPEN_MS))
             return;
         // The tabs slide as one opens: a tab that came under a pointer at rest was not pointed at.
         const [x, y] = global.get_pointer();
@@ -521,8 +522,8 @@ export const ExpandedView = GObject.registerClass({
             nameClip.remove_all_transitions();
             name.remove_all_transitions();
             if (animate) {
-                easeTo(nameClip, {width}, SLIDE_DURATION, Clutter.AnimationMode.EASE_OUT_CUBIC);
-                easeTo(name, {opacity: width ? 255 : 0}, SLIDE_DURATION);
+                easeTo(nameClip, {width}, paced(SLIDE_DURATION), Clutter.AnimationMode.EASE_OUT_CUBIC);
+                easeTo(name, {opacity: width ? 255 : 0}, paced(SLIDE_DURATION));
             } else {
                 nameClip.width = width;
                 name.opacity = width ? 255 : 0;
@@ -855,10 +856,10 @@ export const ExpandedView = GObject.registerClass({
             this._sliding = true;
             const distance = px(SLIDE_DISTANCE);
             // Whole pixels (see `slideBy`), the fades eased as before.
-            slideBy(previous, 'x', previous.translation_x, -direction * distance, {duration: SLIDE_DURATION});
+            slideBy(previous, 'x', previous.translation_x, -direction * distance, {duration: paced(SLIDE_DURATION)});
             previous.ease({
                 opacity: 0,
-                duration: SLIDE_DURATION,
+                duration: paced(SLIDE_DURATION),
                 mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
                 onStopped: () => {
                     if (previous !== this.page)
@@ -868,10 +869,10 @@ export const ExpandedView = GObject.registerClass({
                 },
             });
             next.opacity = 0;
-            slideBy(next, 'x', direction * distance, 0, {duration: SLIDE_DURATION});
+            slideBy(next, 'x', direction * distance, 0, {duration: paced(SLIDE_DURATION)});
             next.ease({
                 opacity: 255,
-                duration: SLIDE_DURATION,
+                duration: paced(SLIDE_DURATION),
                 mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
                 onStopped: () => {
                     this._sliding = false;
@@ -906,7 +907,7 @@ export const ExpandedView = GObject.registerClass({
             this._updateHeader();
             this._tickClock();
             // Pages that changed since the warm-up closed, once the island has opened.
-            this._scheduleOpenWarm(OPEN_WARM_MS * 2);
+            this._scheduleOpenWarm(paced(OPEN_WARM_MS * 2));
         } else {
             this._endOpenWarm();
             // Closing: only what moves stops. The header is laid out again as it next opens.
@@ -1188,7 +1189,7 @@ export const ExpandedView = GObject.registerClass({
 
     /** While open, a page changed out of sight: built and laid out ahead in a quiet moment, so its first
      * showing doesn't (see `Page.markCold`; closed, the controller's warm-up does it). */
-    _scheduleOpenWarm(ms = OPEN_WARM_MS) {
+    _scheduleOpenWarm(ms = paced(OPEN_WARM_MS)) {
         const pages = this._openCold();
         if (!this._active || this._openWarmId || !pages.length)
             return;
