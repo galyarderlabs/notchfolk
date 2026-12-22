@@ -256,14 +256,18 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Add model-dependent Grok reasoning levels and verify the official `--effort` name against Notchfolk's existing `--reasoning-effort` before changing anything.
 
 **Acceptance criteria:**
-- [ ] `none` is offered only for models that document it; `xhigh` only for supporting models.
-- [ ] Flag compatibility is verified; no unverified flag rename occurs.
-- [ ] Unknown model capabilities preserve `medium` and hide the row.
-- [ ] Existing Grok launch/model tests pass.
+- [x] `none`, `xhigh`, and custom menu IDs are offered only when the installed model menu advertises them; the multi-agent model is excluded.
+- [x] Flag compatibility is verified; the existing `--reasoning-effort` name remains unchanged.
+- [x] Unknown model capabilities preserve `medium` and hide the row.
+- [x] Existing Grok launch/model tests pass.
+- [x] Catalog-default models and missing-session/new-conversation retries resolve the correct capabilities.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::grok assistant::models` passes.
-- [ ] Flag and level sources are recorded in `docs/thinking-levels.md`.
+- [x] Focused Grok tests: 4 passed; model tests: 23 passed, 1 ignored; parser, multi-agent, and default-model regressions failed before their fixes and pass afterward.
+- [x] Full daemon suite: 488 passed, 0 failed, 9 ignored; extension suite: 371 passed, 0 failed.
+- [x] Clippy, rustfmt, ESLint, and schema validation pass.
+- [x] Inverting either the advertised-capability guard or the resume guard makes the focused launch test fail; the original file was restored and the focused suite rerun.
+- [x] Official flag, menu, enum, and resume-preservation sources are recorded in `docs/thinking-levels.md`.
 
 **Dependencies:** Checkpoint 2 approval
 
@@ -271,14 +275,16 @@ Branch: `vibe/thinking-level-289acc`
 - `crates/notchfolk-daemon/src/assistant/grok.rs`
 - `crates/notchfolk-daemon/src/assistant/models.rs`
 - `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `crates/notchfolk-daemon/src/assistant/mod.rs`
 - `docs/thinking-levels.md`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Medium (5 files)
 
 ## Checkpoint 3: After Tasks 8-10
 
-- [ ] Every offered CLI-provider level traces to official documentation or an advertised catalog.
-- [ ] Unknown mappings remain hidden with legacy behavior and an explicit blocker.
+- [x] Every offered CLI-provider level traces to official documentation or an advertised catalog.
+- [x] Unknown mappings remain hidden with legacy behavior and a recorded limitation.
+- [x] Claude plan/organization caps and older or malformed Grok menus are documented; actual GNOME and authenticated provider-runtime checks remain pending.
 - [ ] Human reviews before API-provider work.
 
 ## Task 11: Add a verified Hermes gateway capability gate

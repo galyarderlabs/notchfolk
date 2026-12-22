@@ -409,9 +409,18 @@ impl Brain {
                 )
                 .await?,
             ),
-            Provider::Grok => {
-                Brain::Grok(Grok::start(&program, model, resume, workspace, instructions).await?)
-            }
+            Provider::Grok => Brain::Grok(
+                Grok::start(
+                    &program,
+                    model,
+                    thinking,
+                    capabilities,
+                    resume,
+                    workspace,
+                    instructions,
+                )
+                .await?,
+            ),
             Provider::Opencode => Brain::Opencode(
                 Opencode::start(
                     &program,

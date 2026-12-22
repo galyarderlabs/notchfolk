@@ -708,7 +708,11 @@ impl Session {
         model: &str,
     ) -> Option<brain::ThinkingCapabilities> {
         let catalog = self.catalogs.get(provider.id());
-        let model = if model.is_empty() && matches!(provider, Provider::Codex | Provider::OhMyPi) {
+        let model = if model.is_empty()
+            && matches!(
+                provider,
+                Provider::Codex | Provider::Grok | Provider::OhMyPi
+            ) {
             catalog
                 .map(|catalog| catalog.default.as_str())
                 .unwrap_or(model)
@@ -2852,6 +2856,35 @@ mod tests {
             brain::Thinking::Level("medium".into())
         );
         assert_eq!(session.context.codex_thinking.as_deref(), Some("high"));
+    }
+
+    #[test]
+    fn grok_thinking_uses_the_catalog_default_without_rewriting_saved_choices() {
+        let mut session = Session::default();
+        session.context.grok_thinking = Some("deep".into());
+        let mut catalog = catalog("SuperGrok", &["grok-4.7", "grok-4.6"]);
+        catalog.models[0].thinking_levels =
+            vec!["low".into(), "medium".into(), "high".into(), "deep".into()];
+        catalog.models[0].thinking_default = "high".into();
+        session.catalogs.insert("grok".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Grok, ""),
+            brain::Thinking::Level("deep".into())
+        );
+        session.context.grok_thinking = Some("max".into());
+        assert_eq!(
+            session.thinking(Provider::Grok, ""),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.grok_thinking.as_deref(), Some("max"));
+        session.catalogs.get_mut("grok").unwrap().models[0]
+            .thinking_levels
+            .clear();
+        assert_eq!(
+            session.thinking(Provider::Grok, ""),
+            brain::Thinking::Level("medium".into())
+        );
+        assert_eq!(session.context.grok_thinking.as_deref(), Some("max"));
     }
 
     #[test]

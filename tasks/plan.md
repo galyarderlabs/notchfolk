@@ -41,11 +41,12 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 ### Phase 3: CLI provider mappings
 - [x] Task 8: Implement verified Claude Code effort mapping.
 - [x] Task 9: Implement verified Codex effort mapping.
-- [ ] Task 10: Implement verified Grok effort mapping and flag compatibility.
+- [x] Task 10: Implement verified Grok effort mapping and flag compatibility.
 
 ### Checkpoint 3: After Tasks 8-10
-- [ ] Each offered level traces to official documentation or an advertised catalog.
-- [ ] Unknown mappings remain hidden with legacy behavior and a recorded blocker.
+- [x] Each offered level traces to official documentation or an advertised catalog.
+- [x] Unknown mappings remain hidden with legacy behavior and a recorded limitation.
+- [x] Claude plan/organization caps and older or malformed Grok menus are documented; actual GNOME and authenticated provider-runtime checks remain pending.
 - [ ] Review with the human before API providers.
 
 ### Phase 4: API providers

@@ -1038,6 +1038,60 @@ fn agy_catalog(listed: &str) -> Catalog {
     }
 }
 
+fn grok_thinking(model: &Value) -> ThinkingCapabilities {
+    const VALUES: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+    let info = &model["info"];
+    if info["model"].as_str() == Some("grok-4.20-multi-agent")
+        || info["id"].as_str() == Some("grok-4.20-multi-agent")
+    {
+        return ThinkingCapabilities::default();
+    }
+    let Some(options) = info["reasoning_efforts"].as_array() else {
+        return ThinkingCapabilities::default();
+    };
+    let mut levels: Vec<String> = Vec::new();
+    let mut values: Vec<String> = Vec::new();
+    let mut marked: Vec<bool> = Vec::new();
+    for option in options {
+        let (id, value, default) = match option {
+            Value::String(value) => (value.as_str(), value.as_str(), false),
+            Value::Object(_) => {
+                let Some(value) = option["value"].as_str() else {
+                    continue;
+                };
+                let id = option["id"].as_str().unwrap_or(value);
+                (id, value, option["default"].as_bool().unwrap_or(false))
+            }
+            _ => continue,
+        };
+        if id.is_empty() || !VALUES.contains(&value) || levels.iter().any(|level| level == id) {
+            continue;
+        }
+        levels.push(id.to_owned());
+        values.push(value.to_owned());
+        marked.push(default);
+    }
+    if levels.is_empty() {
+        return ThinkingCapabilities::default();
+    }
+    let default = if info["reasoning_effort_server_default"].as_bool() == Some(true) {
+        String::new()
+    } else if let Some(canonical) = info["reasoning_effort"]
+        .as_str()
+        .filter(|value| !value.is_empty())
+    {
+        values
+            .iter()
+            .position(|value| value == canonical)
+            .map(|index| levels[index].clone())
+            .unwrap_or_default()
+    } else {
+        let index = marked.iter().position(|default| *default).unwrap_or(0);
+        levels[index].clone()
+    };
+    ThinkingCapabilities { levels, default }
+}
+
 /// `grok models` ("* grok-4.7 (default)", "- grok-4.6"), named from its cache, with the plan its
 /// settings cache names ("Free", "SuperGrok").
 fn grok_catalog(listed: &str, cache: &Value, settings: &Value) -> Catalog {
@@ -1066,10 +1120,12 @@ fn grok_catalog(listed: &str, cache: &Value, settings: &Value) -> Catalog {
             catalog.default = id.to_owned();
             catalog.default_name.clone_from(&name);
         }
+        let thinking = grok_thinking(&cache["models"][id]);
         catalog.models.push(Model {
             id: id.to_owned(),
             name,
-            ..Model::default()
+            thinking_levels: thinking.levels,
+            thinking_default: thinking.default,
         });
     }
     catalog.plan = super::grok::plan_in(settings);
@@ -1956,6 +2012,82 @@ mod tests {
         assert_eq!(catalog.models[0].thinking_levels, ["low", "high"]);
         assert_eq!(catalog.models[0].thinking_default, "high");
         assert_eq!(catalog.models[1].thinking_levels, ["medium"]);
+    }
+
+    #[test]
+    fn grok_efforts_use_advertised_menu_ids_and_defaults() {
+        let option = |id: &str, value: &str, default: bool| json!({"id": id, "value": value, "default": default});
+        let model = |efforts: Value, default: Value, server_default: bool| {
+            json!({"info": {"reasoning_efforts": efforts, "reasoning_effort": default,
+                "reasoning_effort_server_default": server_default}})
+        };
+        let current = model(
+            json!([
+                option("low", "low", false),
+                option("medium", "medium", false),
+                option("high", "high", true),
+                option("deep", "xhigh", false),
+                option("low", "low", false)
+            ]),
+            json!("high"),
+            false,
+        );
+        let thinking = grok_thinking(&current);
+        assert_eq!(thinking.levels, ["low", "medium", "high", "deep"]);
+        assert_eq!(thinking.default, "high");
+
+        let marked = model(
+            json!([
+                option("balanced", "medium", true),
+                option("deep", "xhigh", false)
+            ]),
+            Value::Null,
+            false,
+        );
+        assert_eq!(grok_thinking(&marked).default, "balanced");
+        let remapped = model(
+            json!([option("deep", "xhigh", false)]),
+            json!("xhigh"),
+            false,
+        );
+        assert_eq!(grok_thinking(&remapped).default, "deep");
+        let legacy = model(json!(["none", "low", "medium"]), json!("low"), false);
+        assert_eq!(grok_thinking(&legacy).levels, ["none", "low", "medium"]);
+        assert_eq!(grok_thinking(&legacy).default, "low");
+        let capped = model(json!(["low", "medium", "high"]), json!("high"), false);
+        assert_eq!(grok_thinking(&capped).levels, ["low", "medium", "high"]);
+        let server = model(json!(["low", "high"]), Value::Null, true);
+        assert_eq!(grok_thinking(&server).default, "");
+        let empty = model(json!([]), json!("high"), false);
+        assert!(grok_thinking(&empty).levels.is_empty());
+        assert!(grok_thinking(&empty).default.is_empty());
+        let invalid = model(
+            json!(["low", option("deep", "quantum", false), {"id": "broken"}]),
+            json!("low"),
+            false,
+        );
+        assert_eq!(grok_thinking(&invalid).levels, ["low"]);
+        assert!(
+            grok_thinking(&model(
+                json!([option("deep", "quantum", false)]),
+                json!("high"),
+                false,
+            ))
+            .levels
+            .is_empty()
+        );
+        assert!(grok_thinking(&json!({"info": {}})).levels.is_empty());
+        let multi_agent = json!({"info": {"id": "grok-4.20-multi-agent",
+            "model": "grok-4.20-multi-agent", "reasoning_efforts": ["low", "high", "xhigh"]}});
+        assert!(grok_thinking(&multi_agent).levels.is_empty());
+
+        let cache = json!({"models": {"grok-4.7": current, "grok-4.3": legacy}});
+        let catalog = grok_catalog("* grok-4.7 (default)\n- grok-4.3", &cache, &Value::Null);
+        assert_eq!(
+            catalog.models[0].thinking_levels,
+            ["low", "medium", "high", "deep"]
+        );
+        assert_eq!(catalog.models[1].thinking_levels, ["none", "low", "medium"]);
     }
 
     #[test]
