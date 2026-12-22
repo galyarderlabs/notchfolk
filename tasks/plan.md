@@ -60,7 +60,7 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 
 ### Phase 5: Documentation and delivery
 - [x] Task 13: Update product spec, D-Bus/assistant docs, feature spec, and changelog.
-- [ ] Task 14: Run full verification, review the complete diff, and deliver the branch/draft PR.
+- [ ] Task 14: Run full verification, review the complete diff, and deliver the branch/draft PR. Local verification and cumulative review are complete; exact environment blockers and delivery/CI status are recorded in `tasks/todo.md`.
 
 ### Checkpoint 5: Complete
 - [ ] All approved acceptance criteria are met or have an explicit verified blocker.

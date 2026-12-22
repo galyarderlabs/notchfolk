@@ -374,20 +374,27 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Run the repository gates, review every changed file for scope/security/compatibility, commit atomic slices, push the task branch, and open a draft PR.
 
 **Acceptance criteria:**
-- [ ] Formatting, clippy, Rust tests, eslint, extension tests, schema, shellcheck, and cargo-deny pass or have exact environment blockers reported.
+- [x] Formatting, scoped clippy/Rust tests, eslint, extension tests, schema, shellcheck, and cargo-deny pass; the full-workspace environment blocker is reported exactly below.
 - [ ] Full workspace CI is monitored after pushing.
-- [ ] The diff contains no secrets, unrelated changes, skipped tests, or unsupported manual-verification claims.
+- [x] The diff contains no secrets, unrelated changes, skipped tests, or unsupported manual-verification claims.
 - [ ] The draft PR links the approved spec and lists verified versus hidden provider capabilities.
 
 **Verification:**
-- [ ] Commands from `CONTRIBUTING.md` pass locally where dependencies allow.
+- [x] `cargo fmt --all -- --check` and `cargo clippy -p notchfolk-core -p notchfolk-daemon --all-targets -- -D warnings` pass after the final Agy fix.
+- [x] With sandbox proxy variables unset only for the test process, `cargo test -p notchfolk-core -p notchfolk-daemon` passes: 90 core tests and 497 daemon tests, 0 failed, 9 ignored. The proxy variables otherwise make the unrelated EDS reachability test fail because `reachable()` intentionally returns true through a proxy.
+- [x] Extension tests pass 377/377; full `npx eslint`, GJS `format: all passed`, strict schema validation, shellcheck, and `cargo-deny check` (`advisories ok, bans ok, licenses ok, sources ok`) pass.
+- [x] Full `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` were attempted but could not build `glib-sys`/`gobject-sys`: the sandbox pkg-config path lacks `glib-2.0.pc` and `gobject-2.0.pc`. No full-workspace pass is claimed; scoped core/daemon checks pass.
+- [x] The cumulative diff was reviewed. Commit `42ca0dc` fixes listed Agy variants keeping their catalog IDs/capabilities, with a regression test; commit `c721119` adds Hermes' same-gateway catalog request to `SECURITY.md`. The final secret/suppression scan found only the dummy test API key and normal Authorization code.
+- [x] `git status --short` and the staged diff were reviewed before each commit; `git diff --check main...HEAD` passes.
 - [ ] CI passes on the pushed branch.
-- [ ] `git status --short` and the final staged diff are reviewed before each commit.
+- [ ] Actual GNOME Settings screenshots, GNOME 46/newest Shell checks, and authenticated provider-runtime verification remain pending; no manual pass is claimed.
 
 **Dependencies:** Task 13
 
 **Files likely touched:**
-- No intentional source files; only fixes demonstrated by verification.
+- `crates/notchfolk-daemon/src/assistant/mod.rs` (the demonstrated Agy review fix)
+- `SECURITY.md` (the Hermes catalog network flow)
+- `tasks/plan.md` and `tasks/todo.md` (delivery evidence)
 
 **Estimated scope:** Medium (verification/delivery)
 
