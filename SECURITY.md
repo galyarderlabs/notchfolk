@@ -128,7 +128,9 @@ Codex's own logs on this computer, with no network at all.
   which passes what the agent asks (the project's folder name, the tool and
   its command or file) or its last message to the island over the session
   bus, and for a permission waits for your answer and prints it for the
-  agent; nothing is sent anywhere. Only GNOME Shell can answer it. A
+  agent; nothing is sent anywhere. Only GNOME Shell can answer it. With Codex
+  permission cards off, new and pending requests are returned to Codex locally
+  instead of waiting for a card; its done alerts are independent. A
   command the island cannot show whole (over more lines, longer than 160
   characters, or with hidden characters) is never asked there: the agent
   asks in its terminal. **Always** keeps only the rule the agent suggests

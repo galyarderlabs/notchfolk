@@ -176,6 +176,12 @@ Everything that needs you, in one place instead of the middle of the screen.
 | Press × or swipe up | Put it away |
 | Switch each alert on or off in Settings | Only those alerts show |
 
+Volume follows GNOME's slider, Sound settings, other apps, and headset buttons.
+While the screen is locked, Volume and Brightness alone can show in Notchfolk's
+black pill 6 px from the main display's top when **Replace OSD** is on; unlocking
+restores the normal island owner and theme. Other displays and notification
+holding keep their existing behavior.
+
 **AI agents.**
 Answer agent permission requests from the island.
 
@@ -185,7 +191,8 @@ Answer agent permission requests from the island.
 | Press Allow | It runs once |
 | Press Always (Claude Code) | Always allow it |
 | Wait for the island | When one is done, it says what it did |
-| Switch an agent off in Settings | Its approvals stop showing |
+| Turn off **Codex permission cards** | New and pending requests return to Codex; its done alerts stay on |
+| Switch an agent off in **Integrations → AI Agents** | Its approvals stop showing |
 
 **App usage.**
 Where your time goes.
@@ -307,7 +314,8 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
   has the AI assistant at all; world clocks, and their cities;
   the closed island inside the bar or hanging below it; with more than one
   display, on the main one or the one you are using; opening when the
-  pointer rests on it (and for how long) or only on a click; how long auto-hide waits.
+  pointer rests on it (and for how long) or only on a click; how long auto-hide waits;
+  **Behaviour → Open and close speed**, from 250 to 1000 ms in 50 ms steps (550 ms by default), with growth-linked fades and slides keeping pace.
 - **Alerts:** island sounds (soft sounds for island actions, water logs and
   meals - one switch for all of them); apps' notifications in the island (or GNOME's own banners
   instead); over full-screen apps too (off by default); volume and brightness; charging, network, Bluetooth and Caps
@@ -332,9 +340,10 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
   you selected (off by default) or read your notifications; how long a quiet
   conversation is kept, and clearing it now.
 - **AI Usage:** on or off, which plans to show (Claude, ChatGPT and Grok on by default; Antigravity, OpenCode and
-  Qwen Code off until turned on), the order the plans show in, and when to warn; and
-  under **AI Agents**, a switch for each of Claude Code and Codex that is
-  installed (on by default; none listed when neither is).
+  Qwen Code off until turned on), the order the plans show in, and when to warn.
+- **Integrations:** Router and MCP access, plus **AI Agents** with a switch for each installed Claude Code and Codex
+  (on by default; none listed when neither is). **Codex permission cards** is a separate on-by-default choice: off,
+  new and pending requests return to Codex while done alerts and other providers stay unchanged.
 - **About:** the version and whether it is up to date (with how to update,
   and the switch for asking GitHub once a day), help, a bug report to copy
   (`notchfolkd --report`), and resetting every setting.

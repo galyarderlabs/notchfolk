@@ -190,6 +190,14 @@ when it is not in effect (however another extension spells or orders the style),
 keeps other extensions' declarations as they are, puts its colour back if
 another extension takes it out, and takes out only its own when it stops.
 
+With **Top Bar Colour** off, Notchfolk writes no bar colour, transparency, or
+text style and only sizes around the island. A black island blends into a
+Notchfolk-coloured dark bar only at 100% opacity, or into an external bar whose
+actual background is opaque RGB 0,0,0; its shoulders then remain below the
+bar's edge. Transparent overview, light-style, dark-grey, and unstyled bars do
+not blend, so the island hangs below them as a notch. Panel style changes are
+coalesced before redraw and emit only an actual blend change.
+
 **Keep GNOME's clock** (Settings → Bar & Dock → Top Bar Clock, off by default)
 keeps GNOME's own clock and calendar menu usable. Notchfolk moves the clock
 only when it is still in GNOME's centre box, placing it in the right box
@@ -213,7 +221,9 @@ My Shell, and all moved or hidden items are restored on disable. With
 clock only while the active bar-clock role is visible—Notchfolk's own clock,
 or GNOME's kept clock while Keep GNOME's clock is on—and restores it otherwise.
 Thus Keep GNOME's clock never adds Notchfolk's extra clock as another duplicate;
-turning Keep the island's clock too off leaves only the one bar clock.
+turning Keep the island's clock too off leaves only the one bar clock. Panel
+destruction cancels pending placement work and prevents new idle work during
+session teardown.
 
 **Dock** is off by default. It reuses GNOME's Dash on the main display, keeping
 favourites, running apps, their order and menus, and Show Apps rather than
@@ -223,7 +233,10 @@ tint and custom colour/opacity do not rewrite the island's choices. Magnificatio
 is on by default: the pointed icon rises 4 px and grows to 1.3 times its size,
 each neighbour half as much, without changing the dock's length. A 4 px
 contrast-aware running dot stays between the icon's foot and the dock edge while
-the icon rises. Trash is on by default, opens the local `trash:///` folder, and
+the icon rises, and is placed again after style, allocation, or visibility
+changes without duplicate watchers. Dock corner radius is clamped to half its
+current width and height so GNOME 46 cannot stretch an initially empty dock into
+square corners. Trash is on by default, opens the local `trash:///` folder, and
 shows whether it contains items; app names follow the dock look. Window
 minimize/restore geometry points at each app's dock icon.
 
@@ -244,7 +257,11 @@ Four optional appearance integrations are off by default and local only:
   Glass pill to Blur My Shell's Popups pipeline. Notchfolk keeps its own
   backdrop until Blur My Shell acknowledges the target; split, tabbed, lifted
   and otherwise unsupported shapes stay native. Crystal and followed looks
-  never delegate. The Settings row is hidden when Blur My Shell is absent.
+  never delegate. The target exists only while delegation is eligible and is a
+  sibling immediately below the island, never inside its actor tree, so Popups
+  does not rescan the island; reparenting, visibility, duplicate acknowledgement,
+  and teardown are handled explicitly. The Settings row is hidden when Blur My
+  Shell is absent.
 - **Follow Blur My Shell** reads the pipeline for the top bar from either a
   user installation's schemas or the distribution's system schemas. It covers
   the island and dock, leaves the top bar's colour to Blur My Shell, and gives
@@ -287,16 +304,23 @@ place, dimmed, so the layout never jumps.
 ### Motion
 
 - Width, height, corner radius, shoulders, and pill gap use one spring for
-  growing and shrinking: stiffness 155, damping 25. Every geometry value
-  approaches its target without crossing it and back; shader room reserved
-  for growth is not an overshoot animation.
+  growing and shrinking: stiffness 155, damping 25 at the default 550 ms. Every
+  geometry value approaches its target without crossing it and back; shader room
+  reserved for growth is not an overshoot animation.
+- **Settings → Island → Behaviour → Open and close speed** (`island-motion-ms`)
+  covers 250–1000 ms in 50 ms steps, default 550. The same motion plays faster or
+  slower: stiffness scales with pace squared and damping with pace, clamped to
+  the schema range, so no speed overshoots. Existing values are not rewritten.
+- Growth-linked content cross-fades, page slides, alert icon/level motion,
+  warm-ups, and screenshot waiting use `paced()` and keep in step. At the default
+  pace, content cross-fades are outgoing 160 ms and incoming 320 ms after a
+  200 ms delay, and pages slide 48 px with a 260 ms ease-out fade. Auto-hide,
+  alert durations, independent warm-up gaps, song fades, and the pointer-rest
+  `hover-delay` setting keep their own time. Bot, notification, and music-bar
+  animations keep their own motion.
 - Corners are clamped every frame so they never exceed the visible body: the
-  outline stays clean at every size in between. Bot, alert, notification, and
-  music-bar animations keep their own motion.
-- Content cross-fades: outgoing 160 ms, incoming 320 ms after a 200 ms delay
-  (the shape makes room first). No scaling.
-- Pages slide 48 px with a fade, 260 ms ease-out.
-- Rings in alerts sweep from empty to their value over 1 s, starting 350 ms in.
+  outline stays clean at every size in between. Rings in alerts keep their
+  existing sweep from empty to their value over 1 s, starting 350 ms in.
 - With "reduce animations" on, everything jumps to its end state.
 
 ## 3. Interaction flow
@@ -478,7 +502,8 @@ swiping over the header changes the page (see §3). With Settings → Island →
 tab says its page's name — the open one's pill rounds its icon alone and the header asks for less room
 (screen readers still read each tab's name). With Capture button on, a screenshot button sits beside the
 assistant's sparkle: the island closes, GNOME's screenshot tool opens, and the shot then shows in the
-island as an alert (its thumbnail hidden while the screen is shared).
+island as an alert (its thumbnail hidden while the screen is shared). Capture waits for geometric rest,
+settles split pills and views, then hands off once after paint so the island is not captured mid-close.
 
 Pages sit 20 px in from the island's sides and from its bottom (cards' 12 px corners concentric with
 the island's 32); on each page rows and columns line up on shared edges, and buttons and switches
@@ -1116,9 +1141,12 @@ Disturb is on (Notchfolk alerts of nothing then).
 When a window is fullscreen the island hides, alerts wait (see above) and
 GNOME's own volume pop-up is used. Charging, network, Bluetooth and Caps
 Lock alerts each have their own switch, and wait out Do Not Disturb, except
-a low battery. With several displays, the island shows volume on its own display
-and GNOME shows its pop-up on the others; Settings → Alerts → System → Volume in
-the island only suppresses those other pop-ups. Brightness remains per-display.
+a low battery. Mixer level changes from GNOME's slider, Sound settings, another
+app, or headset buttons show the same live volume level, deduplicated against
+GNOME's own request; merely selecting another output does not raise an alert.
+With several displays, the island shows volume on its own display and GNOME shows
+its pop-up on the others; Settings → Alerts → System → Volume in the island only
+suppresses those other pop-ups. Brightness remains per-display.
 A passing notification is removed after its alert has shown rather than kept in
 the Notifications list.
 
@@ -1138,7 +1166,11 @@ Claude Code's `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR`, as
 notchfolkd's service sees it); `PermissionRequest` and `Stop` in Codex's
 `~/.codex/hooks.json` (an older Codex: `notify` in its `config.toml`). The
 user's own hooks, keys, comments and order are kept; turning the switch
-off, or uninstalling, takes out Notchfolk's entries only.
+off, or uninstalling, takes out Notchfolk's entries only. **Codex permission
+cards** (`agent-asks-codex`, on by default, under Integrations → AI Agents) can
+be off independently: new requests return immediately to Codex, and switching it
+off returns every pending unanswered card, shown or queued, through the same
+pass-through. Codex done alerts and all other providers' flows are unchanged.
 
 A permission comes as an alert that stays until answered: the bot (46 px)
 with an amber "!" badge, "‹project› needs permission", the agent's name,
@@ -1270,8 +1302,13 @@ pointer leaves; a click keeps it open, Esc putting it back.
 
 The island replaces GNOME's banners and its calendar drop-down while the
 extension runs, so nothing shows twice (hovering opens Notifications; Super+V
-opens the clipboard history instead of the drop-down). Rules
-match GNOME's: low-urgency and already-seen notifications never pop up, and
+opens the clipboard history instead of the drop-down). The controller stays on
+through lock and unlock but hides the island itself. While locked, only Volume
+and Brightness may use Notchfolk's level UI: a black pill 6 px from the main
+display's top, independent of the island theme, when Replace OSD is on. Lock and
+unlock atomically replace the normal OSD owner with this lock-level owner and
+back, restoring the island theme; notification holding and other displays are
+unchanged. Rules match GNOME's: low-urgency and already-seen notifications never pop up, and
 apps whose banners are turned off in Settings stay quiet. Do Not Disturb is
 GNOME's own setting, so it stays in sync with Quick Settings; while it is on,
 only critical notifications pop up, and a line under the heading says so. Clicking a notification alert opens it;
@@ -1316,6 +1353,16 @@ hovering opens the Notifications page.
   bytes while that work and the request are under way.
 - The bot in the closed island is drawn once and moves only while the assistant works.
 - Animations run on the display's frame clock only while a spring moves.
+- Glass-family backdrops lay out a reduced frame and blur radius, round the
+  frame outward, and skip windows or top-bar copies that cannot reach it. The
+  optional Blur My Shell target is outside the island tree, so Popups does not
+  rescan island children as the island moves. These are structural bounds, not a
+  claim of measured hardware performance; shader output and GPU/CPU cost still
+  require on-device verification.
+- Shared read-only labels clear GNOME's unused text-selection actions; Chat's
+  selectable labels keep theirs. Full and Home month grids allocate the extra
+  day-face widget only for busy days, and Calendar/Home title alignment reads
+  the exposed date number directly instead of walking a deep actor chain.
 - Home adds no polling while closed. Its cards read the last state for layout, but their watches and
   ticking timers run only while Home shows them: Music's seekbar moves 4×/s and the daemon reads the
   player as for the Music page; Timer ticks once a second while running; Prayer's countdown changes once
