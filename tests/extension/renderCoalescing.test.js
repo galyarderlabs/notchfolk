@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Galyarder Labs
 
-// Regression tests for the final-upstream render coalescing and gentle history port (920330e, from 1ba509d).
+// Regression tests for render coalescing and history updates.
 // Controller and VoiceView import GI modules, so these tests load their production class bodies from data: URLs
 // with only the module bindings needed at class-definition time stubbed. The methods under test are the real
 // production methods, not copies in the test file; only the unheld render body and GNOME actors are harnessed.
@@ -293,7 +293,7 @@ test('_openVoice flushes once with equivalent post-state across typing, hover, a
                 const direct = openVoiceHarness({...options, immediate: true});
                 assert.equal(wrapped.calls.renderOnce, 1, label);
                 assert.equal(wrapped.renders.length, 1, `${label}: exactly one synchronous flush`);
-                assert.deepEqual(wrapped.renders[0].options, {}, `${label}: default options lose nothing`);
+                assert.deepEqual(wrapped.renders[0].options, {}, `${label}: render needs no options`);
                 assert.equal(wrapped.controller._renderHeld, false, label);
                 assert.equal(direct.renders.length, hasHistory ? 2 : 1,
                     `${label}: the immediate-render comparison exposes the coalesced render`);
@@ -398,26 +398,25 @@ test('_openVoice coalesces nested renders when mid-hold size-changed is guarded'
     assert.deepEqual(wrapped.state(), direct.state(), 'coalescing does not change the resulting state');
 });
 
-test('nested and repeated renders coalesce to one, with each outer change’s latest options', () => {
+test('nested and repeated renders coalesce to one', () => {
     const {controller, renders} = renderHarness();
     const changes = [];
     controller._renderOnce(() => {
         changes.push('outer');
-        controller._render({answer: false});
+        controller._render();
         controller._renderOnce(() => {
             changes.push('inner');
-            controller._render({answer: true});
+            controller._render();
             controller._render();
         });
-        controller._render({answer: true});
-    }, {answer: true});
+        controller._render();
+    });
     assert.deepEqual(changes, ['outer', 'inner'], 'a nested change runs inline');
-    assert.deepEqual(renders, [{answer: true}], 'all held requests produce one render with the outer options');
+    assert.deepEqual(renders, [{}], 'all held requests produce one render');
     assert.equal(controller._renderHeld, false, 'the hold is released');
 
-    // A later coalescing change gets its own options, rather than stale options or a stale wait flag.
-    controller._renderOnce(() => controller._render(), {answer: false});
-    assert.deepEqual(renders, [{answer: true}, {answer: false}]);
+    controller._renderOnce(() => controller._render());
+    assert.deepEqual(renders, [{}, {}], 'a later change gets its own render and wait flag');
 });
 
 test('an exception preserves its identity, releases the hold, and still flushes a requested render', () => {
@@ -426,41 +425,41 @@ test('an exception preserves its identity, releases the hold, and still flushes 
     let caught = null;
     try {
         controller._renderOnce(() => {
-            controller._render({answer: true});
+            controller._render();
             throw error;
-        }, {answer: true});
+        });
     } catch (thrown) {
         caught = thrown;
     }
     assert.strictEqual(caught, error, 'the original exception is not swallowed or replaced');
     assert.equal(controller._renderHeld, false, 'finally releases the hold');
-    assert.deepEqual(renders, [{answer: true}], 'the requested render is flushed during release');
+    assert.deepEqual(renders, [{}], 'the requested render is flushed during release');
 
-    controller._renderOnce(() => controller._render(), {answer: false});
-    assert.deepEqual(renders, [{answer: true}, {answer: false}], 'the next change is not held by the failed one');
+    controller._renderOnce(() => controller._render());
+    assert.deepEqual(renders, [{}, {}], 'the next change is not held by the failed one');
 });
 
-test('history growth is computed against the old view history before setHistory mutates it', () => {
+test('history growth stores the new conversation and renders its size change once', () => {
     const before = [{role: 'user', text: 'question'}];
     const after = [...before, {role: 'assistant', text: 'answer'}];
     const {controller, voice, renders, events, warm} = historyHarness(before, after);
     assert.strictEqual(voice.history, after, 'the real VoiceView setter stored the new conversation');
-    assert.deepEqual(renders, [{answer: true}], 'the size-changed render is gentle for growth');
+    assert.deepEqual(renders, [{}], 'the size-changed render needs no answer options');
     assert.deepEqual(warm, [true], 'history marks the chat cold before scheduling warm-up');
     assert.equal(controller._chatCold, true);
     assert.equal(events.filter(([name]) => name === 'size-changed').length, 1,
         'the real setter emitted the production render trigger once');
 });
 
-test('history replacement without growth stays ungentle', () => {
+test('history replacement and removal keep the same render and warm-up contract', () => {
     const before = [{role: 'user', text: 'old question'}, {role: 'assistant', text: 'old answer'}];
     const after = [{role: 'user', text: 'new question'}, {role: 'assistant', text: 'new answer'}];
     const {renders, warm} = historyHarness(before, after);
-    assert.deepEqual(renders, [{answer: false}], 'same-length replacement does not request a gentle answer morph');
+    assert.deepEqual(renders, [{}]);
     assert.deepEqual(warm, [true], 'warm-up is still scheduled for the changed conversation');
 
     const shrunk = historyHarness(before, before.slice(0, 1));
-    assert.deepEqual(shrunk.renders, [{answer: false}], 'a shorter conversation is not growth either');
+    assert.deepEqual(shrunk.renders, [{}]);
 });
 
 test('cold history alone schedules a warm-up, while clean history and pages do not', () => {
@@ -552,8 +551,8 @@ test('production wiring retains NotchFolk undo, new-chat, hover, and field initi
     for (const field of ['_renderHeld', '_renderWaits', '_chatCold', '_chatWarming'])
         assert.ok(controller.includes(`this.${field} = false;`), `${field} starts released/clean`);
     const onHistory = method(controller, '_onHistory() {');
-    assert.match(onHistory, /const grew = this\._history\.length > this\._voice\.history\.length;/);
-    assert.match(onHistory, /this\._renderOnce\(\(\) => this\._voice\.setHistory\(this\._history\), \{answer: grew\}\);/);
+    assert.match(onHistory, /this\._renderOnce\(\(\) => this\._voice\.setHistory\(this\._history\)\);/);
+    assert.ok(!onHistory.includes('answer'));
     assert.match(onHistory, /if \(this\._openWhenBack\)/, 'Undo still opens the restored conversation');
     const newChat = method(controller, '_newChat() {');
     assert.match(newChat, /this\._voice\.openChatForNew\(\);/, 'NotchFolk’s custom new-chat layout is retained');

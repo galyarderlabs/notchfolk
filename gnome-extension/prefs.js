@@ -1383,8 +1383,9 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ['notch', 'Notch'],
             ['pill', 'Pill'],
         ]));
-        look.add(switchRow(settings, 'island-in-top-bar', 'Island inside the top bar',
-            'Like a notch: the closed island never covers windows'));
+        const placement = switchRow(settings, 'island-in-top-bar', 'Island inside the top bar',
+            'Like a notch: the closed island never covers windows');
+        look.add(placement);
         const depth = spinRow(settings, 'notch-depth', 'Island height', 'How far the closed island hangs below the top bar, in pixels', 24, 40);
         look.add(depth);
         const gap = switchRow(settings, 'notch-gap', 'Space below the island',
@@ -1395,12 +1396,14 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         look.add(split);
         const byShape = () => {
             const notch = settings.get_string('island-shape') === 'notch';
-            const inBar = settings.get_boolean('island-in-top-bar');
+            const standalone = settings.get_boolean('standalone-island');
+            placement.sensitive = !standalone;
+            const inBar = standalone || settings.get_boolean('island-in-top-bar');
             depth.visible = notch && !inBar;
-            gap.visible = notch && inBar;
+            gap.visible = notch && inBar && !standalone;
             split.visible = !notch;
         };
-        const shapeChanged = ['island-shape', 'island-in-top-bar'].map(key => settings.connect(`changed::${key}`, byShape));
+        const shapeChanged = ['island-shape', 'island-in-top-bar', 'standalone-island'].map(key => settings.connect(`changed::${key}`, byShape));
         window.connect('close-request', () => {
             blurLookup.cancel();
             shapeChanged.forEach(id => settings.disconnect(id));
@@ -1489,6 +1492,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({title: 'Bar & Dock', name: 'bar-dock', icon_name: 'view-dual-symbolic'});
         const bar = new Adw.PreferencesGroup({title: 'Top Bar'});
         bar.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
+        bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
+            'Let windows use the full display and open GNOME Quick Settings from the island'));
         page.add(bar);
         const colour = new Adw.PreferencesGroup({title: 'Top Bar Colour'});
         colour.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',

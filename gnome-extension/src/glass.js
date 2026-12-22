@@ -686,7 +686,7 @@ class GlassBackdrop extends St.Widget {
             place(this._overview, overview.x, overview.y);
         }
         const bar = Main.layoutManager.panelBox;
-        this._bar.visible = bar.mapped;
+        this._bar.visible = Main.panel.mapped && bar.opacity > 0;
         let {x, y} = Main.panel.apply_relative_transform_to_point(Main.layoutManager.uiGroup, new Graphene.Point3D());
         if (!Number.isFinite(x) || !Number.isFinite(y))
             ({x, y} = {x: bar.x + bar.translation_x + Main.panel.x, y: bar.y + bar.translation_y + Main.panel.y});

@@ -35,9 +35,10 @@ island, and desktops other than GNOME.
 ## 2. Presentations
 
 The island is always in exactly one presentation. `P` is the top bar's
-height: 32 px with the closed island inside it (the default); with the island
+height: 32 px with the closed island inside it (34 px on Large); with the island
 hanging below it, 26 px with the compact top bar (the default), GNOME's 32 px
-otherwise. `B` is the band the closed island fills: `P` without the space
+otherwise. A pill keeps 2 px above and below, so its island is 28 px (30 on
+Large). `B` is the band the closed island fills: `P` without the space
 below the island (28 px in the bar with it on, the default; 32 px with it off).
 All sizes are logical pixels.
 
@@ -136,18 +137,30 @@ on Black, 41% on Glass, and takes the new look's dimming at once when the
 look changes. Usage bars and AI alert tones share the plan's exact mark colours; those AI colours stay
 unchanged on Glass, Clear Glass and Crystal, while an unknown alert tone falls back to neutral.
 
-Closed, the island sits inside the 32 px bar (against 26 px of bar when it
-hangs below instead), 28 px tall, so it stops just short of maximised
-windows while the bar's other buttons stay centred in its full height
-(Settings → Island → Appearance → Space below the island, on by default; off, the
-island is as tall as the bar). Maximised
-windows start below the bar, so the resting island never covers an app and
-no screen space is lost to it. Alerts and the open island reach below the
-bar; they cover windows only for as long as they are shown. Their content
-sits below the bar's height, and the open island's header row fills the
-bar. In the settings the closed island can hang below
-the bar instead ("Compact, hanging"); Island height (24–40 px) then takes
-the place of the space below the island.
+Closed, the island sits inside the 32 px bar (34 px on Large, against 26 px
+of bar when it hangs below instead), 28 px tall (30 on Large), so it stops
+just short of maximised windows while the bar's other buttons stay centred
+in its full height (Settings → Island → Appearance → Space below the island,
+on by default; off, the island is as tall as the bar). Maximised windows
+start below the bar, so the resting island never covers an app and no screen
+space is lost to it. Alerts and the open island reach below the bar; they
+cover windows only for as long as they are shown. Their content sits below
+the bar's height, and the open island's header row fills the bar. In the
+settings the closed island can hang below the bar instead ("Compact,
+hanging"); Island height (24–40 px) then takes the place of the space below
+the island.
+
+**Hide the top bar** (Settings → Bar & Dock, off by default) lets windows use
+the whole display. The panel stays mapped for GNOME's menu source but is
+transparent, hidden from picking, and removed from struts and the input
+region; Glass does not copy it. The island's Quick Settings button opens
+GNOME's own grid, sliders, and actions after the bottom anchor's layout is
+resolved, including GNOME 46. The menu takes the current Black/Glass look,
+including Follow Blur My Shell, without replacing those controls. The
+standalone island stays out of the overview/search path. Its edge-reveal
+target follows the settled width on each display. Turning the setting off or
+disabling Notchfolk restores the panel's opacity, picking, struts, input
+region, and GNOME's own Quick Settings toggle.
 
 Type is set in Inter (installed with Notchfolk), semibold for titles, nothing heavier than bold, and slightly tighter
 tracking on large figures. Notchfolk adds no text or icon shadow to the top
@@ -176,12 +189,12 @@ Four optional appearance integrations are off by default and local only:
   and otherwise unsupported shapes stay native. Crystal and followed looks
   never delegate. The Settings row is hidden when Blur My Shell is absent.
 - **Follow Blur My Shell** reads the pipeline for the top bar from either a
-  user installation's schemas or the distribution's system schemas. In this
-  slice it covers the island and leaves the top bar's colour to Blur My Shell;
-  it does not claim menu or dock coverage before those surfaces land. Saved
-  Notchfolk looks and colour choices are not rewritten. Conflicting controls
-  say “Controlled by Blur My Shell,” and the saved look returns as soon as
-  following stops.
+  user installation's schemas or the distribution's system schemas. It covers
+  the island, leaves the top bar's colour to Blur My Shell, and gives Quick
+  Settings the same followed look behind GNOME's unchanged controls. Dock
+  coverage is not claimed before that surface lands. Saved Notchfolk looks
+  and colour choices are not rewritten. Conflicting controls say “Controlled
+  by Blur My Shell,” and the saved look returns as soon as following stops.
 - **Blur the overview's background** caches wallpaper layers through GNOME's
   shared BackgroundManager/BackgroundSource instead of redrawing every frame,
   adding no separate wallpaper loader or request flow. It yields to an active
@@ -215,12 +228,13 @@ place, dimmed, so the layout never jumps.
 
 ### Motion
 
-- Size uses one spring for growing and shrinking: stiffness 155, damping 18
-  (≈3.5% overshoot, peak at 0.37 s, settled by 0.57 s), close to
-  `cubic-bezier(.34, 1.32, .5, 1)` over 0.62 s.
-- Corner radius and shoulders use the same speed without overshoot, and are
-  clamped every frame so corners never exceed the visible body: the outline
-  stays clean at every size in between.
+- Width, height, corner radius, shoulders, and pill gap use one spring for
+  growing and shrinking: stiffness 155, damping 25. Every geometry value
+  approaches its target without crossing it and back; shader room reserved
+  for growth is not an overshoot animation.
+- Corners are clamped every frame so they never exceed the visible body: the
+  outline stays clean at every size in between. Bot, alert, notification, and
+  music-bar animations keep their own motion.
 - Content cross-fades: outgoing 160 ms, incoming 320 ms after a 200 ms delay
   (the shape makes room first). No scaling.
 - Pages slide 48 px with a fade, 260 ms ease-out.
@@ -385,11 +399,13 @@ the left, a tab per page: icons, the open page's in a lit pill with its
 name, and a red dot on Notifications while some are unseen. On the right a
 red "● 0:42" pill while the screen records (click to stop), a green "📞 1:15"
 pill during a call on any page but Call (click: the Call page), the privacy
-dots, the music bars, the assistant's sparkle, `[timer ring] Tue 20 Oct 12:26` and the gear. The
-first tab's pill, the gear's icon and the pages' contents share the same 20 px edges; every tab is 26 px
+dots, the music bars, the assistant's sparkle, `[timer ring] Tue 20 Oct 12:26`, Quick Settings in
+standalone mode, and the gear. The first tab's pill, the gear's icon and the pages' contents share the same 20 px edges; every tab is 26 px
 tall, 3 px from the band's top and bottom, the open one's name on the clock's line. When the tabs and
 the status together need more than 600, the island grows to fit them, by the same amount on both
-sides so it stays centred. The Call tab, its phone in green, only shows during a call. Scrolling or
+sides so it stays centred. Room for the timer ring and music bars is reserved while they are away,
+so starting either activity does not widen the open island. The Call tab, its phone in green, only
+shows during a call. Scrolling or
 swiping over the header changes the page (see §3). With Settings → Island → Appearance → Icon-only tabs on, no
 tab says its page's name — the open one's pill rounds its icon alone and the header asks for less room
 (screen readers still read each tab's name). With Capture button on, a screenshot button sits beside the

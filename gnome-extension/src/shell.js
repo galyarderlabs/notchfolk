@@ -39,6 +39,8 @@ const COMPACT_BAR_CLASS = 'notchfolk-compact-bar';
 const NOTCH_BAR_CLASS = 'notchfolk-notch-bar';
 /** Style class making the top bar taller round a pill inside it, as tall as a notched display's (see stylesheet.css). */
 const PILL_BAR_CLASS = 'notchfolk-pill-bar';
+/** Style class adding 2 px to the bar and island with Settings → Size → Large. */
+const LARGE_BAR_CLASS = 'notchfolk-large-bar';
 /** The space left below the island inside the bar (Settings): the island is this much shorter, the bar
  * keeps its height, so its other buttons stay centred (#14). */
 const GAP_PX = 4;
@@ -95,8 +97,10 @@ export class TopBar extends Signals.EventEmitter {
             settings.connect('changed::top-bar-clock-shows', () => this._tickBarClock()),
             settings.connect('changed::top-bar-black-with-windows', () => this._syncWindowWatch()),
             settings.connect('changed::top-bar-dark-text', () => this._syncBackdrop()),
+            settings.connect('changed::standalone-island', () => this._applyStyle()),
             settings.connect('changed::island-in-top-bar', () => this._applyStyle()),
             settings.connect('changed::island-shape', () => this._applyStyle()),
+            settings.connect('changed::open-size', () => this._applyStyle()),
             // The bar keeps its height: the island is laid out again for its own.
             settings.connect('changed::notch-gap', () => {
                 const gap = this._gap;
@@ -120,10 +124,17 @@ export class TopBar extends Signals.EventEmitter {
         if (this._dragButtonWas === 0)
             this._dragGesture.required_button = PRIMARY_BUTTON;
 
-        // Laid out anew: its height is the one laid out now.
+        // Laid out anew: its height is the one laid out now. Told before the next frame, not within this layout:
+        // the island takes another size from it, which nothing may while being laid out.
         this._heightChanged = Main.panel.connect('notify::height', () => {
-            this._barHeight = Main.panel.height;
-            this.emit('height-changed');
+            if (this._heightLater)
+                return;
+            this._heightLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+                this._heightLater = 0;
+                this._barHeight = Main.panel.height;
+                this.emit('height-changed');
+                return GLib.SOURCE_REMOVE;
+            });
         });
         // Moved, or put elsewhere: its box to the bottom (Just Perfection) or into the overview alone, or the bar
         // itself into another extension's panel (Dash to Panel), which moves it within (its margins).
@@ -615,8 +626,9 @@ export class TopBar extends Signals.EventEmitter {
     _applyStyle() {
         this._blended = this.blendsIn;
         this._syncColor();
-        const inBar = this._settings.get_boolean('island-in-top-bar');
-        this._gap = inBar && this._settings.get_boolean('notch-gap') ? GAP_PX : 0;
+        const standalone = this._settings.get_boolean('standalone-island');
+        const inBar = standalone || this._settings.get_boolean('island-in-top-bar');
+        this._gap = inBar && !standalone && this._settings.get_boolean('notch-gap') ? GAP_PX : 0;
         const styled = this._atTop;
         // The bar's height changes with these; `height-changed` re-lays out the island. Its colour left to the theme
         // or another extension (#63): nor its text's white and shadow, which go with Notchfolk's colours. Its height
@@ -627,6 +639,7 @@ export class TopBar extends Signals.EventEmitter {
             [COMPACT_BAR_CLASS]: styled && this._settings.get_boolean('compact-top-bar'),
             [NOTCH_BAR_CLASS]: styled && inBar,
             [PILL_BAR_CLASS]: styled && inBar && this._settings.get_string('island-shape') === 'pill',
+            [LARGE_BAR_CLASS]: styled && inBar && this._settings.get_string('open-size') === 'large',
         });
         this._syncLight();
     }
@@ -741,6 +754,9 @@ export class TopBar extends Signals.EventEmitter {
         if (this._centringLater)
             global.compositor.get_laters().remove(this._centringLater);
         this._centringLater = 0;
+        if (this._heightLater)
+            global.compositor.get_laters().remove(this._heightLater);
+        this._heightLater = 0;
         if (this._fitting)
             GLib.source_remove(this._fitting);
         this._fitting = 0;
@@ -765,7 +781,7 @@ export class TopBar extends Signals.EventEmitter {
         this._syncColor(null);
         setStyleClasses(Main.panel, {
             [BAR_CLASS]: false, [COMPACT_BAR_CLASS]: false, [NOTCH_BAR_CLASS]: false, [PILL_BAR_CLASS]: false,
-            [LIGHT_BAR_CLASS]: false,
+            [LARGE_BAR_CLASS]: false, [LIGHT_BAR_CLASS]: false,
         });
         this._dateMenu.set_width(-1);
         this._dateMenu.opacity = 255;

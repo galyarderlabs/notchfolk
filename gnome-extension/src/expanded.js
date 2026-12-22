@@ -102,6 +102,7 @@ export const ExpandedView = GObject.registerClass({
         'voice-requested': {},
         // The settings button beside the assistant.
         'settings-requested': {},
+        'quick-settings-requested': {},
         // The capture button beside the assistant (Settings → Capture button).
         'capture-requested': {},
         // An explicit tab or page-key selection, including the already selected tab.
@@ -162,7 +163,7 @@ export const ExpandedView = GObject.registerClass({
         });
         this.add_child(this._header);
         this.add_child(this._buildPager());
-        const bottom = new St.Widget();
+        const bottom = this.menuAnchor = new St.Widget();
         this.add_child(bottom);
         onUiScale(bottom, scale => {
             bottom.height = BOTTOM_PADDING * scale;
@@ -207,6 +208,9 @@ export const ExpandedView = GObject.registerClass({
         settings.connectObject('changed::icon-only-tabs', () => {
             this._iconOnly = settings.get_boolean('icon-only-tabs');
             this._syncTabs();
+        }, 'changed::standalone-island', () => {
+            this.quickSettingsButton.visible = this._settings.get_boolean('standalone-island');
+            this._syncWidth();
         }, 'changed::capture-button', () => {
             this._syncCaptureButton();
             this._syncWidth();
@@ -304,6 +308,10 @@ export const ExpandedView = GObject.registerClass({
         this._captureButton = null;
         this._syncCaptureButton();
 
+        this.quickSettingsButton = iconButton('open-menu-symbolic', 'notchfolk-button-flat notchfolk-header-settings',
+            () => this.emit('quick-settings-requested'), {size: 15, accessibleName: 'Quick Settings'});
+        this.quickSettingsButton.visible = this._settings.get_boolean('standalone-island');
+        status.add_child(this.quickSettingsButton);
         const settings = iconButton('notchfolk-settings', 'notchfolk-button-flat notchfolk-header-settings',
             () => this.emit('settings-requested'), {size: 15, accessibleName: 'Settings'});
         // Its icon is an image, which takes no CSS colour: dimmed as the sparkle beside it, lit under the pointer.
@@ -693,8 +701,10 @@ export const ExpandedView = GObject.registerClass({
         // The tabs without their names, whose widths ease while switching, then room for the longest name.
         const shown = this._tabs.reduce((sum, {nameClip}) => sum + nameClip.width, 0);
         const [, tabs] = this._tabsBox.get_preferred_width(-1);
-        const [, status] = this._status.get_preferred_width(-1);
-        const [, clock] = this._clock.get_preferred_width(-1);
+        const [, shownStatus] = this._status.get_preferred_width(-1);
+        const [, shownClock] = this._clock.get_preferred_width(-1);
+        const status = shownStatus + this._reserved(this._headerBars, this.pageNamed('music')?.hidden ?? true);
+        const clock = shownClock + this._reserved(this._headerRing);
         const side = Math.max(clock, status) + px(HEADER_GAP);
         this._clockSlot.width = side;
         this._statusSlot.width = side;
@@ -708,6 +718,13 @@ export const ExpandedView = GObject.registerClass({
             this._syncTabs();
         }
         return compact ? bare : Math.ceil(bare + longest);
+    }
+
+    /** Room kept for a header sign while it is away, so starting an activity never resizes the island. */
+    _reserved(sign, never = false) {
+        if (sign.visible || never)
+            return 0;
+        return Math.ceil(sign.get_preferred_width(-1)[1] + (sign.get_parent().layout_manager.spacing ?? 0));
     }
 
     /** The widest tab name with its gap from the icon, measured once per font: names never change. */
