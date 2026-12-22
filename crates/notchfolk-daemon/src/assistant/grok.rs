@@ -21,6 +21,7 @@ use tokio::process::Command;
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::answer::{Answer, SCHEMA};
+use super::brain::{Thinking, ThinkingCapabilities};
 use super::child::{self, Events};
 
 const STDERR_LINES: usize = 20;
@@ -51,6 +52,8 @@ enabled = false
 pub struct Grok {
     program: PathBuf,
     model: String,
+    thinking: Thinking,
+    capabilities: Option<ThinkingCapabilities>,
     workspace: PathBuf,
     instructions: String,
     pub conversation: Option<String>,
@@ -94,12 +97,42 @@ pub fn user_home() -> PathBuf {
         )
 }
 
+fn effort_args(
+    command: &mut Command,
+    thinking: &Thinking,
+    capabilities: Option<&ThinkingCapabilities>,
+    resumed: bool,
+) {
+    if resumed {
+        return;
+    }
+    let Thinking::Level(level) = thinking else {
+        return;
+    };
+    match capabilities {
+        Some(capabilities) if !capabilities.levels.is_empty() => {
+            if capabilities
+                .levels
+                .iter()
+                .any(|candidate| candidate == level)
+            {
+                command.args(["--reasoning-effort", level]);
+            }
+        }
+        _ => {
+            command.args(["--reasoning-effort", super::brain::EFFORT]);
+        }
+    }
+}
+
 impl Grok {
     /// Remembers the conversation to resume (`resume`) and the job (`instructions`). Each turn starts
     /// `grok` and lets it exit: headless mode answers once and stops.
     pub async fn start(
         program: &Path,
         model: &str,
+        thinking: Thinking,
+        capabilities: Option<ThinkingCapabilities>,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
@@ -118,6 +151,8 @@ impl Grok {
         Ok(Self {
             program: program.to_owned(),
             model,
+            thinking,
+            capabilities,
             workspace: workspace.to_owned(),
             instructions: instructions.to_owned(),
             conversation: resume.map(str::to_owned),
@@ -179,12 +214,7 @@ impl Grok {
             // Headless runs can't ask: the web tools are allowed by name, nothing else is.
             .args(["--allow", "WebFetch", "--allow", "WebSearch"])
             .args(["--no-plan", "--no-subagents", "--no-memory"])
-            .args([
-                "--reasoning-effort",
-                super::brain::EFFORT,
-                "--max-turns",
-                MAX_TURNS,
-            ])
+            .args(["--max-turns", MAX_TURNS])
             .arg("--leader-socket")
             .arg(home().join("leader.sock"))
             .arg("--cwd")
@@ -197,6 +227,12 @@ impl Grok {
         for var in UNSET {
             command.env_remove(var);
         }
+        effort_args(
+            &mut command,
+            &self.thinking,
+            self.capabilities.as_ref(),
+            self.conversation.is_some(),
+        );
         if !self.model.is_empty() {
             command.args(["--model", &self.model]);
         }
@@ -854,6 +890,49 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn effort_uses_the_advertised_menu_id_and_new_conversations_only() {
+        use super::super::brain::{Thinking, ThinkingCapabilities};
+
+        fn args(
+            thinking: &Thinking,
+            capabilities: Option<&ThinkingCapabilities>,
+            resumed: bool,
+        ) -> Vec<String> {
+            let mut command = Command::new("grok");
+            super::effort_args(&mut command, thinking, capabilities, resumed);
+            command
+                .as_std()
+                .get_args()
+                .map(|arg| arg.to_string_lossy().into_owned())
+                .collect()
+        }
+
+        let current = ThinkingCapabilities {
+            levels: vec!["low".into(), "medium".into(), "high".into(), "deep".into()],
+            default: "high".into(),
+        };
+        assert_eq!(
+            args(&Thinking::Level("deep".into()), Some(&current), false),
+            ["--reasoning-effort", "deep"]
+        );
+        assert!(args(&Thinking::ProviderDefault, Some(&current), false).is_empty());
+        assert!(args(&Thinking::Level("high".into()), Some(&current), true).is_empty());
+        assert!(args(&Thinking::Level("max".into()), Some(&current), false).is_empty());
+        assert_eq!(
+            args(&Thinking::Level("high".into()), None, false),
+            ["--reasoning-effort", "medium"]
+        );
+        assert_eq!(
+            args(
+                &Thinking::Level("high".into()),
+                Some(&ThinkingCapabilities::default()),
+                false,
+            ),
+            ["--reasoning-effort", "medium"]
+        );
+    }
 
     #[test]
     fn reads_groks_answer_and_steps() {

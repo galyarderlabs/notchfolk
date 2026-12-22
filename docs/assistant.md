@@ -136,6 +136,17 @@ after 10 minutes, and a command is stopped after 30.
    installers, and takes what your login shell sets for them (`CLAUDE_CONFIG_DIR`,
    `CODEX_HOME`, `MISTRAL_API_KEY`, `VIBE_*`, an API key, a proxy), as code editors do.
 
+**Thinking levels.** For Claude Code, Codex, Grok, Antigravity, opencode,
+Mistral Vibe, Oh My Pi, and Hermes routes that advertise them, Settings →
+Assistant offers **Thinking level** below **Model**. Medium is selected when
+advertised, Provider default is explicit, and an unavailable saved level falls
+back without being rewritten. Unknown capabilities hide the row; changes apply
+to new conversations only. Hermes has a separate provider-route row so duplicate
+model IDs stay on the exact advertised route. Generic OpenAI-compatible/BYOK
+endpoints remain legacy with the row hidden because their model list provides no
+verified reasoning capability. See the [capability matrix and official sources](thinking-levels.md#capability-matrix)
+for each provider's control and limitations.
+
 Without any of them, Super+I says what to install, and the rest of Notchfolk works
 as before.
 

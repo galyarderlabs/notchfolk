@@ -6,7 +6,7 @@
 //! Codex's `model/list`, `agy models`, `grok models`, `opencode models`, Vibe's ACP session options.
 //! Looked at only when due (see `due`); kept in models.json.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
@@ -18,7 +18,7 @@ use tokio::sync::mpsc;
 use zbus::object_server::InterfaceRef;
 
 use super::AssistantService;
-use super::brain::{EFFORT, Provider};
+use super::brain::{EFFORT, Provider, ThinkingCapabilities};
 use crate::clock::now_ms;
 use crate::store::Store;
 
@@ -36,7 +36,9 @@ const REFUSED_FOR: i64 = 7 * 24 * 60 * 60 * 1000;
 const CODEX_TIMEOUT: Duration = Duration::from_secs(30);
 const AGY_TIMEOUT: Duration = Duration::from_secs(20);
 const GROK_TIMEOUT: Duration = Duration::from_secs(30);
+const HERMES_TIMEOUT: Duration = Duration::from_secs(30);
 const OPENCODE_TIMEOUT: Duration = Duration::from_secs(30);
+const OMP_TIMEOUT: Duration = Duration::from_secs(60);
 const VIBE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// One AI's plan and the models it allows.
@@ -48,6 +50,10 @@ pub struct Catalog {
     /// What it answers with when Settings says "default" (empty: the CLI's own choice), and its name.
     pub default: String,
     pub default_name: String,
+    /// The gateway route used by an empty provider and model choice.
+    pub default_provider: String,
+    /// Gateway provider names by their route IDs.
+    pub providers: BTreeMap<String, String>,
     pub models: Vec<Model>,
     pub checked_ms: i64,
 }
@@ -58,6 +64,12 @@ pub struct Catalog {
 pub struct Model {
     pub id: String,
     pub name: String,
+    /// The gateway provider route when one model ID is offered by several providers.
+    pub provider: String,
+    /// Thinking levels the provider advertises for this model; empty when they are unknown.
+    pub thinking_levels: Vec<String>,
+    /// The model's own thinking default, or empty when the provider chooses it.
+    pub thinking_default: String,
 }
 
 /// By provider id ("claude", "codex", "agy"): only those installed and signed in.
@@ -72,7 +84,52 @@ impl Catalog {
     /// What it says, the time it was looked at aside: to tell whether it changed.
     pub fn signature(&self) -> String {
         let ids: Vec<&str> = self.models.iter().map(|m| m.id.as_str()).collect();
-        format!("{}|{}|{}", self.plan, self.default, ids.join(","))
+        let thinking = self
+            .models
+            .iter()
+            .map(|model| {
+                format!(
+                    "{}:{}:{}:{}",
+                    model.id,
+                    model.provider,
+                    model.thinking_levels.join(","),
+                    model.thinking_default
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        format!(
+            "{}|{}|{}|{:?}|{}|{}",
+            self.plan,
+            self.default,
+            self.default_provider,
+            self.providers,
+            ids.join(","),
+            thinking
+        )
+    }
+
+    /// The thinking levels this catalog advertised for `model`, when known.
+    pub fn thinking(&self, model: &str) -> Option<ThinkingCapabilities> {
+        self.models
+            .iter()
+            .find(|candidate| candidate.id == model)
+            .map(Self::capabilities)
+    }
+
+    /// The thinking levels advertised for one exact gateway provider/model route.
+    pub fn thinking_in(&self, model: &str, provider: &str) -> Option<ThinkingCapabilities> {
+        self.models
+            .iter()
+            .find(|candidate| candidate.id == model && candidate.provider == provider)
+            .map(Self::capabilities)
+    }
+
+    fn capabilities(model: &Model) -> ThinkingCapabilities {
+        ThinkingCapabilities {
+            levels: model.thinking_levels.clone(),
+            default: model.thinking_default.clone(),
+        }
     }
 
     /// A listed model's name, or the default's.
@@ -391,7 +448,12 @@ fn due(
             let old = catalog.is_none_or(|c| {
                 matches!(
                     provider,
-                    Provider::Agy | Provider::Grok | Provider::Opencode | Provider::Vibe
+                    Provider::Agy
+                        | Provider::Grok
+                        | Provider::Hermes
+                        | Provider::OhMyPi
+                        | Provider::Opencode
+                        | Provider::Vibe
                 ) && now - c.checked_ms >= i64::try_from(WARM_EVERY.as_millis()).unwrap_or(0)
             });
             old && waited(WARM_EVERY)
@@ -419,13 +481,128 @@ impl Shared {
     }
 }
 
+fn hermes_catalog_from_value(body: &Value) -> Catalog {
+    let mut catalog = Catalog {
+        default: body["model"].as_str().unwrap_or_default().to_owned(),
+        default_provider: body["provider"].as_str().unwrap_or_default().to_owned(),
+        ..Catalog::default()
+    };
+    catalog.default_name = catalog.default.clone();
+    let Some(rows) = body["providers"].as_array() else {
+        return catalog;
+    };
+    let mut seen = HashSet::new();
+    for row in rows {
+        let Some(slug) = row["slug"]
+            .as_str()
+            .map(str::trim)
+            .filter(|slug| !slug.is_empty() && *slug != "moa")
+        else {
+            continue;
+        };
+        let Some(models) = row["models"].as_array() else {
+            continue;
+        };
+        let name = row["name"]
+            .as_str()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .unwrap_or(slug);
+        let mut listed = false;
+        for id in models
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+        {
+            if !seen.insert((slug, id)) {
+                continue;
+            }
+            let capabilities = &row["capabilities"][id];
+            let thinking_levels = if capabilities["reasoning"].as_bool() == Some(true) {
+                hermes_efforts(&capabilities["reasoning_efforts"])
+            } else {
+                Vec::new()
+            };
+            catalog.models.push(Model {
+                id: id.to_owned(),
+                name: id.to_owned(),
+                provider: slug.to_owned(),
+                thinking_levels,
+                ..Model::default()
+            });
+            listed = true;
+        }
+        if listed {
+            catalog.providers.insert(slug.to_owned(), name.to_owned());
+        }
+    }
+    catalog
+}
+
+fn hermes_efforts(value: &Value) -> Vec<String> {
+    const ADVERTISED: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+    let mut levels = Vec::new();
+    for level in value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .map(str::to_lowercase)
+    {
+        if ADVERTISED.contains(&level.as_str()) && !levels.contains(&level) {
+            levels.push(level);
+        }
+    }
+    levels
+}
+
+async fn read_hermes() -> Found {
+    if !Provider::Hermes.signed_in() {
+        return Found::Gone;
+    }
+    let read = tokio::time::timeout(HERMES_TIMEOUT, async {
+        tokio::task::spawn_blocking(|| {
+            super::openai::hermes_model_options().map(|body| hermes_catalog_from_value(&body))
+        })
+        .await
+    })
+    .await;
+    let catalog = match read {
+        Ok(Ok(catalog)) => catalog,
+        Ok(Err(err)) => {
+            warn!("could not list Hermes' models: {err}");
+            return Found::Failed;
+        }
+        Err(_) => {
+            warn!("could not list Hermes' models: no answer in time");
+            return Found::Failed;
+        }
+    };
+    match catalog {
+        Ok(catalog) if !catalog.models.is_empty() => Found::Catalog(Catalog {
+            checked_ms: now_ms(),
+            ..catalog
+        }),
+        Ok(_) => {
+            warn!("Hermes listed no models");
+            Found::Failed
+        }
+        Err(err) => {
+            warn!("could not list Hermes' models: {err:#}");
+            Found::Failed
+        }
+    }
+}
+
 /// `provider`'s plan and models now.
 async fn read(provider: Provider) -> Found {
-    // These providers expose their own model lists through `ListModels`; they have no account-plan catalog.
-    if matches!(
-        provider,
-        Provider::Hermes | Provider::OpenAi | Provider::OhMyPi
-    ) {
+    if provider == Provider::Hermes {
+        return read_hermes().await;
+    }
+    // OpenAI-compatible endpoints expose their own model lists through `ListModels`.
+    if provider == Provider::OpenAi {
         return Found::Gone;
     }
     // opencode answers with OpenCode's free models signed in or not.
@@ -495,11 +672,15 @@ async fn read(provider: Provider) -> Found {
                 )
             })
         }
+        Provider::OhMyPi => tokio::time::timeout(OMP_TIMEOUT, super::omp::Omp::discover(&program))
+            .await
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")))
+            .map(|listed| omp_catalog(&listed)),
         Provider::Vibe => tokio::time::timeout(VIBE_TIMEOUT, super::vibe::Vibe::models(&program))
             .await
             .unwrap_or_else(|_| Err(anyhow::anyhow!("no answer in time")))
             .map(|listed| vibe_catalog(&listed)),
-        Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => return Found::Gone,
+        Provider::Hermes | Provider::OpenAi => return Found::Gone,
     };
     match read {
         Ok(catalog) if !catalog.models.is_empty() => Found::Catalog(Catalog {
@@ -598,6 +779,63 @@ fn read_claude() -> Catalog {
     )
 }
 
+fn claude_thinking(id: &str) -> ThinkingCapabilities {
+    const ALL: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+    const LEGACY: [&str; 4] = ["low", "medium", "high", "max"];
+    let capabilities = |levels: &[&str], default: &str| ThinkingCapabilities {
+        levels: levels.iter().map(|level| (*level).to_owned()).collect(),
+        default: default.to_owned(),
+    };
+    let id = id.split('[').next().unwrap_or_default();
+    let Some((family, version)) = id.strip_prefix("claude-").and_then(|id| id.split_once('-'))
+    else {
+        return ThinkingCapabilities::default();
+    };
+    let mut parts = version.split('-');
+    let Some(major) = parts.next().and_then(|part| part.parse::<u32>().ok()) else {
+        return ThinkingCapabilities::default();
+    };
+    let minor = match parts.next() {
+        Some(part) => match part.parse::<u8>() {
+            Ok(minor) => minor,
+            Err(_) => return ThinkingCapabilities::default(),
+        },
+        None => 0,
+    };
+    match family {
+        "fable" if major >= 5 => capabilities(
+            &ALL,
+            if (major, minor) == (5, 2) {
+                "medium"
+            } else {
+                "high"
+            },
+        ),
+        "opus" if (major, minor) >= (4, 7) => capabilities(
+            &ALL,
+            if (major, minor) == (4, 7) {
+                "xhigh"
+            } else if (major, minor) >= (5, 5) {
+                "medium"
+            } else {
+                "high"
+            },
+        ),
+        "opus" if (major, minor) == (4, 6) => capabilities(&LEGACY, "high"),
+        "sonnet" if major >= 5 => capabilities(
+            &ALL,
+            if (major, minor) >= (5, 5) {
+                "medium"
+            } else {
+                "high"
+            },
+        ),
+        "sonnet" if (major, minor) == (4, 6) => capabilities(&LEGACY, "high"),
+        "haiku" if (major, minor) == (5, 5) => capabilities(&ALL, "medium"),
+        _ => ThinkingCapabilities::default(),
+    }
+}
+
 /// Claude's aliases this plan has, each named as the model it means now ("opus": "Opus 5.5"), and the
 /// account's default (Fable's stands as Opus). Without a catalog, the aliases by family name.
 fn claude_catalog(cached: &Value, plan: String) -> Catalog {
@@ -644,20 +882,27 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
         })
         .collect();
     let name_of = |m: &Value| m["name"].as_str().unwrap_or_default().to_owned();
-    let models: Vec<Model> = if listed.is_empty() {
+    let mut models: Vec<Model> = if listed.is_empty() {
         CLAUDE_ALIASES
             .iter()
             .map(|alias| Model {
                 id: (*alias).into(),
                 name: title_case(alias),
+                ..Model::default()
             })
             .collect()
     } else {
         targets
             .iter()
-            .map(|(alias, m)| Model {
-                id: (*alias).into(),
-                name: name_of(m),
+            .map(|(alias, m)| {
+                let thinking = claude_thinking(m["id"].as_str().unwrap_or_default());
+                Model {
+                    id: (*alias).into(),
+                    name: name_of(m),
+                    thinking_levels: thinking.levels,
+                    thinking_default: thinking.default,
+                    ..Model::default()
+                }
             })
             .collect()
     };
@@ -678,12 +923,23 @@ fn claude_catalog(cached: &Value, plan: String) -> Catalog {
             model(wanted).map(name_of).unwrap_or_default(),
         )
     };
+    let thinking = claude_thinking(&default);
+    if !thinking.levels.is_empty() && !models.iter().any(|model| model.id == default) {
+        models.push(Model {
+            id: default.clone(),
+            name: default_name.clone(),
+            thinking_levels: thinking.levels,
+            thinking_default: thinking.default,
+            ..Model::default()
+        });
+    }
     Catalog {
         plan,
         default,
         default_name,
         models,
         checked_ms: 0,
+        ..Catalog::default()
     }
 }
 
@@ -710,7 +966,7 @@ pub fn prefer(catalog: &mut Catalog, wanted: Option<&str>) {
     let Some(wanted) = wanted.map(str::trim).filter(|w| !w.is_empty()) else {
         return;
     };
-    // agy keeps one model per effort; Notchfolk lists each at medium, named without the effort.
+    // agy keeps one model per effort; Notchfolk groups them under the first published variant.
     let medium = agy_medium(wanted);
     let named = wanted
         .trim_end_matches(" (Medium)")
@@ -724,6 +980,43 @@ pub fn prefer(catalog: &mut Catalog, wanted: Option<&str>) {
     if let Some(model) = found {
         catalog.default.clone_from(&model.id);
         catalog.default_name.clone_from(&model.name);
+    }
+}
+
+fn codex_thinking(model: &Value) -> ThinkingCapabilities {
+    let Some(options) = model["supportedReasoningEfforts"].as_array() else {
+        return ThinkingCapabilities::default();
+    };
+    let default = model["defaultReasoningEffort"].as_str().unwrap_or_default();
+    if options.is_empty() {
+        return if default.is_empty() {
+            ThinkingCapabilities::default()
+        } else {
+            ThinkingCapabilities {
+                levels: vec![default.to_owned()],
+                default: default.to_owned(),
+            }
+        };
+    }
+    let mut levels: Vec<String> = Vec::new();
+    for option in options {
+        let Some(level) = option["reasoningEffort"]
+            .as_str()
+            .filter(|level| !level.is_empty())
+        else {
+            continue;
+        };
+        if !levels.iter().any(|existing| existing == level) {
+            levels.push(level.to_owned());
+        }
+    }
+    if levels.is_empty() {
+        ThinkingCapabilities::default()
+    } else {
+        ThinkingCapabilities {
+            levels,
+            default: default.to_owned(),
+        }
     }
 }
 
@@ -754,9 +1047,13 @@ fn codex_catalog(account: &Value, pages: &[Value]) -> Catalog {
             catalog.default = id.to_owned();
             catalog.default_name = name.to_owned();
         }
+        let thinking = codex_thinking(model);
         catalog.models.push(Model {
             id: id.to_owned(),
             name: name.to_owned(),
+            thinking_levels: thinking.levels,
+            thinking_default: thinking.default,
+            ..Model::default()
         });
     }
     catalog
@@ -769,7 +1066,8 @@ const AGY_EFFORTS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhi
 fn agy_effort(id: &str) -> (&str, &str) {
     AGY_EFFORTS
         .iter()
-        .find_map(|effort| Some((id.strip_suffix(effort)?.strip_suffix('-')?, *effort)))
+        .filter_map(|effort| Some((id.strip_suffix(effort)?.strip_suffix('-')?, *effort)))
+        .max_by_key(|(_, effort)| effort.len())
         .unwrap_or((id, ""))
 }
 
@@ -790,17 +1088,43 @@ fn vibe_catalog(listed: &super::vibe::Models) -> Catalog {
         models: listed
             .models
             .iter()
-            .map(|(id, name)| Model {
-                id: id.clone(),
-                name: name.clone(),
+            .map(|(id, name)| {
+                let thinking = listed.thinking.get(id).cloned().unwrap_or_default();
+                Model {
+                    id: id.clone(),
+                    name: name.clone(),
+                    thinking_levels: thinking.levels,
+                    thinking_default: thinking.default,
+                    ..Model::default()
+                }
             })
             .collect(),
         checked_ms: 0,
+        ..Catalog::default()
     }
 }
 
-/// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read. Each model once, at medium
-/// (where agy has it, else as listed), named without the effort; the first, agy's own first, is the default.
+/// A published effort suffix in an agy display name, which is shared by every variant of the base model.
+fn agy_base_name(name: &str) -> &str {
+    let Some(start) = name.rfind(" (") else {
+        return name;
+    };
+    if !name.ends_with(')') {
+        return name;
+    }
+    let effort = &name[start + 2..name.len() - 1];
+    if AGY_EFFORTS
+        .iter()
+        .any(|candidate| candidate.eq_ignore_ascii_case(effort))
+    {
+        &name[..start]
+    } else {
+        name
+    }
+}
+
+/// agy's catalog from `agy models` (`id<TAB>name` lines); its plan cannot be read. Variants of one base model
+/// share their first published id, keeping that default distinct from Medium and listing only published efforts.
 fn agy_catalog(listed: &str) -> Catalog {
     let listed: Vec<Model> = listed
         .lines()
@@ -810,30 +1134,44 @@ fn agy_catalog(listed: &str) -> Catalog {
             (!id.is_empty() && !id.contains(char::is_whitespace)).then(|| Model {
                 id: id.to_owned(),
                 name: if name.is_empty() { id } else { name }.to_owned(),
+                ..Model::default()
             })
         })
         .collect();
     let mut models: Vec<Model> = Vec::new();
     for model in &listed {
         let (base, effort) = agy_effort(&model.id);
-        let medium = format!("{base}-{EFFORT}");
-        let has_medium = listed.iter().any(|m| m.id == medium);
-        if !effort.is_empty() && has_medium && effort != EFFORT {
+        if effort.is_empty() {
+            models.push(model.clone());
             continue;
         }
-        // "Gemini 4 Argon (Medium)": the effort is the same for all, so it goes.
-        let name = if effort == EFFORT {
-            model
-                .name
-                .trim_end_matches(" (Medium)")
-                .trim_end_matches(" (medium)")
-                .to_owned()
+        if let Some(existing) = models.iter_mut().find(|candidate| {
+            let (candidate_base, candidate_effort) = agy_effort(&candidate.id);
+            !candidate_effort.is_empty() && candidate_base == base
+        }) {
+            if !existing
+                .thinking_levels
+                .iter()
+                .any(|candidate| candidate == effort)
+            {
+                existing.thinking_levels.push(effort.to_owned());
+            }
         } else {
-            model.name.clone()
-        };
-        models.push(Model {
-            id: model.id.clone(),
-            name,
+            models.push(Model {
+                id: model.id.clone(),
+                name: agy_base_name(&model.name).to_owned(),
+                thinking_levels: vec![effort.to_owned()],
+                thinking_default: effort.to_owned(),
+                ..Model::default()
+            });
+        }
+    }
+    for model in &mut models {
+        model.thinking_levels.sort_by_key(|level| {
+            AGY_EFFORTS
+                .iter()
+                .position(|candidate| candidate == level)
+                .unwrap_or(AGY_EFFORTS.len())
         });
     }
     let (default, default_name) = models
@@ -846,6 +1184,60 @@ fn agy_catalog(listed: &str) -> Catalog {
         models,
         ..Catalog::default()
     }
+}
+
+fn grok_thinking(model: &Value) -> ThinkingCapabilities {
+    const VALUES: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+    let info = &model["info"];
+    if info["model"].as_str() == Some("grok-4.20-multi-agent")
+        || info["id"].as_str() == Some("grok-4.20-multi-agent")
+    {
+        return ThinkingCapabilities::default();
+    }
+    let Some(options) = info["reasoning_efforts"].as_array() else {
+        return ThinkingCapabilities::default();
+    };
+    let mut levels: Vec<String> = Vec::new();
+    let mut values: Vec<String> = Vec::new();
+    let mut marked: Vec<bool> = Vec::new();
+    for option in options {
+        let (id, value, default) = match option {
+            Value::String(value) => (value.as_str(), value.as_str(), false),
+            Value::Object(_) => {
+                let Some(value) = option["value"].as_str() else {
+                    continue;
+                };
+                let id = option["id"].as_str().unwrap_or(value);
+                (id, value, option["default"].as_bool().unwrap_or(false))
+            }
+            _ => continue,
+        };
+        if id.is_empty() || !VALUES.contains(&value) || levels.iter().any(|level| level == id) {
+            continue;
+        }
+        levels.push(id.to_owned());
+        values.push(value.to_owned());
+        marked.push(default);
+    }
+    if levels.is_empty() {
+        return ThinkingCapabilities::default();
+    }
+    let default = if info["reasoning_effort_server_default"].as_bool() == Some(true) {
+        String::new()
+    } else if let Some(canonical) = info["reasoning_effort"]
+        .as_str()
+        .filter(|value| !value.is_empty())
+    {
+        values
+            .iter()
+            .position(|value| value == canonical)
+            .map(|index| levels[index].clone())
+            .unwrap_or_default()
+    } else {
+        let index = marked.iter().position(|default| *default).unwrap_or(0);
+        levels[index].clone()
+    };
+    ThinkingCapabilities { levels, default }
 }
 
 /// `grok models` ("* grok-4.7 (default)", "- grok-4.6"), named from its cache, with the plan its
@@ -876,12 +1268,37 @@ fn grok_catalog(listed: &str, cache: &Value, settings: &Value) -> Catalog {
             catalog.default = id.to_owned();
             catalog.default_name.clone_from(&name);
         }
+        let thinking = grok_thinking(&cache["models"][id]);
         catalog.models.push(Model {
             id: id.to_owned(),
             name,
+            thinking_levels: thinking.levels,
+            thinking_default: thinking.default,
+            ..Model::default()
         });
     }
     catalog.plan = super::grok::plan_in(settings);
+    catalog
+}
+
+fn omp_catalog(listed: &[super::omp::Listed]) -> Catalog {
+    let mut catalog = Catalog::default();
+    for model in listed
+        .iter()
+        .filter(|model| model.current || !model.thinking_levels.is_empty())
+    {
+        if model.current {
+            catalog.default = model.id.clone();
+            catalog.default_name = model.name.clone();
+        }
+        catalog.models.push(Model {
+            id: model.id.clone(),
+            name: model.name.clone(),
+            thinking_levels: model.thinking_levels.clone(),
+            thinking_default: model.thinking_default.clone(),
+            ..Model::default()
+        });
+    }
     catalog
 }
 
@@ -913,11 +1330,13 @@ fn opencode_catalog(
         }
     };
     let mut models: Vec<Model> = Vec::new();
-    let mut add = |id: &str, name: String| {
-        if !models.iter().any(|m| m.id == id) {
+    let mut add = |model: &super::opencode::Listed, name: String| {
+        if !models.iter().any(|m| m.id == model.id) {
             models.push(Model {
-                id: id.to_owned(),
+                id: model.id.clone(),
                 name,
+                thinking_levels: model.thinking_levels.clone(),
+                ..Model::default()
             });
         }
     };
@@ -925,7 +1344,7 @@ fn opencode_catalog(
         .iter()
         .filter_map(|id| listed.iter().find(|m| m.id == *id))
         .take(OPENCODE_RECENT)
-        .for_each(|m| add(&m.id, format!("Recent · {}", label(m))));
+        .for_each(|m| add(m, format!("Recent · {}", label(m))));
     // Then each provider the user signed in to in opencode (it lists those alone), newest version first.
     let mut theirs: Vec<_> = listed
         .iter()
@@ -937,21 +1356,18 @@ fn opencode_catalog(
             .then(version(&b.id).total_cmp(&version(&a.id)))
     });
     for m in theirs {
-        add(
-            &m.id,
-            format!("{} · {}", provider_name(&m.provider), m.name),
-        );
+        add(m, format!("{} · {}", provider_name(&m.provider), m.name));
     }
     for m in &listed {
         if m.provider == "opencode" && m.free {
-            add(&m.id, format!("Free · {}", m.name));
+            add(m, format!("Free · {}", m.name));
         } else if m.provider == "opencode" && plan == "OpenCode Zen" {
-            add(&m.id, format!("Zen · {}", m.name));
+            add(m, format!("Zen · {}", m.name));
         } else if m.provider == "opencode-go"
             && plan == "OpenCode Go"
             && go.is_none_or(|go| go.contains(&m.id))
         {
-            add(&m.id, format!("Go · {}", m.name));
+            add(m, format!("Go · {}", m.name));
         }
     }
     let default = preferred
@@ -1022,6 +1438,73 @@ mod tests {
     use super::*;
 
     #[test]
+    fn hermes_catalog_preserves_routes_and_only_advertised_efforts() {
+        let catalog = hermes_catalog_from_value(&json!({
+            "model": "vendor/shared",
+            "provider": "openrouter",
+            "providers": [
+                {
+                    "slug": "openrouter",
+                    "name": "OpenRouter",
+                    "models": ["vendor/shared", "vendor/plain"],
+                    "capabilities": {
+                        "vendor/shared": {
+                            "reasoning": true,
+                            "reasoning_efforts": ["none", "low", "HIGH", "high", "ultra", 3, ""]
+                        },
+                        "vendor/plain": {"reasoning": false, "reasoning_efforts": ["high"]}
+                    }
+                },
+                {
+                    "slug": "custom:lab",
+                    "name": "Lab",
+                    "models": ["vendor/shared", "local"],
+                    "capabilities": {
+                        "vendor/shared": {
+                            "reasoning": true,
+                            "reasoning_efforts": ["medium", "max", "persistent"]
+                        }
+                    }
+                },
+                {"slug": "moa", "name": "MoA", "models": ["default"]},
+                {"slug": 7, "models": "not-an-array"}
+            ]
+        }));
+
+        assert_eq!(catalog.default, "vendor/shared");
+        assert_eq!(catalog.default_provider, "openrouter");
+        assert_eq!(
+            catalog.providers.get("openrouter").map(String::as_str),
+            Some("OpenRouter")
+        );
+        assert!(!catalog.providers.contains_key("moa"));
+        assert_eq!(catalog.models.len(), 4);
+        assert_eq!(
+            catalog
+                .thinking_in("vendor/shared", "openrouter")
+                .unwrap()
+                .levels,
+            ["none", "low", "high"]
+        );
+        assert_eq!(
+            catalog
+                .thinking_in("vendor/shared", "custom:lab")
+                .unwrap()
+                .levels,
+            ["medium", "max"]
+        );
+        assert!(
+            catalog
+                .thinking_in("vendor/plain", "openrouter")
+                .unwrap()
+                .levels
+                .is_empty()
+        );
+        assert!(catalog.thinking_in("vendor/shared", "missing").is_none());
+        assert!(hermes_catalog_from_value(&json!({})).models.is_empty());
+    }
+
+    #[test]
     fn vibe_catalog_preserves_its_models_and_default() {
         let listed = crate::assistant::vibe::Models {
             default: "mistral-large".into(),
@@ -1030,16 +1513,47 @@ mod tests {
                 ("mistral-large".into(), "Mistral Large".into()),
                 ("devstral".into(), "Devstral".into()),
             ],
+            thinking: BTreeMap::from([(
+                "mistral-large".into(),
+                crate::assistant::brain::ThinkingCapabilities {
+                    levels: vec!["low".into(), "medium".into(), "high".into()],
+                    default: "medium".into(),
+                },
+            )]),
         };
         let catalog = vibe_catalog(&listed);
         assert_eq!(catalog.plan, "");
         assert_eq!(catalog.default, "mistral-large");
         assert_eq!(catalog.default_name, "Mistral Large");
+        assert_eq!(catalog.models[0].thinking_levels, ["low", "medium", "high"]);
+        assert_eq!(catalog.models[0].thinking_default, "medium");
+        assert!(catalog.models[1].thinking_levels.is_empty());
         assert_eq!(
             ids_and_names(&catalog),
             [("mistral-large", "Mistral Large"), ("devstral", "Devstral")]
         );
         assert!(catalog.allows("devstral") && catalog.allows(""));
+    }
+
+    #[test]
+    fn model_thinking_capabilities_are_additive() {
+        let legacy: Model = serde_json::from_value(json!({"id": "m", "name": "Model"})).unwrap();
+        assert!(legacy.thinking_levels.is_empty());
+        assert_eq!(legacy.thinking_default, "");
+
+        let capable: Model = serde_json::from_value(json!({
+            "id": "m",
+            "name": "Model",
+            "thinking_levels": ["low", "high"],
+            "thinking_default": "high"
+        }))
+        .unwrap();
+        assert_eq!(capable.thinking_levels, ["low", "high"]);
+        assert_eq!(capable.thinking_default, "high");
+        assert_eq!(
+            serde_json::to_value(capable).unwrap()["thinking_levels"],
+            json!(["low", "high"])
+        );
     }
 
     #[test]
@@ -1059,6 +1573,7 @@ mod tests {
         let model = |id: &str, name: &str| Model {
             id: id.into(),
             name: name.into(),
+            ..Model::default()
         };
         let catalog = || Catalog {
             default: "gemini-4-neon-medium".into(),
@@ -1172,6 +1687,69 @@ mod tests {
     }
 
     #[test]
+    fn claude_efforts_follow_the_documented_model_versions() {
+        let all = ["low", "medium", "high", "xhigh", "max"];
+        let legacy = ["low", "medium", "high", "max"];
+        for (id, levels, default) in [
+            ("claude-fable-5-1", &all[..], "high"),
+            ("claude-fable-5-2", &all[..], "medium"),
+            ("claude-opus-4-5", &[][..], ""),
+            ("claude-opus-4-6", &legacy[..], "high"),
+            ("claude-opus-4-7", &all[..], "xhigh"),
+            ("claude-opus-4-7-20260101", &all[..], "xhigh"),
+            ("claude-opus-4-8", &all[..], "high"),
+            ("claude-opus-5", &all[..], "high"),
+            ("claude-opus-5-5", &all[..], "medium"),
+            ("claude-opus-5-6", &all[..], "medium"),
+            ("claude-sonnet-4-5", &[][..], ""),
+            ("claude-sonnet-4-6", &legacy[..], "high"),
+            ("claude-sonnet-5", &all[..], "high"),
+            ("claude-sonnet-5-5", &all[..], "medium"),
+            ("claude-sonnet-5-6", &all[..], "medium"),
+            ("claude-haiku-4-5", &[][..], ""),
+            ("claude-haiku-5-5", &all[..], "medium"),
+            ("claude-opus-five", &[][..], ""),
+            ("another-provider/model", &[][..], ""),
+        ] {
+            let thinking = claude_thinking(id);
+            assert_eq!(thinking.levels, levels, "{id}");
+            assert_eq!(thinking.default, default, "{id}");
+        }
+
+        let catalog = claude_catalog(&claude_cached("claude-opus-5-5"), "Team".into());
+        for alias in ["opus", "sonnet", "haiku"] {
+            let model = catalog
+                .models
+                .iter()
+                .find(|model| model.id == alias)
+                .unwrap();
+            assert_eq!(model.thinking_levels, all, "{alias}");
+            assert_eq!(model.thinking_default, "medium", "{alias}");
+        }
+        let older = claude_catalog(&claude_cached("claude-sonnet-4-6"), String::new());
+        let custom = older
+            .models
+            .iter()
+            .find(|model| model.id == "claude-sonnet-4-6")
+            .unwrap();
+        assert_eq!(custom.thinking_levels, legacy);
+        assert_eq!(custom.thinking_default, "high");
+        assert!(
+            claude_catalog(&Value::Null, "API key".into())
+                .models
+                .iter()
+                .all(|model| model.thinking_levels.is_empty())
+        );
+        let unknown = claude_catalog(&claude_cached("another-provider/model"), String::new());
+        assert!(
+            !unknown
+                .models
+                .iter()
+                .any(|model| model.id == unknown.default)
+        );
+    }
+
+    #[test]
     fn reads_claudes_catalog_in_its_other_shapes() {
         // As the server sends it, and from a Claude Code that kept no alias targets.
         let cached = claude_cached("claude-haiku-5-5");
@@ -1278,6 +1856,36 @@ mod tests {
     }
 
     #[test]
+    fn codex_catalog_preserves_only_advertised_efforts() {
+        let model = |id: &str, efforts: Value, default: &str| {
+            json!({"id": id, "model": id, "displayName": id, "hidden": false,
+                "supportedReasoningEfforts": efforts, "defaultReasoningEffort": default})
+        };
+        let pages = [json!({"data": [
+            model("gpt-6", json!([
+                {"reasoningEffort": "low", "description": "Low"},
+                {"reasoningEffort": "medium", "description": "Medium"},
+                {"reasoningEffort": "high", "description": "High"},
+                {"reasoningEffort": "low", "description": "Duplicate"}
+            ]), "medium"),
+            model("gpt-fixed", json!([]), "high"),
+            model("gpt-unknown", json!([]), ""),
+            model("gpt-malformed", json!({"reasoningEffort": "high"}), "medium"),
+            model("gpt-bad-options", json!(["high", {"reasoningEffort": 7}]), "medium")
+        ]})];
+        let catalog = codex_catalog(&json!({"account": {"planType": "pro"}}), &pages);
+        let model = |id: &str| catalog.models.iter().find(|model| model.id == id).unwrap();
+        assert_eq!(model("gpt-6").thinking_levels, ["low", "medium", "high"]);
+        assert_eq!(model("gpt-6").thinking_default, "medium");
+        assert_eq!(model("gpt-fixed").thinking_levels, ["high"]);
+        assert_eq!(model("gpt-fixed").thinking_default, "high");
+        for id in ["gpt-unknown", "gpt-malformed", "gpt-bad-options"] {
+            assert!(model(id).thinking_levels.is_empty(), "{id}");
+            assert!(model(id).thinking_default.is_empty(), "{id}");
+        }
+    }
+
+    #[test]
     fn reads_agys_models() {
         let listed = "gemini-3.8-flash-high\tGemini 3.8 Flash (High)\n\
                       gemini-3.8-flash-low\tGemini 3.8 Flash (Low)\n\
@@ -1285,16 +1893,18 @@ mod tests {
                       Fetching available models...\n\
                       gpt-oss-120b-medium\t\n";
         let catalog = agy_catalog(listed);
-        // A model with no medium stays at each effort it has; the first listed is the default.
         assert_eq!(
             ids_and_names(&catalog),
             [
-                ("gemini-3.8-flash-high", "Gemini 3.8 Flash (High)"),
-                ("gemini-3.8-flash-low", "Gemini 3.8 Flash (Low)"),
+                ("gemini-3.8-flash-high", "Gemini 3.8 Flash"),
                 ("claude-sonnet-4-6", "Claude Sonnet 4.6 (Thinking)"),
                 ("gpt-oss-120b-medium", "gpt-oss-120b-medium")
             ]
         );
+        assert_eq!(catalog.models[0].thinking_levels, ["low", "high"]);
+        assert_eq!(catalog.models[0].thinking_default, "high");
+        assert!(catalog.models[1].thinking_levels.is_empty());
+        assert_eq!(catalog.models[2].thinking_levels, ["medium"]);
         assert_eq!(
             (catalog.plan.as_str(), catalog.default.as_str()),
             ("", "gemini-3.8-flash-high")
@@ -1302,31 +1912,51 @@ mod tests {
     }
 
     #[test]
-    fn offers_each_agy_model_once_at_medium() {
-        let listed = "gemini-4-argon-medium\tGemini 4 Argon (Medium)\n\
-                      gemini-4-argon-high\tGemini 4 Argon (High)\n\
+    fn groups_agy_variants_under_one_canonical_model() {
+        let listed = "gemini-4-argon-high\tGemini 4 Argon (High)\n\
                       gemini-4-argon-low\tGemini 4 Argon (Low)\n\
+                      gemini-4-argon-medium\tGemini 4 Argon (Medium)\n\
+                      gemini-4-argon-xhigh\tGemini 4 Argon (XHigh)\n\
                       claude-opus-5-5-low\tClaude Opus 5.5 (Low)\n\
-                      claude-opus-5-5-medium\tClaude Opus 5.5 (Medium)\n\
                       claude-opus-5-5-high\tClaude Opus 5.5 (High)\n\
                       gpt-oss-120b-medium\tGPT-OSS 120B (Medium)\n";
         let catalog = agy_catalog(listed);
         assert_eq!(
             ids_and_names(&catalog),
             [
-                ("gemini-4-argon-medium", "Gemini 4 Argon"),
-                ("claude-opus-5-5-medium", "Claude Opus 5.5"),
+                ("gemini-4-argon-high", "Gemini 4 Argon"),
+                ("claude-opus-5-5-low", "Claude Opus 5.5"),
                 ("gpt-oss-120b-medium", "GPT-OSS 120B")
             ]
         );
         assert_eq!(
-            (catalog.default.as_str(), catalog.default_name.as_str()),
-            ("gemini-4-argon-medium", "Gemini 4 Argon")
+            catalog.models[0].thinking_levels,
+            ["low", "medium", "high", "xhigh"]
         );
-        // A pick from before, at another effort: its medium.
+        assert_eq!(catalog.models[0].thinking_default, "high");
+        assert_eq!(catalog.models[1].thinking_levels, ["low", "high"]);
+        assert_eq!(catalog.models[1].thinking_default, "low");
+        assert_eq!(catalog.models[2].thinking_levels, ["medium"]);
+        assert_eq!(
+            (catalog.default.as_str(), catalog.default_name.as_str()),
+            ("gemini-4-argon-high", "Gemini 4 Argon")
+        );
         assert_eq!(agy_medium("gemini-4-argon-high"), "gemini-4-argon-medium");
+        assert_eq!(agy_medium("gemini-4-argon-xhigh"), "gemini-4-argon-medium");
         assert_eq!(agy_medium("claude-opus-5-5-low"), "claude-opus-5-5-medium");
         assert_eq!(agy_medium("claude-sonnet-4-6"), "claude-sonnet-4-6");
+    }
+
+    #[test]
+    fn catalog_signature_includes_thinking_capabilities() {
+        let mut catalog = agy_catalog(
+            "gemini-4-argon-low\tGemini 4 Argon (Low)\n\
+             gemini-4-argon-medium\tGemini 4 Argon (Medium)\n",
+        );
+        let before = catalog.signature();
+        assert_eq!(before, catalog.clone().signature());
+        catalog.models[0].thinking_levels.push("high".into());
+        assert_ne!(before, catalog.signature());
     }
 
     #[test]
@@ -1339,8 +1969,10 @@ mod tests {
             models: vec![Model {
                 id: "gpt-6.1-sol".into(),
                 name: "GPT-6.1-Sol".into(),
+                ..Model::default()
             }],
             checked_ms: 1,
+            ..Catalog::default()
         };
         assert!(saved.take(Provider::Codex, Found::Catalog(listed.clone()), 5));
         // Refused though listed: left out a while, never its default.
@@ -1352,6 +1984,7 @@ mod tests {
                 Model {
                     id: "gpt-5.6-luna".into(),
                     name: "GPT-5.6-Luna".into(),
+                    ..Model::default()
                 },
             ],
             ..listed
@@ -1536,6 +2169,143 @@ mod tests {
                 .iter()
                 .any(|n| n.starts_with("Zen ·") || n.starts_with("Go ·"))
         );
+    }
+
+    #[test]
+    fn opencode_catalog_preserves_each_models_thinking_levels() {
+        let listed = "openai/gpt-6\n{\"name\":\"GPT-6\",\"variants\":[\"low\",{\"id\":\"medium\"},\"high\"]}\nopenai/gpt-5\n{\"name\":\"GPT-5\",\"variants\":[]}\n";
+        let catalog = opencode_catalog(listed, &[], "Free models", None, None);
+        let gpt6 = catalog
+            .models
+            .iter()
+            .find(|model| model.id == "openai/gpt-6")
+            .unwrap();
+        assert_eq!(gpt6.thinking_levels, ["low", "medium", "high"]);
+        assert!(gpt6.thinking_default.is_empty());
+        let gpt5 = catalog
+            .models
+            .iter()
+            .find(|model| model.id == "openai/gpt-5")
+            .unwrap();
+        assert!(gpt5.thinking_levels.is_empty());
+        assert!(gpt5.thinking_default.is_empty());
+    }
+
+    #[test]
+    fn omp_catalog_preserves_verified_thinking_and_the_current_default() {
+        let listed = vec![
+            super::super::omp::Listed {
+                id: "openai/gpt-6".into(),
+                name: "GPT-6".into(),
+                thinking_levels: vec!["low".into(), "high".into()],
+                thinking_default: "high".into(),
+                current: false,
+            },
+            super::super::omp::Listed {
+                id: "anthropic/claude-sonnet".into(),
+                name: "Claude Sonnet".into(),
+                thinking_levels: vec!["medium".into()],
+                thinking_default: "medium".into(),
+                current: true,
+            },
+            super::super::omp::Listed {
+                id: "openai/gpt-plain".into(),
+                name: "GPT Plain".into(),
+                thinking_levels: Vec::new(),
+                thinking_default: String::new(),
+                current: false,
+            },
+        ];
+        let catalog = omp_catalog(&listed);
+        assert_eq!(catalog.default, "anthropic/claude-sonnet");
+        assert_eq!(catalog.default_name, "Claude Sonnet");
+        assert!(catalog.plan.is_empty());
+        assert_eq!(catalog.models.len(), 2);
+        assert!(
+            !catalog
+                .models
+                .iter()
+                .any(|model| model.id == "openai/gpt-plain")
+        );
+        assert_eq!(catalog.models[0].thinking_levels, ["low", "high"]);
+        assert_eq!(catalog.models[0].thinking_default, "high");
+        assert_eq!(catalog.models[1].thinking_levels, ["medium"]);
+    }
+
+    #[test]
+    fn grok_efforts_use_advertised_menu_ids_and_defaults() {
+        let option = |id: &str, value: &str, default: bool| json!({"id": id, "value": value, "default": default});
+        let model = |efforts: Value, default: Value, server_default: bool| {
+            json!({"info": {"reasoning_efforts": efforts, "reasoning_effort": default,
+                "reasoning_effort_server_default": server_default}})
+        };
+        let current = model(
+            json!([
+                option("low", "low", false),
+                option("medium", "medium", false),
+                option("high", "high", true),
+                option("deep", "xhigh", false),
+                option("low", "low", false)
+            ]),
+            json!("high"),
+            false,
+        );
+        let thinking = grok_thinking(&current);
+        assert_eq!(thinking.levels, ["low", "medium", "high", "deep"]);
+        assert_eq!(thinking.default, "high");
+
+        let marked = model(
+            json!([
+                option("balanced", "medium", true),
+                option("deep", "xhigh", false)
+            ]),
+            Value::Null,
+            false,
+        );
+        assert_eq!(grok_thinking(&marked).default, "balanced");
+        let remapped = model(
+            json!([option("deep", "xhigh", false)]),
+            json!("xhigh"),
+            false,
+        );
+        assert_eq!(grok_thinking(&remapped).default, "deep");
+        let legacy = model(json!(["none", "low", "medium"]), json!("low"), false);
+        assert_eq!(grok_thinking(&legacy).levels, ["none", "low", "medium"]);
+        assert_eq!(grok_thinking(&legacy).default, "low");
+        let capped = model(json!(["low", "medium", "high"]), json!("high"), false);
+        assert_eq!(grok_thinking(&capped).levels, ["low", "medium", "high"]);
+        let server = model(json!(["low", "high"]), Value::Null, true);
+        assert_eq!(grok_thinking(&server).default, "");
+        let empty = model(json!([]), json!("high"), false);
+        assert!(grok_thinking(&empty).levels.is_empty());
+        assert!(grok_thinking(&empty).default.is_empty());
+        let invalid = model(
+            json!(["low", option("deep", "quantum", false), {"id": "broken"}]),
+            json!("low"),
+            false,
+        );
+        assert_eq!(grok_thinking(&invalid).levels, ["low"]);
+        assert!(
+            grok_thinking(&model(
+                json!([option("deep", "quantum", false)]),
+                json!("high"),
+                false,
+            ))
+            .levels
+            .is_empty()
+        );
+        assert!(grok_thinking(&json!({"info": {}})).levels.is_empty());
+        let multi_agent = json!({"info": {"id": "grok-4.20-multi-agent",
+            "model": "grok-4.20-multi-agent", "reasoning_efforts": ["low", "high", "xhigh"]}});
+        assert!(grok_thinking(&multi_agent).levels.is_empty());
+
+        let cache = json!({"models": {"grok-4.7": current, "grok-4.3": legacy}});
+        let catalog = grok_catalog("* grok-4.7 (default)\n- grok-4.3", &cache, &Value::Null);
+        assert_eq!(
+            catalog.models[0].thinking_levels,
+            ["low", "medium", "high", "deep"]
+        );
+        assert_eq!(catalog.models[1].thinking_levels, ["none", "low", "medium"]);
     }
 
     #[test]

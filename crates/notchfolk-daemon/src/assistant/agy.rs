@@ -19,6 +19,7 @@ use tokio::process::{ChildStdin, ChildStdout, Command};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::answer::{Answer, SCHEMA};
+use super::brain::{Thinking, ThinkingCapabilities};
 use super::child::{self, Events, Group};
 
 /// agy may only search and read the web: its own settings may let it run anything unasked. The tool's name is
@@ -440,11 +441,43 @@ pub struct Agy {
     pub conversation: Option<String>,
 }
 
+fn start_args(
+    command: &mut Command,
+    model: &str,
+    thinking: &Thinking,
+    capabilities: Option<&ThinkingCapabilities>,
+    resume: Option<&str>,
+) {
+    command
+        .args(["--print=", "--input-format", "stream-json"])
+        .args(["--output-format", "stream-json", "--disable-slash-commands"])
+        .args(["--json-schema", SCHEMA]);
+    if !model.is_empty() {
+        command.args(["--model", model]);
+    }
+    if resume.is_none()
+        && let Thinking::Level(level) = thinking
+        && capabilities.is_some_and(|capabilities| {
+            capabilities
+                .levels
+                .iter()
+                .any(|candidate| candidate == level)
+        })
+    {
+        command.args(["--effort", level]);
+    }
+    if let Some(id) = resume {
+        command.args(["--conversation", id]);
+    }
+}
+
 impl Agy {
     /// Starts agy in its own home with Notchfolk's hook in `workspace`, resuming `resume` if given.
     pub(super) fn start_program(
         program: &Path,
         model: &str,
+        thinking: &Thinking,
+        capabilities: Option<&ThinkingCapabilities>,
         resume: Option<&str>,
         workspace: &Path,
     ) -> anyhow::Result<Self> {
@@ -453,16 +486,7 @@ impl Agy {
         }
         write_hooks(workspace).context("could not write agy's hooks")?;
         let mut command = Command::new(program);
-        command
-            .args(["--print=", "--input-format", "stream-json"])
-            .args(["--output-format", "stream-json", "--disable-slash-commands"])
-            .args(["--json-schema", SCHEMA]);
-        if !model.is_empty() {
-            command.args(["--model", model]);
-        }
-        if let Some(id) = resume {
-            command.args(["--conversation", id]);
-        }
+        start_args(&mut command, model, thinking, capabilities, resume);
         command
             .current_dir(workspace)
             .env("HOME", home())
@@ -787,7 +811,14 @@ echo '{"status":"SUCCESS","command":{"name":"usage"}}'
         // A test running a program at the same moment may still hold the new script open ("Text file
         // busy") for a blink: try again then.
         let mut agy = loop {
-            match Agy::start_program(&fake, "", None, &root.join("workspace")) {
+            match Agy::start_program(
+                &fake,
+                "",
+                &Thinking::ProviderDefault,
+                None,
+                None,
+                &root.join("workspace"),
+            ) {
                 Ok(agy) => break agy,
                 Err(err) if format!("{err:#}").contains("Text file busy") => {
                     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
@@ -802,6 +833,68 @@ echo '{"status":"SUCCESS","command":{"name":"usage"}}'
             super::super::brain::explain(super::super::brain::Provider::Agy, &format!("{err:#}"));
         assert!(failure.sign_in, "{err:#}");
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn effort_is_passed_only_when_the_model_advertises_it() {
+        use crate::assistant::brain::{Thinking, ThinkingCapabilities};
+
+        fn args(thinking: &Thinking, capabilities: Option<&ThinkingCapabilities>) -> Vec<String> {
+            let mut command = Command::new("agy");
+            super::start_args(
+                &mut command,
+                "gemini-4-argon-high",
+                thinking,
+                capabilities,
+                None,
+            );
+            command
+                .as_std()
+                .get_args()
+                .map(|arg| arg.to_string_lossy().into_owned())
+                .collect()
+        }
+        fn effort(args: &[String]) -> Option<&str> {
+            args.windows(2)
+                .find(|pair| pair[0] == "--effort")
+                .map(|pair| pair[1].as_str())
+        }
+
+        let capabilities = ThinkingCapabilities {
+            levels: vec!["low".into(), "medium".into(), "high".into()],
+            default: "high".into(),
+        };
+        let selected = args(&Thinking::Level("medium".into()), Some(&capabilities));
+        assert_eq!(effort(&selected), Some("medium"));
+        assert!(
+            selected
+                .windows(2)
+                .any(|pair| pair[0] == "--model" && pair[1] == "gemini-4-argon-high")
+        );
+        assert_eq!(
+            effort(&args(&Thinking::Level("max".into()), Some(&capabilities))),
+            None
+        );
+        assert_eq!(
+            effort(&args(&Thinking::ProviderDefault, Some(&capabilities))),
+            None
+        );
+        assert_eq!(effort(&args(&Thinking::Level("medium".into()), None)), None);
+
+        let mut command = Command::new("agy");
+        super::start_args(
+            &mut command,
+            "gemini-4-argon-high",
+            &Thinking::Level("high".into()),
+            Some(&capabilities),
+            Some("conversation-1"),
+        );
+        let resumed = command
+            .as_std()
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect::<Vec<_>>();
+        assert_eq!(effort(&resumed), None);
     }
 
     #[test]

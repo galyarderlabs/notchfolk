@@ -19,6 +19,7 @@ use tokio::process::{ChildStdin, ChildStdout, Command};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::answer::{Answer, SCHEMA};
+use super::brain::{Thinking, ThinkingCapabilities};
 use super::child::{self, Events, Group};
 
 /// The tools it may use: the web, nothing on this computer.
@@ -34,11 +35,41 @@ pub struct Claude {
     pub conversation: Option<String>,
 }
 
+fn effort_args(
+    command: &mut Command,
+    thinking: &Thinking,
+    capabilities: Option<&ThinkingCapabilities>,
+    resume: Option<&str>,
+) {
+    if resume.is_some() {
+        return;
+    }
+    let Thinking::Level(level) = thinking else {
+        return;
+    };
+    match capabilities {
+        Some(capabilities) if !capabilities.levels.is_empty() => {
+            if capabilities
+                .levels
+                .iter()
+                .any(|candidate| candidate == level)
+            {
+                command.args(["--effort", level]);
+            }
+        }
+        _ => {
+            command.args(["--effort", super::brain::EFFORT]);
+        }
+    }
+}
+
 impl Claude {
     /// Starts Claude Code with Notchfolk's job (`instructions`) in place of its own coding-agent prompt.
     pub fn start(
         program: &Path,
         model: &str,
+        thinking: &Thinking,
+        capabilities: Option<&ThinkingCapabilities>,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
@@ -60,9 +91,7 @@ impl Claude {
             // None of the user's settings, hooks, CLAUDE.md or MCP servers: only its sign-in, and how they
             // sign in (an API key helper, Bedrock or Vertex in their settings' `env`).
             .args(["--setting-sources", "", "--strict-mcp-config"])
-            .args(["--system-prompt", instructions, "--json-schema", SCHEMA])
-            // The user's own effort setting is not read (no setting sources): Notchfolk's, for every model.
-            .args(["--effort", super::brain::EFFORT]);
+            .args(["--system-prompt", instructions, "--json-schema", SCHEMA]);
         // A file only the user can read: on the command line, any user could read an API key in it.
         let sign_in = crate::store::data_dir().join("claude-sign-in.json");
         match sign_in_settings() {
@@ -80,6 +109,8 @@ impl Claude {
         if let Some(id) = resume {
             command.args(["--resume", id]);
         }
+        // The user's own effort setting is not read (no setting sources): Notchfolk's, for every model.
+        effort_args(&mut command, thinking, capabilities, resume);
         command
             .current_dir(workspace)
             .stdin(Stdio::piped())
@@ -428,6 +459,69 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn effort_is_verified_for_the_model_and_new_conversations_only() {
+        use super::super::brain::{Thinking, ThinkingCapabilities};
+
+        fn args(
+            thinking: &Thinking,
+            capabilities: Option<&ThinkingCapabilities>,
+            resume: Option<&str>,
+        ) -> Vec<String> {
+            let mut command = Command::new("claude");
+            super::effort_args(&mut command, thinking, capabilities, resume);
+            command
+                .as_std()
+                .get_args()
+                .map(|arg| arg.to_string_lossy().into_owned())
+                .collect()
+        }
+
+        let current = ThinkingCapabilities {
+            levels: vec![
+                "low".into(),
+                "medium".into(),
+                "high".into(),
+                "xhigh".into(),
+                "max".into(),
+            ],
+            default: "medium".into(),
+        };
+        assert_eq!(
+            args(&Thinking::Level("xhigh".into()), Some(&current), None),
+            ["--effort", "xhigh"]
+        );
+        assert!(args(&Thinking::ProviderDefault, Some(&current), None).is_empty());
+        assert!(
+            args(
+                &Thinking::Level("xhigh".into()),
+                Some(&current),
+                Some("conversation"),
+            )
+            .is_empty()
+        );
+        assert_eq!(
+            args(&Thinking::Level("high".into()), None, None),
+            ["--effort", "medium"]
+        );
+        assert_eq!(
+            args(
+                &Thinking::Level("high".into()),
+                Some(&ThinkingCapabilities::default()),
+                None,
+            ),
+            ["--effort", "medium"]
+        );
+        let legacy = ThinkingCapabilities {
+            levels: vec!["low".into(), "medium".into(), "high".into(), "max".into()],
+            default: "high".into(),
+        };
+        assert!(args(&Thinking::Level("xhigh".into()), Some(&legacy), None).is_empty());
+        assert!(
+            args(&Thinking::Level("medium".into()), Some(&legacy), None) == ["--effort", "medium"]
+        );
+    }
 
     #[test]
     fn its_sign_in_is_the_users_alone() {
