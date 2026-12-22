@@ -30,6 +30,7 @@ import {ShellProxy} from './shellProxy.js';
 import {BOTTOM_PADDING, ExpandedView, PAGE_HEIGHT} from './expanded.js';
 import {HelloView} from './hello.js';
 import {Island} from './island.js';
+import {LockLevel} from './lockLevel.js';
 import {EdgeReveal, hidePanel} from './standalone.js';
 import {QuickSettingsLink} from './quickSettings.js';
 import {MirrorIsland} from './mirror.js';
@@ -665,7 +666,7 @@ export class Controller {
         this._connectSignals();
         this._keyboard = new KeyboardWatcher();
         this._keyboard.connect('caps-lock', (_watcher, on) => this._postSystemAlert(Alerts.capsLock(on), 'caps-lock'));
-        this._osd = new OsdHook((icon, label, level, maxLevel, displays) => this._showOsd(icon, label, level, maxLevel, displays));
+        this._audio.connect('level-changed', () => this._onLevelChanged());
         this._watchIdle();
         this._installedApps = new InstalledApps();
         this._reminders = new ReminderWatcher(this._daemon, (reminder, done) => {
@@ -1496,9 +1497,30 @@ export class Controller {
             rect.y + rect.height >= monitor.y + monitor.height;
     }
 
+    _syncOsdOwner(locked) {
+        if (locked) {
+            if (this._lockLevel)
+                return;
+            this._osd?.destroy();
+            this._osd = null;
+            this._lockLevel = new LockLevel(this._settings);
+            return;
+        }
+        if (this._osd)
+            return;
+        const restoreTheme = Boolean(this._lockLevel);
+        this._lockLevel?.destroy();
+        this._lockLevel = null;
+        if (restoreTheme)
+            this._syncTheme();
+        this._osd = new OsdHook((icon, label, level, maxLevel, displays) =>
+            this._showOsd(icon, label, level, maxLevel, displays));
+    }
+
     /** Hides the island when the screen locks, and brings it back when unlocked. */
     _syncSessionMode() {
         const locked = Main.sessionMode.isLocked;
+        this._syncOsdOwner(locked);
         // Said when it changes, and only then: an unlock that the Shell never announced is the one failure the
         // greeting's log could not tell apart from an unlock it announced and was not greeted at.
         if (locked !== this._wasLocked)
@@ -3593,13 +3615,29 @@ export class Controller {
             !this._settings.get_boolean('volume-island-only') ? [own] : true;
     }
 
+    _onLevelChanged() {
+        const {iconName, levelLabel, muted, volume, maxVolume} = this._audio;
+        const level = muted ? 0 : volume;
+        const alert = Alerts.osd(new Gio.ThemedIcon({name: iconName}), levelLabel, level, maxVolume);
+        if (this._alert?.key === 'osd' && this._alert.title === alert.title && this._alert.volume?.muted === muted &&
+            (muted || this._alert.levelText === alert.levelText))
+            return;
+        if (this._osdAsked !== `${alert.title} ${alert.level}`)
+            this._osdAsked = null;
+        const asked = this._osdAsked;
+        this._showOsd(new Gio.ThemedIcon({name: iconName}), levelLabel, level, maxVolume);
+        this._osdAsked = asked;
+    }
+
     /** Shows an OSD as the island's alert. */
     _postOsd(icon, label, level, maxLevel) {
         const alert = Alerts.osd(icon, label, level, maxLevel);
-        // Pressing on at 0% or 100% stretches the island like a rubber band.
+        // Pressing on at 0% or 100% stretches the island like a rubber band: GNOME asks for the same level again.
         const atLimit = alert.level !== null && (alert.level >= 1 || alert.level <= 0);
+        const asked = `${alert.title} ${alert.level}`;
         const repeated = this._alert?.key === 'osd' && this._alert.title === alert.title &&
-            this._alert.level === alert.level;
+            this._alert.level === alert.level && this._osdAsked === asked;
+        this._osdAsked = asked;
         this._post(alert);
         if (atLimit && repeated)
             this._island.nudge();
@@ -4614,7 +4652,9 @@ export class Controller {
         }
         this._leaveStandalone();
         this._releaseScanout();
-        this._osd.destroy();
+        this._osd?.destroy();
+        this._lockLevel?.destroy();
+        this._osd = this._lockLevel = null;
         this._keyboard.destroy();
         this._terminal.destroy();
         this._shelfHelper.destroy();
@@ -4715,7 +4755,7 @@ export class Controller {
         }
         this._leaveStandalone();
         this._releaseScanout();
-        for (const part of [this._osd, this._keyboard, this._reminders, this._installedApps])
+        for (const part of [this._osd, this._lockLevel, this._keyboard, this._reminders, this._installedApps])
             part?.destroy();
         this._shelfHelper?.destroy();
         this._terminal?.destroy();
