@@ -277,6 +277,8 @@ not appear.
   agent approvals and AI plan usage
 - [Installation guide](docs/install.md) — step by step, packages, AUR,
   offline install and other ways to install
+- [NixOS and Home Manager](NIXOS.md) — the flake, declarative modules,
+  updating and removal
 - [MCP server](docs/mcp.md) — the optional MCP server and its permissions
 - [Data and network](docs/data-and-network.md) — what is kept where and what
   leaves your computer; also [SECURITY.md](SECURITY.md)

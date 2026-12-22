@@ -199,6 +199,15 @@ gnome-extensions enable io.galyarderlabs.notchfolk
 
 To update, run `git pull` in that folder and `makepkg -si` again.
 
+### NixOS and Home Manager
+
+The repository includes a flake, a NixOS module, and a Home Manager module.
+They build the local checkout, install the extension and its services, and
+manage defaults through dconf. See the [NixOS and Home Manager guide](../NIXOS.md)
+for flake inputs, module configuration, updates, optional voice/MCP setup, and
+removal. A copied module uses an explicitly pinned Notchfolk revision; a flake
+module uses the flake's own package.
+
 ### Both a package and the one-line install
 
 A copy installed with `get.sh`, in your home folder, takes precedence for
