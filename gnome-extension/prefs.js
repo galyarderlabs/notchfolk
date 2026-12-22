@@ -1593,6 +1593,15 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         settings.bind('tall-notifications', fit, 'sensitive', Gio.SettingsBindFlags.GET);
         notifications.add(fit);
         page.add(notifications);
+        const devices = new Adw.PreferencesGroup({title: 'Devices'});
+        const devicesLayout = choiceRow(settings, 'devices-layout', 'Layout',
+            'Side by side, each device\'s icon sits in a ring as long as its battery\'s level', [
+                ['list', 'A row each'],
+                ['tiles', 'Side by side'],
+            ]);
+        settings.bind('devices-page', devicesLayout, 'sensitive', Gio.SettingsBindFlags.GET);
+        devices.add(devicesLayout);
+        page.add(devices);
         page.add(vitalsGroup(settings));
         const terminal = new Adw.PreferencesGroup({title: 'Terminal'});
         terminal.add(terminalFontRow(settings, window));

@@ -535,6 +535,20 @@ In Black the cards are one step lighter than the island. In Glass and Clear Glas
 lighter layer of the same glass with a 1 px hairline inside and no blur of their own, with the same
 brighter greys as the rest of the island.
 
+**Devices** lists the connected Bluetooth and USB devices. Off until its switch
+in Settings → Pages is on; its tab shows only while a device is connected.
+**Devices** heads the page, with a round blue Bluetooth button at the right that
+opens GNOME's Bluetooth settings and closes the island. The page is 32 px taller
+for that line, so the cards keep their room. Settings → Pages → Devices → Layout
+keeps **A row each** as the default: the existing cards show the device icon and
+name, Connected or the USB kind, and its battery or No battery info, in rows that
+scroll vertically. **Side by side** instead makes tiles: each icon sits in a 44 px
+ring filled to the battery level, green above 20% and red at 20% or below, with
+the bare track and **No info** when no level is reported. The name and percentage
+sit below; USB devices keep Notchfolk's kind-specific icon fallback. Up to five
+tiles share the width and further tiles scroll sideways. Devices change only from
+notchfolkd's existing state, with no new polling.
+
 **Call**, with round controls. A call is the microphone held for over 2 s
 (sites open it briefly to ask for permission) by a call app (WhatsApp,
 Telegram, Signal, Zoom, Discord, Slack, Teams, Element, Mumble…) or by a

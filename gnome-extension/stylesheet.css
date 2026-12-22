@@ -1885,6 +1885,9 @@
 .notchfolk-page.notchfolk-large .notchfolk-device-none { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-name { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-status, .notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-none { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-devices-heading { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-tile-card .notchfolk-device-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-level { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-camera-timer { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-camera-hint { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-camera-status { font-size: 13.5px; }
@@ -2421,6 +2424,21 @@
 .notchfolk-devices-dense .notchfolk-device-name { font-size: 13px; }
 .notchfolk-devices-dense .notchfolk-device-status, .notchfolk-devices-dense .notchfolk-device-none { font-size: 11px; }
 .notchfolk-devices-scroll { -st-vfade-offset: 16px; }
+.notchfolk-devices-scroll-tiles { -st-vfade-offset: 0px; -st-hfade-offset: 16px; }
+.notchfolk-devices-bar { height: 26px; padding: 0 0 6px 0; }
+.notchfolk-devices-heading { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; }
+.notchfolk-button-round.notchfolk-devices-bluetooth, .notchfolk-button-round.notchfolk-devices-bluetooth:focus { color: #ffffff; background-color: #0a84ff; }
+.notchfolk-button-round.notchfolk-devices-bluetooth:hover { background-color: #3b9dff; }
+.notchfolk-device-tile-card { padding: 0 6px; }
+.notchfolk-device-tile-box { spacing: 2px; }
+.notchfolk-device-tile-card .notchfolk-device-name { font-size: 12px; padding-top: 8px; }
+.notchfolk-device-level { font-size: 12px; color: rgba(255, 255, 255, 0.55); font-feature-settings: "tnum"; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-device-tile { background-color: rgba(255, 255, 255, 0.14); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-button-round.notchfolk-devices-bluetooth { background-color: #3584e4; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-button-round.notchfolk-devices-bluetooth:hover { background-color: #4a90e8; }
+#notchfolkIsland.notchfolk-accent-system .notchfolk-button-round.notchfolk-devices-bluetooth { color: -st-accent-fg-color; background-color: -st-accent-color; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-device-level { color: rgba(255, 255, 255, 0.7); }
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-device-tile { background-color: rgba(255, 255, 255, 0.1); }
 
 /* The camera page: a preview edge to edge, the shutter, the record toggle and
    the last capture floating over its foot. Nothing here pads the four sides:

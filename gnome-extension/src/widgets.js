@@ -266,6 +266,21 @@ export function iconButton(iconName, styleClass, onClick, {size = 16, accessible
     return button;
 }
 
+const GEAR_ICON = 15;
+
+export function underGear(button, when = () => true) {
+    const hang = () => {
+        if (!button.get_stage())
+            return;
+        const x = when() ? Math.max(0, (button.width - px(GEAR_ICON)) / 2) : 0;
+        if (button.translation_x !== x)
+            button.translation_x = x;
+    };
+    button.connect('notify::width', hang);
+    onUiScale(button, hang);
+    return hang;
+}
+
 /** A small × over the top-left corner of an alert's icon, shown under the pointer (see `revealClose`), taking
  * no room. `out` (CSS px) sets it further out from the corner, for a round icon whose corner is empty. */
 export function cornerClose(onClick, {out = 8} = {}) {

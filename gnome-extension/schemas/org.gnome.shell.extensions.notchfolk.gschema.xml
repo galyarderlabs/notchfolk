@@ -537,6 +537,15 @@
       <summary>The Devices page</summary>
       <description>Shows the Devices page: each connected Bluetooth device with its battery. Its tab shows only while a device is connected. Off until you turn it on.</description>
     </key>
+    <key name="devices-layout" type="s">
+      <choices>
+        <choice value="list"/>
+        <choice value="tiles"/>
+      </choices>
+      <default>'list'</default>
+      <summary>How the Devices page lays the devices out</summary>
+      <description>list: a row per device, its battery drawn at the right. tiles: the devices side by side, each one's icon in a ring as long as its battery's level, the percentage under its name; more than five scroll sideways.</description>
+    </key>
     <key name="phone-page" type="b">
       <default>true</default>
       <summary>The Phone page</summary>
