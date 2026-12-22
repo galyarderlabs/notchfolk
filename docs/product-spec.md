@@ -574,15 +574,17 @@ to fill): you and whoever you call, still moving while the window is
 covered, minimised or on another workspace. GNOME Shell draws it from the
 window's picture already on the graphics card (a `Clutter.Clone`): nothing
 is captured, and it only exists while this page is open. Under the pointer
-an ↗ shows; click it to go to the call. It shows the app's icon instead
-while the preview is off (Settings → Alerts → Calls) or no window is known, and
-"Hidden while sharing" while the screen is shared. On the right: the app's
-icon and the service or app name ("Google Meet", "WhatsApp"), "Voice call"
-or "Video call" (while the camera is on) with the length in green, and two
-round buttons with captions: **Mute** (GNOME's default microphone, for
-every app; white and "Muted" while on) and **Open** (brings the call's
-window to the front, switching workspace if needed, and closes the island).
-When the call ends the tab goes and an open island moves to the next page.
+an ↗ shows; click it to go to the call. Without a live preview, the app's
+icon sits in a drawn window frame with a three-dot title bar; this is used
+while the preview is off (Settings → Alerts → Calls) or no window is known.
+"Hidden while sharing" appears while the screen is shared. On the right, the
+service or app name ("Google Meet", "WhatsApp") and the call duration share
+one line, the duration in green. The subtype is below: "Voice call" or
+"Video call", followed by the app when it differs from the call's name.
+Two labelled pills sit under them: **Mute** (GNOME's default microphone, for
+every app; white and "Muted" while on) and green **Open call** (brings the
+call's window to the front, switching workspace if needed, and closes the
+island). When the call ends the tab goes and an open island moves to the next page.
 
 **Music**, laid out as a now-playing card. On the left a 104 px cover
 (click: bring the player forward) with the playing app's icon on its corner
