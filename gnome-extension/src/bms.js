@@ -27,7 +27,7 @@ export function popupBlurTarget(owner, onAcknowledgementChanged) {
 }
 
 export function popupBlurActive(target) {
-    return target.visible && target.has_style_class_name(ACKNOWLEDGED);
+    return Boolean(target?.visible && target.has_style_class_name(ACKNOWLEDGED));
 }
 
 export function setPopupBlurRadius(target, radius) {
@@ -36,15 +36,17 @@ export function setPopupBlurRadius(target, radius) {
         target.set_style(style);
 }
 
-export function placePillBlur(target, box, height, fraction) {
+export function placePillBlur(target, box, height, fraction, x = 0, y = 0) {
     const width = box.right - box.left;
     const bodyHeight = height - box.gap;
     if (width <= 0 || bodyHeight <= 0 || box.crown !== box.radius || box.shoulder) {
-        target.hide();
+        if (target.visible)
+            target.hide();
         return;
     }
-    target.set_position(box.left + fraction, box.gap);
+    target.set_position(x + box.left + fraction, y + box.gap);
     target.set_size(width, bodyHeight);
     setPopupBlurRadius(target, Math.min(box.radius, width / 2, bodyHeight / 2));
-    target.show();
+    if (!target.visible)
+        target.show();
 }

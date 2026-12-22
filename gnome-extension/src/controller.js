@@ -4711,8 +4711,8 @@ export class Controller {
             bar = bar.get_parent();
         if (!bar)
             return;
-        // Below the lowest of the island and its copies, one of which may be in the bar.
-        const lowest = [this._island, ...this._mirrors.map(mirror => mirror.island)]
+        // Below the lowest of the island and its copies, each with its blur under it.
+        const lowest = [this._island, ...this._mirrors.map(mirror => mirror.island)].map(island => island.lowestActor)
             .reduce((low, island) => children.indexOf(island) < children.indexOf(low) ? island : low);
         if (children.indexOf(bar) > children.indexOf(lowest))
             group.set_child_below_sibling(bar, lowest);

@@ -42,3 +42,19 @@ export function backdropFrame({rest, now, kept = null, moving, reach = rest, slo
     const held = kept ? union(wanted, kept) : wanted;
     return hugs(held, wanted, SHRINK_STEP - 1) ? held : wanted;
 }
+
+export function blurShrink(radius) {
+    if (radius >= 24)
+        return 4;
+    return radius >= 12 ? 2 : 1;
+}
+
+export function shrunkFrame({x, y, width, height}, shrink) {
+    const left = Math.floor(x / shrink) * shrink, top = Math.floor(y / shrink) * shrink;
+    return {x: left, y: top, width: Math.ceil((x + width) / shrink) * shrink - left,
+        height: Math.ceil((y + height) / shrink) * shrink - top};
+}
+
+export function overlaps(a, b) {
+    return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
