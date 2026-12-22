@@ -268,6 +268,28 @@ not appear.
 > look is the same on every desktop: a slim top bar with no colour of its
 > own, and the island as a black notch.
 
+## Troubleshooting
+
+**A Bluetooth headset shows "No battery info".** Notchfolk reads the battery
+from BlueZ, and many headsets (Sony WH-1000XM series, for one) only report it
+over the hands-free profile. If your PipeWire setup limits Bluetooth roles to
+`a2dp_source`, that profile is off and BlueZ has no battery to give. Check with
+`busctl --system introspect org.bluez /org/bluez/hci0/dev_XX_XX_XX_XX_XX_XX | grep Battery`
+(use your headset's address). If nothing prints, add the gateway roles in
+`~/.config/wireplumber/wireplumber.conf.d/51-bt-roles.conf`:
+
+```ini
+monitor.bluez.properties = {
+  bluez5.roles = [ a2dp_source hfp_ag hsp_ag ]
+}
+```
+
+Then run `systemctl --user restart wireplumber` and reconnect the headset. The
+headset roles (`hfp_hf`, `hsp_hs`) do not help here: the headset is the
+hands-free unit, so the computer must be the gateway. With the profile on, an
+app that opens the microphone may switch the headset to its call profile; turn
+that off with `wpctl settings bluetooth.autoswitch-to-headset-profile false`.
+
 ## Documentation
 
 - [Usage and settings](docs/usage.md) — every gesture and shortcut, the
