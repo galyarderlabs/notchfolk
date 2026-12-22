@@ -19,6 +19,7 @@ import {BATTERY_COLORS, BATTERY_OUTLINE, batteryGeometry, batteryName, batterySt
 import {barLevels, loudestOf, waveLevel} from './cavaCore.js';
 import {cssLength, iconSize, onUiScale, px, uiScale} from './compat.js';
 import {cutAtWord} from './linesRules.js';
+import {paced} from './motion.js';
 import * as Theme from './theme.js';
 import {islandSound} from './sounds.js';
 
@@ -132,9 +133,11 @@ export function icon(name) {
     return icons.get(name);
 }
 
-/** A label centred vertically in its row. */
+/** A read-only label centred vertically in its row; selectable text needs its own label and actions. */
 export function label(text, styleClass, props = {}) {
-    return new St.Label({text, style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, ...props});
+    const made = new St.Label({text, style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, ...props});
+    made.clutter_text.clear_actions();
+    return made;
 }
 
 /** Its wrapping, ellipsizing label (aligned FILL) no taller than `lines` lines: given that height, Pango ends the last
@@ -1311,7 +1314,7 @@ export function playMotion(actor, motion, {delay = 0} = {}) {
     actor.set_pivot_point(0.5, 0.5);
     if (motion === 'rise') {
         actor.set({translation_y: px(5), opacity: 0});
-        delay = Math.min(delay, RISE_DELAY);
+        delay = Math.min(delay, paced(RISE_DELAY));
     }
     const run = () => {
         const scale = uiScale();

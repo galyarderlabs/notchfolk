@@ -92,5 +92,6 @@ test('the controller restores standalone surfaces and keeps Quick Settings open'
     const mirror = read('src/mirror.js');
     assert.ok(mirror.includes("const inSearch = this._settings.get_boolean('standalone-island') && Main.overview.visible;"));
     const glass = read('src/glass.js');
-    assert.ok(glass.includes('this._bar.visible = Main.panel.mapped && bar.opacity > 0;'));
+    assert.ok(glass.includes('this._bar.visible = Main.panel.mapped && bar.opacity > 0 &&'));
+    assert.ok(glass.includes('overlaps({x, y, width: Main.panel.width, height: Main.panel.height}, rect);'));
 });

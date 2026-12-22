@@ -38,6 +38,7 @@ const GENERATED_ROW_KEYS = new Set([
 
 const CUSTOM_ROW_KEYS = new Set([
     'top-bar-style', 'follow-blur-my-shell', 'terminal-font', 'terminal-external-app', 'glass-tint', 'top-bar-opacity', 'hover-delay',
+    'island-motion-ms',
     'hello-greeting', 'hello-preview', 'weather-location', 'weather-temperature-unit', 'home-cards', 'hidden-pages',
     'page-order', 'vitals-closed-island', 'vitals-temperature-unit', 'vitals-sample-seconds', 'gnome-banners',
     'super-v', 'app-usage-clear', 'clipboard-ignored-apps', 'voice-claude-model', 'voice-codex-model',

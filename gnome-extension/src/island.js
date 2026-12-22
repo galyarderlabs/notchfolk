@@ -21,7 +21,8 @@ import {backdropFrame} from './glassRules.js';
 import {RIM_FUNCTIONS, RIM_UNIFORMS, rimCode, rimUniforms} from './glow.js';
 import {effectPoint, shaderEffect} from './shader.js';
 import {clipBoxes, pickBoxes} from './shapeRules.js';
-import {GENTLE, Spring, SpringDriver} from './spring.js';
+import {GENTLE, paced} from './motion.js';
+import {Spring, SpringDriver} from './spring.js';
 import {terminalFitsShape, terminalMaterialGeometry} from './terminalRules.js';
 import * as Theme from './theme.js';
 import {fence, setEnabled, slideBy} from './widgets.js';
@@ -340,8 +341,9 @@ export const Island = GObject.registerClass({
         this._backdropLook = null;
         this._popupBlurred = false;
         this._allowPopupBlur = false;
-        this._popupBlur = popupBlurTarget(this, () => this._placeBackdrop());
-        this._material.add_child(this._popupBlur);
+        this._popupBlur = null;
+        this._popupBlurBinding = null;
+        this._destroying = false;
         this._shape = new St.Widget({x: -SHAPE_PAD});
         this._fill = new ShapeFill();
         this._shape.add_effect(this._fill);
@@ -356,6 +358,17 @@ export const Island = GObject.registerClass({
         // Its shader is built the first time it draws: once, unlit, as the island first shows (see `_warmGlow`).
         this._warmPaint = 0;
         this._warmId = this.connect('notify::mapped', () => this.mapped && this._warmGlow());
+        this.connect('notify::translation-x', () => this._backdrop && this._placeBackdrop());
+        this.connect('parent-set', () => {
+            if (this._popupBlur && this._popupBlur.get_parent() !== this.get_parent())
+                this._dropPopupBlur();
+            if (!this._destroying && this._backdrop)
+                this._placeBackdrop();
+        });
+        this.connect('notify::visible', () => {
+            if (!this._destroying && this._backdrop && (this._popupBlur || this._allowPopupBlur))
+                this._placeBackdrop();
+        });
         // Their edges are softened over a pixel of the display they are on.
         this._shape.connect('resource-scale-changed', () => this._syncShape());
         this._glow.connect('resource-scale-changed', () => this._queueGlow());
@@ -886,7 +899,7 @@ export const Island = GObject.registerClass({
             if (!view)
                 return;
             if (animate) {
-                view.ease({opacity: 0, duration: FADE_OUT, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                view.ease({opacity: 0, duration: paced(FADE_OUT), mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                     onStopped: finished => finished && this._tabbed && view.hide()});
             } else {
                 view.opacity = 0;
@@ -905,7 +918,7 @@ export const Island = GObject.registerClass({
         view.show();
         this._placeView(view);
         if (animate)
-            view.ease({opacity: 255, delay: FADE_IN_DELAY, duration: FADE_IN, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            view.ease({opacity: 255, delay: paced(FADE_IN_DELAY), duration: paced(FADE_IN), mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         else
             view.opacity = 255;
     }
@@ -1043,12 +1056,18 @@ export const Island = GObject.registerClass({
         }
     }
 
+    get nearRest() {
+        return this._springs.every(spring => Math.abs(spring.value - spring.target) <= px(1.5));
+    }
+
     /** Takes the shape it is heading for at once: moved to another display, where the shape it had is no longer
      * the one to grow from. With `views`, the shown view's fade and slide end too, the others hidden: a copy of
      * the island (see mirror.js) shown again after a while out of sight. Not on an island that warms views up. */
     settle({views = false} = {}) {
         for (const spring of this._springs)
             spring.reset(spring.target);
+        this._splitTimeline?.stop();
+        this._splitParted = 1;
         if (views) {
             for (const view of this._views) {
                 view.remove_all_transitions();
@@ -1119,7 +1138,7 @@ export const Island = GObject.registerClass({
     nudge() {
         if (!St.Settings.get().enable_animations)
             return;
-        this._width.velocity += px(NUDGE_VELOCITY);
+        this._width.velocity += px(NUDGE_VELOCITY) * GENTLE.pace;
         this._driver.start();
     }
 
@@ -1134,7 +1153,7 @@ export const Island = GObject.registerClass({
         const offset = view.translation_x + before - (view.x + this._islandX + this._stageX);
         if (offset === 0)
             return;
-        slideBy(view, 'x', offset, 0, {duration: GLIDE_MS});
+        slideBy(view, 'x', offset, 0, {duration: paced(GLIDE_MS)});
     }
 
     /** Where `view` sits on screen: centred on the monitor, in whole pixels. */
@@ -1161,10 +1180,10 @@ export const Island = GObject.registerClass({
         // Down as the island takes room, up as it gives it; never sideways, it hangs from the top.
         if (previous) {
             previous.remove_all_transitions();
-            slideBy(previous, 'y', previous.translation_y, growing ? shift : -shift, {duration: FADE_OUT});
+            slideBy(previous, 'y', previous.translation_y, growing ? shift : -shift, {duration: paced(FADE_OUT)});
             previous.ease({
                 opacity: 0,
-                duration: FADE_OUT,
+                duration: paced(FADE_OUT),
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                 onStopped: finished => {
                     if (!finished)
@@ -1185,10 +1204,10 @@ export const Island = GObject.registerClass({
         view.show();
         if (!returning)
             view.opacity = 0;
-        const delay = previous && !returning ? FADE_IN_DELAY : 0;
-        view.ease({opacity: 255, delay, duration: FADE_IN, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        const delay = previous && !returning ? paced(FADE_IN_DELAY) : 0;
+        view.ease({opacity: 255, delay, duration: paced(FADE_IN), mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         // Settles as the shape does.
-        slideBy(view, 'y', from, 0, {delay, duration: FADE_IN + 80});
+        slideBy(view, 'y', from, 0, {delay, duration: paced(FADE_IN + 80)});
     }
 
     /** Sizes and places everything from the springs' current values; runs every animation frame. */
@@ -1401,17 +1420,68 @@ export const Island = GObject.registerClass({
         });
     }
 
+    _ensurePopupBlur() {
+        if (this._destroying)
+            return null;
+        const parent = this.get_parent();
+        if (!parent)
+            return null;
+        if (this._popupBlur && this._popupBlur.get_parent() !== parent)
+            this._dropPopupBlur();
+        if (!this._popupBlur) {
+            const target = popupBlurTarget(this, () => {
+                if (!this._destroying && this._popupBlur === target)
+                    this._placeBackdrop();
+            });
+            this._popupBlur = target;
+            this._popupBlurBinding = this.bind_property('opacity', target, 'opacity',
+                GObject.BindingFlags.SYNC_CREATE);
+            target.connectObject('destroy', () => {
+                if (this._popupBlur !== target)
+                    return;
+                this._popupBlurBinding = null;
+                this._popupBlur = null;
+            }, this);
+            parent.insert_child_below(target, this);
+        }
+        return this._popupBlur;
+    }
+
+    get lowestActor() {
+        return this._popupBlur ?? this;
+    }
+
+    _dropPopupBlur() {
+        const target = this._popupBlur;
+        if (!target)
+            return;
+        this._popupBlur = null;
+        this._popupBlurBinding?.unbind();
+        this._popupBlurBinding = null;
+        target.disconnectObject(this);
+        target.destroy();
+    }
+
     /** The glass backdrop over the island as it is now drawn (see `_sync`): its body, corners and shoulders (see
      * `_box`), where auto-hide has drawn it (see `_setLift`). */
     _placeBackdrop() {
         const look = Theme.blur();
         const shape = this._monitor && this._backdropShape;
         const outline = look && shape ? this._box(shape.height) : null;
-        if (outline && this._allowPopupBlur && this._restGap !== null && !this._splitEnd && !this._tabbed && !this._lift)
-            placePillBlur(this._popupBlur, outline, shape.height, this._islandFraction);
-        else if (this._popupBlur.visible)
-            this._popupBlur.hide();
-        const popupBlurred = popupBlurActive(this._popupBlur);
+        const eligible = Boolean(look && this._allowPopupBlur && this._restGap !== null);
+        if (!eligible)
+            this._dropPopupBlur();
+        const popupBlur = eligible ? this._ensurePopupBlur() : null;
+        if (popupBlur && outline && this.visible && !this._splitEnd && !this._tabbed && !this._lift) {
+            const parent = this.get_parent();
+            if (parent && popupBlur.get_next_sibling() !== this)
+                parent.set_child_below_sibling(popupBlur, this);
+            placePillBlur(popupBlur, outline, shape.height, this._islandFraction,
+                this._islandX + Math.round(this.translation_x), this._monitor.y);
+        } else if (popupBlur?.visible) {
+            popupBlur.hide();
+        }
+        const popupBlurred = popupBlurActive(popupBlur);
         const nativeLook = popupBlurred ? null : look;
         if (nativeLook !== this._backdropLook) {
             this._backdropLook = nativeLook;
@@ -1507,6 +1577,8 @@ export const Island = GObject.registerClass({
 
     /** Stops the springs and a pending glow redraw. */
     _onDestroy() {
+        this._destroying = true;
+        this._dropPopupBlur();
         this._dropPush();
         this._unwatchRelease();
         this._nativeBacking?.destroy();

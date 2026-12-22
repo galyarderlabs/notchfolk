@@ -16,7 +16,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
 import {BarBackdrop} from './barBackdrop.js';
-import {alongTop, centreRoom} from './barRules.js';
+import {alongTop, blendsWithBar, centreRoom} from './barRules.js';
 import {barClockDayFormat, barClockFits, barClockText, barClockVisible, keptClockAction, notchfolkBarClockWanted} from './clockRules.js';
 import {clutterBackend, uiScale} from './compat.js';
 import * as Format from './format.js';
@@ -90,14 +90,12 @@ export class TopBar extends Signals.EventEmitter {
         this._settingsChanged = [
             ...['top-bar-style', 'top-bar-opacity', 'top-bar-color', 'top-bar-tone', 'island-theme'].map(key => settings.connect(`changed::${key}`, () => {
                 this._yielded = false;
-                const blended = this._blended;
                 this._syncWindowWatch(false);
                 this._applyStyle();
                 if (['top-bar-style', 'top-bar-opacity', 'top-bar-tone'].includes(key))
                     this._syncBackdrop();
                 // Only black all the way changes where the island sits; the shades between just restyle the bar.
-                if (this.blendsIn !== blended)
-                    this.emit('style-changed');
+                this._syncBlend();
             })),
             settings.connect('changed::compact-top-bar', () => this._applyStyle()),
             settings.connect('changed::keep-gnome-clock', () => {
@@ -126,7 +124,18 @@ export class TopBar extends Signals.EventEmitter {
         // hangs from the main display's top edge, as on any other display, and the bar is left as that one has it.
         ({atTop: this._atTop, offset: this._offset, height: this._barHeight} = this._readBar());
         this._applyStyle();
+        this._blended = this.blendsIn;
         this._styleChanged = Main.panel.connect('notify::style', () => this._onPanelStyle());
+        this._blendLater = 0;
+        this._barRestyled = Main.panel.connect('style-changed', () => {
+            if (this._blendLater)
+                return;
+            this._blendLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+                this._blendLater = 0;
+                this._syncBlend();
+                return GLib.SOURCE_REMOVE;
+            });
+        });
         this._toneOverview = ['showing', 'hidden'].map(signal => Main.overview.connect(signal, () => {
             if (this._settings.get_string('top-bar-tone') !== 'light')
                 return;
@@ -438,9 +447,19 @@ export class TopBar extends Signals.EventEmitter {
     }
 
     /** Whether the bar is as black as the island; otherwise the island hangs from the screen's top edge.
-     * A glass island never is, nor one by a bar Notchfolk doesn't colour (its colour isn't known). */
+     * A glass island never is. A bar Notchfolk doesn't colour is read as its theme or another extension draws it. */
     get blendsIn() {
-        return this.colors && !this._lightTone && this.opacity >= 100 && this._settings.get_string('island-theme') === 'black';
+        const colors = this.colors;
+        return blendsWithBar({theme: Theme.name(), colors, light: colors && this._lightTone, opacity: this.opacity,
+            background: colors ? null : Main.panel.peek_theme_node()?.get_background_color()});
+    }
+
+    _syncBlend() {
+        const blended = this.blendsIn;
+        if (blended === this._blended)
+            return;
+        this._blended = blended;
+        this.emit('style-changed');
     }
 
     /** The room kept for the island in the bar's centre (see `reserveWidth`), in stage px; negative until told. */
@@ -751,11 +770,10 @@ export class TopBar extends Signals.EventEmitter {
         this.emit('calendar-requested', hidden ? null : 'calendar');
     }
 
-    /** Colour and style classes from the settings; remembers `blendsIn` to spot a change. Off the top, none:
-     * the bar there is another extension's to style, and Isle's colour and height would set it apart from
+    /** Colour and style classes from the settings. Off the top, none:
+     * the bar there is another extension's to style, and Notchfolk's colour and height would set it apart from
      * that extension's bars on the other displays. */
     _applyStyle() {
-        this._blended = this.blendsIn;
         this._syncColor();
         const standalone = this._settings.get_boolean('standalone-island');
         const inBar = standalone || this._settings.get_boolean('island-in-top-bar');
@@ -789,11 +807,9 @@ export class TopBar extends Signals.EventEmitter {
         }
         this._followed = followed;
         this._yielded = false;
-        const blended = this._blended;
         this._syncWindowWatch(false);
         this._applyStyle();
-        if (this.blendsIn !== blended)
-            this.emit('style-changed');
+        this._syncBlend();
     }
 
     /** The bar's opacity in % as Notchfolk colours it; null off the top, or with its colour left to others
@@ -864,6 +880,10 @@ export class TopBar extends Signals.EventEmitter {
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         Main.panel.disconnect(this._heightChanged);
         Main.panel.disconnect(this._styleChanged);
+        Main.panel.disconnect(this._barRestyled);
+        if (this._blendLater)
+            global.compositor.get_laters().remove(this._blendLater);
+        this._blendLater = 0;
         this._toneOverview?.forEach(id => Main.overview.disconnect(id));
         this._toneOverview = null;
         this._unwatchWindows();

@@ -69,7 +69,7 @@ after 10 minutes, and a command is stopped after 30.
    | [Codex](https://github.com/openai/codex) (ChatGPT) | `npm i -g @openai/codex` | `codex login` | How Notchfolk uses ChatGPT: your ChatGPT plan (Free works too, with lower limits), with the model your Codex uses |
    | [Oh My Pi](https://github.com/can1357/oh-my-pi) | `curl -fsSL https://omp.sh/install \| sh` (or `bun install -g @oh-my-pi/pi-coding-agent`) | run `omp` and configure its provider | Notchfolk uses OMP's configured provider and default model; in Settings, leave the model blank to use that default |
    | [Grok](https://x.ai/build) | `curl -fsSL https://x.ai/cli/install.sh \| bash` | `grok login` | Uses your Grok plan (Free works too); Notchfolk runs it in its own folder, kept to answering |
-   | [opencode](https://opencode.ai) | `curl -fsSL https://opencode.ai/install \| bash` | `opencode auth login` | Uses the providers you signed in to in opencode (your own API keys or subscriptions), with the model your opencode uses; Notchfolk runs it in its own folders with every tool but web search turned off. No usage page: the providers bill you directly |
+   | [opencode](https://opencode.ai) | `curl -fsSL https://opencode.ai/install \| bash` | `opencode auth login` | Uses the providers you signed in to in opencode (your own API keys or subscriptions), with the model your opencode uses; Notchfolk runs it in its own folders with every tool but web search turned off. OpenCode Go limits can appear on the Usage page when enabled; other providers bill you directly |
    | [Mistral Vibe](https://github.com/mistralai/mistral-vibe) | `curl -LsSf https://mistral.ai/vibe/install.sh \| bash` | `vibe-acp --setup` | Version 3.2.1 or newer; uses your Vibe sign-in, configuration, models and sessions over ACP. Notchfolk forces `ask` mode and denies outside-workspace access. No usage page |
    | [Antigravity](https://antigravity.google) | its installer | run `agy` | Its terms bar third-party tools from the service; Notchfolk only runs the official `agy`, at your own risk |
 
@@ -226,22 +226,23 @@ deleting a picture it still needs.
 
 ## AI usage
 
-Notchfolk finds your plans from the apps you are signed in to: **Claude** with
-Claude Code's sign-in, and **ChatGPT** with Codex's.
-It shows each limit your plan has (a 5-hour window, the week, a model's
-week), when it resets, and warns at 80% and 95% (set in Settings). A plan
-you are not signed in to does not show at all.
+Notchfolk finds plans from the apps you are signed in to: **Claude**, **ChatGPT**,
+**Grok**, **Antigravity**, **OpenCode Go**, and **Qwen Code**. Antigravity,
+OpenCode, and Qwen are off until enabled in Settings. The Usage page shows each
+available limit, when it resets, and warnings at 80% and 95% (configurable); a
+plan you are not signed in to does not show at all.
 
-Claude's numbers come from the same page Claude Code's `/usage` reads, and
-ChatGPT's from the one Codex's `/status` reads; neither is a documented API,
-so they may change. Notchfolk asks each every ten minutes (at
-most every two while the Usage page is open), and not while the screen is
-locked. Offline, as at login before the
-network is up, it tries again within a minute; when Claude's server fails it
-waits longer each time. It never signs in or refreshes a sign-in itself, and
-with usage turned off it asks nothing at all. When ChatGPT can't be asked
-(offline, or Codex's sign-in ran out), its numbers come from Codex's own
-logs, as of your last use of Codex.
+Claude's numbers come from the page Claude Code's `/usage` reads, ChatGPT's from
+Codex's `/status`, and Grok's from Grok's own billing. Claude, ChatGPT, and Grok
+are asked every ten minutes, at most every two minutes when the page opens.
+OpenCode Go and Qwen Code quotas use a five-minute interval with the same
+two-minute page-open guard. Antigravity is read through `agy --print /usage`
+only when the page opens, at most every 30 minutes, with bounded failure retries.
+None is asked while the screen is locked or usage is off, and Notchfolk never
+signs in or refreshes a sign-in itself. When ChatGPT cannot be asked, its latest
+numbers come from Codex's own logs. See [Usage and settings](usage.md) for the
+per-plan controls and [SECURITY.md](../SECURITY.md#what-leaves-your-computer)
+for exactly what each request sends.
 
 **AI agents.** Notchfolk connects to Claude Code and Codex when it finds them,
 also when you install one later, and says so once. It adds its hooks to
@@ -256,6 +257,12 @@ agent asks in its terminal as it would without Notchfolk; answering in Claude
 Code's terminal first takes the alert away. **Always** keeps the rule
 Claude Code itself suggests, where it suggests it (usually the project's
 `.claude/settings.local.json`). Your own hooks and settings are kept as they
-are; turning a switch off in **Settings → AI Usage → AI Agents**, or
+are; turning a switch off in **Settings → Integrations → AI Agents**, or
 uninstalling Notchfolk, takes out Notchfolk's entries only. Nothing leaves the
 computer.
+
+**Codex approving by itself.** Turn off **Settings → Integrations → AI Agents →
+Codex permission cards** and new requests go straight back to Codex, so its own
+approval is not kept waiting. Switching it off also returns every pending,
+unanswered Codex card, shown or queued. Codex's done alert stays on, and Claude
+Code plus Notchfolk's other assistant providers keep their existing flows.

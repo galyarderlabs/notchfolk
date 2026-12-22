@@ -15,6 +15,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {uiScale} from './compat.js';
+import {blurShrink, overlaps, shrunkFrame} from './glassRules.js';
 import {effectPoint, shaderEffect} from './shader.js';
 
 // The texture is `width` × `height`; the shape in it reaches down to `bottom`. With Split pills, `split` is the
@@ -159,6 +160,9 @@ if (shoulder > 0.0 && p.y < shoulder) {
     else if (p.x > right && p.x < right + shoulder)
         flare = clamp(length(p - vec2(right + shoulder, shoulder)) - shoulder + 0.5, 0.0, 1.0);
 }
+if (max(body, flare) <= 0.0) {
+    cogl_color_out = vec4(0.0);
+} else {
 vec2 size = vec2(width, height) + 3.0;
 vec2 uv = cogl_tex_coord_in[0].xy, shift = vec2(0.0), fringe = vec2(0.0);
 vec2 low = vec2(-1.0), high = vec2(2.0);
@@ -172,13 +176,17 @@ if (frost > 0.0 && p.x > left && p.x < right && p.y > 0.0 && p.y < bottom) {
 }
 float edgeIn = -1.0, apart = spread;
 vec2 inward = vec2(0.0);
+float nearest = lens > 0.0 || rim > 0.0 ? isleInner(p) : 0.0;
+if (nearest > -1.0)
+    nearest = max(nearest, 0.0);
 float deepest = frost > 0.0 ? min(band, max(radius, 1.0)) : max(min(band, 0.5 * min(width, height)), 1.0);
+bool bends = lens > 0.0 && nearest >= 0.0 && nearest < deepest;
+bool shines = rim > 0.0 && nearest >= 0.0 && nearest < rimWidth * 8.0;
+if (bends || shines)
+    inward = isleNormal(p);
 if (lens > 0.0) {
-    edgeIn = isleInner(p);
-    if (edgeIn > -1.0)
-        edgeIn = max(edgeIn, 0.0);
-    if (edgeIn >= 0.0 && edgeIn < deepest) {
-        inward = isleNormal(p);
+    edgeIn = nearest;
+    if (bends) {
         if (frost > 0.0) {
             float t = min(edgeIn / lens, 1.0);
             float bend = pow(max(1.0 - sqrt(t * (2.0 - t)), 0.0), 0.7);
@@ -203,17 +211,11 @@ rgb += sheen * (1.0 - clamp(p.y / max(bottom, 1.0), 0.0, 1.0));
 float inner = isleSides(p);
 if (inner >= 0.0)
     rgb += glow * exp(-inner / reach) * (0.3 + 0.7 * p.y / max(bottom, 1.0));
-if (rim > 0.0) {
+if (shines) {
     // Thick glass's edge catching the light: brightest where it faces up and left, again (less) down and right.
-    float e = isleInner(p);
-    if (e > -1.0)
-        e = max(e, 0.0);
-    if (e >= 0.0 && e < rimWidth * 8.0) {
-        vec2 facing = -isleNormal(p);
-        vec2 light = normalize(vec2(-1.0, -1.25));
-        float lit = pow(max(dot(facing, light), 0.0), 1.6) + 0.6 * pow(max(dot(facing, -light), 0.0), 1.6);
-        rgb += rim * (0.22 + lit) * (exp(-e / rimWidth) + 0.3 * exp(-e / (rimWidth * 3.5)));
-    }
+    vec2 light = normalize(vec2(-1.0, -1.25));
+    float lit = pow(max(dot(-inward, light), 0.0), 1.6) + 0.6 * pow(max(dot(inward, light), 0.0), 1.6);
+    rgb += rim * (0.22 + lit) * (exp(-nearest / rimWidth) + 0.3 * exp(-nearest / (rimWidth * 3.5)));
 }
 if (frost > 0.0) {
     // Crystal's colours run deeper, their lightest part kept: as Blur my Shell's Vapor Glass shows them.
@@ -254,6 +256,7 @@ if (grain > 0.0)
     rgb = mix(rgb, vec3(0.4), grain * fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453));
 cogl_color_out.rgb = clamp(rgb, 0.0, 1.0) * cogl_color_out.a;
 cogl_color_out *= max(body, flare);
+}
 `;
 
 /** Cuts what it is on to the island's shape, and tones it. */
@@ -307,11 +310,6 @@ function surfaceOf(actor) {
  * before the frame it shows in, where its new allocation is only known as that frame is laid out. */
 const UNCOVERING = ['x', 'y', 'width', 'height', ...MIRRORED.filter(name => name !== 'pivot-point')]
     .map(name => `notify::${name}`);
-
-/** Whether `a` and `b` ({x, y, width, height}) share any pixel. */
-function overlaps(a, b) {
-    return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-}
 
 /** The surfaces in `actor` for which GNOME keeps `is-obscured`: whether each lies wholly under windows that are opaque
  * there, worked out before every frame and whatever copies it. None where GNOME has no such property. */
@@ -369,6 +367,7 @@ class GlassBackdrop extends St.Widget {
     _init() {
         super._init({visible: false, clip_to_allocation: true});
         this._pad = 0;
+        this._shrink = 1;
         this._on = false;
         this._rect = null;
         this._frame = new St.Widget({clip_to_allocation: true});
@@ -415,16 +414,20 @@ class GlassBackdrop extends St.Widget {
      * see theme.js), or takes it down for null. */
     set look(blur) {
         if (blur) {
-            this._blur.radius = blur.radius;
+            const shrink = blurShrink(blur.radius);
+            this._blur.radius = Math.round(blur.radius / shrink);
             this._blur.brightness = blur.brightness;
             this._tone = blur;
             const padded = blur.radius !== this._pad;
             this._pad = blur.radius;
+            this._shrink = shrink;
             this._start();
             // The frame reaches out by the blur's radius: a new radius (the tint, Glass to Clear) moves where the
             // copies must sit in it, though the island stays where it is (`place` re-places them only as it moves).
-            if (padded)
+            if (padded) {
+                this._placeFrame();
                 this._placeCopies();
+            }
         } else {
             this._stop();
         }
@@ -541,7 +544,7 @@ class GlassBackdrop extends St.Widget {
                 continue;
             this._watched.add(actor);
             actor.connectObject(
-                'notify::allocation', () => this._queueSync(),
+                'notify::allocation', () => this._reaches(actor) ? this._queueSync() : this._places = null,
                 'notify::visible', () => this._queueSync(),
                 // Its surfaces can be replaced (an X11 window going full screen): copied anew.
                 'child-added', () => this._queueSync(),
@@ -553,7 +556,7 @@ class GlassBackdrop extends St.Widget {
                 }, this);
             // At once, not before the next frame: the frame it moves in may already show what it uncovers.
             for (const signal of UNCOVERING)
-                actor.connectObject(signal, () => this._unprune(), this);
+                actor.connectObject(signal, () => this._reaches(actor) && this._unprune(), this);
         }
         const place = actor => ({actor, x: actor.x, y: actor.y, width: actor.width, height: actor.height});
         const shown = actors.filter(actor => actor.visible);
@@ -562,6 +565,13 @@ class GlassBackdrop extends St.Widget {
             .map(place);
         this._overrides = shown.filter(actor => actor.meta_window?.is_override_redirect()).map(place);
         return this._places;
+    }
+
+    _reaches(actor) {
+        if (this._overview)
+            return false;
+        const rect = this._frameRect();
+        return this._windows.has(actor) || actor.meta_window?.is_override_redirect() || !rect || overlaps(actor, rect);
     }
 
     /** Hides the copies of windows wholly under others, as GNOME found them at the last frame (`is-obscured`), so
@@ -665,7 +675,19 @@ class GlassBackdrop extends St.Widget {
         if (!this._rect)
             return null;
         const {stageX, stageY, width, height} = this._rect, pad = this._pad;
-        return {x: stageX - pad, y: stageY - pad, width: width + 2 * pad, height: height + 2 * pad};
+        return shrunkFrame({x: stageX - pad, y: stageY - pad, width: width + 2 * pad, height: height + 2 * pad}, this._shrink);
+    }
+
+    _placeFrame() {
+        const rect = this._frameRect();
+        if (!rect)
+            return;
+        const shrink = this._shrink;
+        this._frame.set_position(rect.x - this._rect.stageX, rect.y - this._rect.stageY);
+        this._frame.set_size(rect.width / shrink, rect.height / shrink);
+        this._frame.set_scale(shrink, shrink);
+        this._layers.set_scale(1 / shrink, 1 / shrink);
+        this._layers.set_position(-rect.x / shrink, -rect.y / shrink);
     }
 
     /** Each copy at its source's place, drawing only over the frame. */
@@ -673,7 +695,6 @@ class GlassBackdrop extends St.Widget {
         const rect = this._frameRect();
         if (!rect)
             return;
-        this._layers.set_position(-rect.x, -rect.y);
         const place = (clone, x, y) => {
             clone.set_position(x, y);
             clone.paintArea = {x: rect.x - x, y: rect.y - y, width: rect.width, height: rect.height};
@@ -686,10 +707,11 @@ class GlassBackdrop extends St.Widget {
             place(this._overview, overview.x, overview.y);
         }
         const bar = Main.layoutManager.panelBox;
-        this._bar.visible = Main.panel.mapped && bar.opacity > 0;
         let {x, y} = Main.panel.apply_relative_transform_to_point(Main.layoutManager.uiGroup, new Graphene.Point3D());
         if (!Number.isFinite(x) || !Number.isFinite(y))
             ({x, y} = {x: bar.x + bar.translation_x + Main.panel.x, y: bar.y + bar.translation_y + Main.panel.y});
+        this._bar.visible = Main.panel.mapped && bar.opacity > 0 &&
+            overlaps({x, y, width: Main.panel.width, height: Main.panel.height}, rect);
         place(this._bar, x, y);
         // A window scales its surfaces up itself on a display scaled without scaled views (GNOME 46 at 200%).
         this._windows.forEach((clone, actor) => {
@@ -716,10 +738,8 @@ class GlassBackdrop extends St.Widget {
             return;
         const old = this._rect;
         this._rect = {stageX, stageY, width, height};
-        const pad = this._pad;
         this.set_size(width, height);
-        this._frame.set_position(-pad, -pad);
-        this._frame.set_size(width + 2 * pad, height + 2 * pad);
+        this._placeFrame();
         this._mask.setUniforms(zip(SHAPE, [width, height, bottom, left, right, Math.min(radius, (right - left) / 2, bottom),
             shoulder, Math.min(crown, (right - left) / 2, bottom), reach, drop, split, separation, goo]));
         const tone = this._tone;

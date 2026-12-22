@@ -30,9 +30,11 @@ import {ShellProxy} from './shellProxy.js';
 import {BOTTOM_PADDING, ExpandedView, PAGE_HEIGHT} from './expanded.js';
 import {HelloView} from './hello.js';
 import {Island} from './island.js';
+import {LockLevel} from './lockLevel.js';
 import {EdgeReveal, hidePanel} from './standalone.js';
 import {QuickSettingsLink} from './quickSettings.js';
 import {MirrorIsland} from './mirror.js';
+import {paced} from './motion.js';
 import {AudioOutputs} from './audio.js';
 import {BarItems} from './barItems.js';
 import {Dock} from './dock.js';
@@ -70,6 +72,8 @@ const WARM_ALERT = {key: 'warm', title: '\u2007'.repeat(8), subtitle: '\u2007'.r
     value: '\u2007'.repeat(3), tone: 'neutral'};
 /** And again this long after the island closes, or a page changes out of sight, while it stays closed... */
 const WARM_AFTER_CLOSE_MS = 1500;
+const CAPTURE_WAIT_MS = 450;
+const CAPTURE_TRIES = 60;
 /** After an unlock, the warm-up waits this long instead: the Shell is still settling
  * and the user's pointer is often already at the bar; the page layouts must not
  * compete with that first interaction (ms). */
@@ -662,7 +666,7 @@ export class Controller {
         this._connectSignals();
         this._keyboard = new KeyboardWatcher();
         this._keyboard.connect('caps-lock', (_watcher, on) => this._postSystemAlert(Alerts.capsLock(on), 'caps-lock'));
-        this._osd = new OsdHook((icon, label, level, maxLevel, displays) => this._showOsd(icon, label, level, maxLevel, displays));
+        this._audio.connect('level-changed', () => this._onLevelChanged());
         this._watchIdle();
         this._installedApps = new InstalledApps();
         this._reminders = new ReminderWatcher(this._daemon, (reminder, done) => {
@@ -816,11 +820,7 @@ export class Controller {
         // The capture button: the island closes and GNOME's screenshot tool opens, the shot then shown in the island.
         expanded.connect('capture-requested', () => {
             this.collapse();
-            this._later('capture', 450, () => {
-                // The screenshot selector freezes the stage, including any unfinished spring.
-                this._island.settle();
-                this._capture();
-            });
+            this._later('capture', paced(CAPTURE_WAIT_MS), () => this._captureAtRest());
         });
         // Settings open in their own window; the island gets out of its way.
         expanded.connect('settings-requested', () => {
@@ -828,6 +828,21 @@ export class Controller {
             this._extension.openPreferences();
         });
         return expanded;
+    }
+
+    _captureAtRest(tries = CAPTURE_TRIES) {
+        if (tries > 0 && !this._island.nearRest) {
+            this._later('capture', 16, () => this._captureAtRest(tries - 1));
+            return;
+        }
+        this._island.settle({views: true});
+        const drawn = () => {
+            global.stage.disconnect(this._captureDrawn);
+            this._captureDrawn = 0;
+            this._later('capture', 0, () => this._capture());
+        };
+        this._captureDrawn ||= global.stage.connect('after-paint', drawn);
+        global.stage.queue_redraw();
     }
 
     /** GNOME's own screenshot tool; the shot taken shows as an alert (see Alerts.captureTaken). No daemon interface:
@@ -869,7 +884,7 @@ export class Controller {
                 return;
             this._expanded.pages.forEach(page => page.markCold());
             if (this._presentation === 'compact')
-                this._later('warm', WARM_AFTER_CLOSE_MS, () => this._warmUp(true));
+                this._later('warm', paced(WARM_AFTER_CLOSE_MS), () => this._warmUp(true));
         });
         // Before the field under it sees the press: see `_onFieldPress`.
         island.connect('captured-event', (_actor, event) => this._onFieldPress(event));
@@ -1039,6 +1054,10 @@ export class Controller {
             this._settingsChanged.push(this._settings.connect(`changed::agent-alerts-${provider}`, () =>
                 this._hookAgent(provider)));
         }
+        this._settingsChanged.push(this._settings.connect('changed::agent-asks-codex', () => {
+            if (!this._settings.get_boolean('agent-asks-codex'))
+                this._takeBackAsks(alert => alert.agent === 'codex' && !alert.answered);
+        }));
 
         for (const key of ['island-clock', 'island-clock-with-bar'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._updateGeometry()));
@@ -1482,9 +1501,30 @@ export class Controller {
             rect.y + rect.height >= monitor.y + monitor.height;
     }
 
+    _syncOsdOwner(locked) {
+        if (locked) {
+            if (this._lockLevel)
+                return;
+            this._osd?.destroy();
+            this._osd = null;
+            this._lockLevel = new LockLevel(this._settings);
+            return;
+        }
+        if (this._osd)
+            return;
+        const restoreTheme = Boolean(this._lockLevel);
+        this._lockLevel?.destroy();
+        this._lockLevel = null;
+        if (restoreTheme)
+            this._syncTheme();
+        this._osd = new OsdHook((icon, label, level, maxLevel, displays) =>
+            this._showOsd(icon, label, level, maxLevel, displays));
+    }
+
     /** Hides the island when the screen locks, and brings it back when unlocked. */
     _syncSessionMode() {
         const locked = Main.sessionMode.isLocked;
+        this._syncOsdOwner(locked);
         // Said when it changes, and only then: an unlock that the Shell never announced is the one failure the
         // greeting's log could not tell apart from an unlock it announced and was not greeted at.
         if (locked !== this._wasLocked)
@@ -2171,7 +2211,7 @@ export class Controller {
         if (presentation !== 'compact')
             this._putAwayWarm();
         else if (this._warmHeld !== null && !this._timeouts.has('warm'))
-            this._later('warm', WARM_AFTER_CLOSE_MS, () => this._warmUp(this._warmHeld));
+            this._later('warm', paced(WARM_AFTER_CLOSE_MS), () => this._warmUp(this._warmHeld));
         // A display without the top bar: the island hangs from its top edge. Sizes are in stage pixels; CSS ones
         // (padding) are divided by `scale` and passed through cssLength: St applies the display's scale, and
         // cssLength applies Text Size's zoom, as the zoomed stylesheet does.
@@ -2483,7 +2523,7 @@ export class Controller {
         // Just unlocked: the Shell is still settling, the pointer often already at the
         // bar - the page layouts wait for it to calm instead of competing with it.
         const sinceUnlock = this._unlockedAt === undefined ? Infinity : now - this._unlockedAt;
-        this._later('warm', Math.max(WARM_AFTER_CLOSE_MS, WARM_GAP_MS - sinceLast,
+        this._later('warm', Math.max(paced(WARM_AFTER_CLOSE_MS), WARM_GAP_MS - sinceLast,
             WARM_AFTER_UNLOCK_MS - sinceUnlock), () => this._warmUp(false));
     }
 
@@ -3181,7 +3221,7 @@ export class Controller {
         this._expanded?.resetPin();
         // Once closed and settled, what changed meanwhile is laid out for next time (see `_warmUp`); the
         // alert and voice views keep their layout, unless the theme changed.
-        this._later('warm', WARM_AFTER_CLOSE_MS, () => this._warmUp(!this._viewsWarm));
+        this._later('warm', paced(WARM_AFTER_CLOSE_MS), () => this._warmUp(!this._viewsWarm));
         if (this._voiceOpen) {
             this._closeVoice();
             this._nextAlert();
@@ -3579,13 +3619,28 @@ export class Controller {
             !this._settings.get_boolean('volume-island-only') ? [own] : true;
     }
 
+    _onLevelChanged() {
+        const {iconName, levelLabel, muted, volume, maxVolume} = this._audio;
+        const level = muted ? 0 : volume;
+        const alert = Alerts.osd(new Gio.ThemedIcon({name: iconName}), levelLabel, level, maxVolume);
+        if (this._alert?.key === 'osd' && this._alert.title === alert.title && this._alert.volume?.muted === muted &&
+            (muted || this._alert.levelText === alert.levelText))
+            return;
+        const asked = this._osdAsked;
+        this._osdAsked = null;
+        this._showOsd(new Gio.ThemedIcon({name: iconName}), levelLabel, level, maxVolume);
+        this._osdAsked = asked;
+    }
+
     /** Shows an OSD as the island's alert. */
     _postOsd(icon, label, level, maxLevel) {
         const alert = Alerts.osd(icon, label, level, maxLevel);
-        // Pressing on at 0% or 100% stretches the island like a rubber band.
+        // Pressing on at 0% or 100% stretches the island like a rubber band: GNOME asks for the same level again.
         const atLimit = alert.level !== null && (alert.level >= 1 || alert.level <= 0);
+        const asked = `${alert.title} ${alert.level}`;
         const repeated = this._alert?.key === 'osd' && this._alert.title === alert.title &&
-            this._alert.level === alert.level;
+            this._osdAsked === asked;
+        this._osdAsked = asked;
         this._post(alert);
         if (atLimit && repeated)
             this._island.nudge();
@@ -4305,7 +4360,8 @@ export class Controller {
         // OMP, Hermes and Vibe ask from inside the assistant: no window of their own to pass the ask to.
         const inside = request.provider === 'omp' || request.provider === 'hermes' || request.provider === 'vibe';
         const pass = () => this._daemon.call('agents', 'Resolve', request.id, inside ? 'deny' : '');
-        if (!this._alertsOn(request.provider) || this._notifications.dnd ||
+        const cards = request.provider !== 'codex' || this._settings.get_boolean('agent-asks-codex');
+        if (!this._alertsOn(request.provider) || !cards || this._notifications.dnd ||
             !this._alertsAllowed)
             return pass();
         const window = inside ? null : this._agentWindow(request);
@@ -4322,6 +4378,7 @@ export class Controller {
         // Put away unanswered: the terminal asks instead.
         alert.onDismissed = pass;
         alert.agentWindow = window;
+        alert.agent = request.provider;
         return this._post(alert);
     }
 
@@ -4330,7 +4387,11 @@ export class Controller {
     _passToAgentWindow(focus) {
         if (!focus)
             return;
-        const asks = [this._alert, ...this._queue].filter(alert => alert?.agentWindow === focus);
+        this._takeBackAsks(alert => alert.agentWindow === focus);
+    }
+
+    _takeBackAsks(matches) {
+        const asks = [this._alert, ...this._queue].filter(alert => alert && matches(alert));
         for (const alert of asks) {
             this._withdrawAlert(alert.key);
             alert.onDismissed?.();
@@ -4586,6 +4647,9 @@ export class Controller {
             monitor.remove_watch(this._batteryIdleWatch);
         if (this._activeWatch)
             monitor.remove_watch(this._activeWatch);
+        if (this._captureDrawn)
+            global.stage.disconnect(this._captureDrawn);
+        this._captureDrawn = 0;
 
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         Main.layoutManager.disconnect(this._monitorsChanged);
@@ -4597,7 +4661,9 @@ export class Controller {
         }
         this._leaveStandalone();
         this._releaseScanout();
-        this._osd.destroy();
+        this._osd?.destroy();
+        this._lockLevel?.destroy();
+        this._osd = this._lockLevel = null;
         this._keyboard.destroy();
         this._terminal.destroy();
         this._shelfHelper.destroy();
@@ -4644,8 +4710,8 @@ export class Controller {
             bar = bar.get_parent();
         if (!bar)
             return;
-        // Below the lowest of the island and its copies, one of which may be in the bar.
-        const lowest = [this._island, ...this._mirrors.map(mirror => mirror.island)]
+        // Below the lowest of the island and its copies, each with its blur under it.
+        const lowest = [this._island, ...this._mirrors.map(mirror => mirror.island)].map(island => island.lowestActor)
             .reduce((low, island) => children.indexOf(island) < children.indexOf(low) ? island : low);
         if (children.indexOf(bar) > children.indexOf(lowest))
             group.set_child_below_sibling(bar, lowest);
@@ -4698,7 +4764,7 @@ export class Controller {
         }
         this._leaveStandalone();
         this._releaseScanout();
-        for (const part of [this._osd, this._keyboard, this._reminders, this._installedApps])
+        for (const part of [this._osd, this._lockLevel, this._keyboard, this._reminders, this._installedApps])
             part?.destroy();
         this._shelfHelper?.destroy();
         this._terminal?.destroy();

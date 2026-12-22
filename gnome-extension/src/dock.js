@@ -347,6 +347,7 @@ export class Dock {
 
     _build() {
         this._signals = [];
+        this._dots = new WeakSet();
         // Holds everything, over the whole of what the grown icons may reach, and takes no pointer itself (`DockBox`): only
         // `_hit` (and the dash on it) takes it from windows, and only `_strut` keeps them off the dock.
         this._actor = new DockBox({name: 'notchfolkDock', style_class: 'notchfolk-dock', layout_manager: new Clutter.FixedLayout(),
@@ -632,6 +633,7 @@ export class Dock {
                 // shell's theme would make of its place; and it stays there as the icon over it rises and grows.
                 const dot = target._dot, picture = target.icon?.icon;
                 if (dot && picture) {
+                    this._watchDot(dot);
                     if (!dot.style)
                         dot.style = `margin: 0; width: ${DOT}px; height: ${DOT}px; border-radius: ${DOT}px;`;
                     const within = (actor, y) => actor.apply_relative_transform_to_point(target,
@@ -656,10 +658,20 @@ export class Dock {
         this._shape = {x: room.aside, y: room.up, width: room.width, height: room.height};
         this._back.set_position(room.aside, room.up);
         this._back.set_size(room.width, room.height);
+        this._roundBack();
         this._placeGlass();
         this._syncHit(this._amount > 0 || this._wanted > 0);
         if (this._amount === 0)
             this._syncIconGeometry(slots);
+    }
+
+    _watchDot(dot) {
+        if (this._dots.has(dot))
+            return;
+        this._dots.add(dot);
+        const again = () => this._actor && this._applyLater();
+        for (const signal of ['style-changed', 'notify::allocation', 'notify::visible'])
+            dot.connect(signal, again);
     }
 
     /** Tells each app's windows where its icon stands at rest, so they minimize into it and come back out of it, as
@@ -708,6 +720,11 @@ export class Dock {
             right: shape.width, radius, crown: radius, reach: 4 * uiScale(), open: 1});
     }
 
+    _roundBack() {
+        const half = Math.min(this._back.width, this._back.height) / 2 / uiScale();
+        this._back.set_style(`${this._backSkin} border-radius: ${Math.min(RADIUS, Math.floor(half))}px;`);
+    }
+
     /** The dock's look (Settings' own, or Blur My Shell's while that is followed). */
     _style() {
         this._dash.trash = this._settings.get_boolean('dock-trash');
@@ -720,7 +737,8 @@ export class Dock {
         const edge = look.edge ?? {color: [1, 1, 1], top: 0.08};
         const fill = look.blur || look.name === 'color' ? rgba(look.fill, look.fill[3]) : '#000000';
         const skin = `background-color: ${fill}; border: 1px solid ${rgba(edge.color ?? [1, 1, 1], edge.top)};`;
-        this._back.set_style(`${skin} border-radius: ${RADIUS}px;`);
+        this._backSkin = skin;
+        this._roundBack();
         // A pale one (Blur My Shell's, followed, or a light colour of the user's): its signs dark.
         const pale = look.name === 'color' ? look.pale : Theme.followedPale();
         if (pale)

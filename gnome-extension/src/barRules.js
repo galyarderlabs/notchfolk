@@ -14,6 +14,15 @@ export function alongTop({monitor, x, y, overviewOnly = false}) {
     return !overviewOnly && y < monitor.y + monitor.height / 2 && x >= monitor.x && x < monitor.x + monitor.width;
 }
 
+export function blendsWithBar({theme, colors, light = false, opacity = 0, background = null}) {
+    if (theme !== 'black')
+        return false;
+    if (colors)
+        return !light && opacity >= 100;
+    return Boolean(background) && background.alpha === 255 &&
+        background.red === 0 && background.green === 0 && background.blue === 0;
+}
+
 /** The width to keep in the bar's centre box for the island, `island` px wide with its shoulders, when the box's
  * other items (another extension's) take `before` px left of that room and `after` px right of it. GNOME centres the
  * whole box, the island is centred on the display: the room grows on the lighter side by the difference, so the

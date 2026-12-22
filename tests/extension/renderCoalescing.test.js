@@ -25,6 +25,7 @@ const global = {display: {focus_window: null}};
 const voiceContext = () => new Promise(() => {});
 const Format = {answerPlain: text => text};
 const GREETING = 'How can I help?';
+const paced = ms => ms;
 `;
     const moduleSource = stubs + source + '\nexport {global as __global};';
     return import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
