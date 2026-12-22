@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-22
+
 ### Added
 
 - **Configurable island motion and lock-screen levels.** Settings → Island → Behaviour → Open and close speed covers 250–1000 ms in 50 ms steps, defaulting to the existing 550 ms; growth-linked fades, slides, and screenshot waiting keep pace, while warm-up gaps and other independent timers keep their own timing. Volume now follows mixer and hardware-button changes, and Volume/Brightness use Notchfolk's black level pill on the main display's lock screen when Replace OSD is on, with an atomic lock/unlock handoff and no other island UI there.
