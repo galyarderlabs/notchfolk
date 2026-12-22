@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Galyarder Labs
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Mutex, PoisonError};
@@ -13,6 +14,7 @@ use tokio::process::{ChildStdin, ChildStdout, Command};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::answer::{Answer, partial_say};
+use super::brain::{Thinking, ThinkingCapabilities};
 use super::child::{self, Events, Group};
 
 const MIN_VERSION: [u32; 3] = [3, 2, 1];
@@ -24,6 +26,7 @@ pub struct Models {
     pub default: String,
     pub default_name: String,
     pub models: Vec<(String, String)>,
+    pub thinking: BTreeMap<String, ThinkingCapabilities>,
 }
 
 pub struct Vibe<R = ChildStdout, W = ChildStdin> {
@@ -66,18 +69,20 @@ impl Vibe<ChildStdout, ChildStdin> {
     pub async fn start(
         program: &Path,
         model: &str,
+        thinking: Thinking,
         resume: Option<&str>,
         workspace: &Path,
     ) -> anyhow::Result<Self> {
         let mut this = Self::connect(program, model, workspace).await?;
-        this.open_session(model, resume).await?;
+        this.open_session(model, resume, thinking).await?;
         Ok(this)
     }
 
     pub async fn models(program: &Path) -> anyhow::Result<Models> {
         let workspace = crate::store::data_dir().join("assistant");
         let mut this = Self::connect(program, "", &workspace).await?;
-        this.open_session("", None).await?;
+        this.open_session("", None, Thinking::ProviderDefault)
+            .await?;
         let models = this.catalog.clone();
         let id = this.conversation().unwrap_or_default();
         this.delete(&id).await?;
@@ -149,6 +154,7 @@ where
                 default: String::new(),
                 default_name: String::new(),
                 models: Vec::new(),
+                thinking: BTreeMap::new(),
             },
             active_prompt: None,
             pending_permissions: Vec::new(),
@@ -160,8 +166,19 @@ where
 
     #[cfg(test)]
     pub async fn open(&mut self, model: &str, resume: Option<&str>) -> anyhow::Result<()> {
+        self.open_with_thinking(model, resume, Thinking::ProviderDefault)
+            .await
+    }
+
+    #[cfg(test)]
+    pub async fn open_with_thinking(
+        &mut self,
+        model: &str,
+        resume: Option<&str>,
+        thinking: Thinking,
+    ) -> anyhow::Result<()> {
         self.initialize().await?;
-        self.open_session(model, resume).await
+        self.open_session(model, resume, thinking).await
     }
 
     async fn initialize(&mut self) -> anyhow::Result<()> {
@@ -189,7 +206,12 @@ where
         Ok(())
     }
 
-    async fn open_session(&mut self, model: &str, resume: Option<&str>) -> anyhow::Result<()> {
+    async fn open_session(
+        &mut self,
+        model: &str,
+        resume: Option<&str>,
+        thinking: Thinking,
+    ) -> anyhow::Result<()> {
         let load = resume.filter(|_| self.capabilities["loadSession"] == true);
         let (method, params) = match load {
             Some(session) => (
@@ -215,7 +237,34 @@ where
             bail!("Mistral Vibe returned no session id");
         }
         self.catalog = parse_models(&opened);
-        verify_session(&opened, model)
+        verify_session(&opened, model)?;
+        if load.is_none() {
+            self.apply_thinking(&opened, &thinking).await?;
+        }
+        Ok(())
+    }
+
+    async fn apply_thinking(&mut self, opened: &Value, thinking: &Thinking) -> anyhow::Result<()> {
+        let Thinking::Level(level) = thinking else {
+            return Ok(());
+        };
+        let Some(option) = thinking_option(opened) else {
+            return Ok(());
+        };
+        if !offers_thinking(option, level) {
+            return Ok(());
+        }
+        let response = self
+            .call(
+                "session/set_config_option",
+                json!({
+                    "sessionId": self.session,
+                    "configId": "thinking",
+                    "value": level
+                }),
+            )
+            .await?;
+        verify_thinking(&response, level)
     }
 
     pub fn conversation(&self) -> Option<String> {
@@ -772,6 +821,34 @@ fn result(message: Value) -> anyhow::Result<Value> {
     Ok(message["result"].clone())
 }
 
+fn thinking_option(opened: &Value) -> Option<&Value> {
+    opened["configOptions"]
+        .as_array()?
+        .iter()
+        .find(|option| option["id"] == "thinking" && option["category"] == "thought_level")
+}
+
+fn offers_thinking(option: &Value, level: &str) -> bool {
+    option["options"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|option| option["value"].as_str() == Some(level))
+}
+
+fn verify_thinking(opened: &Value, level: &str) -> anyhow::Result<()> {
+    let option = thinking_option(opened)
+        .ok_or_else(|| anyhow::anyhow!("Mistral Vibe returned no thinking option"))?;
+    let actual = option["currentValue"].as_str().unwrap_or_default();
+    if actual != level {
+        bail!("Mistral Vibe selected thinking level {actual:?} instead of {level:?}");
+    }
+    if !offers_thinking(option, level) {
+        bail!("Mistral Vibe did not offer thinking level {level:?}");
+    }
+    Ok(())
+}
+
 fn verify_session(opened: &Value, model: &str) -> anyhow::Result<()> {
     let options = opened["configOptions"].as_array();
     let option = |id: &str| {
@@ -808,13 +885,14 @@ fn parse_models(opened: &Value) -> Models {
         .find(|option| option["id"] == "model" || option["category"] == "model");
     if let Some(option) = option {
         let mut models = Vec::new();
+        let mut thinking = BTreeMap::new();
         for entry in option["options"].as_array().into_iter().flatten() {
             if let Some(group) = entry["options"].as_array() {
                 for model in group {
-                    push_model(&mut models, model);
+                    push_model(&mut models, &mut thinking, model);
                 }
             } else {
-                push_model(&mut models, entry);
+                push_model(&mut models, &mut thinking, entry);
             }
         }
         let default = option["currentValue"]
@@ -826,10 +904,21 @@ fn parse_models(opened: &Value) -> Models {
             .find(|(id, _)| id == &default)
             .map(|(_, name)| name.clone())
             .unwrap_or_default();
+        if let Some(capabilities) = thinking.get_mut(&default) {
+            capabilities.default = thinking_option(opened)
+                .map(|option| {
+                    option["currentValue"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned()
+                })
+                .unwrap_or_default();
+        }
         return Models {
             default,
             default_name,
             models,
+            thinking,
         };
     }
     let state = &opened["models"];
@@ -856,16 +945,47 @@ fn parse_models(opened: &Value) -> Models {
         default,
         default_name,
         models,
+        thinking: BTreeMap::new(),
     }
 }
 
-fn push_model(models: &mut Vec<(String, String)>, model: &Value) {
+fn push_model(
+    models: &mut Vec<(String, String)>,
+    thinking: &mut BTreeMap<String, ThinkingCapabilities>,
+    model: &Value,
+) {
     if let Some(id) = model["value"].as_str().filter(|id| !id.is_empty()) {
         models.push((
             id.to_owned(),
             model["name"].as_str().unwrap_or(id).to_owned(),
         ));
+        let levels = level_values(&model["_meta"]["thinking_levels"]);
+        if !levels.is_empty() {
+            thinking.insert(
+                id.to_owned(),
+                ThinkingCapabilities {
+                    levels,
+                    default: String::new(),
+                },
+            );
+        }
     }
+}
+
+fn level_values(value: &Value) -> Vec<String> {
+    let mut levels: Vec<String> = Vec::new();
+    for level in value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|level| !level.is_empty())
+    {
+        if !levels.iter().any(|existing| existing == level) {
+            levels.push(level.to_owned());
+        }
+    }
+    levels
 }
 
 fn draft_text(output: &str) -> String {
@@ -898,6 +1018,7 @@ mod tests {
 
     use super::Vibe;
     use crate::assistant::answer::Answer;
+    use crate::assistant::brain::Thinking;
 
     fn workspace(name: &str) -> PathBuf {
         let dir =
@@ -951,6 +1072,95 @@ mod tests {
                 }]
             }
         })
+    }
+
+    fn thinking_options(current: &str) -> Value {
+        json!([
+            {
+                "id": "model",
+                "category": "model",
+                "currentValue": "model-a",
+                "options": [{
+                    "value": "model-a",
+                    "name": "Model A",
+                    "_meta": {"thinking_levels": ["low", "medium", "high"]}
+                }]
+            },
+            {
+                "id": "thinking",
+                "category": "thought_level",
+                "currentValue": current,
+                "options": [
+                    {"value": "low", "name": "Low"},
+                    {"value": "medium", "name": "Medium"},
+                    {"value": "high", "name": "High"}
+                ]
+            }
+        ])
+    }
+
+    fn opened_with_thinking(id: Value) -> Value {
+        let mut opened = opened(id);
+        opened["result"]["configOptions"] = thinking_options("medium");
+        opened
+    }
+
+    fn switched_thinking_options(current: &str) -> Value {
+        json!([
+            {
+                "id": "model",
+                "category": "model",
+                "currentValue": "model-b",
+                "options": [
+                    {
+                        "value": "model-a",
+                        "name": "Model A",
+                        "_meta": {"thinking_levels": ["low", "medium", "high"]}
+                    },
+                    {
+                        "value": "model-b",
+                        "name": "Model B",
+                        "_meta": {"thinking_levels": ["off", "max"]}
+                    }
+                ]
+            },
+            {
+                "id": "thinking",
+                "category": "thought_level",
+                "currentValue": current,
+                "options": [
+                    {"value": "off", "name": "Off"},
+                    {"value": "max", "name": "Max"}
+                ]
+            }
+        ])
+    }
+
+    async fn answer_prompt(writer: &mut DuplexStream, prompt: &Value) {
+        write(
+            writer,
+            json!({
+                "jsonrpc": "2.0",
+                "method": "session/update",
+                "params": {
+                    "sessionId": "session-1",
+                    "update": {
+                        "sessionUpdate": "agent_message_chunk",
+                        "content": {"type": "text", "text": "{\"say\":\"Done\",\"actions\":[]}"}
+                    }
+                }
+            }),
+        )
+        .await;
+        write(
+            writer,
+            json!({
+                "jsonrpc": "2.0",
+                "id": prompt["id"],
+                "result": {"stopReason": "end_turn"}
+            }),
+        )
+        .await;
     }
 
     #[tokio::test]
@@ -1344,6 +1554,187 @@ mod tests {
             .await
             .unwrap_err();
         assert!(error.to_string().contains("can’t read pictures"), "{error}");
+        fake.await.unwrap();
+    }
+
+    #[test]
+    fn reads_only_well_formed_advertised_thinking_levels() {
+        let response = opened_with_thinking(json!(1));
+        let models = super::parse_models(&response["result"]);
+        let thinking = &models.thinking["model-a"];
+        assert_eq!(thinking.levels, ["low", "medium", "high"]);
+        assert_eq!(thinking.default, "medium");
+
+        let mut malformed = opened_with_thinking(json!(1));
+        malformed["result"]["configOptions"][0]["options"][0]["_meta"]["thinking_levels"] =
+            json!(["low", "", 3, "low", null]);
+        let models = super::parse_models(&malformed["result"]);
+        assert_eq!(models.thinking["model-a"].levels, ["low"]);
+
+        let legacy = opened(json!(1));
+        assert!(super::parse_models(&legacy["result"]).thinking.is_empty());
+    }
+
+    #[tokio::test]
+    async fn applies_thinking_and_verifies_it_before_the_first_prompt() {
+        let (mut vibe, agent) = Vibe::for_test(workspace("thinking"));
+        let fake = tokio::spawn(async move {
+            let (mut reader, mut writer) = agent;
+            let initialize = read(&mut reader).await;
+            write(&mut writer, initialized(initialize["id"].clone())).await;
+            let new = read(&mut reader).await;
+            write(&mut writer, opened_with_thinking(new["id"].clone())).await;
+            let set = read(&mut reader).await;
+            assert_eq!(set["method"], "session/set_config_option");
+            assert_eq!(set["params"]["sessionId"], "session-1");
+            assert_eq!(set["params"]["configId"], "thinking");
+            assert_eq!(set["params"]["value"], "high");
+            write(
+                &mut writer,
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": set["id"],
+                    "result": {"configOptions": thinking_options("high")}
+                }),
+            )
+            .await;
+            let prompt = read(&mut reader).await;
+            assert_eq!(prompt["method"], "session/prompt");
+            answer_prompt(&mut writer, &prompt).await;
+        });
+        vibe.open_with_thinking("model-a", None, Thinking::Level("high".into()))
+            .await
+            .unwrap();
+        vibe.ask("Hello", None, None).await.unwrap();
+        fake.await.unwrap();
+    }
+
+    async fn opens_without_setting_thinking(
+        name: &str,
+        resume: Option<&str>,
+        thinking: Thinking,
+        capable: bool,
+    ) {
+        let (mut vibe, agent) = Vibe::for_test(workspace(name));
+        let resumed = resume.is_some();
+        let fake = tokio::spawn(async move {
+            let (mut reader, mut writer) = agent;
+            let initialize = read(&mut reader).await;
+            write(&mut writer, initialized(initialize["id"].clone())).await;
+            let open = read(&mut reader).await;
+            assert_eq!(
+                open["method"],
+                if resumed {
+                    "session/load"
+                } else {
+                    "session/new"
+                }
+            );
+            let response = if capable {
+                opened_with_thinking(open["id"].clone())
+            } else {
+                opened(open["id"].clone())
+            };
+            write(&mut writer, response).await;
+            let prompt = read(&mut reader).await;
+            assert_eq!(prompt["method"], "session/prompt");
+            answer_prompt(&mut writer, &prompt).await;
+        });
+        vibe.open_with_thinking("model-a", resume, thinking)
+            .await
+            .unwrap();
+        vibe.ask("Hello", None, None).await.unwrap();
+        fake.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn default_resumed_legacy_and_unsupported_sessions_keep_their_thinking() {
+        opens_without_setting_thinking("thinking-default", None, Thinking::ProviderDefault, true)
+            .await;
+        opens_without_setting_thinking(
+            "thinking-resumed",
+            Some("session-1"),
+            Thinking::Level("high".into()),
+            true,
+        )
+        .await;
+        opens_without_setting_thinking(
+            "thinking-legacy",
+            None,
+            Thinking::Level("high".into()),
+            false,
+        )
+        .await;
+        opens_without_setting_thinking(
+            "thinking-unsupported",
+            None,
+            Thinking::Level("max".into()),
+            true,
+        )
+        .await;
+    }
+
+    #[tokio::test]
+    async fn model_switch_uses_only_the_new_models_thinking_levels() {
+        let (mut vibe, agent) = Vibe::for_test(workspace("thinking-model-switch"));
+        let fake = tokio::spawn(async move {
+            let (mut reader, mut writer) = agent;
+            let initialize = read(&mut reader).await;
+            write(&mut writer, initialized(initialize["id"].clone())).await;
+            let new = read(&mut reader).await;
+            let mut response = opened(new["id"].clone());
+            response["result"]["configOptions"] = switched_thinking_options("off");
+            write(&mut writer, response).await;
+            let set = read(&mut reader).await;
+            assert_eq!(set["method"], "session/set_config_option");
+            assert_eq!(set["params"]["configId"], "thinking");
+            assert_eq!(set["params"]["value"], "max");
+            write(
+                &mut writer,
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": set["id"],
+                    "result": {"configOptions": switched_thinking_options("max")}
+                }),
+            )
+            .await;
+        });
+        vibe.open_with_thinking("model-b", None, Thinking::Level("max".into()))
+            .await
+            .unwrap();
+        assert_eq!(vibe.catalog.thinking["model-b"].levels, ["off", "max"]);
+        assert_eq!(
+            vibe.catalog.thinking["model-a"].levels,
+            ["low", "medium", "high"]
+        );
+        fake.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn refuses_an_unconfirmed_thinking_response() {
+        let (mut vibe, agent) = Vibe::for_test(workspace("thinking-mismatch"));
+        let fake = tokio::spawn(async move {
+            let (mut reader, mut writer) = agent;
+            let initialize = read(&mut reader).await;
+            write(&mut writer, initialized(initialize["id"].clone())).await;
+            let new = read(&mut reader).await;
+            write(&mut writer, opened_with_thinking(new["id"].clone())).await;
+            let set = read(&mut reader).await;
+            write(
+                &mut writer,
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": set["id"],
+                    "result": {"configOptions": thinking_options("medium")}
+                }),
+            )
+            .await;
+        });
+        let error = vibe
+            .open_with_thinking("model-a", None, Thinking::Level("high".into()))
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("thinking"), "{error}");
         fake.await.unwrap();
     }
 

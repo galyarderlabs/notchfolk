@@ -18,6 +18,7 @@ use tokio::process::{ChildStdin, ChildStdout, Command};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::answer::{Answer, SCHEMA};
+use super::brain::{Thinking, ThinkingCapabilities};
 use super::child::{self, Events, Group};
 
 const STDERR_LINES: usize = 20;
@@ -75,6 +76,9 @@ pub struct Codex {
     events: Events<ChildStdout>,
     stderr: Arc<Mutex<VecDeque<String>>>,
     model: String,
+    thinking: Thinking,
+    capabilities: Option<ThinkingCapabilities>,
+    effort: Option<String>,
     workspace: PathBuf,
     instructions: String,
     schema: Value,
@@ -116,12 +120,35 @@ fn home() -> PathBuf {
     crate::store::data_dir().join("codex")
 }
 
+fn selected_effort(
+    thinking: &Thinking,
+    capabilities: Option<&ThinkingCapabilities>,
+    resumed: bool,
+) -> Option<String> {
+    if resumed {
+        return None;
+    }
+    let Thinking::Level(level) = thinking else {
+        return None;
+    };
+    match capabilities {
+        Some(capabilities) if !capabilities.levels.is_empty() => capabilities
+            .levels
+            .iter()
+            .any(|candidate| candidate == level)
+            .then(|| level.clone()),
+        _ => Some(super::brain::EFFORT.to_owned()),
+    }
+}
+
 impl Codex {
     /// Starts the app server and says hello to it; the conversation (`resume`, else a new one with
     /// `instructions` as its job) is opened with the first turn, or by `warm`.
     pub async fn start(
         program: &Path,
         model: &str,
+        thinking: Thinking,
+        capabilities: Option<ThinkingCapabilities>,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
@@ -166,6 +193,9 @@ impl Codex {
             events,
             stderr,
             model,
+            thinking,
+            capabilities,
+            effort: None,
             workspace: workspace.to_owned(),
             instructions: instructions.to_owned(),
             schema: serde_json::from_str(&strict(SCHEMA)?)?,
@@ -191,7 +221,16 @@ impl Codex {
     /// server of its own that is dropped after: nothing is asked of the AI.
     pub async fn models(program: &Path) -> anyhow::Result<(Value, Vec<Value>)> {
         let workspace = crate::store::data_dir().join("assistant");
-        let mut codex = Self::start(program, "", None, &workspace, "").await?;
+        let mut codex = Self::start(
+            program,
+            "",
+            Thinking::ProviderDefault,
+            None,
+            None,
+            &workspace,
+            "",
+        )
+        .await?;
         let account = codex.request("account/read", json!({})).await;
         let account = account.map_err(|err| codex.explained(err))?;
         let mut pages = Vec::new();
@@ -271,6 +310,7 @@ impl Codex {
                 .ok(),
             None => None,
         };
+        let was_resumed = resumed.is_some();
         let thread = match resumed {
             Some(thread) => thread,
             // Gone (deleted at midnight, say): a new one.
@@ -283,6 +323,7 @@ impl Codex {
                 .await?
             }
         };
+        self.effort = selected_effort(&self.thinking, self.capabilities.as_ref(), was_resumed);
         self.conversation = thread["thread"]["id"].as_str().map(str::to_owned);
         anyhow::ensure!(self.conversation.is_some(), "codex opened no conversation");
         self.ready = true;
@@ -299,8 +340,12 @@ impl Codex {
     ) -> anyhow::Result<Answer> {
         self.open().await?;
         let thread = self.conversation.clone().unwrap_or_default();
-        let params = json!({"threadId": thread, "input": turn_input(prompt, images),
-            "outputSchema": self.schema, "effort": super::brain::EFFORT});
+        let params = turn_params(
+            &thread,
+            turn_input(prompt, images),
+            &self.schema,
+            self.effort.as_deref(),
+        );
         let started = self.send("turn/start", params).await?;
         let mut turn = None;
         let mut answer = None;
@@ -436,6 +481,14 @@ impl Codex {
             .await
             .context("codex stopped")
     }
+}
+
+fn turn_params(thread: &str, input: Vec<Value>, schema: &Value, effort: Option<&str>) -> Value {
+    let mut params = json!({"threadId": thread, "input": input, "outputSchema": schema});
+    if let Some(effort) = effort {
+        params["effort"] = json!(effort);
+    }
+    params
 }
 
 /// The input of one turn: each attached picture as a local image, then the request as text. With no pictures this is
@@ -840,6 +893,59 @@ mod tests {
         );
         assert!(CONFIG.contains("view_image = false"));
         assert!(CONFIG.contains("shell_tool = false"));
+    }
+
+    #[test]
+    fn effort_is_advertised_and_applied_only_to_new_threads() {
+        use super::super::brain::{Thinking, ThinkingCapabilities};
+
+        let capabilities = ThinkingCapabilities {
+            levels: vec!["low".into(), "medium".into(), "high".into(), "xhigh".into()],
+            default: "medium".into(),
+        };
+        assert_eq!(
+            selected_effort(&Thinking::Level("xhigh".into()), Some(&capabilities), false)
+                .as_deref(),
+            Some("xhigh")
+        );
+        assert_eq!(
+            selected_effort(&Thinking::ProviderDefault, Some(&capabilities), false),
+            None
+        );
+        assert_eq!(
+            selected_effort(&Thinking::Level("high".into()), Some(&capabilities), true),
+            None
+        );
+        assert_eq!(
+            selected_effort(&Thinking::Level("max".into()), Some(&capabilities), false),
+            None
+        );
+        assert_eq!(
+            selected_effort(&Thinking::Level("high".into()), None, false).as_deref(),
+            Some("medium")
+        );
+        assert_eq!(
+            selected_effort(
+                &Thinking::Level("high".into()),
+                Some(&ThinkingCapabilities::default()),
+                false,
+            )
+            .as_deref(),
+            Some("medium")
+        );
+    }
+
+    #[test]
+    fn turn_params_carry_effort_only_when_selected() {
+        let input = turn_input("hello", &[]);
+        let schema = json!({"type": "object"});
+        let params = turn_params("thread-1", input.clone(), &schema, Some("high"));
+        assert_eq!(params["threadId"], "thread-1");
+        assert_eq!(params["input"], json!(input));
+        assert_eq!(params["outputSchema"], schema);
+        assert_eq!(params["effort"], "high");
+        let params = turn_params("thread-1", turn_input("hello", &[]), &schema, None);
+        assert!(params.get("effort").is_none());
     }
 
     #[test]

@@ -22,6 +22,7 @@ import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
+import {catalogModels, hermesModels, hermesProviders, hermesThinkingModel, thinkingChoices, thinkingModel} from './src/thinking.js';
 import * as WorldClocks from './src/worldClocks.js';
 
 const DAEMON = 'io.galyarderlabs.notchfolk.Daemon';
@@ -736,8 +737,16 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ...installed.map(({id, name}) => [id, name]),
         ]);
         // Long provider names wrap, and long model lists can be searched.
+        const hermesProvider = new Adw.ComboRow({title: 'Hermes provider', visible: false,
+            subtitle: 'Routes advertised by the Hermes gateway', factory: valueItem(), list_factory: wrappingItems(),
+            expression: new Gtk.PropertyExpression(Gtk.StringObject, null, 'string')});
+        let hermesProviderChoices = [];
         const model = new Adw.ComboRow({title: 'Model', factory: valueItem(), list_factory: wrappingItems(),
             expression: new Gtk.PropertyExpression(Gtk.StringObject, null, 'string')});
+        const thinking = new Adw.ComboRow({title: 'Thinking level', visible: false,
+            subtitle: 'Applies to new conversations'});
+        let thinkingOptions = [];
+        let thinkingKey = null;
         const modelId = new Adw.EntryRow({title: 'OpenAI-compatible model id'});
         modelId.visible = false;
         modelId.text = settings.get_string('voice-openai-model');
@@ -769,10 +778,25 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             const wanted = settings.get_string('voice-provider');
             const current = installed.find(p => p.id === wanted) ?? automatic;
             model.visible = Boolean(current);
-            if (!current)
+            hermesProvider.visible = false;
+            hermesProviderChoices = [];
+            thinking.visible = false;
+            thinkingOptions = [];
+            if (!current) {
+                thinkingKey = null;
                 return;
+            }
             modelKey = current.modelKey;
+            thinkingKey = current.thinkingKey;
             const entry = catalog.of(current.id);
+            const hermesProviderValue = current.id === 'hermes'
+                ? settings.get_string('voice-hermes-provider') : '';
+            if (current.id === 'hermes' && entry) {
+                hermesProviderChoices = hermesProviders(entry);
+                if (hermesProviderValue && !hermesProviderChoices.some(([id]) => id === hermesProviderValue))
+                    hermesProviderChoices.push([hermesProviderValue, `${hermesProviderValue} · not available now`]);
+                hermesProvider.visible = hermesProviderChoices.length > 0;
+            }
             const customModel = ['openai-compatible', 'oh-my-pi'].includes(current.id);
             modelId.visible = customModel;
             // The chat client reads the shared URL from ai.env - and a prefilled row that
@@ -787,7 +811,9 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             let value = settings.get_string(modelKey);
             // Only what the plan allows; until notchfolkd has asked, just the AI's own default.
             const def = entry?.default_name ? `Default (${entry.default_name})` : `${current.name}’s default`;
-            const fromCatalog = [['', def], ...(entry?.models ?? []).map(({id, name}) => [id, name])];
+            const fromCatalog = current.id === 'hermes'
+                ? [...(hermesProviderValue ? [] : [['', def]]), ...hermesModels(entry, hermesProviderValue)]
+                : [['', def], ...catalogModels(current.id, entry?.models, value).map(({id, name}) => [id, name])];
             modelChoices = fromCatalog;
             // A provider that lists its models over D-Bus answers later: the row fills in then,
             // with those models, not just the default. The answer is dropped if the row was rebuilt
@@ -816,19 +842,28 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                         modelChoices.push([value, value]);
                 }
             }
-            // agy's efforts are models of their own, and Notchfolk offers each at medium only: a pick from before
-            // at another effort shows as its medium, which notchfolkd already answers with. Only a pick writes it.
-            const medium = current.id === 'agy' ? value.replace(/-(none|minimal|low|high|xhigh|max)$/, '-medium') : value;
-            if (medium !== value && modelChoices.some(([id]) => id === medium))
-                value = medium;
+            // A saved agy variant follows its canonical catalog model, or the default when variants are grouped.
+            // This changes only the shown selection; a pick is written solely by the user.
+            if (current.id === 'agy' && !modelChoices.some(([id]) => id === value)) {
+                const medium = value.replace(/-(none|minimal|low|medium|high|xhigh|max)$/, '-medium');
+                if (modelChoices.some(([id]) => id === medium))
+                    value = medium;
+                else if (entry?.default)
+                    value = entry.default;
+            }
             // A pick the plan no longer allows stays (it comes back once allowed), marked as not used now.
-            if (!modelChoices.some(([id]) => id === value)) {
-                const known = entry?.models?.length > 0;
+            if (current.id === 'hermes' && hermesProviderValue && !value &&
+                !modelChoices.some(([id]) => id === value)) {
+                modelChoices.push(['', 'Select a model']);
+            } else if (!modelChoices.some(([id]) => id === value)) {
+                const known = current.id !== 'oh-my-pi' && entry?.models?.length > 0;
+                const routeKnown = current.id === 'hermes'
+                    ? Boolean(hermesThinkingModel(entry, hermesProviderValue, value)) : known;
                 // opencode's ids are "provider/model", as opencode spells them.
                 const shown = current.noPlan ? value : value[0].toUpperCase() + value.slice(1);
                 // opencode has no plan: a model its providers no longer list is just not there now.
                 const missing = current.noPlan ? 'not available now' : 'not on your plan';
-                modelChoices.push([value, known ? `${shown} · ${missing}` : shown]);
+                modelChoices.push([value, routeKnown ? `${shown} · ${missing}` : shown]);
             }
             // "Claude Max", "ChatGPT Plus"; a plan that names its AI already as it is ("SuperGrok").
             const named = current.planName && entry?.plan?.toLowerCase().includes(current.planName.toLowerCase());
@@ -837,14 +872,46 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             const checking = current.noPlan ? 'Finding your providers’ models…' : 'Checking which models your plan includes…';
             model.subtitle = current.models && !entry ? current.about
                 : entry || catalog.loaded ? about : checking;
-            // The row is rebuilt only when it is not on screen: swapping a combo's model while its
+            // The rows are rebuilt only when neither is on screen: swapping a combo's model while its
             // popup is open leaves GTK holding a row it has already freed.
-            if (model.popup_shown)
+            if (model.popup_shown || thinking.popup_shown || hermesProvider.popup_shown)
                 return;
+            if (hermesProviderChoices.length) {
+                hermesProvider.model = Gtk.StringList.new(hermesProviderChoices.map(([, label]) => label));
+                hermesProvider.selected = Math.max(0,
+                    hermesProviderChoices.findIndex(([id]) => id === hermesProviderValue));
+            }
             model.enable_search = modelChoices.length > 12;
             model.model = Gtk.StringList.new(modelChoices.map(([, label]) => label));
             model.selected = Math.max(0, modelChoices.findIndex(([id]) => id === value));
+            const capabilities = thinkingModel(current.id, entry, value, hermesProviderValue);
+            const choices = thinkingChoices(capabilities, settings.get_string(thinkingKey));
+            thinkingOptions = choices.choices;
+            thinking.visible = thinkingOptions.length > 0;
+            thinking.subtitle = choices.fallback
+                ? 'Provider default is being used; your saved level is unavailable for this model. Applies to new conversations'
+                : 'Applies to new conversations';
+            if (thinkingOptions.length) {
+                thinking.model = Gtk.StringList.new(thinkingOptions.map(([, label]) => label));
+                thinking.selected = Math.max(0, thinkingOptions.findIndex(([id]) => id === choices.selected));
+            }
         };
+        hermesProvider.connect('notify::selected', () => {
+            if (syncing)
+                return;
+            const value = hermesProviderChoices[hermesProvider.selected]?.[0];
+            if (value === undefined || value === settings.get_string('voice-hermes-provider'))
+                return;
+            const entry = catalog.of('hermes');
+            if (value) {
+                const models = hermesModels(entry, value);
+                if (!models.some(([id]) => id === settings.get_string('voice-hermes-model')))
+                    settings.set_string('voice-hermes-model', models[0]?.[0] ?? '');
+            } else if (settings.get_string('voice-hermes-model')) {
+                settings.set_string('voice-hermes-model', '');
+            }
+            settings.set_string('voice-hermes-provider', value);
+        });
         model.connect('notify::selected', () => {
             if (syncing)
                 return;
@@ -855,13 +922,26 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                     modelId.text = value;
             }
         });
+        thinking.connect('notify::selected', () => {
+            if (syncing)
+                return;
+            const value = thinkingOptions[thinking.selected]?.[0];
+            if (thinkingKey && value !== undefined && value !== settings.get_string(thinkingKey))
+                settings.set_string(thinkingKey, value);
+        });
         // The AI, or its model set elsewhere (the assistant itself, Reset all settings): the row follows.
         const followModel = key => {
-            if (key === modelKey && modelChoices[model.selected]?.[0] !== settings.get_string(key))
+            if (key === modelKey)
+                syncModel();
+        };
+        const followThinking = key => {
+            if (key === thinkingKey && thinkingOptions[thinking.selected]?.[0] !== settings.get_string(key))
                 syncModel();
         };
         const changed = [settings.connect('changed::voice-provider', syncModel),
-            ...AI_PROVIDERS.map(p => settings.connect(`changed::${p.modelKey}`, (_settings, key) => followModel(key)))];
+            settings.connect('changed::voice-hermes-provider', syncModel),
+            ...AI_PROVIDERS.map(p => settings.connect(`changed::${p.modelKey}`, (_settings, key) => followModel(key))),
+            ...AI_PROVIDERS.map(p => settings.connect(`changed::${p.thinkingKey}`, (_settings, key) => followThinking(key)))];
         catalog.connect(syncModel);
         // Closed, not just destroyed: the settings' handler would keep the row (and this) alive.
         window.connect('close-request', () => {
@@ -1063,7 +1143,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         settings.connect('changed::voice-provider', syncChatKey);
         syncChatKey();
 
-        const options = [provider, model, modelId, hermesUrl, hermesKey, customInstructions];
+        const options = [provider, hermesProvider, model, thinking, modelId, hermesUrl, hermesKey, customInstructions];
         options.push(routerUrl, chatKey, apiKey);
         options.push(choiceRow(settings, 'voice-speech-engine', 'Speech recognition',
             'The router over the network; local Whisper works offline and takes over when the router cannot be reached', [
@@ -2667,32 +2747,35 @@ const modelList = id => {
 
 const AI_PROVIDERS = [
     {id: 'claude', name: 'Claude Code', planName: 'Claude', command: 'claude', modelKey: 'voice-claude-model',
-        about: 'what Claude answers with'},
+        thinkingKey: 'voice-claude-thinking', about: 'what Claude answers with'},
     {id: 'codex', name: 'Codex (ChatGPT)', planName: 'ChatGPT', command: 'codex', modelKey: 'voice-codex-model',
-        about: 'what ChatGPT answers with, quickly'},
+        thinkingKey: 'voice-codex-thinking', about: 'what ChatGPT answers with, quickly'},
     {id: 'grok', name: 'Grok', planName: 'Grok', command: 'grok', modelKey: 'voice-grok-model',
-        about: 'what Grok answers with, quickly'},
+        thinkingKey: 'voice-grok-thinking', about: 'what Grok answers with, quickly'},
     {id: 'hermes', name: 'Hermes Agent', command: '', modelKey: 'voice-hermes-model',
-        available: () => signedIn('hermes'),
+        thinkingKey: 'voice-hermes-thinking', available: () => signedIn('hermes'),
         about: 'Hermes keeps its own personality and memory; Notchfolk adds its desktop instructions. A Hermes elsewhere: its endpoint and key below',
-        models: async () => [['', 'Hermes default'], ...await modelList('hermes')]},
+        noPlan: true},
     {id: 'openai-compatible', name: 'OpenAI-compatible API', command: '', modelKey: 'voice-openai-model',
+        thinkingKey: 'voice-openai-thinking',
         // Always offered: its endpoint and key are set up in the rows below, which write
         // ai.env — gating on signed-in hid it from anyone who had not set it up yet (#120).
         available: () => true, about: 'The endpoint base URL and its API key, set in the rows below',
         models: () => modelList('openai-compatible')},
     {id: 'oh-my-pi', name: 'Oh My Pi', command: 'omp', modelKey: 'voice-omp-model',
+        thinkingKey: 'voice-omp-thinking',
         about: 'Oh My Pi coding agent, with its own provider settings and Notchfolk desktop actions',
         // OMP discovers a large provider catalog in its own CLI. Fetching that from Settings
         // synchronously can block this window for seconds; use OMP's default or a manual id.
         models: async () => [['', 'Oh My Pi default']]},
     // Its plan is named whole ("OpenCode Go", "Free models"); its list: recent, free and plan models.
     {id: 'opencode', name: 'opencode', planName: '', command: 'opencode', modelKey: 'voice-opencode-model',
+        thinkingKey: 'voice-opencode-thinking',
         about: 'your recent opencode models, your providers’, the free ones and your plan’s', noPlan: true},
     {id: 'vibe', name: 'Mistral Vibe', planName: '', command: 'vibe-acp', modelKey: 'voice-vibe-model',
-        about: 'the models your Vibe configuration offers', noPlan: true},
+        thinkingKey: 'voice-vibe-thinking', about: 'the models your Vibe configuration offers', noPlan: true},
     {id: 'agy', name: 'Antigravity', planName: 'Antigravity', command: 'agy', modelKey: 'voice-agy-model',
-        about: 'what Antigravity answers with'},
+        thinkingKey: 'voice-agy-thinking', about: 'what Antigravity answers with'},
 ];
 
 /** Model ids from API-backed providers. OMP uses its configured default or an optional manual model id. */

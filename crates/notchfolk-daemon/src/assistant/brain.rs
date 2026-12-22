@@ -33,9 +33,77 @@ pub enum Provider {
     Vibe,
 }
 
-/// How hard every AI thinks: medium, for each the same, and not a setting. Where a model has no medium (or
-/// its CLI no such choice), it thinks as the model does by default.
+/// The legacy shared effort kept for unknown capabilities and older extension contexts. Where a model has
+/// no medium (or its CLI has no such choice), it thinks as the model does by default.
 pub const EFFORT: &str = "medium";
+
+/// The thinking levels a provider advertises for one model, and the model's own default when known.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ThinkingCapabilities {
+    pub levels: Vec<String>,
+    pub default: String,
+}
+
+/// A verified provider/model route for an API request.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ApiRoute {
+    pub provider: String,
+    pub model: String,
+}
+
+/// The thinking behavior a provider should use for a new conversation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Thinking {
+    ProviderDefault,
+    Level(String),
+}
+
+/// The verified thinking choices and API route captured when a conversation starts.
+pub struct ThinkingSelection {
+    pub thinking: Thinking,
+    pub capabilities: Option<ThinkingCapabilities>,
+    pub route: Option<ApiRoute>,
+}
+
+/// Resolves an optional extension choice against a model's advertised capabilities. Absent fields and
+/// unknown capabilities preserve the provider's legacy behavior; an empty choice means Provider default.
+pub fn resolve_thinking(
+    provider: Provider,
+    requested: Option<&str>,
+    capabilities: Option<&ThinkingCapabilities>,
+) -> Thinking {
+    match requested {
+        None => legacy_thinking(provider),
+        Some("") => Thinking::ProviderDefault,
+        Some(level) => match capabilities {
+            Some(capabilities) if !capabilities.levels.is_empty() => {
+                if capabilities
+                    .levels
+                    .iter()
+                    .any(|candidate| candidate == level)
+                {
+                    Thinking::Level(level.to_owned())
+                } else {
+                    Thinking::ProviderDefault
+                }
+            }
+            _ => legacy_thinking(provider),
+        },
+    }
+}
+
+fn legacy_thinking(provider: Provider) -> Thinking {
+    match provider {
+        Provider::Agy
+        | Provider::Claude
+        | Provider::Codex
+        | Provider::Grok
+        | Provider::Opencode => Thinking::Level(EFFORT.to_owned()),
+        Provider::Hermes | Provider::OpenAi | Provider::OhMyPi | Provider::Vibe => {
+            Thinking::ProviderDefault
+        }
+    }
+}
 
 /// Tried in this order when the user picked "auto", signed-in ones first. agy comes last: its terms bar
 /// third-party tools, so it answers only when it is all there is, or picked.
@@ -294,13 +362,21 @@ impl Brain {
     pub async fn start(
         provider: Provider,
         model: &str,
+        selection: ThinkingSelection,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
     ) -> anyhow::Result<Self> {
+        let ThinkingSelection {
+            thinking,
+            capabilities,
+            route,
+        } = selection;
         if matches!(provider, Provider::Hermes | Provider::OpenAi) {
             let client = match provider {
-                Provider::Hermes => ApiClient::hermes(model, instructions)?,
+                Provider::Hermes => {
+                    ApiClient::hermes(model, instructions, thinking, capabilities, route)?
+                }
                 Provider::OpenAi => ApiClient::byok(model, instructions)?,
                 _ => unreachable!(),
             };
@@ -311,28 +387,75 @@ impl Brain {
         })?;
         if provider == Provider::OhMyPi {
             return Ok(Brain::Omp(
-                Omp::start(&program, model, resume, workspace, instructions).await?,
+                Omp::start(
+                    &program,
+                    model,
+                    &thinking,
+                    capabilities.as_ref(),
+                    resume,
+                    workspace,
+                    instructions,
+                )
+                .await?,
             ));
         }
         Ok(match provider {
-            Provider::Agy => Brain::Agy(Agy::start_program(&program, model, resume, workspace)?),
+            Provider::Agy => Brain::Agy(Agy::start_program(
+                &program,
+                model,
+                &thinking,
+                capabilities.as_ref(),
+                resume,
+                workspace,
+            )?),
             Provider::Claude => Brain::Claude(Claude::start(
                 &program,
                 model,
+                &thinking,
+                capabilities.as_ref(),
                 resume,
                 workspace,
                 instructions,
             )?),
-            Provider::Codex => {
-                Brain::Codex(Codex::start(&program, model, resume, workspace, instructions).await?)
-            }
-            Provider::Grok => {
-                Brain::Grok(Grok::start(&program, model, resume, workspace, instructions).await?)
-            }
-            Provider::Opencode => Brain::Opencode(
-                Opencode::start(&program, model, resume, workspace, instructions).await?,
+            Provider::Codex => Brain::Codex(
+                Codex::start(
+                    &program,
+                    model,
+                    thinking,
+                    capabilities,
+                    resume,
+                    workspace,
+                    instructions,
+                )
+                .await?,
             ),
-            Provider::Vibe => Brain::Vibe(Vibe::start(&program, model, resume, workspace).await?),
+            Provider::Grok => Brain::Grok(
+                Grok::start(
+                    &program,
+                    model,
+                    thinking,
+                    capabilities,
+                    resume,
+                    workspace,
+                    instructions,
+                )
+                .await?,
+            ),
+            Provider::Opencode => Brain::Opencode(
+                Opencode::start(
+                    &program,
+                    model,
+                    thinking,
+                    capabilities,
+                    resume,
+                    workspace,
+                    instructions,
+                )
+                .await?,
+            ),
+            Provider::Vibe => {
+                Brain::Vibe(Vibe::start(&program, model, thinking, resume, workspace).await?)
+            }
             Provider::Hermes | Provider::OpenAi | Provider::OhMyPi => {
                 unreachable!("providers handled above")
             }
@@ -815,6 +938,89 @@ mod tests {
                     provider,
                     Provider::Claude | Provider::Codex | Provider::Opencode | Provider::Vibe
                 ),
+                "{}",
+                provider.id()
+            );
+        }
+    }
+
+    #[test]
+    fn thinking_resolution_distinguishes_legacy_default_and_advertised_levels() {
+        let capabilities = ThinkingCapabilities {
+            levels: vec!["low".into(), "medium".into(), "high".into(), "turbo".into()],
+            default: "high".into(),
+        };
+        assert_eq!(
+            resolve_thinking(Provider::Claude, None, Some(&capabilities)),
+            Thinking::Level("medium".into())
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Vibe, None, Some(&capabilities)),
+            Thinking::ProviderDefault
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Vibe, Some(""), None),
+            Thinking::ProviderDefault
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Claude, Some("low"), Some(&capabilities)),
+            Thinking::Level("low".into())
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Claude, Some("turbo"), Some(&capabilities)),
+            Thinking::Level("turbo".into())
+        );
+        assert_eq!(
+            resolve_thinking(Provider::Claude, Some("max"), Some(&capabilities)),
+            Thinking::ProviderDefault
+        );
+    }
+
+    #[test]
+    fn unknown_thinking_capabilities_keep_legacy_behavior() {
+        for provider in [
+            Provider::Agy,
+            Provider::Claude,
+            Provider::Codex,
+            Provider::Grok,
+            Provider::Opencode,
+        ] {
+            assert_eq!(
+                resolve_thinking(provider, Some("high"), None),
+                Thinking::Level("medium".into()),
+                "{}",
+                provider.id()
+            );
+            assert_eq!(
+                resolve_thinking(
+                    provider,
+                    Some("high"),
+                    Some(&ThinkingCapabilities::default())
+                ),
+                Thinking::Level("medium".into()),
+                "{}",
+                provider.id()
+            );
+        }
+        for provider in [
+            Provider::Hermes,
+            Provider::OpenAi,
+            Provider::OhMyPi,
+            Provider::Vibe,
+        ] {
+            assert_eq!(
+                resolve_thinking(provider, Some("high"), None),
+                Thinking::ProviderDefault,
+                "{}",
+                provider.id()
+            );
+            assert_eq!(
+                resolve_thinking(
+                    provider,
+                    Some("high"),
+                    Some(&ThinkingCapabilities::default())
+                ),
+                Thinking::ProviderDefault,
                 "{}",
                 provider.id()
             );

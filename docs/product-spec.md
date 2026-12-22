@@ -1000,6 +1000,19 @@ sandbox. Ended-session deletion and pruning touch only Notchfolk's own
 workspace; a session this connection just created can be deleted before it
 appears in Vibe's session list.
 
+**Thinking levels.** For Claude Code, Codex, Grok, Antigravity, opencode,
+Mistral Vibe, Oh My Pi, and Hermes routes that advertise them, Settings →
+Assistant shows **Thinking level** directly below **Model**. The independent
+choice starts at **Medium** when advertised and always offers **Provider
+default** beside the model's advertised levels. A saved level the model does
+not advertise falls back to Provider default without being rewritten; unknown
+capabilities hide the row and preserve legacy behavior. Changes apply only to
+**new conversations**, so an active conversation keeps its model and level.
+Hermes also has a provider-route row above Model to keep duplicate model IDs
+unambiguous. Generic OpenAI-compatible/BYOK endpoints have no verified
+capability contract, so their row stays hidden and their requests stay legacy.
+Sources and provider-specific limits are in [the thinking-level spec](thinking-levels.md).
+
 **The command card.** A command the AI wants run shows in the pill as a
 small terminal: its purpose (bold) and a line on it, then `$ command` in
 monospace with the program bold and `sudo` amber, then, left, the one thing

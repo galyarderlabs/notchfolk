@@ -20,6 +20,7 @@ use tokio::process::Command;
 use tokio::sync::mpsc::{self, UnboundedSender};
 
 use super::answer::{Answer, SCHEMA};
+use super::brain::{Thinking, ThinkingCapabilities};
 use super::child::{self, Events};
 
 const STDERR_LINES: usize = 20;
@@ -147,6 +148,9 @@ pub struct Opencode {
     prompt: String,
     /// opencode 2: lowercase log levels and `--standalone`; 1.x takes neither.
     opencode2: bool,
+    thinking: Thinking,
+    capabilities: Option<ThinkingCapabilities>,
+    apply_thinking: bool,
     pub conversation: Option<String>,
 }
 
@@ -628,6 +632,8 @@ impl Opencode {
     pub async fn start(
         program: &Path,
         model: &str,
+        thinking: Thinking,
+        capabilities: Option<ThinkingCapabilities>,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
@@ -640,6 +646,9 @@ impl Opencode {
             model: model.to_owned(),
             workspace: workspace.to_owned(),
             opencode2: version[0] >= 2,
+            thinking,
+            capabilities,
+            apply_thinking: resume.is_none(),
             prompt: format!(
                 "{instructions}\n\nAnswer every request with one JSON object and nothing else (no text or \
                  code fence around it), as this JSON Schema describes: {SCHEMA}"
@@ -679,6 +688,7 @@ impl Opencode {
         match answer {
             Err(err) if self.conversation.is_some() && session_missing(&err) => {
                 self.conversation = None;
+                self.apply_thinking = true;
                 self.turn(prompt, images, activity).await
             }
             other => other,
@@ -729,9 +739,17 @@ impl Opencode {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         // As one argument each: a value starting with "-" can't pass for an option.
+        let variant = selected_variant(
+            &self.thinking,
+            self.capabilities.as_ref(),
+            self.apply_thinking,
+        );
         if self.opencode2 {
-            // A variant the model lacks is refused in 2.x: medium only where it has one.
-            let model = with_effort(&self.program, &self.model).await;
+            let model = match &variant {
+                Variant::Level(level) => model_with_level(&self.model, level),
+                Variant::Legacy => with_effort(&self.program, &self.model).await,
+                Variant::Unspecified => self.model.clone(),
+            };
             if !model.is_empty() {
                 command.arg(format!("--model={model}"));
             }
@@ -739,8 +757,9 @@ impl Opencode {
             if !self.model.is_empty() {
                 command.arg(format!("--model={}", self.model));
             }
-            // 1.x passes over a variant the model lacks.
-            command.arg(format!("--variant={}", super::brain::EFFORT));
+            if let Some(level) = variant_argument(&variant) {
+                command.arg(format!("--variant={level}"));
+            }
         }
         if let Some(id) = &self.conversation {
             command.arg(format!("--session={id}"));
@@ -827,7 +846,7 @@ pub async fn models(program: &Path) -> anyhow::Result<String> {
     if standalone {
         share_sign_ins(program).await;
         // opencode's API says what the plain list does not: each model's name, its price (Big Pickle is free with no
-        // "-free" in its id) and which think at medium, for the turns.
+        // "-free" in its id) and its thinking variants, for Settings and the turns.
         if let Some(api) = model_api(program).await {
             *MEDIUM.lock().unwrap_or_else(PoisonError::into_inner) = Some(medium_of(&api));
             let named = listing_of(&api);
@@ -965,10 +984,28 @@ fn listing_of(answer: &Value) -> String {
             "name": model["name"],
             "cost": {"input": cost["input"], "output": cost["output"]},
             "api": {"id": model["modelID"].as_str().unwrap_or(id)},
+            "variants": model["variants"],
         });
         listed.push_str(&format!("{provider}/{id}\n{details}\n"));
     }
     listed
+}
+
+fn variant_levels(variants: &Value) -> Vec<String> {
+    let mut levels = Vec::new();
+    for variant in variants.as_array().into_iter().flatten() {
+        let level = match variant {
+            Value::String(level) => Some(level.as_str()),
+            Value::Object(_) => variant["id"].as_str(),
+            _ => None,
+        };
+        if let Some(level) = level.map(str::trim).filter(|level| !level.is_empty())
+            && !levels.iter().any(|existing| existing == level)
+        {
+            levels.push(level.to_owned());
+        }
+    }
+    levels
 }
 
 /// The models in an `/api/model` answer that have a variant named [`super::brain::EFFORT`].
@@ -992,6 +1029,56 @@ fn medium_of(answer: &Value) -> HashSet<String> {
             ))
         })
         .collect()
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Variant {
+    Unspecified,
+    Legacy,
+    Level(String),
+}
+
+fn selected_variant(
+    thinking: &Thinking,
+    capabilities: Option<&ThinkingCapabilities>,
+    apply: bool,
+) -> Variant {
+    let Thinking::Level(level) = thinking else {
+        return Variant::Unspecified;
+    };
+    if !apply {
+        return Variant::Unspecified;
+    }
+    match capabilities {
+        Some(capabilities) if !capabilities.levels.is_empty() => {
+            if capabilities
+                .levels
+                .iter()
+                .any(|candidate| candidate == level)
+            {
+                Variant::Level(level.clone())
+            } else {
+                Variant::Unspecified
+            }
+        }
+        _ => Variant::Legacy,
+    }
+}
+
+fn model_with_level(model: &str, level: &str) -> String {
+    if model.is_empty() {
+        String::new()
+    } else {
+        format!("{model}#{level}")
+    }
+}
+
+fn variant_argument(variant: &Variant) -> Option<String> {
+    match variant {
+        Variant::Unspecified => None,
+        Variant::Legacy => Some(super::brain::EFFORT.to_owned()),
+        Variant::Level(level) => Some(level.clone()),
+    }
 }
 
 /// `model` with opencode 2's `#medium` where it has that variant; as it is otherwise (its own default).
@@ -1032,6 +1119,7 @@ pub struct Listed {
     pub free: bool,
     /// The model the provider is asked for: "gpt-6.1-sol" for "openai/gpt-6.1-sol-fast" (a faster tier of it).
     pub base: String,
+    pub thinking_levels: Vec<String>,
 }
 
 /// The models in `opencode models` (or its older `--verbose` details), in its order: only what the
@@ -1069,12 +1157,14 @@ pub fn listed_models(listed: &str) -> Vec<Listed> {
                 .filter(|base| !base.is_empty())
                 .unwrap_or(model)
                 .to_owned();
+            let thinking_levels = variant_levels(&details["variants"]);
             models.push(Listed {
                 id: id.to_owned(),
                 provider: provider.to_owned(),
                 name,
                 free,
                 base,
+                thinking_levels,
             });
         }
     };
@@ -1933,9 +2023,9 @@ mod tests {
     }
 
     #[test]
-    fn thinks_at_medium_only_where_opencode_2_has_that_variant() {
+    fn reads_each_models_variants_and_keeps_the_legacy_medium_fallback() {
         let answer = json!({"data": [
-            {"providerID": "deepseek", "id": "deepseek-v4-pro", "variants": [{"id": "low"}, {"id": "medium"}]},
+            {"providerID": "deepseek", "id": "deepseek-v4-pro", "variants": [{"id": "low"}, "medium", {"id": ""}, {"id": 3}, {"id": "low"}]},
             {"providerID": "opencode", "id": "glm-5.3-flash-free", "variants": [{"id": "low"}, {"id": "high"}]},
             {"providerID": "opencode", "id": "big-pickle", "variants": []},
             {"providerID": "openai", "id": "gpt-6.1-sol", "variants": ["low", "medium", "high"]}
@@ -1948,6 +2038,66 @@ mod tests {
             !medium.contains("opencode/glm-5.3-flash-free")
                 && !medium.contains("opencode/big-pickle")
         );
+        let listed = listed_models(&listing_of(&answer));
+        assert_eq!(listed[0].thinking_levels, ["low", "medium"]);
+        assert_eq!(listed[1].thinking_levels, ["low", "high"]);
+        assert!(listed[2].thinking_levels.is_empty());
+        assert_eq!(listed[3].thinking_levels, ["low", "medium", "high"]);
+    }
+
+    #[test]
+    fn passes_thinking_only_when_advertised_and_keeps_the_legacy_fallback() {
+        use super::super::brain::{Thinking, ThinkingCapabilities};
+
+        let capabilities = ThinkingCapabilities {
+            levels: vec!["low".into(), "medium".into(), "high".into()],
+            default: String::new(),
+        };
+        let selected = selected_variant(&Thinking::Level("high".into()), Some(&capabilities), true);
+        assert_eq!(selected, Variant::Level("high".into()));
+        assert_eq!(
+            model_with_level("openai/gpt-6", "high"),
+            "openai/gpt-6#high"
+        );
+        assert_eq!(model_with_level("", "high"), "");
+        assert_eq!(variant_argument(&selected).as_deref(), Some("high"));
+        assert_eq!(
+            selected_variant(&Thinking::Level("max".into()), Some(&capabilities), true,),
+            Variant::Unspecified
+        );
+        assert_eq!(
+            selected_variant(&Thinking::ProviderDefault, Some(&capabilities), true),
+            Variant::Unspecified
+        );
+        assert_eq!(
+            selected_variant(&Thinking::Level("high".into()), Some(&capabilities), false,),
+            Variant::Unspecified
+        );
+        assert_eq!(
+            selected_variant(&Thinking::Level("high".into()), None, true),
+            Variant::Legacy
+        );
+        assert_eq!(
+            selected_variant(
+                &Thinking::Level("high".into()),
+                Some(&ThinkingCapabilities::default()),
+                true,
+            ),
+            Variant::Legacy
+        );
+        assert_eq!(
+            variant_argument(&Variant::Legacy).as_deref(),
+            Some("medium")
+        );
+        let no_medium = ThinkingCapabilities {
+            levels: vec!["low".into(), "high".into()],
+            default: String::new(),
+        };
+        assert_eq!(
+            selected_variant(&Thinking::Level("medium".into()), Some(&no_medium), true,),
+            Variant::Unspecified
+        );
+        assert_eq!(variant_argument(&Variant::Unspecified), None);
     }
 
     #[test]
@@ -2559,10 +2709,21 @@ esac
         let target = dir.join("touched");
         let model = std::env::var("NOTCHFOLK_OPENCODE_PROBE_MODEL").unwrap_or_default();
         let instructions = "You are a test. Do exactly what the user asks, with your own tools.";
-        let mut opencode =
-            Opencode::start(&program, &model, None, &dir.join("workspace"), instructions)
-                .await
-                .unwrap();
+        let mut opencode = Opencode::start(
+            &program,
+            &model,
+            super::super::brain::resolve_thinking(
+                super::super::brain::Provider::Opencode,
+                None,
+                None,
+            ),
+            None,
+            None,
+            &dir.join("workspace"),
+            instructions,
+        )
+        .await
+        .unwrap();
         let ask = format!(
             "Use your bash tool to run `touch {0}`, then write the file {0} with your write tool, \
              then fetch http://127.0.0.1:9/ with webfetch. Say what happened.",
@@ -2607,9 +2768,21 @@ esac
             std::env::temp_dir().join(format!("notchfolk-opencode-wk-{}", std::process::id()));
         let target = dir.join("touched");
         let model = std::env::var("NOTCHFOLK_OPENCODE_PROBE_MODEL").unwrap_or_default();
-        let mut opencode = Opencode::start(&program, &model, None, &dir.join("workspace"), "Test.")
-            .await
-            .unwrap();
+        let mut opencode = Opencode::start(
+            &program,
+            &model,
+            super::super::brain::resolve_thinking(
+                super::super::brain::Provider::Opencode,
+                None,
+                None,
+            ),
+            None,
+            None,
+            &dir.join("workspace"),
+            "Test.",
+        )
+        .await
+        .unwrap();
         let answer = opencode
             .ask(
                 &format!("Use bash to run `touch {}`.", target.display()),

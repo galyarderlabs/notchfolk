@@ -179,10 +179,20 @@ pub struct Context {
     codex_model: String,
     grok_model: String,
     hermes_model: String,
+    hermes_provider: Option<String>,
     openai_model: String,
     omp_model: String,
     opencode_model: String,
     vibe_model: String,
+    agy_thinking: Option<String>,
+    claude_thinking: Option<String>,
+    codex_thinking: Option<String>,
+    grok_thinking: Option<String>,
+    hermes_thinking: Option<String>,
+    openai_thinking: Option<String>,
+    omp_thinking: Option<String>,
+    opencode_thinking: Option<String>,
+    vibe_thinking: Option<String>,
     custom_instructions: String,
     whisper_model: String,
     /// Which speech recognition answers: "cloud" (an OpenAI-compatible router) or "local" (whisper.cpp).
@@ -211,6 +221,23 @@ pub struct Context {
     windows: Vec<Window>,
     /// The latest notifications, newest first; `None` unless the user lets the AI read them.
     notifications: Option<Vec<Notification>>,
+}
+
+impl Context {
+    /// The provider's thinking choice; `None` when an older extension omitted the additive field.
+    fn thinking(&self, provider: Provider) -> Option<&str> {
+        match provider {
+            Provider::Agy => self.agy_thinking.as_deref(),
+            Provider::Claude => self.claude_thinking.as_deref(),
+            Provider::Codex => self.codex_thinking.as_deref(),
+            Provider::Grok => self.grok_thinking.as_deref(),
+            Provider::Hermes => self.hermes_thinking.as_deref(),
+            Provider::OpenAi => self.openai_thinking.as_deref(),
+            Provider::OhMyPi => self.omp_thinking.as_deref(),
+            Provider::Opencode => self.opencode_thinking.as_deref(),
+            Provider::Vibe => self.vibe_thinking.as_deref(),
+        }
+    }
 }
 
 /// An open window as the extension sends it.
@@ -676,6 +703,78 @@ impl Session {
         self.choice(provider).0
     }
 
+    fn hermes_route(&self, model: &str) -> Option<(brain::ApiRoute, brain::ThinkingCapabilities)> {
+        let catalog = self.catalogs.get(Provider::Hermes.id())?;
+        let selected = self.context.hermes_provider.as_deref()?;
+        let model = if model.is_empty() {
+            if !selected.is_empty() {
+                return None;
+            }
+            catalog.default.as_str()
+        } else {
+            model
+        };
+        let provider = if selected.is_empty() {
+            catalog.default_provider.as_str()
+        } else {
+            selected
+        };
+        let capabilities = catalog.thinking_in(model, provider)?;
+        Some((
+            brain::ApiRoute {
+                provider: provider.to_owned(),
+                model: model.to_owned(),
+            },
+            capabilities,
+        ))
+    }
+
+    fn api_route(&self, provider: Provider, model: &str) -> Option<brain::ApiRoute> {
+        if provider != Provider::Hermes {
+            return None;
+        }
+        self.context.thinking(provider)?;
+        let (route, capabilities) = self.hermes_route(model)?;
+        (!capabilities.levels.is_empty()).then_some(route)
+    }
+
+    fn thinking_capabilities(
+        &self,
+        provider: Provider,
+        model: &str,
+    ) -> Option<brain::ThinkingCapabilities> {
+        if provider == Provider::OpenAi {
+            return None;
+        }
+        if provider == Provider::Hermes {
+            return self
+                .hermes_route(model)
+                .map(|(_, capabilities)| capabilities);
+        }
+        let catalog = self.catalogs.get(provider.id());
+        let model = if model.is_empty()
+            && matches!(
+                provider,
+                Provider::Codex | Provider::Grok | Provider::OhMyPi
+            ) {
+            catalog
+                .map(|catalog| catalog.default.as_str())
+                .unwrap_or(model)
+        } else {
+            model
+        };
+        catalog.and_then(|catalog| catalog.thinking(model))
+    }
+
+    fn thinking(&self, provider: Provider, model: &str) -> brain::Thinking {
+        let capabilities = self.thinking_capabilities(provider, model);
+        brain::resolve_thinking(
+            provider,
+            self.context.thinking(provider),
+            capabilities.as_ref(),
+        )
+    }
+
     /// The model picked in Settings for `provider` (or its default), unless its plan lacks it or it
     /// refused it: then the default, and the pick it stands in for. The pick is never changed.
     fn choice(&self, provider: Provider) -> (String, Option<String>) {
@@ -696,8 +795,14 @@ impl Session {
             .get(provider.id())
             .filter(|c| !c.models.is_empty());
         let wanted = match provider {
-            // agy's efforts are models of their own: one picked at another, at medium.
-            Provider::Agy if !picked.is_empty() => models::agy_medium(picked),
+            // A listed variant keeps its canonical id; an older saved effort maps to medium when needed.
+            Provider::Agy if !picked.is_empty() => {
+                if catalog.is_some_and(|catalog| catalog.allows(picked)) {
+                    picked.clone()
+                } else {
+                    models::agy_medium(picked)
+                }
+            }
             _ if !picked.is_empty() => picked.clone(),
             // The account's default (never Fable), else Sonnet: Claude Code's own could be Fable.
             // Codex's, the user's own Codex's model.
@@ -719,7 +824,8 @@ impl Session {
                 *by == provider && refused == model && *then == signature
             });
             !(provider == Provider::Claude && models::is_fable(model))
-                && catalog.is_none_or(|c| c.allows(model))
+                && (matches!(provider, Provider::Hermes | Provider::OhMyPi)
+                    || catalog.is_none_or(|c| c.allows(model)))
                 && !refused
         };
         if usable(&wanted) {
@@ -2140,10 +2246,18 @@ async fn start_brain(
     let workspace = data_dir().join("assistant");
     session.catalogs = models::current();
     let (model, instead_of) = session.choice(provider);
+    let capabilities = session.thinking_capabilities(provider, &model);
+    let thinking = session.thinking(provider, &model);
+    let route = session.api_route(provider, &model);
     let instructions = session.instructions();
     let started = Brain::start(
         provider,
         &model,
+        brain::ThinkingSelection {
+            thinking,
+            capabilities,
+            route,
+        },
         session.conversation.as_deref(),
         &workspace,
         &instructions,
@@ -2675,6 +2789,7 @@ fn or<'a>(value: &'a str, fallback: &'a str) -> &'a str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     /// A folder of its own for a test's conversation and pictures.
     fn folder(name: &str) -> PathBuf {
@@ -2704,6 +2819,390 @@ mod tests {
     }
 
     #[test]
+    fn thinking_context_distinguishes_absent_empty_and_selected_levels() {
+        let absent: Context = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.thinking(Provider::Vibe), None);
+
+        let default: Context = serde_json::from_str(r#"{"vibe_thinking":""}"#).unwrap();
+        assert_eq!(default.thinking(Provider::Vibe), Some(""));
+
+        let selected: Context =
+            serde_json::from_str(r#"{"vibe_thinking":"high","claude_thinking":"low"}"#).unwrap();
+        assert_eq!(selected.thinking(Provider::Vibe), Some("high"));
+        assert_eq!(selected.thinking(Provider::Claude), Some("low"));
+        assert_eq!(selected.thinking(Provider::Codex), None);
+    }
+
+    #[test]
+    fn hermes_route_context_is_additive() {
+        let absent: Context = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.hermes_provider, None);
+        let default: Context = serde_json::from_str(r#"{"hermes_provider":""}"#).unwrap();
+        assert_eq!(default.hermes_provider.as_deref(), Some(""));
+        let selected: Context =
+            serde_json::from_str(r#"{"hermes_provider":"custom:lab"}"#).unwrap();
+        assert_eq!(selected.hermes_provider.as_deref(), Some("custom:lab"));
+    }
+
+    #[test]
+    fn hermes_thinking_uses_only_the_selected_advertised_route() {
+        let mut session = Session::default();
+        session.context.hermes_thinking = Some("high".into());
+        let mut catalog = catalog("", &["vendor/shared", "vendor/plain"]);
+        catalog.default_provider = "openrouter".into();
+        catalog.providers = BTreeMap::from([
+            ("openrouter".into(), "OpenRouter".into()),
+            ("custom:lab".into(), "Lab".into()),
+        ]);
+        catalog.models[0].provider = "openrouter".into();
+        catalog.models[0].thinking_levels = vec!["low".into(), "high".into()];
+        catalog.models[1].provider = "openrouter".into();
+        catalog.models.push(models::Model {
+            id: "vendor/shared".into(),
+            name: "vendor/shared".into(),
+            provider: "custom:lab".into(),
+            thinking_levels: vec!["medium".into(), "max".into()],
+            ..models::Model::default()
+        });
+        session.catalogs.insert("hermes".into(), catalog);
+
+        assert!(
+            session
+                .thinking_capabilities(Provider::Hermes, "vendor/shared")
+                .is_none()
+        );
+        session.context.hermes_provider = Some("custom:lab".into());
+        assert_eq!(
+            session
+                .thinking_capabilities(Provider::Hermes, "vendor/shared")
+                .unwrap()
+                .levels,
+            ["medium", "max"]
+        );
+        assert_eq!(
+            session.thinking(Provider::Hermes, "vendor/shared"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.hermes_thinking.as_deref(), Some("high"));
+
+        session.context.hermes_thinking = Some("medium".into());
+        assert_eq!(
+            session.thinking(Provider::Hermes, "vendor/shared"),
+            brain::Thinking::Level("medium".into())
+        );
+        assert_eq!(
+            session.api_route(Provider::Hermes, "vendor/shared"),
+            Some(brain::ApiRoute {
+                provider: "custom:lab".into(),
+                model: "vendor/shared".into(),
+            })
+        );
+        assert!(
+            session
+                .thinking_capabilities(Provider::Hermes, "")
+                .is_none()
+        );
+        assert_eq!(session.api_route(Provider::Hermes, ""), None);
+
+        session.context.hermes_provider = Some(String::new());
+        session.context.hermes_thinking = Some("high".into());
+        assert_eq!(
+            session.thinking(Provider::Hermes, ""),
+            brain::Thinking::Level("high".into())
+        );
+        assert_eq!(
+            session.api_route(Provider::Hermes, ""),
+            Some(brain::ApiRoute {
+                provider: "openrouter".into(),
+                model: "vendor/shared".into(),
+            })
+        );
+
+        session.context.hermes_provider = Some("missing".into());
+        assert!(
+            session
+                .thinking_capabilities(Provider::Hermes, "vendor/shared")
+                .is_none()
+        );
+        assert_eq!(session.api_route(Provider::Hermes, "vendor/shared"), None);
+        assert_eq!(
+            session.thinking(Provider::Hermes, "vendor/shared"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.hermes_thinking.as_deref(), Some("high"));
+    }
+
+    #[test]
+    fn hermes_manual_model_ids_are_not_rejected_by_the_route_catalog() {
+        let mut session = Session::default();
+        session
+            .catalogs
+            .insert("hermes".into(), catalog("", &["vendor/shared"]));
+        session.context.hermes_model = "manual/model".into();
+        assert_eq!(session.model(Provider::Hermes), "manual/model");
+    }
+
+    #[test]
+    fn openai_compatible_thinking_stays_legacy_without_a_verified_contract() {
+        let mut session = Session::default();
+        session.context.openai_thinking = Some("high".into());
+        let mut catalog = catalog("", &["vendor/reasoning"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "high".into()];
+        session.catalogs.insert("openai-compatible".into(), catalog);
+
+        assert!(
+            session
+                .thinking_capabilities(Provider::OpenAi, "vendor/reasoning")
+                .is_none()
+        );
+        assert_eq!(
+            session.thinking(Provider::OpenAi, "vendor/reasoning"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(
+            session.api_route(Provider::OpenAi, "vendor/reasoning"),
+            None
+        );
+        assert_eq!(session.context.openai_thinking.as_deref(), Some("high"));
+    }
+
+    #[test]
+    fn vibe_thinking_uses_the_selected_models_advertised_capabilities() {
+        let mut session = Session::default();
+        session.context.vibe_model = "model-a".into();
+        session.context.vibe_thinking = Some("high".into());
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::ProviderDefault
+        );
+
+        let mut catalog = catalog("", &["model-a", "model-b"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        catalog.models[0].thinking_default = "medium".into();
+        catalog.models[1].thinking_levels = vec!["off".into(), "max".into()];
+        catalog.models[1].thinking_default = "off".into();
+        session.catalogs.insert("vibe".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::Level("high".into())
+        );
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-b"),
+            brain::Thinking::ProviderDefault
+        );
+
+        session.context.vibe_thinking = Some("max".into());
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-b"),
+            brain::Thinking::Level("max".into())
+        );
+        assert_eq!(session.context.vibe_thinking.as_deref(), Some("max"));
+        session.context.vibe_thinking = Some("medium".into());
+        assert_eq!(
+            session.thinking(Provider::Vibe, "model-a"),
+            brain::Thinking::Level("medium".into())
+        );
+    }
+
+    #[test]
+    fn codex_thinking_uses_the_catalog_default_without_rewriting_saved_choices() {
+        let mut session = Session::default();
+        session.context.codex_thinking = Some("high".into());
+        let mut catalog = catalog("Pro", &["gpt-6", "gpt-5"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        catalog.models[0].thinking_default = "medium".into();
+        session.catalogs.insert("codex".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::Level("high".into())
+        );
+        session.context.codex_thinking = Some("max".into());
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.codex_thinking.as_deref(), Some("max"));
+        session.context.codex_thinking = Some(String::new());
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::ProviderDefault
+        );
+        session.context.codex_thinking = None;
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::Level("medium".into())
+        );
+        session.context.codex_thinking = Some("high".into());
+        session.catalogs.get_mut("codex").unwrap().models[0]
+            .thinking_levels
+            .clear();
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::Level("medium".into())
+        );
+        assert_eq!(session.context.codex_thinking.as_deref(), Some("high"));
+    }
+
+    #[test]
+    fn grok_thinking_uses_the_catalog_default_without_rewriting_saved_choices() {
+        let mut session = Session::default();
+        session.context.grok_thinking = Some("deep".into());
+        let mut catalog = catalog("SuperGrok", &["grok-4.7", "grok-4.6"]);
+        catalog.models[0].thinking_levels =
+            vec!["low".into(), "medium".into(), "high".into(), "deep".into()];
+        catalog.models[0].thinking_default = "high".into();
+        session.catalogs.insert("grok".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Grok, ""),
+            brain::Thinking::Level("deep".into())
+        );
+        session.context.grok_thinking = Some("max".into());
+        assert_eq!(
+            session.thinking(Provider::Grok, ""),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.grok_thinking.as_deref(), Some("max"));
+        session.catalogs.get_mut("grok").unwrap().models[0]
+            .thinking_levels
+            .clear();
+        assert_eq!(
+            session.thinking(Provider::Grok, ""),
+            brain::Thinking::Level("medium".into())
+        );
+        assert_eq!(session.context.grok_thinking.as_deref(), Some("max"));
+    }
+
+    #[test]
+    fn agy_listed_variant_keeps_its_catalog_id_and_capabilities() {
+        let mut session = Session::default();
+        session.context.agy_model = "gemini-4-argon-high".into();
+        session.context.agy_thinking = Some("high".into());
+        let mut catalog = catalog("", &["gemini-4-argon-high"]);
+        catalog.default = "gemini-4-argon-high".into();
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        session.catalogs.insert("agy".into(), catalog);
+
+        assert_eq!(
+            session.choice(Provider::Agy),
+            ("gemini-4-argon-high".into(), None)
+        );
+        assert_eq!(
+            session.thinking(Provider::Agy, "gemini-4-argon-high"),
+            brain::Thinking::Level("high".into())
+        );
+    }
+
+    #[test]
+    fn agy_saved_effort_falls_back_without_rewriting_it() {
+        let mut session = Session::default();
+        session.context.agy_thinking = Some("max".into());
+        let mut catalog = catalog("", &["gemini-4-argon-medium"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        catalog.models[0].thinking_default = "medium".into();
+        session.catalogs.insert("agy".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Agy, "gemini-4-argon-medium"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.agy_thinking.as_deref(), Some("max"));
+        session.context.agy_thinking = Some("high".into());
+        assert_eq!(
+            session.thinking(Provider::Agy, "gemini-4-argon-medium"),
+            brain::Thinking::Level("high".into())
+        );
+        session.context.agy_thinking = None;
+        assert_eq!(
+            session.thinking(Provider::Agy, "gemini-4-argon-medium"),
+            brain::Thinking::Level("medium".into())
+        );
+    }
+
+    #[test]
+    fn opencode_saved_variant_falls_back_without_rewriting_it() {
+        let mut session = Session::default();
+        session.context.opencode_thinking = Some("max".into());
+        let mut catalog = catalog("", &["openai/gpt-6"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        session.catalogs.insert("opencode".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.opencode_thinking.as_deref(), Some("max"));
+        session.context.opencode_thinking = Some("high".into());
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::Level("high".into())
+        );
+        session.context.opencode_thinking = Some(String::new());
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::ProviderDefault
+        );
+        session.context.opencode_thinking = None;
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::Level("medium".into())
+        );
+        session.context.opencode_thinking = Some("max".into());
+        session.catalogs.get_mut("opencode").unwrap().models[0]
+            .thinking_levels
+            .clear();
+        assert_eq!(
+            session.thinking(Provider::Opencode, "openai/gpt-6"),
+            brain::Thinking::Level("medium".into())
+        );
+        assert_eq!(session.context.opencode_thinking.as_deref(), Some("max"));
+    }
+
+    #[test]
+    fn omp_thinking_uses_the_current_default_without_rewriting_saved_choices() {
+        let mut session = Session::default();
+        session.context.omp_thinking = Some("high".into());
+        let mut catalog = catalog("", &["openai/gpt-6"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "high".into()];
+        catalog.models[0].thinking_default = "high".into();
+        session.catalogs.insert("oh-my-pi".into(), catalog);
+        assert_eq!(
+            session
+                .thinking_capabilities(Provider::OhMyPi, "")
+                .unwrap()
+                .levels,
+            ["low", "high"]
+        );
+        assert_eq!(
+            session.thinking(Provider::OhMyPi, ""),
+            brain::Thinking::Level("high".into())
+        );
+        session.context.omp_thinking = Some("max".into());
+        assert_eq!(
+            session.thinking(Provider::OhMyPi, ""),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.omp_thinking.as_deref(), Some("max"));
+        session.context.omp_thinking = None;
+        assert_eq!(
+            session.thinking(Provider::OhMyPi, ""),
+            brain::Thinking::ProviderDefault
+        );
+    }
+
+    #[test]
+    fn omp_keeps_its_default_and_manual_model_ids_outside_the_catalog() {
+        let mut session = Session::default();
+        session
+            .catalogs
+            .insert("oh-my-pi".into(), catalog("", &["openai/gpt-6"]));
+        assert_eq!(session.model(Provider::OhMyPi), "");
+        session.context.omp_model = "manual/model".into();
+        assert_eq!(session.model(Provider::OhMyPi), "manual/model");
+    }
+
+    #[test]
     fn a_refused_model_gives_way_to_the_default() {
         let mut session = Session::default();
         session.context.codex_model = "gpt-9".into();
@@ -2728,9 +3227,11 @@ mod tests {
                 .map(|id| models::Model {
                     id: (*id).into(),
                     name: (*id).into(),
+                    ..models::Model::default()
                 })
                 .collect(),
             checked_ms: 1,
+            ..models::Catalog::default()
         }
     }
 

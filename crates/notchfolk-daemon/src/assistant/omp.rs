@@ -16,9 +16,28 @@ use tokio::process::{ChildStdin, ChildStdout, Command};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::answer::Answer;
+use super::brain::{Thinking, ThinkingCapabilities};
 use super::child::{self, Events, Group};
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
+const EFFORT_LEVELS: [&str; 7] = [
+    "minimal",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "persistent",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    pub id: String,
+    pub name: String,
+    pub thinking_levels: Vec<String>,
+    pub thinking_default: String,
+    pub current: bool,
+}
 
 pub struct Omp {
     _child: Group,
@@ -32,6 +51,8 @@ impl Omp {
     pub async fn start(
         program: &Path,
         model: &str,
+        thinking: &Thinking,
+        capabilities: Option<&ThinkingCapabilities>,
         resume: Option<&str>,
         workspace: &Path,
         instructions: &str,
@@ -69,6 +90,7 @@ impl Omp {
         if !model.is_empty() {
             command.args(["--model", model]);
         }
+        thinking_args(&mut command, thinking, capabilities, resume);
         command
             .current_dir(workspace)
             .stdin(Stdio::piped())
@@ -267,11 +289,42 @@ impl Omp {
         Some(self.session_dir.to_string_lossy().into_owned())
     }
 
+    pub async fn discover(program: &Path) -> anyhow::Result<Vec<Listed>> {
+        let workspace = crate::store::data_dir().join("assistant");
+        let mut omp = Self::start(
+            program,
+            "",
+            &Thinking::ProviderDefault,
+            None,
+            None,
+            &workspace,
+            "",
+        )
+        .await?;
+        let result: anyhow::Result<Vec<Listed>> = async {
+            let mut models = omp.models().await?;
+            let current = omp.current_model().await;
+            merge_current_model(&mut models, current);
+            Ok(models)
+        }
+        .await;
+        let dir = omp.conversation();
+        drop(omp);
+        if let Some(dir) = dir {
+            Self::forget(&dir);
+        }
+        result
+    }
+
+    async fn current_model(&mut self) -> Option<Listed> {
+        let response = self.command(json!({"type": "get_state"})).await.ok()?;
+        parse_current_model(&response)
+    }
+
     /// Lists OMP's available models via `get_available_models` (see the
     /// Oh My Pi RPC reference): the command waits for background model
-    /// discovery before returning. Values are `provider/id`, the format the
-    /// assistant settings entry already documents for OMP's model field.
-    pub async fn models(&mut self) -> anyhow::Result<Vec<String>> {
+    /// discovery before returning, with each model's verified thinking ladder.
+    pub async fn models(&mut self) -> anyhow::Result<Vec<Listed>> {
         let response = self
             .command(json!({"type": "get_available_models"}))
             .await?;
@@ -295,6 +348,30 @@ impl Omp {
             return;
         }
         let _ = std::fs::remove_dir_all(path);
+    }
+}
+
+fn thinking_args(
+    command: &mut Command,
+    thinking: &Thinking,
+    capabilities: Option<&ThinkingCapabilities>,
+    resume: Option<&str>,
+) {
+    if resume.is_some() {
+        return;
+    }
+    let Thinking::Level(level) = thinking else {
+        return;
+    };
+    let Some(capabilities) = capabilities else {
+        return;
+    };
+    if capabilities
+        .levels
+        .iter()
+        .any(|candidate| candidate == level)
+    {
+        command.args(["--thinking", level]);
     }
 }
 
@@ -383,7 +460,7 @@ fn approval_choice(options: &Value, allow: bool) -> Option<String> {
 /// (`provider`, `id`, `name`, ...); a bare array is accepted too, so an older
 /// server shape still yields a list instead of an error. Entries without an
 /// id are skipped; the value is `provider/id` when a provider is present.
-fn parse_available_models(response: &Value) -> Vec<String> {
+fn parse_available_models(response: &Value) -> Vec<Listed> {
     let models = response["data"]["models"]
         .as_array()
         .or_else(|| response["data"].as_array())
@@ -393,14 +470,73 @@ fn parse_available_models(response: &Value) -> Vec<String> {
     };
     models
         .iter()
-        .filter_map(|model| {
-            let id = model["id"].as_str().filter(|id| !id.is_empty())?;
-            Some(match model["provider"].as_str().filter(|p| !p.is_empty()) {
-                Some(provider) => format!("{provider}/{id}"),
-                None => id.to_owned(),
-            })
-        })
+        .filter_map(|model| parse_listed_model(model, false))
         .collect()
+}
+
+fn parse_current_model(response: &Value) -> Option<Listed> {
+    if response["success"] != true {
+        return None;
+    }
+    parse_listed_model(&response["data"]["model"], true)
+}
+
+fn merge_current_model(models: &mut Vec<Listed>, current: Option<Listed>) {
+    let Some(current) = current else {
+        return;
+    };
+    for model in models.iter_mut() {
+        model.current = false;
+    }
+    if let Some(existing) = models.iter_mut().find(|model| model.id == current.id) {
+        *existing = current;
+    } else {
+        models.push(current);
+    }
+}
+
+fn parse_listed_model(model: &Value, current: bool) -> Option<Listed> {
+    let model_id = model["id"].as_str().filter(|id| !id.is_empty())?;
+    let id = match model["provider"].as_str().filter(|p| !p.is_empty()) {
+        Some(provider) => format!("{provider}/{model_id}"),
+        None => model_id.to_owned(),
+    };
+    let name = model["name"]
+        .as_str()
+        .filter(|name| !name.is_empty())
+        .unwrap_or(&id)
+        .to_owned();
+    let thinking = &model["thinking"];
+    let verified = model["reasoning"].as_bool() == Some(true)
+        && matches!(thinking["unverified"], Value::Null | Value::Bool(false));
+    let mut thinking_levels = Vec::new();
+    if verified {
+        for level in thinking["efforts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(str::trim)
+            .filter(|level| !level.is_empty())
+            .filter(|level| EFFORT_LEVELS.contains(level))
+        {
+            if !thinking_levels.iter().any(|existing| existing == level) {
+                thinking_levels.push(level.to_owned());
+            }
+        }
+    }
+    let thinking_default = thinking["defaultLevel"]
+        .as_str()
+        .filter(|default| thinking_levels.iter().any(|level| level == default))
+        .unwrap_or_default()
+        .to_owned();
+    Some(Listed {
+        id,
+        name,
+        thinking_levels,
+        thinking_default,
+        current,
+    })
 }
 
 fn message_text(message: &Value) -> String {
@@ -432,17 +568,119 @@ mod tests {
                 {"name": "No id, skipped", "provider": "anthropic"}
             ]}
         });
-        assert_eq!(
-            parse_available_models(&response),
-            ["anthropic/claude-sonnet-4-5", "openai/gpt-5"]
-        );
+        let models = parse_available_models(&response);
+        let ids: Vec<&str> = models.iter().map(|model| model.id.as_str()).collect();
+        assert_eq!(ids, ["anthropic/claude-sonnet-4-5", "openai/gpt-5"]);
     }
 
     #[test]
     fn parses_a_bare_array_and_ignores_unknown_shapes() {
         let bare = json!({"data": [{"id": "x-1"}]});
-        assert_eq!(parse_available_models(&bare), ["x-1"]);
+        let models = parse_available_models(&bare);
+        assert_eq!(models[0].id, "x-1");
         assert!(parse_available_models(&json!({"data": {}})).is_empty());
         assert!(parse_available_models(&json!({})).is_empty());
+    }
+
+    #[test]
+    fn reads_only_verified_thinking_ladders() {
+        let response = json!({"data": {"models": [
+            {"id": "reasoning", "provider": "p", "name": "Reasoning", "reasoning": true,
+             "thinking": {"efforts": ["low", "medium", "high", "low", "", 3, "turbo", "--config"], "defaultLevel": "medium"}},
+            {"id": "unverified", "provider": "p", "reasoning": true,
+             "thinking": {"efforts": ["high"], "unverified": true}},
+            {"id": "plain", "provider": "p", "reasoning": false,
+             "thinking": {"efforts": ["high"]}},
+            {"id": "unknown", "provider": "p", "reasoning": true}
+        ]}});
+        let models = parse_available_models(&response);
+        assert_eq!(models[0].thinking_levels, ["low", "medium", "high"]);
+        assert_eq!(models[0].thinking_default, "medium");
+        assert!(models[1].thinking_levels.is_empty());
+        assert!(models[2].thinking_levels.is_empty());
+        assert!(models[3].thinking_levels.is_empty());
+    }
+
+    #[test]
+    fn reads_the_current_models_thinking() {
+        let state = json!({"success": true, "data": {"model": {
+            "id": "gpt-6", "provider": "openai", "name": "GPT-6", "reasoning": true,
+            "thinking": {"efforts": ["low", "high"], "defaultLevel": "high"}
+        }}});
+        let current = parse_current_model(&state).unwrap();
+        assert_eq!(current.id, "openai/gpt-6");
+        assert_eq!(current.thinking_levels, ["low", "high"]);
+        assert_eq!(current.thinking_default, "high");
+        assert!(current.current);
+        assert!(parse_current_model(&json!({"success": false})).is_none());
+    }
+
+    #[test]
+    fn current_model_replaces_or_joins_the_catalog_without_duplicates() {
+        fn listed(id: &str, name: &str, current: bool) -> Listed {
+            Listed {
+                id: id.into(),
+                name: name.into(),
+                thinking_levels: Vec::new(),
+                thinking_default: String::new(),
+                current,
+            }
+        }
+
+        let mut models = vec![listed("openai/gpt-6", "GPT-6", false)];
+        let mut current = listed("openai/gpt-6", "GPT-6 live", true);
+        current.thinking_levels = vec!["high".into()];
+        merge_current_model(&mut models, Some(current));
+        assert_eq!(models.len(), 1);
+        assert_eq!(models[0].name, "GPT-6 live");
+        assert_eq!(models[0].thinking_levels, ["high"]);
+        assert!(models[0].current);
+        merge_current_model(
+            &mut models,
+            Some(listed("anthropic/claude", "Claude", true)),
+        );
+        assert_eq!(models.len(), 2);
+        assert!(!models[0].current);
+        assert_eq!(models[1].id, "anthropic/claude");
+        assert!(models[1].current);
+    }
+
+    #[test]
+    fn passes_only_advertised_thinking_to_a_new_omp() {
+        use super::super::brain::{Thinking, ThinkingCapabilities};
+
+        fn args(
+            thinking: &Thinking,
+            capabilities: Option<&ThinkingCapabilities>,
+            resume: Option<&str>,
+        ) -> Vec<String> {
+            let mut command = Command::new("omp");
+            super::thinking_args(&mut command, thinking, capabilities, resume);
+            command
+                .as_std()
+                .get_args()
+                .map(|arg| arg.to_string_lossy().into_owned())
+                .collect()
+        }
+
+        let capabilities = ThinkingCapabilities {
+            levels: vec!["low".into(), "medium".into(), "high".into()],
+            default: "medium".into(),
+        };
+        assert_eq!(
+            args(&Thinking::Level("high".into()), Some(&capabilities), None),
+            ["--thinking", "high"]
+        );
+        assert!(args(&Thinking::ProviderDefault, Some(&capabilities), None).is_empty());
+        assert!(args(&Thinking::Level("max".into()), Some(&capabilities), None).is_empty());
+        assert!(args(&Thinking::Level("high".into()), None, None).is_empty());
+        assert!(
+            args(
+                &Thinking::Level("high".into()),
+                Some(&capabilities),
+                Some("session"),
+            )
+            .is_empty()
+        );
     }
 }

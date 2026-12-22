@@ -8,6 +8,10 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Added
+
+- **Per-provider thinking levels.** Settings → Assistant can offer the thinking levels a selected provider/model actually advertises, with Medium initially when available and an explicit Provider default. Unsupported saved choices fall back without being rewritten, unknown capabilities keep the row hidden and legacy behavior, and changes apply to new conversations only. Hermes supports exact advertised provider/model routes through `model_options.reasoning_effort`; generic OpenAI-compatible/BYOK endpoints remain legacy because no uniform capability contract is verified. See `docs/thinking-levels.md` for sources and provider limits.
+
 ### Fixed
 
 - **Split pills include a timer on its own.** With Split pills on, a running or paused timer gets its own capsule even without music, a call, or a recording. An idle timer still shows no capsule, and music alone keeps one pill.
