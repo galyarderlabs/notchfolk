@@ -18,7 +18,7 @@
  * ones ("11:10" and "notchfolk-0.9.1" would space out). */
 .notchfolk-compact-clock, .notchfolk-header-time, .notchfolk-recording-time,
 .notchfolk-timer-time, .notchfolk-stepper-value, .notchfolk-time, .notchfolk-volume-text, .notchfolk-peek-value,
-.notchfolk-call-duration, .notchfolk-cal-event-time, .notchfolk-cal-day, .notchfolk-usage-percent,
+.notchfolk-call-duration, .notchfolk-cal-event-at, .notchfolk-cal-event-time, .notchfolk-cal-day, .notchfolk-usage-percent,
 .notchfolk-calorie-total, .notchfolk-calorie-kcal, .notchfolk-prayer-card-time,
 .notchfolk-calorie-ring-val, .notchfolk-prayer-card-countdown {
   font-feature-settings: "tnum";
@@ -1303,10 +1303,10 @@
 }
 
 .notchfolk-cal-today:hover { background-color: #3a3a3c; }
-/* Its + over the rows' dots and icons, its text where their titles start (.notchfolk-cal-event-dot). */
+/* Its + over the rows' colour bars and icons, its text where their titles start (.notchfolk-cal-event-bar). */
 /* 30 px however its text measures, its text centred in it (as the Shelf's search field). */
 .notchfolk-cal-add { height: 30px; min-height: 0; padding: 0 12px 0 11px; font-size: 13px; }
-/* A title on 2 lines: a rounded box, its corners as the one-line pill's. */
+/* A title on several lines: a rounded box, its corners as the one-line pill's. */
 .notchfolk-cal-add.notchfolk-cal-add-tall { border-radius: 15px; }
 .notchfolk-cal-controls { spacing: 8px; }
 .notchfolk-cal-form { spacing: 4px; }
@@ -1367,23 +1367,32 @@
 .notchfolk-cal-scroll { -st-vfade-offset: 14px; }
 .notchfolk-cal-events { spacing: 3px; padding-bottom: 2px; }
 
-/* An event: its calendar's colour as a dot (set in
- * calendar.js), on a row like the world clocks'. */
+/* An event: its start time, calendar-colour bar, full title, and duration. */
 .notchfolk-cal-event {
   spacing: 8px;
   padding: 4px 8px 4px 10px;
-  /* 26 px on one line; a title on 2 grows it, its text 6 px or more from the edges. */
+  /* 26 px on one line; a longer title grows the row, its text 6 px or more from the edges. */
   min-height: 18px;
   border-radius: 7px;
   background-color: rgba(255, 255, 255, 0.07);
 }
 
-/* In a 16 px slot, as the world clocks' icons, so every row's title starts at the same place. */
-.notchfolk-cal-event-dot, .notchfolk-cal-target-row .notchfolk-cal-target-dot { width: 7px; height: 7px; border-radius: 4px; margin: 0 5px 0 4px; }
-/* Kept in Notchfolk until its calendar is in reach: a ring of that one's colour. */
-.notchfolk-cal-event-dot.waiting { width: 4px; height: 4px; border: 1.5px solid transparent; background-color: transparent; }
+.notchfolk-cal-target-row .notchfolk-cal-target-dot { width: 7px; height: 7px; border-radius: 4px; margin: 0 5px 0 4px; }
+/* When it starts, the times in one column: as wide as "All day", or a time with AM / PM. */
+.notchfolk-cal-event-at { font-size: 12px; font-weight: 500; font-feature-settings: "tnum"; color: rgba(255, 255, 255, 0.65); width: 3.6em; }
+.notchfolk-cal-12h .notchfolk-cal-event-at { width: 4.9em; }
+/* Its calendar's colour; kept in Notchfolk until its calendar is in reach, only its outline. */
+.notchfolk-cal-event-bar { width: 3px; min-height: 14px; margin: 1px 0; border-radius: 2px; }
+.notchfolk-cal-event-bar.waiting { width: 1px; min-height: 12px; border: 1px solid transparent; background-color: transparent; }
+/* The current time sits between events, in the start-time column, then runs to the list's edge. */
+.notchfolk-cal-now { padding: 0 0 0 10px; }
+.notchfolk-cal-now-time { font-size: 11px; font-weight: 700; color: #ff453a; margin-right: 7px; }
+.notchfolk-cal-now-dot { width: 5px; height: 5px; border-radius: 3px; background-color: #ff453a; }
+.notchfolk-cal-now-rule { height: 1px; background-color: #ff453a; }
+.notchfolk-cal-hidden { font-size: 10.5px; font-weight: 500; color: rgba(255, 255, 255, 0.45); }
 .notchfolk-cal-event-title { font-size: 13px; font-weight: 600; }
 .notchfolk-cal-event-time { font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.65); }
+.notchfolk-cal-event-time.notchfolk-cal-event-now { color: #30d158; font-weight: 600; }
 /* World clocks, in place of the events: as their rows, untinted. */
 .notchfolk-cal-world-toggle { padding: 4px; border-radius: 999px; transition-duration: 120ms; }
 .notchfolk-cal-world-toggle:hover { background-color: rgba(255, 255, 255, 0.1); }
@@ -1833,6 +1842,9 @@
 .notchfolk-page.notchfolk-large .notchfolk-cal-target-name { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-cal-target-row-name { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-cal-target-row-account { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-event-at { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-now-time { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-hidden { font-size: 12px; }
 .notchfolk-page.notchfolk-large .notchfolk-cal-event-title { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-cal-event-time { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-cal-world-city { font-size: 14.5px; }
@@ -2025,7 +2037,9 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-preview,
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-target-arrow { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-target-row-account { color: rgba(255, 255, 255, 0.64); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-cal-event-time { color: rgba(255, 255, 255, 0.77); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-cal-event-time,
+#notchfolkIsland.notchfolk-translucent .notchfolk-cal-event-at { color: rgba(255, 255, 255, 0.77); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-cal-event-time.notchfolk-cal-event-now { color: #30d158; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-world-meta,
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-world-chip-city,
 #notchfolkIsland.notchfolk-translucent .notchfolk-cal-empty { color: rgba(255, 255, 255, 0.7); }

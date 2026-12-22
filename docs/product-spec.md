@@ -892,32 +892,36 @@ midnight.
 
 **Calendar** (title "Calendar"), as a calendar widget. Left: the
 month in red capitals with the year (click: back to today) and ‹ › to move
-between months; the week's day letters (from the locale's first weekday,
+between months, aligned with the first and last date columns; the week's day letters (from the locale's first weekday,
 weekends dimmer); the days, aligned to the top so the bottom date stays reachable at larger text sizes, today in a red circle, the chosen day in a grey
 one, a dot under days with events; the weeks share 105 px, 21 px each for
 five, while a six-week month takes 17 px rows and days so it fits the page. Right: the chosen day ("Today, 20
 October"; "Tomorrow", "Yesterday", or its weekday), a **Today** pill when
 away from it, and a field to add an event (the hint says "e.g. Dinner 8:00 pm";
 also "Standup 9:00-9:15", "Gym at 7pm", "Dinner 1930" (four digits last, not
-a year such as 2015); without a time it is all day). The title wraps to two
-lines at most, a third is refused and a paste is cut to what fits. **Add** and
+a year such as 2015); without a time it is all day). The whole title is kept and
+wraps to four lines at most; further lines scroll with the caret rather than being
+refused or cut. **Add** and
 **All day** stay dimmed until the field has a title. As a line is typed, the field
 shows, grey, before the chip, when it takes place as it will be read ("8:00
 PM", "All day"; nothing for a time alone), preserving Notchfolk's natural-language
 start, end and all-day parsing. **Time** opens a compact row with Start, End
 and an All day toggle, first filled with now and the next whole hour; a valid
 Start with no later End gets that next whole hour. An explicit time keeps the
-title whole and is sent separately from it. While the row or a second title
-line is open, the page widens and grows enough that nothing is cut, then returns
-to its usual size. The day's events are grey rows with a dot of their calendar's
-colour: title (up to two lines, "…" only at the end of the second, the row as
-tall as its lines), and "All day" or the time on the right ("9:00 – 10:00 AM"
-on a 12-hour clock). Finished events recede. Enter clears the field at once and
+title whole and is sent separately from it. While the row, further title lines,
+or four event rows are open, the page widens and grows enough that nothing is cut,
+then returns to its usual size. The day's events are grey rows with a start-time
+column, a bar of their calendar's colour as tall as the full wrapped title, and
+the duration on the right. The current event says "now" in green; the next also
+shows its start countdown. On today, a red current-time line sits between the
+events that have begun and those still to start. Four events show at once; more
+scroll, with a count of the rows below or earlier above. Finished events recede.
+Enter clears the field at once and
 shows the event, faint, until its calendar lists it (or 30 seconds at most), so
 a slow server never invites a second Enter. With the account's calendar out of
-reach (offline, its server down) the event is kept in Notchfolk with a ring of
-that calendar's colour for its dot, the field says "Offline · syncs once
-online" a moment, and `notchfolkd` sends it there once in reach (then the ring
+reach (offline, its server down) the event is kept in Notchfolk with an outlined
+bar of that calendar's colour, the field says "Offline · syncs once
+online" a moment, and `notchfolkd` sends it there once in reach (then the outline
 gives way to the calendar's own event). Events come from the desktop's calendars
 (Evolution, and accounts added in Settings → Online Accounts such as Google; in
 each calendar's own colour) and Notchfolk's own (orange), kept by `notchfolkd`
