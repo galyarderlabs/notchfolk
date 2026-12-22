@@ -140,6 +140,12 @@ test('calendar list padding scales its CSS length without shrinking the stage-pi
     assert.equal(Number.parseFloat(style) * displayScale, LIST_PADDING * uiScale + room);
 });
 
+test('the Calendar month starts at the top so its bottom date is not clipped', () => {
+    const source = read('pages/calendar.js');
+    assert.ok(source.includes("style_class: 'notchfolk-cal-month', y_align: Clutter.ActorAlign.START"));
+    assert.ok(!source.includes("style_class: 'notchfolk-cal-month', y_align: Clutter.ActorAlign.CENTER"));
+});
+
 test('the other audited inline CSS math uses cssLength with stage-to-CSS conversion', () => {
     const widgets = read('widgets.js');
     assert.ok(widgets.includes('const base = `border-radius: ${cssLength(this._radius)};`;'));

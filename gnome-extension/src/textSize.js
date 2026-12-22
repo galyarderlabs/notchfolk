@@ -13,7 +13,7 @@ import {BOTTOM_PADDING, EXPANDED_WIDTH, LARGE_PAGE_HEIGHT, LARGE_WIDTH, PAGE_HEI
 import {homeLeast} from './homeRules.js';
 import {LYRICS_WIDTH} from './pages/media.js';
 import {DEFAULT_ORDER} from './pageOrder.js';
-import {headerWidth, textZoom, zoomedStylesheet} from './textSizeRules.js';
+import {headerWidth, textZoom, zoomDisplays, zoomedStylesheet} from './textSizeRules.js';
 
 /** The open island's header and the room above it at most (CSS px): a pill's gap, its tabs, or a tall top bar. */
 const HEADER_ROOM = 48;
@@ -32,6 +32,8 @@ const PAGE_SWITCHES = {
  * what fits (see extension.js). */
 export const TAB_KEYS = ['hidden-pages', 'app-usage', 'devices-page', 'phone-page', 'weather-enabled', 'usage-enabled',
     'router-enabled', 'capture-button', 'icon-only-tabs'];
+/** The settings that decide which displays the island must fit, besides the displays themselves. */
+export const DISPLAY_KEYS = ['island-monitor'];
 
 /** How many tabs the header may show with these settings: each page not left out, and the call's. */
 function tabCount(settings) {
@@ -51,7 +53,8 @@ export function wantedZoom(settings, desktop) {
         headerWidth(tabCount(settings), settings.get_boolean('capture-button'), settings.get_boolean('icon-only-tabs'))) +
         2 * SHOULDER;
     const tallest = (large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT) + BOTTOM_PADDING + HEADER_ROOM;
-    const displays = Main.layoutManager.monitors.map(monitor => [monitor.width / scale, monitor.height / scale]);
+    const {monitors, primaryMonitor} = Main.layoutManager;
+    const displays = zoomDisplays(monitors, primaryMonitor, settings.get_string('island-monitor'), scale);
     return textZoom(desktop.get_double('text-scaling-factor'), displays, {widest, tallest, usual: EXPANDED_WIDTH});
 }
 

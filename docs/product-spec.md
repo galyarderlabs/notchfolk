@@ -48,9 +48,11 @@ All sizes are logical pixels.
 | Peek (alert) | fits its content, up to 380 wide × (P + 56); 56 high off a black bar; 12 px round the badge on every side, and the value or button as far from the right edge | 28 | 13 | Badge · title/subtitle (a notification's words on up to two lines) · value, level bar or button, centred |
 | Peek with buttons | fits its words up to 440, its buttons whole up to 560; buttons that don't fit go on to a line below; 16 px round one lit along its edges | 28 | 13 | Badge · title/subtitle · code · small buttons under the words, from the left |
 | Hello (greeting) | 352 wide × (P + 142); the wordmark 320 wide, 16 px round it on every side, drawn a little shorter than the script's own proportion so it sits wide | 28 | 13 | "hello" in a flowing script, white, centred; each letter fades in and grows into its place, one after the other, left to right (480 ms a letter, 200 ms apart); the island's first scene at a login — the word is drawn as the island's very first shape, before any page is loaded, and the notch follows it, so a slow load cannot show the notch first or eat the greeting; its 3 s start when the build is over, not at the paint — and once per arrival at the desktop (a login, or a lock and unlock; looked for again for up to ten seconds if the island is busy at that moment), not again on a rebuild of the island; every decision is logged to `~/.cache/notchfolk/hello.log` (the letters take ~1.1 s of it), or until the island opens or an alert comes; Settings → Hello greeting has a Show button to see it again |
-| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its cards (20 + cards + 8 px gaps + 20), with further balanced rows only down to the display's middle. With Settings → Island → Appearance → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, the type keeping its size | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
+| Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its cards (20 + cards + 8 px gaps + 20), with further balanced rows only down to the display's middle. With Settings → Island → Appearance → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, with page type 12% larger | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
 
 Every width is even, so the island sits centred on its display to the pixel.
+
+GNOME Text Size uses one zoomed stylesheet and the same zoom for code-set sizes, never two stacked scale factors. Its fit calculation considers only displays where the island may appear: `primary` uses the primary display alone (or every display if none is primary), while `active` and `all` retain every monitor. Large's 12% page type is independent of that zoom. The Shelf helper receives the same zoom for its CSS, previews, icons, names, and close controls, while its window geometry uses display scale only.
 
 **The closed island's width.** Each end's sign sits in a square as big as the
 cover (22 px in the bar, 24 hanging), as far in from the end as from the top
@@ -735,7 +737,7 @@ Clipboard history is event driven (GNOME tells the shell when the
 clipboard changes; nothing polls) and kept by `notchfolkd`: the 20 most recent
 items plus up to 10 pinned ones ("Pins full · unpin one" past that), images
 with a thumbnail made for the card's shape, sharp at 1× and 2×; an image too
-small or thin to fill the card shows at its own pixels in the middle. The cards are only
+small or thin to fill the card shows at its own pixels in the middle. Clipboard thumbnail cover decisions use the shared picture rules at screen scale. The cards are only
 drawn while the page is open, so copying costs nothing on screen. Copies are never kept
 when a password manager marks them secret, from ignored apps (password
 managers by default; Settings → Pages → Clipboard History), or while history is off.
@@ -758,7 +760,7 @@ midnight.
 **Calendar** (title "Calendar"), as a calendar widget. Left: the
 month in red capitals with the year (click: back to today) and ‹ › to move
 between months; the week's day letters (from the locale's first weekday,
-weekends dimmer); the days, today in a red circle, the chosen day in a grey
+weekends dimmer); the days, aligned to the top so the bottom date stays reachable at larger text sizes, today in a red circle, the chosen day in a grey
 one, a dot under days with events; the weeks share 105 px, 21 px each for
 five, while a six-week month takes 17 px rows and days so it fits the page. Right: the chosen day ("Today, 20
 October"; "Tomorrow", "Yesterday", or its weekday), a **Today** pill when

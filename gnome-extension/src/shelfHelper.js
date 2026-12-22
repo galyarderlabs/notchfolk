@@ -13,7 +13,7 @@ import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
-import {px, uiScale} from './compat.js';
+import {displayScale, px, uiScale} from './compat.js';
 
 const BUS_NAME = 'io.galyarderlabs.notchfolk.ShelfWindow';
 const OBJECT_PATH = '/io/galyarderlabs/notchfolk/ShelfWindow';
@@ -39,6 +39,7 @@ const ShelfWindowProxy = Gio.DBusProxy.makeProxyWrapper(`
   <method name="SetSaves"><arg name="saves" type="b" direction="in"/></method>
   <method name="Scale"><arg name="scale" type="i" direction="out"/></method>
   <method name="SetScale"><arg name="scale" type="i" direction="in"/></method>
+  <method name="SetZoom"><arg name="zoom" type="d" direction="in"/></method>
   <method name="SetDropping"><arg name="dropping" type="b" direction="in"/></method>
   <method name="SetScroll"><arg name="x" type="i" direction="in"/></method>
   <method name="SetCapacity"><arg name="capacity" type="i" direction="in"/></method>
@@ -133,7 +134,8 @@ export class ShelfHelper extends Signals.EventEmitter {
         /** The scale the helper was set to draw at (see `_checkScale`), for a new one to start at; null if never. */
         this._helperScale = null;
         this._scaledOwner = null;
-        /** Stage pixels per logical one the helper takes, if not `uiScale` (one that can't be set to match). */
+        this._zoomedOwner = null;
+        /** Stage pixels per logical one the helper takes, if not `displayScale` (one that can't be set to match). */
         this._unit = null;
         /** The Shelf's capacity last told to the helper, so a new one hears it too (see `setCapacity`). */
         this._capacity = null;
@@ -283,7 +285,7 @@ export class ShelfHelper extends Signals.EventEmitter {
             this._page.helperActive = false;
         };
         // The helper takes GTK's logical pixels, which it multiplies by its own scale.
-        const unit = this._unit ?? uiScale();
+        const unit = this._unit ?? displayScale();
         const [x, y, width, height] = logical(rect, unit);
         const [ax, ay, awidth, aheight] = logical(area, unit);
         this._asked = {x, y, width, height};
@@ -293,6 +295,10 @@ export class ShelfHelper extends Signals.EventEmitter {
         if (this._helperScale && (!owner || owner !== this._scaledOwner)) {
             this._scaledOwner = owner;
             this._proxy.SetScaleRemote(this._helperScale, () => {});
+        }
+        if (!owner || owner !== this._zoomedOwner) {
+            this._zoomedOwner = owner;
+            this._proxy.SetZoomRemote(uiScale() / displayScale(), () => {});
         }
         // The helper keeps its row's offset between shows, and the island's row may have moved meanwhile (or
         // this helper is new and starts at 0): its offset is handed over before it comes up, so the two match
@@ -441,7 +447,7 @@ export class ShelfHelper extends Signals.EventEmitter {
         // Still at an earlier place's size or spot (its sides disagree): its next size tells.
         if (!across || off(frame.height / asked.height) || (asked.x > 0 && off(frame.x / asked.x)))
             return;
-        const unit = this._unit ?? uiScale();
+        const unit = this._unit ?? displayScale();
         if (Math.abs(across / unit - 1) <= SCALE_SLACK)
             return;
         // Twice at most for each helper: one that can't be set right is left be, not placed again and again.
@@ -462,7 +468,7 @@ export class ShelfHelper extends Signals.EventEmitter {
                 this._scaling = false;
                 return;
             }
-            const wanted = error ? 0 : result[0] * uiScale() / across;
+            const wanted = error ? 0 : result[0] * displayScale() / across;
             const whole = Math.round(wanted);
             if (whole < 1 || whole > 4 || Math.abs(wanted - whole) > SCALE_SLACK * whole) {
                 // An older helper, or a scale GTK can't draw at: the window at least goes where it belongs.
@@ -540,7 +546,7 @@ export class ShelfHelper extends Signals.EventEmitter {
                     // it draws stay under the window's pictures. The offset arrives in the helper's logical
                     // pixels; the tab takes stage ones, as its placement does.
                     this._scrolledId = proxy.connectSignal('Scrolled', (_proxy, _sender, [x]) => {
-                        const unit = this._unit ?? uiScale();
+                        const unit = this._unit ?? displayScale();
                         this._page.helperScrollX = x * unit;
                     });
                     this._signalProxy = proxy;
@@ -672,7 +678,7 @@ export class ShelfHelper extends Signals.EventEmitter {
 
     /** Scrolls the helper's own row to `x` stage pixels, after the tab's row moved here. */
     scrollTo(x) {
-        const unit = this._unit ?? uiScale();
+        const unit = this._unit ?? displayScale();
         this._proxy?.SetScrollRemote(Math.round(x / unit), () => {});
     }
 

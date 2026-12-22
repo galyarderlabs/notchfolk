@@ -5,9 +5,22 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {headerWidth, textZoom, zoomedStylesheet} from '../../gnome-extension/src/textSizeRules.js';
+import {headerWidth, textZoom, zoomDisplays, zoomedStylesheet} from '../../gnome-extension/src/textSizeRules.js';
 
 const FULL_HD = [[1920, 1080]];
+
+test('primary-only zoom ignores a narrow or upright secondary display', () => {
+    const primary = {width: 1920, height: 1080};
+    const secondary = {width: 800, height: 1280};
+    const monitors = [primary, secondary];
+    assert.deepEqual(zoomDisplays(monitors, primary, 'primary', 1), [[1920, 1080]]);
+    assert.deepEqual(zoomDisplays(monitors, primary, 'all', 1), [[1920, 1080], [800, 1280]]);
+    assert.deepEqual(zoomDisplays(monitors, primary, 'active', 1), [[1920, 1080], [800, 1280]]);
+    assert.deepEqual(zoomDisplays(monitors, null, 'primary', 2), [[960, 540], [400, 640]]);
+    const usual = {widest: 720, tallest: 218, usual: 600};
+    assert.equal(textZoom(2, zoomDisplays(monitors, primary, 'primary', 1), usual), 2);
+    assert.ok(textZoom(2, zoomDisplays(monitors, primary, 'all', 1), usual) < 2);
+});
 
 test('the usual Text Size draws the island at its own size', () => {
     assert.equal(textZoom(1, FULL_HD, {widest: 720, tallest: 218, usual: 600}), 1);

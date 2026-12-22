@@ -22,6 +22,7 @@ const SHELF_INTERFACE: &str = "io.galyarderlabs.notchfolk.Shelf1";
 const SHELF_ICON: &[u8] = include_bytes!("../../../gnome-extension/icons/notchfolk-shelf.svg");
 /// notchfolkd keeps this many files; a full shelf turns drops away.
 const CAPACITY: usize = 12;
+const TILE_GAP: i32 = 6;
 /// Hidden this long, the helper quits, its memory freed; the extension's next Show starts it again.
 const IDLE_QUIT_SECS: u32 = 20;
 /// Files dropped this recently (µs) are new on the shelf: their tiles pop in as they land.
@@ -106,7 +107,7 @@ impl ShelfWindow {
         // the left edge, and no row ever stretches a tile.
         let tiles = gtk::Box::builder()
             .orientation(gtk::Orientation::Horizontal)
-            .spacing(6)
+            .spacing(tile::px(TILE_GAP))
             .halign(gtk::Align::Center)
             .valign(gtk::Align::Center)
             .build();
@@ -615,13 +616,25 @@ impl ShelfWindow {
     /// Whether the extension saves files on Save: the tiles are made again, with or without ↓.
     pub fn set_saves(&self, saves: bool) {
         if tile::set_saves(saves) {
-            self.0
-                .tile_cache
-                .take()
-                .into_values()
-                .for_each(|old| unparent(&old));
-            self.render_tiles(false);
+            self.rebuild_tiles();
         }
+    }
+
+    pub fn set_zoom(&self, zoom: f64) {
+        if tile::set_zoom(zoom) {
+            crate::load_css(zoom);
+            self.0.tiles.set_spacing(tile::px(TILE_GAP));
+            self.rebuild_tiles();
+        }
+    }
+
+    fn rebuild_tiles(&self) {
+        self.0
+            .tile_cache
+            .take()
+            .into_values()
+            .for_each(|old| unparent(&old));
+        self.render_tiles(false);
     }
 
     /// Lays out a tile per file, newest first, in one row, centred while it fits and sideways scrollable

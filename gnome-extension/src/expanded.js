@@ -26,8 +26,8 @@ export const EXPANDED_WIDTH = 600;
 const HEADER_GAP = 16;
 export const PAGE_HEIGHT = 150;
 /** Settings → Appearance → Size: Large makes the open island wider and every page taller, each laying itself out for
- * the room (a larger cover, ring and month, more rows and cards); the type keeps its size. 210 holds the calendar's
- * five or six weeks whole. */
+ * the room (a larger cover, ring and month, more rows and cards), with page type 12% larger. 210 holds the
+ * calendar's five or six weeks whole. */
 export const LARGE_WIDTH = 720;
 export const LARGE_PAGE_HEIGHT = 210;
 /** Room below the page, as at its sides (.notchfolk-page): 20 px all round, cards' 12 px corners concentric with the 32. */
@@ -559,6 +559,12 @@ export const ExpandedView = GObject.registerClass({
         if (large === this._large)
             return;
         this._large = large;
+        for (const page of this._pages) {
+            if (large)
+                page.add_style_class_name('notchfolk-large');
+            else
+                page.remove_style_class_name('notchfolk-large');
+        }
         this._syncPageHeights();
         this._syncWidth();
         this.syncHeight();

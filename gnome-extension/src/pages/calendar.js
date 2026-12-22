@@ -325,7 +325,7 @@ export const CalendarPage = GObject.registerClass({
 
     /** Header with month, year and arrows, the weekday letters, and the empty grid. */
     _buildMonth() {
-        const column = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-cal-month', y_align: Clutter.ActorAlign.CENTER});
+        const column = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-cal-month', y_align: Clutter.ActorAlign.START});
         // Another look, size or Text Size: the page's width measured again.
         column.connect('style-changed', () => this._syncNeededWidth());
 

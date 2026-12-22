@@ -1534,6 +1534,213 @@
   color: #ffffff;
 }
 
+/* Large type: begin (written by scripts/large-type.py, not by hand) */
+.notchfolk-page.notchfolk-large .notchfolk-pill-small { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-empty-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-empty-hint { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-entry { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-track-title { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-track-subtitle { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-time { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-volume-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-output-name { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-output-detail { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-side-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-side-artist { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-lyric-line { font-size: 20px; }
+.notchfolk-page.notchfolk-large .notchfolk-lyric-line.plain { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-lyrics-state-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-lyrics-state-hint { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-hint { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-name { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-kind { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-duration { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-call-control-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-time { font-size: 42.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-phase { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-stepper-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-stepper-value { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-start-pill-label { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-title { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-progress { font-size: 47px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-progress-summary { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-action-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-scheduled-title { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-scheduled-count { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminder-scheduled-text { font-size: 14px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminder-scheduled-time { font-size: 12px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminder-title { font-size: 15px; }
+.notchfolk-page.notchfolk-large .notchfolk-reminders-empty { font-size: 14.5px; }
+#notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-reminder-field, #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-reminder-field:focus { font-size: 15px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-ring-val { font-size: 27px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-ring-unit { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-goal-sub { font-size: 12px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-remaining { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-badge { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-food { font-size: 14px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-kcal { font-size: 13px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-empty { font-size: 13.5px; }
+#notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field, #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field:focus { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-date { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-eyebrow { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-next-name { font-size: 28px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-next-time { font-size: 20px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-next-countdown { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-mark-name { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-mark-time { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-mark.next .notchfolk-prayer-mark-name { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-source { font-size: 9px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-empty { font-size: 14px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-total { font-size: 38px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-goal { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-status { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-button-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-month-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-year { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-weekday { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-day { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-tall .notchfolk-cal-day { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-tall.notchfolk-cal-six-weeks .notchfolk-cal-day { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-day-name { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-today { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-add { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-action { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-field-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-form-entry, .notchfolk-page.notchfolk-large .notchfolk-cal-time-entry { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-time-error { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-preview { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-target-name { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-target-row-name { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-target-row-account { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-event-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-event-time { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-city { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-meta { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-time { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-chip-city { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-world-chip-time { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-empty { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-cal-accounts { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notifications-heading { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notifications-clear { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notifications-dnd-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-body { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-action { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-notification-time { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-segment { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-shelf-field { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-shelf-hint { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-age { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-code { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-host { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-url { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-file-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-subtle { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-badge-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-clip-feedback-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-shelf-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-shelf-name-lines { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-step-digit { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-step-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-hint, .notchfolk-page.notchfolk-large .notchfolk-phone-copy-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-status-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-note-text { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-code-text { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-name { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-plan { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-stamp { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-window { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-reset { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-percent { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-empty { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-name.small { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-plan-plain { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-usage-window.small, .notchfolk-page.notchfolk-large .notchfolk-usage-percent.small { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-heading { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-total { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-name { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-time { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-name { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-status { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-device-none { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-name { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-status, .notchfolk-page.notchfolk-large .notchfolk-devices-dense .notchfolk-device-none { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-timer { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-hint { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-status { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-name { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-connection { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-battery-caption { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-charge { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-figure { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-phone-page-action-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-voice-chat-label { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-chat-archive-when { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-chat-archive-count { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-status { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-period { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-metric-label { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-metric-value { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-section-title { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-activity-meta { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-top-tag { font-size: 9px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-top-name { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-model { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-tokens { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-state { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-time { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-empty { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-section-title { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-quakes-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-location { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-temperature { font-size: 65px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-summary { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-stat-title { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-stat-value { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-hour-time { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-hour-temp { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-day-name { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-day-high { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-day-low { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-quake-badge { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-quake-where { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-quake-meta { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-weather-empty { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-figure-value { font-size: 27px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-figure-name { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-figure-note { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-info-name { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-info-value { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-info-proc { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-arrow { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-rate { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-storage-name { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-storage-value { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-detail { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-footer-value { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-caption-label { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-count { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-quiet { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-row-title { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-row-detail { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-row-figure { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-figure { font-size: 22.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-more { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-music-artist { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-music-album { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-music-title { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-timer-time { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-timer-label { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-card-calendar .notchfolk-cal-six-weeks .notchfolk-cal-day { font-size: 11px; }
+/* Large type: end */
+
 /* ── Glass theme ──────────────────────────────────────── */
 
 /* island-theme "glass" (theme.js, glass.js): a see-through island, all on it the same material. Greys
@@ -2402,7 +2609,7 @@
 
 /* ── Home cards ─────────────────────────────────────────
  * One card per picked page, in the fixed tab order (homeRules.js sizes and places them). The full pages keep
- * their own layouts; these rules are scoped to Home. Large changes geometry, not NotchFolk's type size. */
+ * their own layouts; these rules are scoped to Home. Large changes geometry and the generated block scales type. */
 .notchfolk-home-card {
   padding: 10px;
   border-radius: 12px;
@@ -2523,7 +2730,7 @@
 }
 .notchfolk-home-meter-fill.critical { background-color: #ff453a; }
 
-/* Large: more room and larger controls and days, with the type's size unchanged as on every NotchFolk page. */
+/* Large: more room and larger controls and days; the generated Large type block sizes the type. */
 .notchfolk-home-large .notchfolk-home-caption { height: 27px; }
 .notchfolk-home-large .notchfolk-home-music-caption { height: 32px; }
 .notchfolk-home-large .notchfolk-home-reminder { min-height: 23px; }

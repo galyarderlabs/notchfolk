@@ -4,6 +4,8 @@
 
 // How a clipboard card shows its image's thumbnail, kept apart so tests run it anywhere (tests/).
 
+import {backgroundScale} from './pictureRules.js';
+
 /** The card's picture in CSS px: `.notchfolk-clip` inside its border, as tall as the Shelf page leaves it
  * (about 105). notchfolkd makes thumbnails at twice that (THUMB_WIDTH in its clipboard.rs) or smaller. */
 export const CARD_PICTURE = [136, 108];
@@ -21,8 +23,8 @@ export function thumbSize(width, height, density, picture = CARD_PICTURE) {
         return 'cover';
     // Past 2× they show as at 2×: a little soft, never smaller.
     const scale = Math.min(Math.max(density, 1), THUMB_SCALE);
-    const cover = Math.max(picture[0] / width, picture[1] / height);
-    if (cover * scale <= 1 + 1e-6)
+    const [cover] = backgroundScale('cover', picture[0] * scale, picture[1] * scale, width, height, scale);
+    if (cover <= 1 + 1e-6)
         return 'cover';
     // St rounds lengths to whole CSS px: the longer side, so the image keeps its shape best.
     return width >= height ? `${Math.round(width / scale)}px` : `auto ${Math.round(height / scale)}px`;

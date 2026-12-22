@@ -12,7 +12,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Controller} from './src/controller.js';
-import {TAB_KEYS, applyZoom, wantedZoom} from './src/textSize.js';
+import {DISPLAY_KEYS, TAB_KEYS, applyZoom, wantedZoom} from './src/textSize.js';
 import {releaseIconTheme, setIconDir} from './src/widgets.js';
 
 /** The entry point GNOME Shell loads; everything else hangs off the controller. */
@@ -50,6 +50,7 @@ export default class NotchfolkExtension extends Extension {
             [this._settings, this._settings.connect('changed::open-size', resize)],
             // More tabs make the header wider: at a large Text Size it may then fit only smaller.
             ...TAB_KEYS.map(key => [this._settings, this._settings.connect(`changed::${key}`, resize)]),
+            ...DISPLAY_KEYS.map(key => [this._settings, this._settings.connect(`changed::${key}`, resize)]),
         ];
     }
 

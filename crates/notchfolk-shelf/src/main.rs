@@ -9,6 +9,7 @@ mod service;
 mod shelf;
 mod tile;
 mod x11;
+mod zoom;
 
 use std::env;
 
@@ -16,6 +17,7 @@ use gtk::{gdk, gio, glib, prelude::*};
 use gtk4 as gtk;
 
 use crate::shelf::ShelfWindow;
+use crate::zoom::zoomed;
 
 const APP_ID: &str = "io.galyarderlabs.notchfolk.ShelfWindow";
 
@@ -50,7 +52,10 @@ fn main() -> glib::ExitCode {
         .build();
 
     app.connect_startup(|app| {
-        load_css();
+        if let Some(settings) = gtk::Settings::default() {
+            settings.set_gtk_xft_dpi(96 * 1024);
+        }
+        load_css(1.0);
         if let Err(err) = start_service(app) {
             log::error!("could not offer the shelf window on D-Bus: {err}");
             app.quit();
@@ -81,18 +86,23 @@ fn start_service(app: &gtk::Application) -> Result<(), glib::Error> {
     Ok(())
 }
 
-/// Applies the shelf's stylesheet to the whole display, above the user's own `gtk.css`.
+thread_local! {
+    static CSS: gtk::CssProvider = gtk::CssProvider::new();
+}
+
+/// Applies the shelf's stylesheet at `zoom` to the whole display, above the user's own `gtk.css`.
 ///
 /// The window must look like the island beneath it whatever the GTK theme: a theme installed in
 /// `~/.config/gtk-4.0/gtk.css` loads at USER priority, above APPLICATION, and its rules (a coloured
 /// frame on any drop target, its own button size and corners) drew over the island. This provider
 /// only reaches this process's one window.
-fn load_css() {
-    let provider = gtk::CssProvider::new();
-    provider.load_from_string(include_str!("style.css"));
-    gtk::style_context_add_provider_for_display(
-        &gdk::Display::default().expect("GTK has no default display"),
-        &provider,
-        gtk::STYLE_PROVIDER_PRIORITY_USER + 1,
-    );
+pub fn load_css(zoom: f64) {
+    CSS.with(|provider| {
+        provider.load_from_string(&zoomed(include_str!("style.css"), zoom));
+        gtk::style_context_add_provider_for_display(
+            &gdk::Display::default().expect("GTK has no default display"),
+            provider,
+            gtk::STYLE_PROVIDER_PRIORITY_USER + 1,
+        );
+    });
 }
