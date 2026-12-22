@@ -2,8 +2,8 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// Where the top bar is and the room the island keeps in it, beside other extensions that move, hide or fill the bar:
-// no GNOME imports, so it can be tested without a shell.
+// Where the top bar is, the room the island keeps in it, and which activities Split pills moves out, beside other
+// extensions that move, hide or fill the bar: no GNOME imports, so it can be tested without a shell.
 
 /** Whether the bar (its box at `x`, `y`) runs along the top of `monitor` ({x, y, width, height}): where GNOME puts
  * it, or above, slid out of sight for a moment (Hide Top Bar). Not moved to the bottom half (to the bottom of the
@@ -20,6 +20,15 @@ export function alongTop({monitor, x, y, overviewOnly = false}) {
  * island's place stays all of it and the items line up beside it. */
 export function centreRoom(island, before, after) {
     return island + Math.abs(before - after);
+}
+
+/** The activities that take Split pills capsules, in priority order and at most two. The first activity stays with
+ * the clock, except a timer on its own, which takes a capsule too; without Split pills, none leaves the main pill. */
+export function capsuleActivities(activities, splitting) {
+    if (!splitting)
+        return [];
+    const start = activities[0] === 'timer' ? 0 : 1;
+    return activities.slice(start, start + 2);
 }
 
 /** In the bar a sign keeps this clear of the island above and below (CSS px), however short another theme, font or

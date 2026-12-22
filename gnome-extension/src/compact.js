@@ -13,7 +13,7 @@ import St from 'gi://St';
 
 import {paletteFor} from './bot.js';
 import {BotIcon} from './botIcon.js';
-import {fitSigns} from './barRules.js';
+import {capsuleActivities, fitSigns} from './barRules.js';
 import {iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import * as Palette from './palette.js';
@@ -750,19 +750,19 @@ export const CompactView = GObject.registerClass({
         const shows = kind => this._settings.get_boolean(`compact-${kind}`);
         // The activities, in priority order (a recording before all, then a call, the music, the timer): the first
         // stays in the island with the clock; with Split pills (the pill shape only) the next two each take a round
-        // capsule beside it, their chip leaving the sides. A status switched off in Settings shows nowhere, capsule
-        // included.
+        // capsule beside it, and a timer on its own takes one too, their chip leaving the sides. A status switched off
+        // in Settings shows nowhere, capsule included.
         const activities = this._isServiceDown ? [] : [
             recording && 'recording',
             onCall && shows('calls') && 'call',
             hasTrack && 'music',
             timerActive && shows('timer') && 'timer',
         ].filter(Boolean);
-        const [, second, third] = activities;
         const splitting = this._pill && this._split && !this._isServiceDown;
-        const secondary = splitting ? {call: this._secondPhone, music: this._secondArt, timer: this._secondRing}[second] ?? null : null;
+        const capsuled = capsuleActivities(activities, splitting);
+        const [second, third] = capsuled;
+        const secondary = {call: this._secondPhone, music: this._secondArt, timer: this._secondRing}[second] ?? null;
         const tertiary = secondary ? {music: this._thirdArt, timer: this._thirdRing}[third] ?? null : null;
-        const capsuled = splitting ? [second, third] : [];
         const statuses = this._isServiceDown ? [this._serviceDown] : [
             timerActive && shows('timer') && !capsuled.includes('timer') && this._timerStatus,
             recording && this._recordingStatus,
