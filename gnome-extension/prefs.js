@@ -1634,6 +1634,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
 
         const music = new Adw.PreferencesGroup({title: 'Music'});
         music.add(switchRow(settings, 'track-peek', 'New song', 'Briefly show the song when the track changes'));
+        music.add(switchRow(settings, 'album-covers', 'Album covers', 'Off, a music note in their place'));
         music.add(switchRow(settings, 'lyrics-online', 'Lyrics', 'Look up the playing song’s lyrics on LRCLIB'));
         const netease = switchRow(settings, 'lyrics-netease', 'Lyrics from NetEase too',
             'When LRCLIB has none; sends the song’s title and artist to music.163.com');

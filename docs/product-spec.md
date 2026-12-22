@@ -578,7 +578,9 @@ output buttons small at the right, the scrubber with elapsed / remaining
 time, and previous · play/pause · next centred under them. An app's logo
 sent in place of a cover is shown whole, without the badge. Built for Spotify and YouTube in
 the browser; any MPRIS player works. With nothing playing: "Nothing
-playing" and "Play something in Spotify or on YouTube".
+playing" and "Play something in Spotify or on YouTube". With Settings → Alerts → Music →
+**Album covers** off, a music note replaces the cover on the closed island, new-song alerts,
+Home, and this page.
 With Settings' "Seekbar moves with the music" on (and cava installed), the
 played part of the scrubber waves as loud as the song while it plays on the
 open player or lyrics: cava listens on this computer, runs only then, and
@@ -604,7 +606,8 @@ keep the current line a third of the way down, its edges fading. Pauses in
 the singing (and a long intro) show as three breathing dots. Click a line
 to jump there; scrolling by hand pauses following for 4 s. The island takes
 a wash of the cover's main colour (by hue, so a two-colour cover gives one
-of them, not the grey between). States, centred with an icon: "Looking for
+of them, not the grey between). A cover disabled or absent gives no wash, and a late result
+from an earlier cover cannot restore it. States, centred with an icon: "Looking for
 lyrics" (breathing dots), "No lyrics for this song", "Instrumental", "Can't
 reach the lyrics", "Lyrics are busy right now".
 

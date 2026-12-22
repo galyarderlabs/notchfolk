@@ -270,6 +270,11 @@
       <summary>Hide the top bar</summary>
       <description>Let windows use the whole display and open GNOME Quick Settings from the island. The panel's visibility, struts, and input region are restored when this is turned off or Notchfolk is disabled.</description>
     </key>
+    <key name="album-covers" type="b">
+      <default>true</default>
+      <summary>Show songs' covers</summary>
+      <description>Off, a music note is shown where a song's cover would be: on the closed island, as a song starts, on Home and on the Music page. Lyrics take no colour from a disabled or absent cover.</description>
+    </key>
     <key name="lyrics-online" type="b">
       <default>true</default>
       <summary>Look up lyrics online</summary>

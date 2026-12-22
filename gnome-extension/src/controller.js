@@ -54,6 +54,7 @@ import * as Theme from './theme.js';
 import {GREETING, InstalledApps, UNDO_MS, VoiceView, stopUnit, actionTypes, aiSettings, openSetUp, openSignIn, runActions, signInHint, stopPending, voiceContext} from './voice.js';
 import {autoHide, blendsIntoBar, fullscreenTakes, revealBand, restsAsTab} from './visibilityRules.js';
 import {TextWriter} from './writer.js';
+import {setCoversShown} from './widgets.js';
 
 /** While the pointer rests before the island opens (Settings: hover-delay), it moves at most this far (CSS px). */
 const REST_DISTANCE_PX = 10;
@@ -224,6 +225,7 @@ export class Controller {
         // used to be blamed on a load nobody had timed, and a number is cheaper to argue with than a guess.
         this._loadBegan = GLib.get_monotonic_time();
         this._settings = extension.getSettings();
+        setCoversShown(this._settings.get_boolean('album-covers'));
         this._standalone = this._settings.get_boolean('standalone-island');
         // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock),
         // whether a 12-hour clock shows AM or PM (Settings → Appearance → Show AM/PM), and whether the clocks show
@@ -940,6 +942,8 @@ export class Controller {
                 this._render();
         }));
         this._settingsChanged.push(this._settings.connect('changed::app-usage-clear', () => this._syncAppUsage()));
+        this._settingsChanged.push(this._settings.connect('changed::album-covers',
+            () => setCoversShown(this._settings.get_boolean('album-covers'))));
         for (const key of ['island-theme', 'glass-tint', 'blur-my-shell'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncTheme()));
         // Changed: the clocks on show change at once, the rest as they next draw.

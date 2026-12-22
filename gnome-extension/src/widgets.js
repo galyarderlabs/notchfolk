@@ -1101,6 +1101,17 @@ export const smallCover = memoByFile(async path => {
     }
 });
 
+let coversShown = true;
+const arts = new Set();
+
+export function setCoversShown(shown) {
+    if (coversShown === shown)
+        return;
+    coversShown = shown;
+    for (const art of arts)
+        art.setPath(art._wanted);
+}
+
 /** Square cover art with rounded corners and a placeholder. */
 export const Art = GObject.registerClass({
     // The image changed; `showsIcon` may have too.
@@ -1114,7 +1125,7 @@ export const Art = GObject.registerClass({
         });
         this._size = size;
         this._radius = radius;
-        this._path = null;
+        this._wanted = '';
         /** `coverKey` of the cover shown: a player may write the next song's under the same name. */
         this._key = null;
         this._showsIcon = false;
@@ -1125,8 +1136,10 @@ export const Art = GObject.registerClass({
         });
         this.setPath('');
         onUiScale(this, scale => this.set_size(this._size * scale, this._size * scale));
+        arts.add(this);
         this.connect('destroy', () => {
             this._destroyed = true;
+            arts.delete(this);
             // Not a child while a cover shows.
             if (!this._placeholder.get_parent())
                 this._placeholder.destroy();
@@ -1140,15 +1153,17 @@ export const Art = GObject.registerClass({
         this._placeholder.icon_size = iconSize(Math.round(size * 0.42));
         this._radius = radius;
         this._key = null;
-        this.setPath(this._path);
+        this.setPath(this._wanted);
     }
 
     /** Shows the cover at `path`, once its small copy is ready (see `smallCover`); until then the last one. */
     setPath(path) {
+        this._wanted = path;
+        if (!coversShown)
+            path = '';
         const key = coverKey(path);
         if (key === this._key)
             return;
-        this._path = path;
         this._key = key;
         if (!path) {
             this._show(null);
@@ -1184,6 +1199,10 @@ export const Art = GObject.registerClass({
     /** Whether the image is an app's logo rather than a cover. */
     get showsIcon() {
         return this._showsIcon;
+    }
+
+    get showsCover() {
+        return !this._showsIcon && Boolean(this.style?.includes('background-size: cover'));
     }
 });
 

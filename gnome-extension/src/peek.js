@@ -210,7 +210,7 @@ export const PeekView = GObject.registerClass({
 
     /** The app's icon on the cover's corner, unless the cover already is that icon. */
     _syncArtBadge() {
-        this._artBadge.visible = Boolean(this._artBadgeIcon.gicon) && !this._art.showsIcon;
+        this._artBadge.visible = Boolean(this._artBadgeIcon.gicon) && this._art.showsCover;
     }
 
     /** What the alert shown last was, so one updating in place doesn't animate in again. */
