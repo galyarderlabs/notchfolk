@@ -39,3 +39,31 @@ export function clipsVisibility({history, sharing, hideWhileSharing}) {
 /** Settings' key that keeps the clipboard history out of sight while the screen is shared or recorded (see
  * `clipsVisibility`). */
 export const HIDE_WHILE_SHARING = 'clipboard-hide-while-sharing';
+
+export const VERTICAL_CLIPBOARD_HEIGHT = 360;
+
+export function clipboardHeight({vertical, hasSavedValue, savedHeight, fallbackHeight}) {
+    if (hasSavedValue)
+        return savedHeight;
+    return vertical ? VERTICAL_CLIPBOARD_HEIGHT : fallbackHeight;
+}
+
+export function pasteForInput(byKeyboard, {keyboard, mouse}) {
+    return byKeyboard ? keyboard : mouse;
+}
+
+export function stepSelection(current, count, {dx = 0, dy = 0} = {}, {vertical = false, columns = 1} = {}) {
+    if (count <= 0)
+        return 0;
+    const clamped = Math.min(count - 1, Math.max(0, current));
+    const cols = vertical ? Math.max(1, columns) : 1;
+    if (cols === 1)
+        return Math.min(count - 1, Math.max(0, clamped + dx + dy));
+    if (dx !== 0)
+        return Math.min(count - 1, Math.max(0, clamped + dx));
+    if (dy < 0)
+        return clamped >= cols ? clamped - cols : clamped;
+    if (dy > 0 && Math.floor(clamped / cols) < Math.floor((count - 1) / cols))
+        return Math.min(count - 1, clamped + cols);
+    return clamped;
+}

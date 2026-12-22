@@ -1306,9 +1306,25 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const hiding = switchRow(settings, 'clipboard-hide-while-sharing', 'Hide clipboard history while sharing',
             'While you share or record your screen, nothing copied shows in the island. Off, it stays visible; anyone watching can see it.');
         history.add(hiding);
+        history.add(choiceRow(settings, 'clipboard-layout', 'Layout', 'How copied items are arranged', [
+            ['horizontal', 'Horizontal'],
+            ['vertical', 'Vertical'],
+        ]));
+        const columns = choiceRow(settings, 'clipboard-columns', 'Columns', 'Cards per row in vertical layout', [
+            [1, '1'], [2, '2'], [3, '3'],
+        ]);
+        history.add(columns);
+        history.add(spinRow(settings, 'clipboard-width', 'Width', 'Clipboard island width in pixels', 400, 1200, 20));
+        history.add(spinRow(settings, 'clipboard-height', 'Height',
+            'Saved pixels; a new vertical layout presents 360 until you choose a height', 150, 800, 20));
+        history.add(switchRow(settings, 'clipboard-paste-keyboard', 'Auto-paste with keyboard',
+            'Pressing Enter pastes into the active window; when off, it only copies'));
+        history.add(switchRow(settings, 'clipboard-paste-mouse', 'Auto-paste on click',
+            'Clicking an item pastes into the active window; when off, it only copies'));
         // Its shortcut is set with the others' (Island → Shortcuts), so a page never has two: said here.
         const describe = () => {
             const off = settings.get_strv('hidden-pages').includes('shelf');
+            columns.visible = settings.get_string('clipboard-layout') === 'vertical';
             keep.sensitive = !off;
             hiding.sensitive = !off && settings.get_boolean('clipboard-history');
             const shortcut = superVPage(settings) === 'shelf' && !settings.get_strv('shortcut-shelf').length ? 'Super+V'
@@ -1317,7 +1333,8 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             history.description = off ? 'Off while the Shelf page is off (Pages).'
                 : `${shortcut ? `${shortcut} opens it` : 'No shortcut opens it'} (Island → Shortcuts). Everything stays on this computer.`;
         };
-        const described = ['hidden-pages', 'super-v', 'shortcut-shelf', 'clipboard-history'].map(key => settings.connect(`changed::${key}`, describe));
+        const described = ['hidden-pages', 'super-v', 'shortcut-shelf', 'clipboard-history', 'clipboard-layout']
+            .map(key => settings.connect(`changed::${key}`, describe));
         window.connect('close-request', () => {
             described.forEach(id => settings.disconnect(id));
             return false;

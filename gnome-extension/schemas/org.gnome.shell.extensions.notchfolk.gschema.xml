@@ -670,6 +670,43 @@
       <summary>Keep a history of what you copy</summary>
       <description>Text, links, images and files, stored only on this computer.</description>
     </key>
+    <key name="clipboard-layout" type="s">
+      <choices>
+        <choice value="horizontal"/>
+        <choice value="vertical"/>
+      </choices>
+      <default>'horizontal'</default>
+      <summary>Clipboard layout</summary>
+      <description>Horizontal cards share one row; vertical cards stack in one to three columns.</description>
+    </key>
+    <key name="clipboard-columns" type="i">
+      <range min="1" max="3"/>
+      <default>1</default>
+      <summary>Clipboard columns</summary>
+      <description>Number of columns in vertical layout.</description>
+    </key>
+    <key name="clipboard-width" type="i">
+      <range min="400" max="1200"/>
+      <default>600</default>
+      <summary>Clipboard width</summary>
+      <description>Width of the island while the Clipboard tab is open, in pixels.</description>
+    </key>
+    <key name="clipboard-height" type="i">
+      <range min="150" max="800"/>
+      <default>150</default>
+      <summary>Clipboard height</summary>
+      <description>Saved height in pixels. A vertical layout with no saved height presents 360 without changing this value.</description>
+    </key>
+    <key name="clipboard-paste-keyboard" type="b">
+      <default>true</default>
+      <summary>Paste when chosen with the keyboard</summary>
+      <description>Pressing Enter pastes into the active window; off only copies the item.</description>
+    </key>
+    <key name="clipboard-paste-mouse" type="b">
+      <default>false</default>
+      <summary>Paste when clicked</summary>
+      <description>Clicking an item pastes into the active window; off only copies the item.</description>
+    </key>
     <key name="clipboard-hide-while-sharing" type="b">
       <default>true</default>
       <summary>Hide the clipboard history while sharing</summary>
