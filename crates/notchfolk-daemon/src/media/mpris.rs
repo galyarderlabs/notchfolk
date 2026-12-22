@@ -36,9 +36,11 @@ const PLAYER_INTERFACE: &str = "org.mpris.MediaPlayer2.Player";
 /// The bus connection has no method timeout, and a hung player would
 /// otherwise stall whatever awaits it for good.
 const PLAYER_TIMEOUT: Duration = Duration::from_secs(5);
-/// How long cover art that failed to download is left alone. Without this,
-/// every update would try the dead link (offline, 404, oversized) again.
+/// The longest wait before cover art that failed to download is tried again.
 const ART_RETRY: Duration = Duration::from_secs(5 * 60);
+/// The wait after a cover's first failed download, doubled each time up to [`ART_RETRY`]: the network may only
+/// not be up yet (just after login), and the song is still playing.
+const ART_RETRY_FIRST: Duration = Duration::from_secs(5);
 /// First wait before looking up lyrics again after a failed lookup; it
 /// doubles with every failure for the same track, up to [`LYRICS_RETRY_MAX`].
 const LYRICS_RETRY: Duration = Duration::from_secs(30);
@@ -198,9 +200,9 @@ struct Watcher {
     events: mpsc::UnboundedSender<Event>,
     /// Remote art currently downloading, to avoid starting it twice.
     downloading_art: Option<String>,
-    /// Remote art that could not be downloaded, and when; it is not tried
-    /// again until [`ART_RETRY`] has passed and the player next updates.
-    failed_art: HashMap<String, Instant>,
+    /// Remote art that could not be downloaded: when, and how many times in a row. It is tried again by
+    /// itself after [`art_retry_after`] that many failures.
+    failed_art: HashMap<String, (Instant, u32)>,
     /// The last art URL found on disk and its path, so publishing again needs no file lookup.
     art_found: Option<(String, String)>,
     /// The track whose lyrics are loaded or loading.
@@ -882,7 +884,7 @@ impl Watcher {
             || self
                 .failed_art
                 .get(&url)
-                .is_some_and(|failed| failed.elapsed() < ART_RETRY)
+                .is_some_and(|(failed, times)| failed.elapsed() < art_retry_after(*times))
         {
             return;
         }
@@ -898,18 +900,29 @@ impl Watcher {
         });
     }
 
-    /// Notes how a download went, so a dead link waits [`ART_RETRY`].
+    /// Notes how a download went: a failed one is tried again after a wait that doubles, up to [`ART_RETRY`].
     fn art_done(&mut self, url: String, ok: bool) {
         if self.downloading_art.as_ref() == Some(&url) {
             self.downloading_art = None;
         }
         // Expired entries go here, which keeps the map from growing.
         self.failed_art
-            .retain(|_, failed| failed.elapsed() < ART_RETRY);
+            .retain(|_, (failed, _)| failed.elapsed() < ART_RETRY);
         if ok {
             self.failed_art.remove(&url);
         } else {
-            self.failed_art.insert(url, Instant::now());
+            let times = self
+                .failed_art
+                .get(&url)
+                .map_or(0, |(_, times)| *times)
+                .saturating_add(1);
+            self.failed_art.insert(url, (Instant::now(), times));
+            // Publishing again then starts the download anew, if that song is still the one shown.
+            let events = self.events.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(art_retry_after(times) + Duration::from_millis(50)).await;
+                let _ = events.send(Event::Rest);
+            });
         }
     }
 
@@ -1004,6 +1017,13 @@ impl Watcher {
             }
         }
     }
+}
+
+/// How long a cover whose download failed `times` in a row waits for the next try.
+fn art_retry_after(times: u32) -> Duration {
+    ART_RETRY_FIRST
+        .saturating_mul(1 << times.saturating_sub(1).min(8))
+        .min(ART_RETRY)
 }
 
 /// When to read the `active` player for the island: at once when watching starts (even paused, for a seek
@@ -1538,9 +1558,18 @@ mod tests {
     use tokio::time::Instant;
 
     use super::{
-        LyricsStep, REST_AFTER, Snapshot, TrackQuery, file_title, lyrics_step, pick, rests,
-        worth_reading,
+        ART_RETRY, ART_RETRY_FIRST, LyricsStep, REST_AFTER, Snapshot, TrackQuery, art_retry_after,
+        file_title, lyrics_step, pick, rests, worth_reading,
     };
+
+    #[test]
+    fn a_cover_that_failed_is_tried_again_soon_then_ever_later() {
+        assert_eq!(art_retry_after(1), ART_RETRY_FIRST);
+        assert_eq!(art_retry_after(2), ART_RETRY_FIRST * 2);
+        assert_eq!(art_retry_after(4), ART_RETRY_FIRST * 8);
+        assert_eq!(art_retry_after(40), ART_RETRY);
+        assert_eq!(art_retry_after(u32::MAX), ART_RETRY);
+    }
 
     #[test]
     fn only_a_change_notchfolkd_may_show_is_read_again() {
@@ -2345,10 +2374,12 @@ mod tests {
 #[cfg(test)]
 mod bus_tests {
     use std::collections::HashMap;
-    use std::io::{BufRead, BufReader};
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::TcpListener;
     use std::process::{Child, Command, Stdio};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::thread;
     use std::time::Duration;
 
     use tokio::time::{Instant, sleep};
@@ -2357,7 +2388,7 @@ mod bus_tests {
     use zbus::{Connection, connection, interface};
 
     use super::super::MediaService;
-    use super::watch;
+    use super::{art, watch};
 
     const PATH: &str = "/org/mpris/MediaPlayer2";
     const NOTCHFOLKD_PATH: &str = "/io/github/zickrian/notchfolk";
@@ -2401,6 +2432,29 @@ mod bus_tests {
         }
     }
 
+    fn cover_server(statuses: Vec<u16>) -> (String, Arc<AtomicUsize>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/cover.jpg", listener.local_addr().unwrap());
+        let hits = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&hits);
+        thread::spawn(move || {
+            for status in statuses {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut request = [0; 1024];
+                let _ = stream.read(&mut request);
+                counted.fetch_add(1, Ordering::SeqCst);
+                let body = if status == 200 { "art" } else { "" };
+                let response = format!(
+                    "HTTP/1.1 {status} {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    if status == 200 { "OK" } else { "Error" },
+                    body.len(),
+                );
+                stream.write_all(response.as_bytes()).unwrap();
+            }
+        });
+        (url, hits)
+    }
+
     struct App;
 
     #[interface(name = "org.mpris.MediaPlayer2")]
@@ -2414,6 +2468,7 @@ mod bus_tests {
     /// A player that counts its Position reads, and hangs on them while `hung`.
     struct Player {
         title: &'static str,
+        art_url: String,
         playing: bool,
         hung: Arc<AtomicBool>,
         reads: Arc<AtomicUsize>,
@@ -2429,10 +2484,17 @@ mod bus_tests {
         #[zbus(property)]
         fn metadata(&self) -> HashMap<String, OwnedValue> {
             let title = OwnedValue::try_from(Value::from(self.title)).unwrap();
-            HashMap::from([
+            let mut metadata = HashMap::from([
                 ("xesam:title".to_owned(), title),
                 ("mpris:length".to_owned(), OwnedValue::from(180_000_000_i64)),
-            ])
+            ]);
+            if !self.art_url.is_empty() {
+                metadata.insert(
+                    "mpris:artUrl".to_owned(),
+                    OwnedValue::try_from(Value::from(self.art_url.as_str())).unwrap(),
+                );
+            }
+            metadata
         }
 
         #[zbus(property)]
@@ -2458,9 +2520,20 @@ mod bus_tests {
 
     impl Fake {
         async fn start(bus: &Bus, name: &str, title: &'static str, playing: bool) -> Self {
+            Self::start_with_art(bus, name, title, playing, String::new()).await
+        }
+
+        async fn start_with_art(
+            bus: &Bus,
+            name: &str,
+            title: &'static str,
+            playing: bool,
+            art_url: String,
+        ) -> Self {
             let (hung, reads) = (Arc::default(), Arc::<AtomicUsize>::default());
             let player = Player {
                 title,
+                art_url,
                 playing,
                 hung: Arc::clone(&hung),
                 reads: Arc::clone(&reads),
@@ -2480,13 +2553,21 @@ mod bus_tests {
 
         /// Starts playing, and says so as players do.
         async fn play(&self) {
+            self.set_playing(true).await;
+        }
+
+        async fn pause(&self) {
+            self.set_playing(false).await;
+        }
+
+        async fn set_playing(&self, playing: bool) {
             let player = self
                 .conn
                 .object_server()
                 .interface::<_, Player>(PATH)
                 .await
                 .unwrap();
-            player.get_mut().await.playing = true;
+            player.get_mut().await.playing = playing;
             let emitter = player.signal_emitter();
             player
                 .get()
@@ -2541,6 +2622,102 @@ mod bus_tests {
 
     async fn title(iface: &InterfaceRef<MediaService>) -> String {
         iface.get().await.now_playing.title.clone()
+    }
+
+    async fn art_path(iface: &InterfaceRef<MediaService>) -> String {
+        iface.get().await.now_playing.art_path.clone()
+    }
+
+    #[tokio::test]
+    async fn a_late_cover_is_published_without_another_player_signal() {
+        let Some(bus) = Bus::start() else {
+            eprintln!("no dbus-daemon: skipped");
+            return;
+        };
+        let (url, hits) = cover_server(vec![500, 200]);
+        if let Some(path) = art::local_path(&url) {
+            std::fs::remove_file(path).unwrap();
+        }
+        let _player = Fake::start_with_art(&bus, "spotify", "Song", true, url.clone()).await;
+        let (_notchfolkd, iface) = notchfolkd(&bus).await;
+        assert!(
+            until(Duration::from_secs(3), async || title(&iface).await
+                == "Song")
+            .await
+        );
+        assert!(
+            until(Duration::from_secs(2), async || hits.load(Ordering::SeqCst)
+                == 1)
+            .await
+        );
+        assert!(
+            until(Duration::from_secs(8), async || !art_path(&iface)
+                .await
+                .is_empty())
+            .await,
+            "the cover was not retried and published"
+        );
+        assert_eq!(hits.load(Ordering::SeqCst), 2);
+        assert_eq!(title(&iface).await, "Song");
+        if let Some(path) = art::local_path(&url) {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn a_cover_retry_only_restarts_for_the_current_song() {
+        let Some(bus) = Bus::start() else {
+            eprintln!("no dbus-daemon: skipped");
+            return;
+        };
+        let (url, hits) = cover_server(vec![500, 200]);
+        if let Some(path) = art::local_path(&url) {
+            std::fs::remove_file(path).unwrap();
+        }
+        let first = Fake::start_with_art(&bus, "first", "First song", true, url.clone()).await;
+        let second = Fake::start(&bus, "second", "Second song", false).await;
+        let (_notchfolkd, iface) = notchfolkd(&bus).await;
+        assert!(
+            until(Duration::from_secs(3), async || title(&iface).await
+                == "First song")
+            .await
+        );
+        assert!(
+            until(Duration::from_secs(2), async || hits.load(Ordering::SeqCst)
+                == 1)
+            .await
+        );
+        second.play().await;
+        assert!(
+            until(Duration::from_secs(3), async || title(&iface).await
+                == "Second song")
+            .await
+        );
+        first.pause().await;
+        sleep(Duration::from_millis(100)).await;
+        sleep(Duration::from_secs(6)).await;
+        assert_eq!(
+            hits.load(Ordering::SeqCst),
+            1,
+            "the old song was retried in the background"
+        );
+        first.play().await;
+        assert!(
+            until(Duration::from_secs(3), async || title(&iface).await
+                == "First song")
+            .await
+        );
+        assert!(
+            until(Duration::from_secs(3), async || !art_path(&iface)
+                .await
+                .is_empty())
+            .await,
+            "the current song did not retry its cover"
+        );
+        assert_eq!(hits.load(Ordering::SeqCst), 2);
+        if let Some(path) = art::local_path(&url) {
+            std::fs::remove_file(path).unwrap();
+        }
     }
 
     #[tokio::test]

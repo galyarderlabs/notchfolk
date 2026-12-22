@@ -579,6 +579,9 @@ With Settings' "Seekbar moves with the music" on (and cava installed), the
 played part of the scrubber waves as loud as the song while it plays on the
 open player or lyrics: cava listens on this computer, runs only then, and
 sends nothing anywhere; paused, closed or on another page, the line is plain.
+A remote cover that fails to download is retried after 5, 10, 20… seconds,
+up to 300 seconds, only while its song remains current. A late cover appears
+without another player signal; an old song is not retried in the background.
 
 **Volume and output** (Music page, the output button at the bottom right).
 The volume with a mute button and percentage, then the outputs (speakers,
@@ -1224,9 +1227,10 @@ hovering opens the Notifications page.
   time left ticks once a second, and its ring every 5 s, only while on screen.
 - MPRIS reports no progress, so `notchfolkd` reads the player's position only while the open island shows
   the music (player or lyrics): at once, then once a second while it plays (after 0.35 or 0.5 s to
-  confirm a read that fell behind or to measure a new speed, 10 s after a read failed). Closed, it
-  sets no timer at all, and it stops if GNOME Shell leaves the bus with the page open. Each read runs
-  on its own, so a player that hangs holds up no other.
+  confirm a read that fell behind or to measure a new speed, 10 s after a read failed). Closed, position
+  polling sets no timer; only a pending retry for the current song's cover can wake it. Polling stops if
+  GNOME Shell leaves the bus with the page open. Each read runs on its own, so a player that hangs holds
+  up no other.
 - Calls are found from the shell's own audio events, never polled. The
   call's length ticks once a second only while it is on screen; the call
   preview reuses the window's picture and exists only while the Call page
