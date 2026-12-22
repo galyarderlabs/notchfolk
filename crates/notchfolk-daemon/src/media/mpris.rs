@@ -122,6 +122,14 @@ enum Event {
     RetryLyrics { lookup: u64 },
     /// A gap between songs may be over; see [`GapBridge`].
     GapOver,
+    /// What a read of player `name` (entry `id`) after a change found, and its app when that was read too.
+    Read {
+        name: OwnedBusName,
+        id: u64,
+        read: Result<Box<Snapshot>, String>,
+        app: Option<App>,
+        seeked: Option<i64>,
+    },
     /// What the island's poll of player `name` read (see `Watcher::poll`).
     Polled {
         name: OwnedBusName,
@@ -162,12 +170,26 @@ struct Snapshot {
     zeros: u8,
 }
 
+/// A player's name and app, from its `org.mpris.MediaPlayer2` properties.
+struct App {
+    identity: String,
+    desktop_entry: String,
+}
+
 /// One player being watched.
 struct Entry {
+    /// Tells this entry from one for a later player under the same name, whose reads may cross.
+    id: u64,
     player: PlayerProxy<'static>,
     properties: PropertiesProxy<'static>,
     identity: String,
     desktop_entry: String,
+    /// Its app's properties were read. A player may own its name before it answers for them, or be too busy to.
+    app_known: bool,
+    /// A read is under way, off the loop: a hung player holds up nothing else.
+    reading: bool,
+    /// Something changed while it was: read again once it is in, with the `Seeked` position, if any.
+    read_again: Option<Option<i64>>,
     /// A web browser, whose reads are stale at times (see [`reconcile`]).
     browser: bool,
     snapshot: Snapshot,
@@ -196,6 +218,8 @@ struct Watcher {
     conn: Connection,
     iface: InterfaceRef<MediaService>,
     players: HashMap<OwnedBusName, Entry>,
+    /// The last `Entry::id` given.
+    entries: u64,
     play_counter: u64,
     events: mpsc::UnboundedSender<Event>,
     /// Remote art currently downloading, to avoid starting it twice.
@@ -256,6 +280,7 @@ pub async fn watch(
         conn,
         iface,
         players: HashMap::new(),
+        entries: 0,
         play_counter: 0,
         events,
         downloading_art: None,
@@ -309,12 +334,20 @@ pub async fn watch(
             }
             Some(wish) = wished.recv() => watcher.wish(wish),
             Some(event) = received.recv() => match event {
-                Event::Player { name, seeked } => watcher.refresh(&name, seeked).await,
+                // Nothing to publish until it is read.
+                Event::Player { name, seeked } => {
+                    watcher.refresh(&name, seeked);
+                    continue;
+                }
                 Event::LengthRetry(name) => {
                     if let Some(entry) = watcher.players.get_mut(&name) {
                         entry.length_waiting = false;
                     }
-                    watcher.refresh(&name, None).await;
+                    watcher.refresh(&name, None);
+                    continue;
+                }
+                Event::Read { name, id, read, app, seeked } => {
+                    watcher.was_read(&name, id, read, app, seeked);
                 }
                 Event::ArtDone { url, ok } => watcher.art_done(url, ok),
                 Event::Lyrics { lookup, lyrics } => {
@@ -373,6 +406,16 @@ fn shows(snapshot: &Snapshot) -> bool {
     !snapshot.title.is_empty()
 }
 
+/// The app a WebKit player belongs to, from its bus name: GNOME Web and the web apps it installs give no
+/// `DesktopEntry`, but are named `org.mpris.MediaPlayer2.<app id>.Sandboxed.instance-<n>`.
+fn web_app_id(name: &str) -> Option<&str> {
+    let (id, instance) = name
+        .strip_prefix(NAME_PREFIX)?
+        .rsplit_once(".Sandboxed.instance-")?;
+    let numbered = !instance.is_empty() && instance.bytes().all(|byte| byte.is_ascii_digit());
+    (numbered && !id.is_empty()).then_some(id)
+}
+
 /// An MPRIS name, but not playerctld's copies of other players.
 fn is_player(name: &str) -> bool {
     name.starts_with(NAME_PREFIX) && !IGNORED.contains(&name)
@@ -420,14 +463,14 @@ impl Watcher {
             Ok(entry) => {
                 debug!("found media player {name}");
                 self.players.insert(name.clone(), entry);
-                self.refresh(&name, None).await;
+                self.refresh(&name, None);
             }
             Err(err) => warn!("could not watch media player {name}: {err}"),
         }
     }
 
-    /// Reads the player's name and app, and listens for its changes in bursts.
-    async fn connect(&self, name: OwnedBusName) -> zbus::Result<Entry> {
+    /// Listens for a player's changes in bursts; its app is read with its first read (see `refresh`).
+    async fn connect(&mut self, name: OwnedBusName) -> zbus::Result<Entry> {
         let player = PlayerProxy::builder(&self.conn)
             .destination(name.clone())?
             .cache_properties(CacheProperties::No)
@@ -440,22 +483,13 @@ impl Watcher {
             .build()
             .await?;
 
-        let app =
-            bounded(properties.get_all(InterfaceName::from_static_str_unchecked(APP_INTERFACE)))
-                .await
-                .unwrap_or_default();
-        let identity = app
-            .get("Identity")
-            .and_then(|v| string(v))
+        let desktop_entry = web_app_id(name.as_str())
+            .map(str::to_owned)
             .unwrap_or_default();
-        let desktop_entry = app
-            .get("DesktopEntry")
-            .and_then(|v| string(v))
-            .unwrap_or_default();
-        let browser = is_browser(&[name.as_str(), &identity, &desktop_entry]);
+        let browser = is_browser(&[name.as_str(), &desktop_entry]);
 
-        // Only the player's own properties: Identity and the like are read once, above. A change to none that
-        // notchfolkd reads (a volume slider dragged in the player) reads nothing again.
+        // Only the player's own properties: Identity and the like are read with the first refresh. A change to
+        // none that notchfolkd reads (a volume slider dragged in the player) reads nothing again.
         let mut changed = properties
             .receive_properties_changed_with_args(&[(0, PLAYER_INTERFACE)])
             .await?
@@ -511,11 +545,16 @@ impl Watcher {
         })
         .abort_handle();
 
+        self.entries += 1;
         Ok(Entry {
+            id: self.entries,
             player,
             properties,
-            identity,
+            identity: String::new(),
             desktop_entry,
+            app_known: false,
+            reading: false,
+            read_again: None,
             browser,
             snapshot: Snapshot::default(),
             started_playing: 0,
@@ -527,10 +566,83 @@ impl Watcher {
         })
     }
 
-    /// Reads a player again; one that just started playing takes over from a hand-picked one.
-    /// `seeked` is the position from a `Seeked` in this burst, which wins over the property read.
-    async fn refresh(&mut self, name: &OwnedBusName, seeked: Option<i64>) {
-        self.read(name, seeked, false).await;
+    /// Reads a player again in a task of its own, one read at a time; `was_read` takes what it read. `seeked` is
+    /// the position from a `Seeked` in this burst, which wins over the property read.
+    fn refresh(&mut self, name: &OwnedBusName, seeked: Option<i64>) {
+        let Some(entry) = self.players.get_mut(name) else {
+            return;
+        };
+        if entry.reading {
+            let earlier = entry.read_again.flatten();
+            entry.read_again = Some(seeked.or(earlier));
+            return;
+        }
+        entry.reading = true;
+        let properties = entry.properties.clone();
+        let app_known = entry.app_known;
+        let (name, id, events) = (name.clone(), entry.id, self.events.clone());
+        tokio::spawn(async move {
+            let player = bounded(
+                properties.get_all(InterfaceName::from_static_str_unchecked(PLAYER_INTERFACE)),
+            );
+            let app = async {
+                if app_known {
+                    return None;
+                }
+                let all =
+                    properties.get_all(InterfaceName::from_static_str_unchecked(APP_INTERFACE));
+                let all = bounded(all).await.ok()?;
+                let get = |key| all.get(key).and_then(|v| string(v)).unwrap_or_default();
+                Some(App {
+                    identity: get("Identity"),
+                    desktop_entry: get("DesktopEntry"),
+                })
+            };
+            let (read, app) = tokio::join!(player, app);
+            let read = read
+                .map(|all| Box::new(snapshot(&all)))
+                .map_err(|err| err.to_string());
+            let _ = events.send(Event::Read {
+                name,
+                id,
+                read,
+                app,
+                seeked,
+            });
+        });
+    }
+
+    /// Takes what `refresh` read of player `name`, and reads it again if it changed meanwhile.
+    fn was_read(
+        &mut self,
+        name: &OwnedBusName,
+        id: u64,
+        read: Result<Box<Snapshot>, String>,
+        app: Option<App>,
+        seeked: Option<i64>,
+    ) {
+        let Some(entry) = self.players.get_mut(name).filter(|entry| entry.id == id) else {
+            return;
+        };
+        entry.reading = false;
+        if let Some(app) = app {
+            entry.app_known = true;
+            if !app.desktop_entry.is_empty() {
+                entry.desktop_entry = app.desktop_entry;
+            }
+            entry.identity = app.identity;
+            entry.browser = is_browser(&[name.as_str(), &entry.identity, &entry.desktop_entry]);
+        }
+        let again = entry.read_again.take();
+        match read {
+            Ok(read) => {
+                self.take(name, *read, seeked, false);
+            }
+            Err(err) => debug!("could not read {name}: {err}"),
+        }
+        if let Some(seeked) = again {
+            self.refresh(name, seeked);
+        }
     }
 
     /// When the active player is next read for the island, if it is (see `MediaService::set_watching`).
@@ -610,26 +722,6 @@ impl Watcher {
             debug!("{name} left while watching: polls stop");
             self.watched_by = None;
             self.watching = false;
-        }
-    }
-
-    /// As `refresh`; `polled` for a read nothing announced, and whether the player answered.
-    async fn read(&mut self, name: &OwnedBusName, seeked: Option<i64>, polled: bool) -> bool {
-        let Some(entry) = self.players.get_mut(name) else {
-            return false;
-        };
-        let all = bounded(
-            entry
-                .properties
-                .get_all(InterfaceName::from_static_str_unchecked(PLAYER_INTERFACE)),
-        )
-        .await;
-        match all {
-            Ok(all) => self.take(name, snapshot(&all), seeked, polled),
-            Err(err) => {
-                debug!("could not read {name}: {err}");
-                false
-            }
         }
     }
 
@@ -1559,8 +1651,31 @@ mod tests {
 
     use super::{
         ART_RETRY, ART_RETRY_FIRST, LyricsStep, REST_AFTER, Snapshot, TrackQuery, art_retry_after,
-        file_title, lyrics_step, pick, rests, worth_reading,
+        file_title, lyrics_step, pick, rests, web_app_id, worth_reading,
     };
+
+    #[test]
+    fn a_webkit_players_app_comes_from_its_bus_name() {
+        let web_app = "org.mpris.MediaPlayer2.org.gnome.Epiphany.WebApp_abc.Sandboxed.instance-36";
+        assert_eq!(web_app_id(web_app), Some("org.gnome.Epiphany.WebApp_abc"));
+        assert_eq!(
+            web_app_id("org.mpris.MediaPlayer2.org.gnome.Epiphany.Sandboxed.instance-1"),
+            Some("org.gnome.Epiphany")
+        );
+        assert_eq!(
+            web_app_id("org.mpris.MediaPlayer2.firefox.instance_1_84"),
+            None
+        );
+        assert_eq!(web_app_id("org.mpris.MediaPlayer2.spotify"), None);
+        assert_eq!(
+            web_app_id("org.mpris.MediaPlayer2..Sandboxed.instance-1"),
+            None
+        );
+        assert_eq!(
+            web_app_id("org.mpris.MediaPlayer2.app.Sandboxed.instance-x"),
+            None
+        );
+    }
 
     #[test]
     fn a_cover_that_failed_is_tried_again_soon_then_ever_later() {
@@ -2463,6 +2578,11 @@ mod bus_tests {
         fn identity(&self) -> String {
             "Fake".into()
         }
+
+        #[zbus(property)]
+        fn desktop_entry(&self) -> String {
+            "fake.desktop".into()
+        }
     }
 
     /// A player that counts its Position reads, and hangs on them while `hung`.
@@ -2520,7 +2640,7 @@ mod bus_tests {
 
     impl Fake {
         async fn start(bus: &Bus, name: &str, title: &'static str, playing: bool) -> Self {
-            Self::start_with_art(bus, name, title, playing, String::new()).await
+            Self::start_inner(bus, name, title, playing, false, true, String::new()).await
         }
 
         async fn start_with_art(
@@ -2530,7 +2650,33 @@ mod bus_tests {
             playing: bool,
             art_url: String,
         ) -> Self {
-            let (hung, reads) = (Arc::default(), Arc::<AtomicUsize>::default());
+            Self::start_inner(bus, name, title, playing, false, true, art_url).await
+        }
+
+        async fn start_as(
+            bus: &Bus,
+            name: &str,
+            title: &'static str,
+            playing: bool,
+            hung: bool,
+            app: bool,
+        ) -> Self {
+            Self::start_inner(bus, name, title, playing, hung, app, String::new()).await
+        }
+
+        async fn start_inner(
+            bus: &Bus,
+            name: &str,
+            title: &'static str,
+            playing: bool,
+            hung: bool,
+            app: bool,
+            art_url: String,
+        ) -> Self {
+            let (hung, reads) = (
+                Arc::new(AtomicBool::new(hung)),
+                Arc::<AtomicUsize>::default(),
+            );
             let player = Player {
                 title,
                 art_url,
@@ -2539,12 +2685,18 @@ mod bus_tests {
                 reads: Arc::clone(&reads),
             };
             let conn = bus.connect().await;
-            conn.object_server().at(PATH, App).await.unwrap();
+            if app {
+                conn.object_server().at(PATH, App).await.unwrap();
+            }
             conn.object_server().at(PATH, player).await.unwrap();
             conn.request_name(format!("org.mpris.MediaPlayer2.{name}"))
                 .await
                 .unwrap();
             Self { conn, hung, reads }
+        }
+
+        async fn export_app(&self) {
+            self.conn.object_server().at(PATH, App).await.unwrap();
         }
 
         fn reads(&self) -> usize {
@@ -2759,6 +2911,57 @@ mod bus_tests {
             other.reads() - before >= 2,
             "{} reads",
             other.reads() - before
+        );
+    }
+
+    #[tokio::test]
+    async fn a_player_that_hangs_as_it_comes_holds_up_nothing_else() {
+        let Some(bus) = Bus::start() else {
+            eprintln!("no dbus-daemon: skipped");
+            return;
+        };
+        let (_notchfolkd, iface) = notchfolkd(&bus).await;
+        let _hung = Fake::start_as(&bus, "hung", "Hung song", false, true, true).await;
+        sleep(Duration::from_millis(200)).await;
+        let started = Instant::now();
+        let _other = Fake::start(&bus, "other", "Other song", true).await;
+        let shown = until(Duration::from_secs(12), async || {
+            title(&iface).await == "Other song"
+        })
+        .await;
+        let took = started.elapsed();
+        assert!(
+            shown && took < Duration::from_millis(1500),
+            "shown {shown} after {took:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_player_whose_app_comes_late_is_known_by_it() {
+        let Some(bus) = Bus::start() else {
+            eprintln!("no dbus-daemon: skipped");
+            return;
+        };
+        let (_notchfolkd, iface) = notchfolkd(&bus).await;
+        let player = Fake::start_as(&bus, "late", "Song", true, false, false).await;
+        assert!(
+            until(Duration::from_secs(3), async || title(&iface).await
+                == "Song")
+            .await
+        );
+        player.export_app().await;
+        player.play().await;
+        let known = until(Duration::from_secs(3), async || {
+            let service = iface.get().await;
+            service.now_playing.identity == "Fake"
+                && service.now_playing.desktop_entry == "fake.desktop"
+        })
+        .await;
+        assert!(
+            known,
+            "identity {:?}, desktop entry {:?}",
+            iface.get().await.now_playing.identity,
+            iface.get().await.now_playing.desktop_entry
         );
     }
 

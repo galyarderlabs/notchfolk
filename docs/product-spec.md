@@ -573,6 +573,8 @@ When the call ends the tab goes and an open island moves to the next page.
 **Music**, laid out as a now-playing card. On the left a 104 px cover
 (click: bring the player forward) with the playing app's icon on its corner
 (Spotify, Chrome, …; found by name when the player gives no desktop entry).
+GNOME Web and its installed web apps are found from their MPRIS bus name; app metadata that was unavailable
+at first is read again on a later player refresh, updating the name and icon in the same session.
 Beside it: title and artist — album (or the app's name) with the lyrics and
 output buttons small at the right, the scrubber with elapsed / remaining
 time, and previous · play/pause · next centred under them. An app's logo
@@ -1235,9 +1237,9 @@ hovering opens the Notifications page.
 - MPRIS reports no progress, so `notchfolkd` reads the player's position only while the open island shows
   the music (player or lyrics): at once, then once a second while it plays (after 0.35 or 0.5 s to
   confirm a read that fell behind or to measure a new speed, 10 s after a read failed). Closed, position
-  polling sets no timer; only a pending retry for the current song's cover can wake it. Polling stops if
-  GNOME Shell leaves the bus with the page open. Each read runs on its own, so a player that hangs holds
-  up no other.
+  polling sets no timer; only a pending retry for the current song's cover or unknown track length can wake it.
+  Polling stops if GNOME Shell leaves the bus with the page open. Each read runs on its own, so a player that
+  hangs holds up no other.
 - Calls are found from the shell's own audio events, never polled. The
   call's length ticks once a second only while it is on screen; the call
   preview reuses the window's picture and exists only while the Call page
