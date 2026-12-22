@@ -1521,18 +1521,24 @@
 .notchfolk-shelf-hint.active { color: #ffffff; font-weight: 600; }
 
 .notchfolk-clips-scroll { -st-hfade-offset: 18px; }
+.notchfolk-clips-scroll-vertical { -st-hfade-offset: 0; -st-vfade-offset: 18px; }
 .notchfolk-clips { spacing: 8px; }
 
 .notchfolk-clip {
-  width: 136px;
-  /* 107 with its border, as the row has always given it: its own height, so a taller page never stretches it
-   * (its picture is made for it, #24). */
-  height: 103px;
   border-radius: 12px;
   border: 2px solid transparent;
   background-color: #1c1c1e;
   color: #ffffff;
 }
+
+.notchfolk-clip-horizontal {
+  width: 136px;
+  /* 107 with its border, as the row has always given it: its own height, so a taller page never stretches it
+   * (its picture is made for it, #24). */
+  height: 103px;
+}
+.notchfolk-clip-vertical { height: 68px; }
+.notchfolk-shelf-large .notchfolk-clip.notchfolk-clip-vertical { width: auto; height: 68px; }
 
 /* Large (Settings → Size): as tall as its taller page leaves the row (166 with its border), as Standard's is, and as
  * wide as three whole and the start of a fourth under the fade fill its wider island, as on Standard. The thumbnail
@@ -1547,6 +1553,8 @@
 .notchfolk-clip-age { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
 .notchfolk-clip-app { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
 .notchfolk-clip-body { padding: 28px 10px 8px 10px; spacing: 2px; }
+.notchfolk-clip-files-row { spacing: 8px; }
+.notchfolk-clip-files-row .notchfolk-clip-file-name { padding-top: 0; }
 .notchfolk-clip-text { font-size: 12px; }
 .notchfolk-clip-code { font-family: monospace; font-size: 12px; }
 .notchfolk-clip-host { font-size: 13px; font-weight: 700; }
@@ -1554,14 +1562,25 @@
 .notchfolk-clip-file-name { font-size: 12px; font-weight: 600; padding-top: 4px; }
 .notchfolk-clip-subtle { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
 
-/* Images fill the card; header and size sit on dark pills over them. */
+/* Horizontal images fill the card; vertical images sit in a proportional preview box on the left. */
 .notchfolk-clip-thumb { border-radius: 12px; background-size: cover; background-color: #2c2c2e; }
-.notchfolk-clip-image .notchfolk-clip-header {
+.notchfolk-clip-thumb-box {
+  width: 76px;
+  height: 54px;
+  margin-left: 6px;
+  border-radius: 8px;
+  background-size: contain;
+  background-position: center;
+  background-color: #2c2c2e;
+}
+.notchfolk-clip-horizontal.notchfolk-clip-image .notchfolk-clip-header {
   margin: 5px;
   padding: 3px 7px;
   border-radius: 999px;
   background-color: rgba(0, 0, 0, 0.6);
 }
+.notchfolk-clip-vertical.notchfolk-clip-image .notchfolk-clip-header,
+.notchfolk-clip-vertical.notchfolk-clip-image .notchfolk-clip-body { padding-left: 92px; }
 
 .notchfolk-clip-badge { margin: 5px; padding: 2px 6px; border-radius: 999px; background-color: rgba(0, 0, 0, 0.6); }
 .notchfolk-clip-badge-label { font-size: 11px; font-weight: 600; }
@@ -2183,6 +2202,7 @@
 /* Pictures and tiles that wait for a picture: frosted. */
 #notchfolkIsland.notchfolk-translucent .notchfolk-art,
 #notchfolkIsland.notchfolk-translucent .notchfolk-clip-thumb,
+#notchfolkIsland.notchfolk-translucent .notchfolk-clip-thumb-box,
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-preview.thumbnail { background-color: rgba(255, 255, 255, 0.1); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-shelf-preview.thumbnail.whole { background-color: transparent; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-notification-glyph { background-color: rgba(255, 255, 255, 0.14); }
@@ -2362,6 +2382,7 @@
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-cal-target,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-art,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-clip-thumb,
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-clip-thumb-box,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-shelf-preview.thumbnail,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-notification-glyph { background-color: rgba(255, 255, 255, 0.08); }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-shelf-preview.thumbnail.whole { background-color: transparent; }

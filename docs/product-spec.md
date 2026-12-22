@@ -295,7 +295,7 @@ place, dimmed, so the layout never jumps.
 | Ctrl+Tab or Ctrl+PageDown/Up, Ctrl+1–9 (the open island holding the keyboard) | – | Turn the tabs (Shift goes back); pick the nth tab shown, in the order Settings gives |
 | Scroll, or swipe with two fingers, over the header (tabs and status) | – | Change page: down or right the next, up or left the one before; one page a swipe, one a wheel click (at most one every 0.2 s while it spins); stops at the first and last page |
 | Scroll, or swipe with two fingers, over a page | – | Lists, lyrics and the calendar's events scroll; the page never changes |
-| ← → Enter (search field) | – | Choose a clipboard card; Enter pastes it into the window in front |
+| ← → ↑ ↓ Enter (search field) | – | Choose a clipboard card in its row or grid; Enter pastes into the window in front when Auto-paste with keyboard is on, otherwise it only copies |
 | Esc | – | Clear the search, stop typing or renaming; then close when opened with Super+V |
 
 **Default page on open**, first match wins: the page of the alert being
@@ -741,18 +741,26 @@ segmented control (switching crossfades), and a third, Phone, while sharing
 with a phone.
 
 - **Clipboard**: what was copied, pinned items first, then newest first, as
-  cards (136 × 96): text
-  (three lines; code in a monospace font), links (site and address), images
-  (thumbnail with its size) and files (icon, name, "+2 more"). Each card shows
-  the source app's icon and, except on image cards, its ellipsized name, plus
-  how long ago. Click a card to copy it ("Copied" flashes on it). On hover: pin (pinned items stay at the front and are
-  never cleared), a hand-off (text to Reminders; images and files to the Files
-  tab) and ×; these actions stay above the header, and the age yields where they overlap. The bar holds type filters (text, links,
-  images, files; the chosen one lit, the others dimmed), search (a round
-  button that opens into a field, closing again when left empty) and
-  Clear all (asks once more; pinned items are kept). Opened with Super+V, the search
-  field has the keyboard: ← → choose a card (white outline), Enter pastes it
-  into the window in front (Ctrl+Shift+V in terminals).
+  cards in a horizontal row (136 × 96) or a vertical stack of 1 to 3 columns
+  (68 px tall). Settings → Clipboard sets the layout, columns, width (400–1200,
+  default 600) and height (150–800, default 150); a fresh vertical layout
+  presents 360 without overwriting the saved horizontal height. Cards contain
+  text (three lines; code in a monospace font), links (site and address),
+  images (a proportional 76 × 54 preview in vertical mode, with its size) and
+  files (icon, name, "+2 more"). Each card shows the source app's icon and,
+  except on horizontal image cards, its ellipsized name, plus how long ago.
+  Click a card to copy it ("Copied" flashes on it), or to paste it straight
+  away when Auto-paste on click is on. On hover: pin (pinned items stay at the
+  front and are never cleared), a hand-off (text to Reminders; images and files
+  to the Files tab) and ×; these actions stay above the header, and the age
+  yields where they overlap. The bar holds type filters (text, links, images,
+  files; the chosen one lit, the others dimmed), search (a round button that
+  opens into a field, closing again when left empty) and Clear all (asks once
+  more; pinned items are kept). Opened with Super+V, the search field has the
+  keyboard: ← → ↑ ↓ choose a card (white outline), including two-dimensional
+  movement in a grid. Enter pastes into the window in front (Ctrl+Shift+V in
+  terminals) when Auto-paste with keyboard is on; otherwise it only copies.
+  Selecting vertical mode never changes either auto-paste option.
 - **Files**: at most 6 files, all in view with no scrolling; a seventh is
   refused until one is removed. Each file is a tile of one size: a 52 px
   square preview, as Files shows the file (a picture cut to a square; a

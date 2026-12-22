@@ -36,9 +36,9 @@ test('Clipboard actions stay above the source header and age yields on hover', (
     assert.match(card, /header\._age\.ease\(\{opacity: card\.hover \? 0 : 255, duration: 120\}\)/);
 });
 
-test('Clipboard names non-image source apps and ellipsizes long names', () => {
+test('Clipboard names source apps except horizontal images and ellipsizes long names', () => {
     const header = clips.slice(clips.indexOf('\n    _header(item, card) {'), clips.indexOf('\n    _body(item) {'));
-    assert.match(header, /const named = Boolean\(app\) && item\.kind !== 'image';/);
+    assert.match(header, /const named = Boolean\(app\) && \(item\.kind !== 'image' \|\| this\._vertical\);/);
     assert.match(header, /label\(app\.get_name\(\), 'notchfolk-clip-app'/);
     assert.match(header, /name\.clutter_text\.ellipsize = Pango\.EllipsizeMode\.END;/);
     assert.match(header, /header\._atEnd = named;/);

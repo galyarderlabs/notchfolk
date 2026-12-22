@@ -10,11 +10,10 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {HIDE_WHILE_SHARING, clipsVisibility} from '../clipRules.js';
-import {VERTICAL, iconSize, onUiScale} from '../compat.js';
+import {HIDE_WHILE_SHARING, clipboardHeight, clipsVisibility, pasteForInput} from '../clipRules.js';
+import {VERTICAL, iconSize, onUiScale, px} from '../compat.js';
 import {isShelfCopy} from '../downloads.js';
 import {DropLight} from '../dropLight.js';
-import {PAGE_HEIGHT} from '../expanded.js';
 import {Thumbnails} from '../thumbnails.js';
 import {icon, iconButton, label, pillButton, setEnabled, soundOnClick} from '../widgets.js';
 import {ClipsView} from './clips.js';
@@ -98,7 +97,9 @@ export const ShelfPage = GObject.registerClass({
         });
 
         this._clips = new ClipsView(daemon, settings);
-        this._clips.connect('activated', (_view, item, paste) => this._onActivated(item, paste));
+        this._clips.vertical = this._isVertical;
+        this._clips.columns = this._clipboardColumns;
+        this._clips.connect('activated', (_view, item, byKeyboard) => this._onActivated(item, byKeyboard));
         this._thumbnails = new Thumbnails();
         this._files = new FilesView(daemon, this._thumbnails, settings);
         this._files.connect('save', (_view, uri) => this.emit('save-requested', uri));
@@ -147,8 +148,27 @@ export const ShelfPage = GObject.registerClass({
                 this._syncRefusal();
         });
         this.watch(['share'], () => this._syncShare());
-        this._settingsChanged = ['clipboard-history', HIDE_WHILE_SHARING]
-            .map(key => settings.connect(`changed::${key}`, () => this._refresh('clips')));
+        this._settingsChanged = [
+            ...['clipboard-history', HIDE_WHILE_SHARING]
+                .map(key => settings.connect(`changed::${key}`, () => this._refresh('clips'))),
+            settings.connect('changed::clipboard-layout', () => {
+                this._clips.vertical = this._isVertical;
+                this._syncSize();
+                this.markCold({force: true});
+            }),
+            settings.connect('changed::clipboard-columns', () => {
+                this._clips.columns = this._clipboardColumns;
+                this.markCold({force: true});
+            }),
+            settings.connect('changed::clipboard-width', () => {
+                this._syncSize();
+                this.markCold({force: true});
+            }),
+            settings.connect('changed::clipboard-height', () => {
+                this._syncSize();
+                this.markCold({force: true});
+            }),
+        ];
         this._capacityChanged = settings.connect('changed::shelf-capacity', () => {
             this._syncRefusal();
             this._updateFilesHint();
@@ -161,6 +181,7 @@ export const ShelfPage = GObject.registerClass({
             this._thumbnails.destroy();
             this._light.destroy();
         });
+        this._syncSize();
         this._updateClips();
         this._updateFilesHint();
         this._syncShare();
@@ -341,8 +362,53 @@ export const ShelfPage = GObject.registerClass({
             this._search.text = '';
             this._openSearch();
         }
-        if (changed)
+        if (changed) {
+            this._syncSize();
             this.emit('helper-area-changed');
+        }
+    }
+
+    /** Whether the Clipboard tab stacks cards vertically. */
+    get _isVertical() {
+        return this._settings.get_string('clipboard-layout') === 'vertical';
+    }
+
+    /** Number of columns in vertical Clipboard layout (1 to 3). */
+    get _clipboardColumns() {
+        return this._settings.get_int('clipboard-columns');
+    }
+
+    /** The Clipboard tab's height in CSS pixels, without rewriting the saved horizontal choice. */
+    get _clipboardHeight() {
+        return clipboardHeight({
+            vertical: this._isVertical,
+            hasSavedValue: Boolean(this._settings.get_user_value('clipboard-height')),
+            savedHeight: this._settings.get_int('clipboard-height'),
+            fallbackHeight: super.pageHeight,
+        });
+    }
+
+    /** Island width while Clipboard is open, or null for the standard width on Files and Phone. */
+    get preferredWidth() {
+        return this._tab === 'clipboard' ? px(this._settings.get_int('clipboard-width')) : null;
+    }
+
+    /** Its height in CSS pixels: Clipboard's own setting, else the size chosen for the page. */
+    get pageHeight() {
+        // Page._init asks before this page's settings exist.
+        if (!this._settings || this._tab !== 'clipboard')
+            return super.pageHeight;
+        return this._clipboardHeight;
+    }
+
+    set pageHeight(height) {
+        super.pageHeight = height;
+    }
+
+    /** Applies the current tab's size and tells the island to resize to it. */
+    _syncSize() {
+        this.height = px(this.pageHeight);
+        this.emit('width-changed');
     }
 
     /** Each tab's controls in the bar, and the phone's code beside the Phone tab. */
@@ -677,15 +743,19 @@ export const ShelfPage = GObject.registerClass({
         // The keypad's arrows too: Num Lock on, they are not the plain ones.
         case Clutter.KEY_Left:
         case Clutter.KEY_KP_Left:
-        case Clutter.KEY_Up:
-        case Clutter.KEY_KP_Up:
-            this._clips.moveSelection(-1);
+            this._clips.moveSelection({dx: -1});
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Right:
         case Clutter.KEY_KP_Right:
+            this._clips.moveSelection({dx: 1});
+            return Clutter.EVENT_STOP;
+        case Clutter.KEY_Up:
+        case Clutter.KEY_KP_Up:
+            this._clips.moveSelection({dy: -1});
+            return Clutter.EVENT_STOP;
         case Clutter.KEY_Down:
         case Clutter.KEY_KP_Down:
-            this._clips.moveSelection(1);
+            this._clips.moveSelection({dy: 1});
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Escape:
             // First Esc clears the search; the next one closes the island.
@@ -698,8 +768,12 @@ export const ShelfPage = GObject.registerClass({
         }
     }
 
-    /** Copies the item back to the clipboard, and with `paste` types it into the window behind. */
-    async _onActivated(item, paste) {
+    /** Copies the item back, and pastes it into the window behind when enabled for that input. */
+    async _onActivated(item, byKeyboard) {
+        const paste = pasteForInput(byKeyboard, {
+            keyboard: this._settings.get_boolean('clipboard-paste-keyboard'),
+            mouse: this._settings.get_boolean('clipboard-paste-mouse'),
+        });
         // The extension may have stopped while the item was fetched.
         if (!await this._history.copy(item, {touch: paste}) || this._destroyed)
             return;
@@ -734,11 +808,12 @@ export const ShelfPage = GObject.registerClass({
 
     // Page
 
-    /** Large's taller page: its cards are drawn for it. */
-    onPageHeight(height) {
-        this._clips.large = height > PAGE_HEIGHT;
+    /** The actual Size setting draws Large's cards; a custom Clipboard height alone does not. */
+    onPageHeight(_height) {
+        const large = this.has_style_class_name('notchfolk-large');
+        this._clips.large = large;
         // The stylesheet's Large rule sizes the cards themselves (`.notchfolk-shelf-large .notchfolk-clip`).
-        if (height > PAGE_HEIGHT)
+        if (large)
             this.add_style_class_name('notchfolk-shelf-large');
         else
             this.remove_style_class_name('notchfolk-shelf-large');

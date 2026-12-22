@@ -124,8 +124,8 @@ test('Settings offers the switch, greyed out while the Shelf page or the history
 });
 
 test('the Shelf gate goes through clipsVisibility and follows both keys', () => {
-    assert.ok(shelf.includes("import {HIDE_WHILE_SHARING, clipsVisibility} from '../clipRules.js';"),
-        'shelf.js does not import the gate from clipRules.js');
+    assert.ok(shelf.includes("import {HIDE_WHILE_SHARING, clipboardHeight, clipsVisibility, pasteForInput} from '../clipRules.js';"),
+        'shelf.js does not import the clipboard rules from clipRules.js');
     assert.ok(shelf.includes("['clipboard-history', HIDE_WHILE_SHARING]"),
         'shelf.js does not refresh the cards when either key changes');
     assert.ok(shelf.includes('hideWhileSharing: this._settings.get_boolean(HIDE_WHILE_SHARING)'),
