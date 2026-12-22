@@ -469,7 +469,10 @@ test('a mixer echo between limit key presses does not duplicate the nudge', () =
     const keyIcon = {get_names: () => ['audio-volume-high-symbolic']};
     page._audio = {iconName: 'audio-volume-high-symbolic', levelLabel: 'Headphones', muted: false, volume: 1.5, maxVolume: 1.5};
     page._postOsd(keyIcon, null, 1, 1);
+    assert.equal(page._island.nudges, 0);
     page._onLevelChanged();
+    assert.equal(page._island.nudges, 0, 'the mixer echo itself must not nudge');
+    assert.equal(page._osdAsked, 'Volume 1');
     page._postOsd(keyIcon, null, 1, 1);
     assert.equal(page._island.nudges, 1);
 });
@@ -479,7 +482,10 @@ test('a mixer change between limit key presses preserves one key repeat', () => 
     const keyIcon = {get_names: () => ['audio-volume-high-symbolic']};
     page._audio = {iconName: 'audio-volume-high-symbolic', levelLabel: 'Headphones', muted: false, volume: 1.2, maxVolume: 1.5};
     page._postOsd(keyIcon, null, 1, 1);
+    assert.equal(page._island.nudges, 0);
     page._onLevelChanged();
+    assert.equal(page._island.nudges, 0, 'the mixer change itself must not nudge');
+    assert.equal(page._osdAsked, 'Volume 1');
     page._postOsd(keyIcon, null, 1, 1);
     assert.equal(page._island.nudges, 1);
 });
