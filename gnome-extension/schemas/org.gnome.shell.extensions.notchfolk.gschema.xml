@@ -149,6 +149,11 @@
       <summary>AM or PM beside a 12-hour clock</summary>
       <description>Off, a 12-hour clock in the island and the top bar shows 8:40 alone. Times in lists (events, alerts) keep AM or PM.</description>
     </key>
+    <key name="clock-date" type="b">
+      <default>false</default>
+      <summary>The date beside the closed island's clock and activities</summary>
+      <description>On, Notchfolk's numeric date appears beside the clock, music, calls, and timer. Fresh installations leave it off; an upgrade from a version that always showed the date turns it on once, and later choices are preserved.</description>
+    </key>
     <key name="island-clock" type="b">
       <default>true</default>
       <summary>The clock in the closed island</summary>
@@ -1197,6 +1202,13 @@
     <key name="prayer-alerted" type="as">
       <default>[]</default>
       <summary>Prayer reminders already shown today</summary>
+    </key>
+  </schema>
+  <schema id="org.gnome.shell.extensions.notchfolk.clock-date-probe" path="/org/gnome/shell/extensions/notchfolk/">
+    <key name="clock-date" type="b">
+      <default>true</default>
+      <summary>Internal clock-date migration probe</summary>
+      <description>Opposite-default schema used only to detect administered clock-date defaults during the one-time migration; not a user setting.</description>
     </key>
   </schema>
 </schemalist>

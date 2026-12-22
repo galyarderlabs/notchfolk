@@ -16,6 +16,7 @@ import {BotIcon} from './botIcon.js';
 import {capsuleActivities, fitSigns, statusPageAt} from './barRules.js';
 import * as Cava from './cava.js';
 import {listener} from './cavaCore.js';
+import {clockDateVisible} from './clockDate.js';
 import {iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import * as Playback from './playback.js';
@@ -295,6 +296,10 @@ export const CompactView = GObject.registerClass({
             settings.connect(`changed::compact-${kind}`, () => this._refresh()));
         this._karaokeChanged = settings.connect('changed::compact-karaoke', () => this._refresh());
         this._songTitleChanged = settings.connect('changed::compact-song-title', () => this._refresh());
+        this._clockDateChanged = settings.connect('changed::clock-date', () => {
+            this._tickClock();
+            this._refresh();
+        });
         this._followsMusic = false;
         const heard = listener();
         this._onLevels = levels => {
@@ -449,12 +454,14 @@ export const CompactView = GObject.registerClass({
         // Gaps match `.notchfolk-compact-status` (see `preferredWidth`).
         const gap = px(this._inBar ? 10 : 12);
         const widths = statuses.map(item => item.get_preferred_width(-1)[1] + gap);
-        // The signature covers which statuses are on; the widths cover their sizes changing without
-        // the set changing (a ticking timer, a colder morning): both bring the sides out of level, so
-        // either re-spreads. Widths measured before St has laid the last text change out are close
-        // enough to keep the sides steady.
+        // The signature covers which statuses are on and the widths of those statuses and the flanking
+        // clock, date and privacy dots: any of them can bring the sides out of level, so any change
+        // re-spreads. Widths measured before St has laid the last text change out are close enough to
+        // keep the sides steady.
         const ids = statuses.map(item => this._statusItems.indexOf(item)).join(',');
-        const signature = `${ids}:${widths.join(',')}`;
+        const flanks = [this._clockBox, this._restDate, this._privacyDots]
+            .map(item => item.visible ? item.get_preferred_width(-1)[1] : 0).join(',');
+        const signature = `${ids}:${widths.join(',')}:${flanks}`;
         if (signature === this._statusSignature)
             return;
         // A different set of chips on reshapes the spread; the same set only re-measuring
@@ -846,7 +853,6 @@ export const CompactView = GObject.registerClass({
             this._vitalLabel.text = vitalWanted === 'temperature'
                 ? `${Math.round(temperature)}°` : `${Math.round(vitals.cpu_percent)}%`;
         }
-        this._restDate.visible = !this._isServiceDown;
         // The karaoke: the sung line in the centre while the switch is on, a song plays and
         // its lyrics are synced - the clock and the date wait, the art and the wave already
         // in their corners. Anything else leaves the closed island as it is.
@@ -863,7 +869,6 @@ export const CompactView = GObject.registerClass({
         this._karaokeButton.visible = this._karaokeActive;
         this._assistantButton.visible = !this._karaokeActive;
         this._clockBox.visible = !this._karaokeActive && !this._isServiceDown;
-        this._restDate.visible = !this._isServiceDown && !this._karaokeActive;
         // The line is on screen before the width is measured: a blank centre would measure its floor.
         if (this._karaokeActive && !this._karaokeText.text)
             this._karaokeText.text = this._karaokeLines[0]?.text ?? '';
@@ -872,6 +877,7 @@ export const CompactView = GObject.registerClass({
         // the clock and the date wait, as they do for the karaoke line, which keeps the centre to itself.
         this._showsSong = !this._isServiceDown && playing && hasTrack && !this._karaokeActive
             && this._settings.get_boolean('compact-song-title');
+        this._syncDateVisibility(recording);
         this._syncSongTexts(nowPlaying);
         // The dots' own update() decides their visibility from what is on; the switch
         // decides by handing it an empty set when off.
@@ -891,6 +897,7 @@ export const CompactView = GObject.registerClass({
             // Sharing with a phone stays visible even when other privacy indicators are off.
             phone: Boolean(this._daemon.state.share?.active),
         } : {});
+        this._spreadStatuses(statuses);
 
         const opacity = playing ? 255 : PAUSED_OPACITY;
         if (!restsAt(this._bars, 'opacity', opacity))
@@ -1100,6 +1107,16 @@ export const CompactView = GObject.registerClass({
         }
     }
 
+    _syncDateVisibility(recording) {
+        this._restDate.visible = clockDateVisible({
+            enabled: this._settings.get_boolean('clock-date'),
+            recording,
+            showsSong: this._showsSong,
+            karaoke: this._karaokeActive,
+            serviceDown: this._isServiceDown,
+        });
+    }
+
     /** The clock and the date, or - while `_showsSong` - the song's title and artist in their places. */
     _syncSongTexts(nowPlaying) {
         if (this._showsSong) {
@@ -1142,7 +1159,7 @@ export const CompactView = GObject.registerClass({
         // drops it here too. Times in lists keep AM or PM; they go through Format.timeOfDay, not clockParts.
         const {time, meridiem} = Format.clockParts();
         this._clock.text = meridiem ? `${time} ${meridiem}` : time;
-        const date = Format.numericDate();
+        const date = this._settings.get_boolean('clock-date') ? Format.numericDate() : '';
         if (date !== this._restDate.text) {
             this._restDate.text = date;
             if (this.mapped) {
@@ -1236,6 +1253,7 @@ export const CompactView = GObject.registerClass({
             this._settings.disconnect(id);
         this._settings.disconnect(this._karaokeChanged);
         this._settings.disconnect(this._songTitleChanged);
+        this._settings.disconnect(this._clockDateChanged);
         this._settings.disconnect(this._barsChanged);
         Cava.unlisten(this._onLevels);
         this._cancelKaraokeTick();

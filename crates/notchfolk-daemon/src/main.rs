@@ -150,12 +150,7 @@ async fn run() -> anyhow::Result<()> {
     }
     // The clipboard history lives here; keep it from other users, including
     // folders made by older versions.
-    if let Err(err) = store::create_private_dir(&store::data_dir()) {
-        warn!(
-            "could not make {} private: {err}",
-            store::data_dir().display()
-        );
-    }
+    store::settle_clock_date_default();
 
     // One cover and one lyrics file per song: only the latest few hundred are kept.
     tokio::task::spawn_blocking(|| {

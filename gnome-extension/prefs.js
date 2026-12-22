@@ -1455,6 +1455,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         clock.add(meridiemRow(settings));
         clock.add(switchRow(settings, 'island-clock', 'Clock in the island',
             'Turn off for an empty island; the open island still shows the time'));
+        clock.add(clockDateRow(settings));
         page.add(clock);
 
         const behaviour = new Adw.PreferencesGroup({title: 'Behaviour'});
@@ -3019,6 +3020,16 @@ function weatherGroup(settings, window) {
     settings.bind('weather-enabled', tempUnit, 'sensitive', Gio.SettingsBindFlags.GET);
     group.add(tempUnit);
     return group;
+}
+
+function clockDateRow(settings) {
+    const row = switchRow(settings, 'clock-date', 'Date in the island',
+        'Show the numeric date beside the clock, music, calls, and timer');
+    const sync = () => (row.sensitive = settings.get_boolean('island-clock'));
+    const changed = settings.connect('changed::island-clock', sync);
+    row.connect('destroy', () => settings.disconnect(changed));
+    sync();
+    return row;
 }
 
 /** Show AM/PM, there only while the clock is 12-hour: Notchfolk's choice, or GNOME's with As GNOME. */

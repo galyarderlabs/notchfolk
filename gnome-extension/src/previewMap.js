@@ -96,6 +96,7 @@ export const PREVIEWS = {
         'clock-format',
         'clock-seconds',
         'clock-meridiem',
+        'clock-date',
         'island-clock',
         'top-bar-clock',
         'top-bar-clock-shows',

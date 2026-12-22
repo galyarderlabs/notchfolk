@@ -22,6 +22,7 @@ import {AppUsage} from './appUsage.js';
 import {BmsFollow} from './bmsFollow.js';
 import {paletteFor} from './bot.js';
 import {ClipboardHistory} from './clipboard.js';
+import {parseClockDateState, settleClockDate} from './clockDate.js';
 import {CompactView} from './compact.js';
 import {HAS_ACCENT, cssLength, displayScale, grabsKeyboard, inhibitScanout, isWayland, onUiScale, px, uiScale} from './compat.js';
 import {Daemon} from './daemon.js';
@@ -86,6 +87,7 @@ const STILL_OUTSIDE_MS = 30000;
 const COLLAPSE_DELAY_MS = 300;
 const PREVIEW_MS = 4500;
 const PREVIEW_RESTORE_MS = 700;
+const CLOCK_DATE_PROBE_SCHEMA = 'org.gnome.shell.extensions.notchfolk.clock-date-probe';
 /** An alert the pointer rested on stays this long once it leaves, to finish reading. */
 const ALERT_LEAVE_MS = 1500;
 /** Touchpad travel over an alert that puts it away (up) or opens the island (down); a wheel's click is one. */
@@ -229,6 +231,7 @@ export class Controller {
         // used to be blamed on a load nobody had timed, and a number is cheaper to argue with than a guess.
         this._loadBegan = GLib.get_monotonic_time();
         this._settings = extension.getSettings();
+        this._settleClockDate();
         setCoversShown(this._settings.get_boolean('album-covers'));
         this._standalone = this._settings.get_boolean('standalone-island');
         // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock),
@@ -532,6 +535,49 @@ export class Controller {
      * that takes too long is what a greeting that "seems not to appear" is made of. */
     _sinceLoad() {
         return Math.round((GLib.get_monotonic_time() - this._loadBegan) / 1000);
+    }
+
+    _settleClockDate() {
+        if (this._clockDateSettled)
+            return;
+        this._clockDateSettled = false;
+        const path = GLib.build_filenamev([GLib.get_user_data_dir(), 'notchfolk', 'clock-date-default']);
+        let stored;
+        try {
+            const [, contents] = GLib.file_get_contents(path);
+            stored = new TextDecoder().decode(contents);
+        } catch {
+            stored = null;
+        }
+        const parsed = parseClockDateState(stored);
+        if (typeof parsed !== 'boolean') {
+            this._clockDateSettled = parsed === 'settled';
+            return;
+        }
+        let probe = this._clockDateProbe;
+        if (!probe) {
+            try {
+                probe = this._extension.getSettings(CLOCK_DATE_PROBE_SCHEMA);
+            } catch {
+                return;
+            }
+            if (!probe)
+                return;
+            this._clockDateProbe = probe;
+        }
+        let state;
+        try {
+            state = settleClockDate(this._settings, stored, () => {
+                try {
+                    return GLib.file_set_contents(path, 'settled\n');
+                } catch {
+                    return false;
+                }
+            }, probe);
+        } catch {
+            return;
+        }
+        this._clockDateSettled = state === 'settled';
     }
 
     /** The last step: hooks the island to GNOME and notchfolkd, then lets notchfolkd's held changes through. */
@@ -1061,7 +1107,10 @@ export class Controller {
             this._voice.setLevel(level);
         });
         daemon.connect('assistant-lost', () => this._onAssistantLost());
-        daemon.connect('running-changed', () => this._onServiceChanged());
+        daemon.connect('running-changed', () => {
+            this._settleClockDate();
+            this._onServiceChanged();
+        });
         // Never started at all (a broken install) is the same as stopped.
         this._onServiceChanged();
         daemon.connect('usage-alert', (_daemon, provider, window, percent, resetsAt) => {
@@ -1073,6 +1122,7 @@ export class Controller {
         });
         // notchfolkd forgets the settings when it restarts; they are sent again whenever it appears.
         daemon.connect('appeared', (_daemon, name) => {
+            this._settleClockDate();
             if (name === 'vitals')
                 this._syncVitals(true);
             else if (name === 'usage')

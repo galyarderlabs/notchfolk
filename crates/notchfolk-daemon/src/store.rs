@@ -205,6 +205,76 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     private_file(path)?.write_all(bytes)
 }
 
+pub fn settle_clock_date_default() {
+    if let Err(err) = settle_clock_date_default_at(&data_dir()) {
+        warn!("could not record the clock-date default: {err}");
+    }
+}
+
+fn fresh_staging(dir: &Path) -> io::Result<bool> {
+    if !dir.exists() {
+        return Ok(false);
+    }
+    if !fs::symlink_metadata(dir)?.file_type().is_dir() {
+        return Ok(false);
+    }
+    let marker = dir.join("clock-date-default");
+    if marker.exists()
+        && (!fs::symlink_metadata(&marker)?.file_type().is_file()
+            || fs::read(&marker)?.as_slice() != b"false\n")
+    {
+        return Ok(false);
+    }
+    for entry in fs::read_dir(dir)? {
+        let name = entry?.file_name();
+        if name != "clock-date-default"
+            && !name
+                .to_string_lossy()
+                .starts_with(".clock-date-default.new.")
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn settle_clock_date_default_at(dir: &Path) -> io::Result<()> {
+    let marker = dir.join("clock-date-default");
+    let staging = dir.with_file_name(".notchfolk-clock-date");
+    let cleanup = || -> io::Result<()> {
+        if fresh_staging(&staging)? {
+            fs::remove_dir_all(&staging)?;
+        }
+        Ok(())
+    };
+    if marker.exists() {
+        cleanup()?;
+        return create_private_dir(dir);
+    }
+    if staging.exists() {
+        if !fresh_staging(&staging)? {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid clock-date staging directory",
+            ));
+        }
+        create_private_dir(dir)?;
+        write_atomic(&marker, b"false\n")?;
+        cleanup()?;
+        return create_private_dir(dir);
+    }
+    if dir.exists() {
+        create_private_dir(dir)?;
+        return write_atomic(&marker, b"true\n");
+    }
+    (|| -> io::Result<()> {
+        create_private_dir(&staging)?;
+        write_private(&staging.join("clock-date-default"), b"false\n")?;
+        fs::rename(&staging, dir)?;
+        Ok(())
+    })()
+}
+
 /// Opens for writing with mode 0600, truncating.
 fn private_file(path: &Path) -> io::Result<fs::File> {
     fs::OpenOptions::new()
@@ -406,5 +476,128 @@ mod tests {
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "[1, 2]");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn clock_date_default_distinguishes_fresh_and_existing_data() {
+        let root = scratch("clock-date-fresh-upgrade");
+        let fresh = root.join("fresh");
+        settle_clock_date_default_at(&fresh).unwrap();
+        assert_eq!(
+            fs::read_to_string(fresh.join("clock-date-default")).unwrap(),
+            "false\n"
+        );
+        assert_eq!(
+            fs::metadata(&fresh).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        assert_eq!(
+            fs::metadata(fresh.join("clock-date-default"))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o600
+        );
+
+        let upgrade = root.join("upgrade");
+        fs::create_dir(&upgrade).unwrap();
+        settle_clock_date_default_at(&upgrade).unwrap();
+        assert_eq!(
+            fs::read_to_string(upgrade.join("clock-date-default")).unwrap(),
+            "true\n"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn clock_date_default_is_never_rewritten() {
+        let dir = scratch("clock-date-write-once");
+        let path = dir.join("clock-date-default");
+        fs::write(&path, "false\n").unwrap();
+        settle_clock_date_default_at(&dir).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "false\n");
+        fs::write(&path, "settled\n").unwrap();
+        settle_clock_date_default_at(&dir).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "settled\n");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn clock_date_staging_retry_preserves_fresh_intent() {
+        let root = scratch("clock-date-staging-retry");
+        let dir = root.join("notchfolk");
+        let staging = dir.with_file_name(".notchfolk-clock-date");
+        fs::create_dir(&staging).unwrap();
+        fs::write(staging.join("clock-date-default"), "false\n").unwrap();
+        fs::create_dir(&dir).unwrap();
+        settle_clock_date_default_at(&dir).unwrap();
+        assert_eq!(
+            fs::read_to_string(dir.join("clock-date-default")).unwrap(),
+            "false\n"
+        );
+        assert!(!staging.exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn clock_date_cleanup_preserves_unrelated_staging_directories() {
+        let root = scratch("clock-date-cleanup-guard");
+        let dir = root.join("notchfolk");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("clock-date-default"), "settled\n").unwrap();
+        let fixed = dir.with_file_name(".notchfolk-clock-date");
+        let versioned = dir.with_file_name(format!(".notchfolk-clock-date-{}", std::process::id()));
+        for staging in [&fixed, &versioned] {
+            fs::create_dir(staging).unwrap();
+            fs::write(staging.join("keep"), "do not delete").unwrap();
+        }
+        settle_clock_date_default_at(&dir).unwrap();
+        for staging in [&fixed, &versioned] {
+            assert_eq!(
+                fs::read_to_string(staging.join("keep")).unwrap(),
+                "do not delete"
+            );
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn clock_date_invalid_staging_is_an_error_and_is_not_published() {
+        let root = scratch("clock-date-invalid-staging");
+        let dir = root.join("notchfolk");
+        fs::create_dir(&dir).unwrap();
+        let fixed = dir.with_file_name(".notchfolk-clock-date");
+        let versioned = dir.with_file_name(format!(".notchfolk-clock-date-{}", std::process::id()));
+        for staging in [&fixed, &versioned] {
+            fs::create_dir(staging).unwrap();
+            fs::write(staging.join("keep"), "do not delete").unwrap();
+        }
+        assert!(settle_clock_date_default_at(&dir).is_err());
+        assert!(!dir.join("clock-date-default").exists());
+        for staging in [&fixed, &versioned] {
+            assert_eq!(
+                fs::read_to_string(staging.join("keep")).unwrap(),
+                "do not delete"
+            );
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn clock_date_failed_fresh_settlement_can_retry_without_becoming_an_upgrade() {
+        let root = scratch("clock-date-retry");
+        let parent = root.join("parent");
+        let dir = parent.join("notchfolk");
+        fs::write(&parent, "not a directory").unwrap();
+        assert!(settle_clock_date_default_at(&dir).is_err());
+        assert!(!dir.exists());
+        fs::remove_file(&parent).unwrap();
+        settle_clock_date_default_at(&dir).unwrap();
+        assert_eq!(
+            fs::read_to_string(dir.join("clock-date-default")).unwrap(),
+            "false\n"
+        );
+        fs::remove_dir_all(root).unwrap();
     }
 }
