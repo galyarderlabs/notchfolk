@@ -1632,6 +1632,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
 
         const system = new Adw.PreferencesGroup({title: 'System'});
         system.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
+        const islandOnly = switchRow(settings, 'volume-island-only', 'Volume in the island only',
+            'With several displays: not on the other displays as well');
+        settings.bind('replace-osd', islandOnly, 'sensitive', Gio.SettingsBindFlags.GET);
+        system.add(islandOnly);
         system.add(switchRow(settings, 'alert-power', 'Charging and battery', 'Plugged in, unplugged, full and low'));
         system.add(switchRow(settings, 'alert-network', 'Network', 'When the connection drops'));
         system.add(switchRow(settings, 'alert-bluetooth', 'Bluetooth', 'Devices connecting, with their battery'));

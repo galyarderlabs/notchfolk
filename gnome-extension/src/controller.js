@@ -17,6 +17,7 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 import {namesProject} from './actionRules.js';
 import * as Alerts from './alerts.js';
+import {AlertSwipe} from './alertSwipe.js';
 import {AppUsage} from './appUsage.js';
 import {BmsFollow} from './bmsFollow.js';
 import {paletteFor} from './bot.js';
@@ -61,9 +62,9 @@ const REST_DISTANCE_PX = 10;
 /** How long the pointer stays on the small tab before it opens the island (a pointer passing by doesn't). */
 const TAB_REST_MS = 100;
 const WARM_STEP_MS = 60;
-// A ring alert's parts, the alert views' warm-up (see `_warmUp`). Its words are blank, figure spaces as wide
-// as real ones, so nothing readable could ever show even if a frame caught it.
-const WARM_ALERT = {key: 'warm', title: '\u2007'.repeat(8), subtitle: '\u2007'.repeat(4), icon: 'notchfolk-bolt', ring: 0,
+// An alert's parts for the views' warm-up (see `_warmUp`). Its words are blank, figure spaces as wide as real
+// ones, so nothing readable could ever show even if a frame caught it.
+const WARM_ALERT = {key: 'warm', title: '\u2007'.repeat(8), subtitle: '\u2007'.repeat(4), icon: 'notchfolk-bolt',
     value: '\u2007'.repeat(3), tone: 'neutral'};
 /** And again this long after the island closes, or a page changes out of sight, while it stays closed... */
 const WARM_AFTER_CLOSE_MS = 1500;
@@ -811,6 +812,18 @@ export class Controller {
         });
         // Before the field under it sees the press: see `_onFieldPress`.
         island.connect('captured-event', (_actor, event) => this._onFieldPress(event));
+        // An alert that can be put away is dragged aside to do so; one that asks (Allow, Deny) stays for its answer.
+        this._alertSwipe = new AlertSwipe(island, {
+            canStart: () => this._presentation === 'peek' && !this._expandWanted &&
+                Boolean(this._alert?.closable) && !this._alert.onDismissed,
+            onStart: () => this._cancel('alert'),
+            // Back in place it is timed again; under the pointer it waits, and opens, as any alert does.
+            onBack: () => {
+                this._timeAlert();
+                this._onHoverChanged(true);
+            },
+            onOut: () => this._alert && !this._expandWanted && this._dismissAlert(true),
+        });
         island.connect('button-release-event', (_actor, event) => this._onClick(event));
         island.connect('touch-event', (_actor, event) => this._onTap(event));
         island.connect('scroll-event', (_actor, event) => this._onAlertScroll(event));
@@ -2530,7 +2543,7 @@ export class Controller {
     _expandOnRest() {
         const [x, y] = global.get_pointer();
         this._later('expand', this._settings.get_int('hover-delay'), () => {
-            if (this._alertHoldsHover)
+            if (this._alertHoldsHover || this._alertSwipe.busy)
                 return;
             const [nowX, nowY] = global.get_pointer();
             // The assistant still at work: its progress, rather than the pages (as a click does).
@@ -3285,16 +3298,24 @@ export class Controller {
             this._cancel('alert');
             return;
         }
+        // Nor while it is held aside (see `AlertSwipe`).
+        if (this._alertSwipe.busy) {
+            this._cancel('alert');
+            return;
+        }
         this._later('alert', alert.duration ?? 3000, () => this._dismissAlert(true));
     }
 
     /** Puts the alert away; with `showNext`, the next in line comes on. */
     _dismissAlert(showNext) {
         this._cancel('alert');
+        this._alertSwipe.reset();
+        const alert = this._alert;
         // Put away without an answer, it says so (an agent then asks in its terminal).
-        if (this._alert && !this._alert.answered)
-            this._alert.onDismissed?.();
+        if (alert && !alert.answered)
+            alert.onDismissed?.();
         this._alert = null;
+        alert?.onGone?.();
         if (showNext)
             this._nextAlert();
         // The alert is what kept the island from resting, and the greeting gives up after ten tries rather than
@@ -3308,6 +3329,7 @@ export class Controller {
     _shelveAlert() {
         const alert = this._alert;
         this._cancel('alert');
+        this._alertSwipe.reset();
         this._alert = null;
         if (alert && !alert.transient && !alert.answered)
             this._queue.unshift(alert);
@@ -3382,12 +3404,13 @@ export class Controller {
             this._postOsd(icon, label, mine.level, mine.maxLevel);
             return this._mirrors.length ? true : [own];
         }
-        // Working on another display, the user would not see it: GNOME shows its own there. Not with a copy of
-        // the island on each display, which shows it too.
-        if (Main.layoutManager.monitors.length > 1 && !this._mirrors.length && global.display.get_current_monitor() !== own)
+        // The volume is about every display: the island shows its own wherever the pointer is, and GNOME shows
+        // the others only where the user may be looking, unless the island alone was asked for.
+        if (own === undefined && Main.layoutManager.monitors.length > 1)
             return false;
         this._postOsd(icon, label, level, maxLevel);
-        return true;
+        return Main.layoutManager.monitors.length > 1 && !this._mirrors.length &&
+            !this._settings.get_boolean('volume-island-only') ? [own] : true;
     }
 
     /** Shows an OSD as the island's alert. */
@@ -4363,6 +4386,7 @@ export class Controller {
             this._daemon.call('share', 'Stop');
         // What waits goes with Notchfolk, never shown (a notification marked read, its sound played) as it goes.
         this._queue = [];
+        this._alertSwipe.destroy();
         Alerts.stopWatching();
         global.display.get_selection().disconnect(this._primaryChanged);
         Main.layoutManager.uiGroup.disconnect(this._panelAdded);
@@ -4521,6 +4545,7 @@ export class Controller {
             if (!this._expanded)
                 this._pages.forEach(page => page.destroy());
         }
+        this._alertSwipe?.destroy();
         this._destroyMirrors();
         this._island?.destroy();
         for (const service of [this._barItems, this._topBar, this._overviewBlur, this._bmsFollow, this._writer, this._appUsage,

@@ -46,7 +46,7 @@ All sizes are logical pixels.
 |---|---|---|---|---|
 | Compact | as wide as it shows, at least 144 (the clock alone) × B | 10 | 7 | Clock, centred; one sign each side (first activity left; a second activity's sign or what goes with the first right), privacy dots after it |
 | Compact, hanging | as wide as it shows, at least 164 × (P + 30; Settings 24–40) | 16 | 10 | As above |
-| Peek (alert) | fits its content, up to 380 wide × (P + 56); 56 high off a black bar; 12 px round the badge on every side, and the value or button as far from the right edge | 28 | 13 | Badge · title/subtitle (a notification's words on up to two lines) · value, level bar or button, centred |
+| Peek (alert) | fits its content, up to 400 wide × (P + 56); notifications start at 290 and new songs at 300 before growing; 56 high off a black bar; 12 px round the badge on every side, and the value or button as far from the right edge | 28 | 13 | Badge · title/subtitle (a notification's words on up to two lines) · value, level bar or button, centred |
 | Peek with buttons | fits its words up to 440, its buttons whole up to 560; buttons that don't fit go on to a line below; 16 px round one lit along its edges | 28 | 13 | Badge · title/subtitle · code · small buttons under the words, from the left |
 | Hello (greeting) | 352 wide × (P + 142); the wordmark 320 wide, 16 px round it on every side, drawn a little shorter than the script's own proportion so it sits wide | 28 | 13 | "hello" in a flowing script, white, centred; each letter fades in and grows into its place, one after the other, left to right (480 ms a letter, 200 ms apart); the island's first scene at a login — the word is drawn as the island's very first shape, before any page is loaded, and the notch follows it, so a slow load cannot show the notch first or eat the greeting; its 3 s start when the build is over, not at the paint — and once per arrival at the desktop (a login, or a lock and unlock; looked for again for up to ten seconds if the island is busy at that moment), not again on a rebuild of the island; every decision is logged to `~/.cache/notchfolk/hello.log` (the letters take ~1.1 s of it), or until the island opens or an alert comes; Settings → Hello greeting has a Show button to see it again |
 | Expanded | at least 600 × (P + 170) on every page; wider when its tabs and status need room (about 650 with the usual tabs); 720 for lyrics (840 on Large). Never past the display less 16 px each side beyond the shoulders. In the top bar it keeps 8 px clear of the wider side's own items at their preferred width, and Home's cards wrap sooner to stay clear, where its least width still fits; with a side too wide for that, it opens over the bar's items at its required least width. On Home, as wide as its widest row (20 + cards + 8 px gaps + 20): up to three cards share one row, four or more use two width-balanced rows where height allows, and further balanced rows appear only on narrow displays, down to three quarters of the display. With Settings → Island → Appearance → Size on Large, 720 wide × (P + 230): every page 210 tall and laid out for the room, with page type 12% larger | 32 | 22 | Header row (tabs) · page, 20 px in from the sides and the bottom |
@@ -1012,15 +1012,19 @@ notifications waiting come as one ("6 new notifications"); a notification
 only counts as seen once it was on screen with someone at the computer.
 Reminders and critical notifications are *sticky*: their time only runs while
 someone is at the computer; any notification waits for them so too, as GNOME's
-banner does. Right-clicking an alert puts it away without opening it.
+banner does. Right-clicking an alert puts it away without opening it. A closable
+alert also follows a horizontal drag in either direction and fades; letting go
+past 40% of its width dismisses it, while a shorter drag springs back. An alert
+waiting for an answer stays in place, and a grab revoked by Shell returns it to
+its resting position.
 
 | Alert | Badge | Title / subtitle | Right | Time |
 |---|---|---|---|---|
-| Charging | green ring + bolt | Charging / Charger connected | 76% | 2.6 s |
-| Unplugged | ring + battery | On Battery / Charger disconnected | 76% | 2.6 s |
-| Low battery (20, 10, 5%) | red ring | Low Battery / Plug in your charger soon | 10% | 8 s |
-| Fully charged | green ring | Fully Charged | 100% | 2.6 s |
-| Earbuds connected | ring + device icon | AirBuds Pro / Connected | 70% | 2.6 s |
+| Charging | green bolt | Charging / Charger connected | 76% | 2.6 s |
+| Unplugged | battery | On Battery / Charger disconnected | 76% | 2.6 s |
+| Low battery (20, 10, 5%) | red battery | Low Battery / Plug in your charger soon | red 10% | 8 s |
+| Fully charged | green bolt | Fully Charged | 100% | 2.6 s |
+| Earbuds connected | device icon | AirBuds Pro / Connected | 70% | 2.6 s |
 | Connection lost | Wi-Fi offline icon | Offline / The network connection was lost | – | 2.6 s; taken back once online again |
 | Volume, brightness (instant) | icon | Volume / device | level bar + %, gliding to each new level; pressing on at 0% or 100% stretches the island like a rubber band | 1.5 s |
 | Caps Lock (instant) | ⇪ | Caps Lock on / off | – | 1.5 s |
@@ -1037,7 +1041,7 @@ banner does. Right-clicking an alert puts it away without opening it.
 | A Shelf file saved (↓) | ↓, green | Saved to Downloads / its name in Downloads | Show | 4 s |
 | Saving it failed | warning, red | Couldn't save to Downloads / why | – | 4 s |
 | Newer Notchfolk (once per version) | update | Notchfolk 0.x is out | How | 8 s |
-| AI plan nearly used up | the plan's logo in a ring of its colour (Claude coral, ChatGPT green, Grok white, Antigravity blue; red when nearly gone) | Claude / Weekly limit · resets Sat 09:30 | 86% | 8 s |
+| AI plan nearly used up | the plan's logo in its colour (Claude coral, ChatGPT green, Grok white, Antigravity blue; red when nearly gone) | Claude / Weekly limit · resets Sat 09:30 | 86%, red when nearly gone | 8 s |
 | Event about to start (Settings: 1–60 min before, 5 by default) | video camera when it has a meeting link, else calendar | Weekly sync in 5 min / 17:30 – 18:00 · Google Meet | Join (blue), with a Meet, Zoom, Teams or Webex link | sticky |
 | Claude Code needs the user (off by default) | Claude's logo | Claude needs your OK / project · Allow Bash? (or "is waiting for you") | Show (its window) | sticky |
 | Claude Code or Codex is done (off by default) | its logo | Codex is done / project · the gist of its last message | Show | 8 s |
@@ -1061,8 +1065,11 @@ Disturb is on (Notchfolk alerts of nothing then).
 When a window is fullscreen the island hides, alerts wait (see above) and
 GNOME's own volume pop-up is used. Charging, network, Bluetooth and Caps
 Lock alerts each have their own switch, and wait out Do Not Disturb, except
-a low battery. On a display other than the island's, GNOME's own volume
-pop-up shows there.
+a low battery. With several displays, the island shows volume on its own display
+and GNOME shows its pop-up on the others; Settings → Alerts → System → Volume in
+the island only suppresses those other pop-ups. Brightness remains per-display.
+A passing notification is removed after its alert has shown rather than kept in
+the Notifications list.
 
 **Events.** The reminder before an event comes from the same calendars as
 the Calendar page (GNOME Shell's, which reads Evolution Data Server), opened

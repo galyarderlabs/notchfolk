@@ -77,7 +77,6 @@ test('representative computed and NotchFolk-custom icon sizes keep their exact C
             ['this._placeholder.icon_size = iconSize(Math.round(size * 0.42));', 1],
         ],
         'peek.js': [
-            ['this._ringIcon.icon_size = iconSize(alert.ringIconSize ?? 12);', 1],
             ['this._icon.icon_size = iconSize(appIcon ? 28 : 16);', 1],
         ],
         'pages/media.js': [['icon_size: iconSize(Math.min(22, Math.round(size * 0.3)))', 1]],

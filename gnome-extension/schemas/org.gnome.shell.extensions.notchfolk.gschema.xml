@@ -396,6 +396,11 @@
       <default>true</default>
       <summary>Show volume and brightness in the island</summary>
     </key>
+    <key name="volume-island-only" type="b">
+      <default>false</default>
+      <summary>Show the volume in the island only</summary>
+      <description>With more than one display and the island on one of them: a volume change shows in the island and nowhere else. Off, GNOME also shows its own on the other displays, where the user may be looking. Brightness, which is one display's, is not changed by this.</description>
+    </key>
     <key name="system-alerts" type="b">
       <default>true</default>
       <summary>Show battery, network, Bluetooth and Caps Lock alerts</summary>
