@@ -257,11 +257,13 @@ Four optional appearance integrations are off by default and local only:
   Glass pill to Blur My Shell's Popups pipeline. Notchfolk keeps its own
   backdrop until Blur My Shell acknowledges the target; split, tabbed, lifted
   and otherwise unsupported shapes stay native. Crystal and followed looks
-  never delegate. The target exists only while delegation is eligible and is a
-  sibling immediately below the island, never inside its actor tree, so Popups
-  does not rescan the island; reparenting, visibility, duplicate acknowledgement,
-  and teardown are handled explicitly. The Settings row is hidden when Blur My
-  Shell is absent.
+  never delegate. While the look, opt-in, and resting-pill shape allow
+  delegation, the target is a sibling immediately below the island, never inside
+  its actor tree, so Popups does not rescan the island. Split, tabbed, lifted, or
+  invisible surfaces keep the target hidden and use the native backdrop; turning
+  delegation off or tearing down destroys it. Reparenting, visibility, duplicate
+  acknowledgement, and cleanup are handled explicitly. The Settings row is hidden
+  when Blur My Shell is absent.
 - **Follow Blur My Shell** reads the pipeline for the top bar from either a
   user installation's schemas or the distribution's system schemas. It covers
   the island and dock, leaves the top bar's colour to Blur My Shell, and gives
