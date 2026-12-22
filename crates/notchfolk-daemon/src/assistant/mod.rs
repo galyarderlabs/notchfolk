@@ -795,8 +795,14 @@ impl Session {
             .get(provider.id())
             .filter(|c| !c.models.is_empty());
         let wanted = match provider {
-            // agy's efforts are models of their own: one picked at another, at medium.
-            Provider::Agy if !picked.is_empty() => models::agy_medium(picked),
+            // A listed variant keeps its canonical id; an older saved effort maps to medium when needed.
+            Provider::Agy if !picked.is_empty() => {
+                if catalog.is_some_and(|catalog| catalog.allows(picked)) {
+                    picked.clone()
+                } else {
+                    models::agy_medium(picked)
+                }
+            }
             _ if !picked.is_empty() => picked.clone(),
             // The account's default (never Fable), else Sonnet: Claude Code's own could be Fable.
             // Codex's, the user's own Codex's model.
@@ -3068,6 +3074,26 @@ mod tests {
             brain::Thinking::Level("medium".into())
         );
         assert_eq!(session.context.grok_thinking.as_deref(), Some("max"));
+    }
+
+    #[test]
+    fn agy_listed_variant_keeps_its_catalog_id_and_capabilities() {
+        let mut session = Session::default();
+        session.context.agy_model = "gemini-4-argon-high".into();
+        session.context.agy_thinking = Some("high".into());
+        let mut catalog = catalog("", &["gemini-4-argon-high"]);
+        catalog.default = "gemini-4-argon-high".into();
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        session.catalogs.insert("agy".into(), catalog);
+
+        assert_eq!(
+            session.choice(Provider::Agy),
+            ("gemini-4-argon-high".into(), None)
+        );
+        assert_eq!(
+            session.thinking(Provider::Agy, "gemini-4-argon-high"),
+            brain::Thinking::Level("high".into())
+        );
     }
 
     #[test]
