@@ -397,9 +397,18 @@ impl Brain {
                 workspace,
                 instructions,
             )?),
-            Provider::Codex => {
-                Brain::Codex(Codex::start(&program, model, resume, workspace, instructions).await?)
-            }
+            Provider::Codex => Brain::Codex(
+                Codex::start(
+                    &program,
+                    model,
+                    thinking,
+                    capabilities,
+                    resume,
+                    workspace,
+                    instructions,
+                )
+                .await?,
+            ),
             Provider::Grok => {
                 Brain::Grok(Grok::start(&program, model, resume, workspace, instructions).await?)
             }

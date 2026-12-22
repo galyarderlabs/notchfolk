@@ -227,14 +227,18 @@ Branch: `vibe/thinking-level-289acc`
 **Description:** Pass only model/client-supported effort values through Codex `turn/start`, preserving `medium` when capabilities are unknown.
 
 **Acceptance criteria:**
-- [ ] Offered levels are verified for the selected model/client.
-- [ ] `turn/start` receives the resolved effort and existing thread/resume behavior remains intact.
-- [ ] Unknown capabilities preserve `medium` and hide the row.
-- [ ] Existing Codex protocol tests pass.
+- [x] Offered levels are verified for the selected model/client.
+- [x] `turn/start` receives the resolved effort and existing thread/resume behavior remains intact.
+- [x] Unknown capabilities preserve `medium` and hide the row.
+- [x] Existing Codex protocol tests pass.
+- [x] Empty model IDs and resume-failure/new-thread fallbacks resolve against the correct conversation and catalog default.
 
 **Verification:**
-- [ ] `cargo test -p notchfolk-daemon assistant::codex assistant::models` passes.
-- [ ] Source citations for the mapping are recorded in `docs/thinking-levels.md`.
+- [x] Focused Codex tests: 8 passed; model tests: 22 passed, 1 ignored; the default-model regression failed before and passed after its fix.
+- [x] Full daemon suite: 485 passed, 0 failed, 9 ignored; extension suite: 371 passed, 0 failed.
+- [x] Clippy, rustfmt, ESLint, and schema validation pass.
+- [x] Inverting either the advertised-capability guard or the resume guard makes the focused policy test fail; the original file was restored and the focused suite rerun.
+- [x] Official schema/client citations for the mapping are recorded in `docs/thinking-levels.md`.
 
 **Dependencies:** Checkpoint 2 approval
 
@@ -242,9 +246,10 @@ Branch: `vibe/thinking-level-289acc`
 - `crates/notchfolk-daemon/src/assistant/codex.rs`
 - `crates/notchfolk-daemon/src/assistant/models.rs`
 - `crates/notchfolk-daemon/src/assistant/brain.rs`
+- `crates/notchfolk-daemon/src/assistant/mod.rs`
 - `docs/thinking-levels.md`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Medium (5 files)
 
 ## Task 10: Implement verified Grok effort mapping and flag compatibility
 

@@ -708,7 +708,7 @@ impl Session {
         model: &str,
     ) -> Option<brain::ThinkingCapabilities> {
         let catalog = self.catalogs.get(provider.id());
-        let model = if model.is_empty() && provider == Provider::OhMyPi {
+        let model = if model.is_empty() && matches!(provider, Provider::Codex | Provider::OhMyPi) {
             catalog
                 .map(|catalog| catalog.default.as_str())
                 .unwrap_or(model)
@@ -2813,6 +2813,45 @@ mod tests {
             session.thinking(Provider::Vibe, "model-a"),
             brain::Thinking::Level("medium".into())
         );
+    }
+
+    #[test]
+    fn codex_thinking_uses_the_catalog_default_without_rewriting_saved_choices() {
+        let mut session = Session::default();
+        session.context.codex_thinking = Some("high".into());
+        let mut catalog = catalog("Pro", &["gpt-6", "gpt-5"]);
+        catalog.models[0].thinking_levels = vec!["low".into(), "medium".into(), "high".into()];
+        catalog.models[0].thinking_default = "medium".into();
+        session.catalogs.insert("codex".into(), catalog);
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::Level("high".into())
+        );
+        session.context.codex_thinking = Some("max".into());
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::ProviderDefault
+        );
+        assert_eq!(session.context.codex_thinking.as_deref(), Some("max"));
+        session.context.codex_thinking = Some(String::new());
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::ProviderDefault
+        );
+        session.context.codex_thinking = None;
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::Level("medium".into())
+        );
+        session.context.codex_thinking = Some("high".into());
+        session.catalogs.get_mut("codex").unwrap().models[0]
+            .thinking_levels
+            .clear();
+        assert_eq!(
+            session.thinking(Provider::Codex, ""),
+            brain::Thinking::Level("medium".into())
+        );
+        assert_eq!(session.context.codex_thinking.as_deref(), Some("high"));
     }
 
     #[test]

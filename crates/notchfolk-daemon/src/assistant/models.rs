@@ -839,6 +839,43 @@ pub fn prefer(catalog: &mut Catalog, wanted: Option<&str>) {
     }
 }
 
+fn codex_thinking(model: &Value) -> ThinkingCapabilities {
+    let Some(options) = model["supportedReasoningEfforts"].as_array() else {
+        return ThinkingCapabilities::default();
+    };
+    let default = model["defaultReasoningEffort"].as_str().unwrap_or_default();
+    if options.is_empty() {
+        return if default.is_empty() {
+            ThinkingCapabilities::default()
+        } else {
+            ThinkingCapabilities {
+                levels: vec![default.to_owned()],
+                default: default.to_owned(),
+            }
+        };
+    }
+    let mut levels: Vec<String> = Vec::new();
+    for option in options {
+        let Some(level) = option["reasoningEffort"]
+            .as_str()
+            .filter(|level| !level.is_empty())
+        else {
+            continue;
+        };
+        if !levels.iter().any(|existing| existing == level) {
+            levels.push(level.to_owned());
+        }
+    }
+    if levels.is_empty() {
+        ThinkingCapabilities::default()
+    } else {
+        ThinkingCapabilities {
+            levels,
+            default: default.to_owned(),
+        }
+    }
+}
+
 /// Codex's catalog from `account/read` and the pages of `model/list`: the models it shows, by name.
 fn codex_catalog(account: &Value, pages: &[Value]) -> Catalog {
     let account = &account["account"];
@@ -866,10 +903,12 @@ fn codex_catalog(account: &Value, pages: &[Value]) -> Catalog {
             catalog.default = id.to_owned();
             catalog.default_name = name.to_owned();
         }
+        let thinking = codex_thinking(model);
         catalog.models.push(Model {
             id: id.to_owned(),
             name: name.to_owned(),
-            ..Model::default()
+            thinking_levels: thinking.levels,
+            thinking_default: thinking.default,
         });
     }
     catalog
@@ -1541,6 +1580,36 @@ mod tests {
             (codex_plan("enterprise"), codex_plan("edu")),
             ("Enterprise".into(), "Edu".into())
         );
+    }
+
+    #[test]
+    fn codex_catalog_preserves_only_advertised_efforts() {
+        let model = |id: &str, efforts: Value, default: &str| {
+            json!({"id": id, "model": id, "displayName": id, "hidden": false,
+                "supportedReasoningEfforts": efforts, "defaultReasoningEffort": default})
+        };
+        let pages = [json!({"data": [
+            model("gpt-6", json!([
+                {"reasoningEffort": "low", "description": "Low"},
+                {"reasoningEffort": "medium", "description": "Medium"},
+                {"reasoningEffort": "high", "description": "High"},
+                {"reasoningEffort": "low", "description": "Duplicate"}
+            ]), "medium"),
+            model("gpt-fixed", json!([]), "high"),
+            model("gpt-unknown", json!([]), ""),
+            model("gpt-malformed", json!({"reasoningEffort": "high"}), "medium"),
+            model("gpt-bad-options", json!(["high", {"reasoningEffort": 7}]), "medium")
+        ]})];
+        let catalog = codex_catalog(&json!({"account": {"planType": "pro"}}), &pages);
+        let model = |id: &str| catalog.models.iter().find(|model| model.id == id).unwrap();
+        assert_eq!(model("gpt-6").thinking_levels, ["low", "medium", "high"]);
+        assert_eq!(model("gpt-6").thinking_default, "medium");
+        assert_eq!(model("gpt-fixed").thinking_levels, ["high"]);
+        assert_eq!(model("gpt-fixed").thinking_default, "high");
+        for id in ["gpt-unknown", "gpt-malformed", "gpt-bad-options"] {
+            assert!(model(id).thinking_levels.is_empty(), "{id}");
+            assert!(model(id).thinking_default.is_empty(), "{id}");
+        }
     }
 
     #[test]

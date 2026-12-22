@@ -40,7 +40,7 @@ Implement the approved `docs/thinking-levels.md` specification on `vibe/thinking
 
 ### Phase 3: CLI provider mappings
 - [x] Task 8: Implement verified Claude Code effort mapping.
-- [ ] Task 9: Implement verified Codex effort mapping.
+- [x] Task 9: Implement verified Codex effort mapping.
 - [ ] Task 10: Implement verified Grok effort mapping and flag compatibility.
 
 ### Checkpoint 3: After Tasks 8-10

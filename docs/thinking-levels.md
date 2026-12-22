@@ -53,6 +53,12 @@ Provider default omits `--effort`; a resumed conversation also omits it so the e
 
 **Limit for Checkpoint 3 review:** Settings lists model-supported levels, not plan/organization-capped levels. Notchfolk does not read `maxEffortLevel` or organization effort limits into its catalog. Claude Code applies caps visible to the CLI, so the actual effort can be lower than the selected row; Notchfolk does not claim to verify those caps. The [CLI reference](https://code.claude.com/docs/en/cli-reference.md) also documents that environment/session policy can take precedence over `--effort`.
 
+### Codex
+
+The official app-server [Model schema](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/schema/typescript/v2/Model.ts) advertises `supportedReasoningEfforts[].reasoningEffort` and `defaultReasoningEffort` through `model/list`. Notchfolk offers only well-formed, unique advertised IDs. As in Codex's own [model command](https://github.com/openai/codex/blob/main/codex-rs/tui/src/chatwidget/model_command.rs), an empty options list means the advertised default is the sole supported level. Missing or malformed capability data leaves the row hidden and preserves legacy `medium` behavior.
+
+The official [TurnStartParams schema](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/schema/typescript/v2/TurnStartParams.ts) accepts `effort` and defines it as an override for the turn and subsequent turns. A new thread receives the stored, verified selection; Provider default and known-but-unadvertised choices omit it, while unknown capabilities retain legacy `medium`. A successful `thread/resume` omits the override so the existing thread keeps its effort. If resume fails and Notchfolk falls back to `thread/start`, the current selection applies because that fallback is a new thread. An empty model ID resolves capabilities through the catalog default, matching Settings.
+
 ## Interface contract
 
 ### Saved settings
