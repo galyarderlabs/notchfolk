@@ -4,7 +4,9 @@
 // The timer's typed lengths: `node --experimental-default-type=module --test tests/extension/*.test.js`.
 
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {runInNewContext} from 'node:vm';
 
 import * as Palette from '../../gnome-extension/src/palette.js';
 import {leftOf, timerColor, typedMinutes} from '../../gnome-extension/src/timerRules.js';
@@ -43,4 +45,20 @@ test('focus is orange on Black and white on glass; every break is green', () => 
         assert.deepEqual(timerColor(phase, false), Palette.GREEN);
         assert.deepEqual(timerColor(phase, true), Palette.GREEN);
     }
+});
+
+test('a break ending in running focus says Break is over and the focus length', () => {
+    const source = readFileSync(new URL('../../gnome-extension/src/alerts.js', import.meta.url), 'utf8');
+    const start = source.indexOf('export function pomodoroFinished(');
+    const end = source.indexOf('\n}', start);
+    assert.ok(start >= 0 && end > start);
+    const context = {Format: {phaseName: phase => phase}, REMINDER_DURATION: 8000};
+    const finished = runInNewContext(`(${source.slice(start, end + 2).replace('export function', 'function')})`, context);
+    const alert = finished('short_break', 'focus', {running: true, duration_ms: 25 * 60000}, {});
+    assert.equal(alert.title, 'Break is over');
+    assert.equal(alert.subtitle, '25 minutes of focus');
+    assert.equal(alert.action, null);
+    const waiting = finished('long_break', 'focus', {running: false, duration_ms: 25 * 60000}, {});
+    assert.equal(waiting.subtitle, 'Ready for another focus session?');
+    assert.equal(waiting.action.label, 'Start focus');
 });

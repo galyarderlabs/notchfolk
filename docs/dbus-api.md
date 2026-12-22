@@ -72,7 +72,7 @@ if the player then rejects the command, notchfolkd only logs it.
 | `Pause()`, `Stop()`, `Skip()` | | `Skip` ends the phase early without counting it. |
 | `SetConfig(s json)` | | Replace the configuration (below). |
 | `State` | `s` | `{phase, running, ends_at_ms, started_at_ms, remaining_ms, duration_ms, completed_sessions, sessions_before_long_break, today_sessions, today_focus_ms}`; `phase` is `idle`, `focus`, `short_break` or `long_break`; `started_at_ms` is when the phase first ran, null while it waits to be started (a focus session after a break, without `auto_start_focus`). |
-| `Config` | `s` | `{focus_minutes, short_break_minutes, long_break_minutes, sessions_before_long_break, auto_start_breaks, auto_start_focus}` |
+| `Config` | `s` | `{focus_minutes, short_break_minutes, long_break_minutes, sessions_before_long_break, auto_start_breaks, auto_start_focus, auto_focus_settled}`; a legacy config without `auto_focus_settled` enables `auto_start_focus` once, while a settled manual `false` stays off |
 | `PhaseFinished(s finished, s next)` | signal | A phase ran out (not emitted for `Skip` or `Stop`). |
 
 ## io.galyarderlabs.notchfolk.Todo1

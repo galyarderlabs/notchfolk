@@ -32,6 +32,8 @@ pub struct PomodoroConfig {
     pub auto_start_breaks: bool,
     /// Start the next focus session as soon as a break ends.
     pub auto_start_focus: bool,
+    #[serde(default)]
+    pub auto_focus_settled: bool,
 }
 
 impl Default for PomodoroConfig {
@@ -43,12 +45,21 @@ impl Default for PomodoroConfig {
             long_break_minutes: 15,
             sessions_before_long_break: 4,
             auto_start_breaks: true,
-            auto_start_focus: false,
+            auto_start_focus: true,
+            auto_focus_settled: true,
         }
     }
 }
 
 impl PomodoroConfig {
+    pub fn settled(mut self) -> Self {
+        if !self.auto_focus_settled {
+            self.auto_start_focus = true;
+            self.auto_focus_settled = true;
+        }
+        self
+    }
+
     /// A phase's length; at least a minute, so a zero in the config can't end it at once.
     fn duration_ms(&self, phase: Phase) -> i64 {
         let minutes = match phase {
@@ -122,7 +133,7 @@ impl Pomodoro {
     /// An idle timer.
     pub fn new(config: PomodoroConfig) -> Self {
         Self {
-            config,
+            config: config.settled(),
             ..Self::default()
         }
     }
@@ -130,6 +141,7 @@ impl Pomodoro {
     /// Picks up a saved timer. A running phase keeps its end time, so one that ran out
     /// meanwhile finishes on the next [`tick`](Self::tick).
     pub fn restore(config: PomodoroConfig, state: TimerState) -> Self {
+        let config = config.settled();
         if state.phase == Phase::Idle {
             return Self::new(config);
         }
@@ -170,7 +182,7 @@ impl Pomodoro {
     /// Applies new durations. The current phase keeps its length; later
     /// phases use the new one.
     pub fn set_config(&mut self, config: PomodoroConfig) {
-        self.config = config;
+        self.config = config.settled();
     }
 
     /// The current phase; `Idle` before the first start.
@@ -340,6 +352,7 @@ mod tests {
             sessions_before_long_break: 2,
             auto_start_breaks: true,
             auto_start_focus: true,
+            auto_focus_settled: true,
         })
     }
 
@@ -487,6 +500,38 @@ mod tests {
         let restored = Pomodoro::restore(PomodoroConfig::default(), TimerState::default());
         assert_eq!(restored.phase(), Phase::Idle);
         assert_eq!(restored.deadline(), None);
+    }
+
+    #[test]
+    fn focus_starts_after_a_break_by_default_and_in_a_config_saved_before() {
+        assert!(PomodoroConfig::default().auto_start_focus);
+        assert!(PomodoroConfig::default().auto_focus_settled);
+        let old: PomodoroConfig = serde_json::from_str(
+            r#"{"focus_minutes":25,"short_break_minutes":5,"long_break_minutes":15,"sessions_before_long_break":4,"auto_start_breaks":true,"auto_start_focus":false}"#,
+        )
+        .unwrap();
+        assert!(!old.auto_focus_settled);
+        let mut timer = Pomodoro::restore(old.clone(), TimerState::default());
+        assert!(timer.config().auto_start_focus && timer.config().auto_focus_settled);
+        timer.set_config(old);
+        assert!(timer.config().auto_start_focus && timer.config().auto_focus_settled);
+        timer.start(0);
+        timer.tick(25 * MINUTE_MS);
+        assert_eq!(timer.phase(), Phase::ShortBreak);
+        timer.tick(30 * MINUTE_MS);
+        assert_eq!(timer.phase(), Phase::Focus);
+        assert!(timer.view(30 * MINUTE_MS).running);
+        let mut off = timer.config().clone();
+        off.auto_start_focus = false;
+        timer.set_config(off);
+        assert!(!timer.config().auto_start_focus);
+        let saved = serde_json::to_string(timer.config()).unwrap();
+        let again: PomodoroConfig = serde_json::from_str(&saved).unwrap();
+        assert!(
+            !Pomodoro::restore(again, TimerState::default())
+                .config()
+                .auto_start_focus
+        );
     }
 
     #[test]
