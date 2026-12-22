@@ -9,7 +9,7 @@ import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 
 import * as Palette from '../../gnome-extension/src/palette.js';
-import {leftOf, timerColor, typedMinutes} from '../../gnome-extension/src/timerRules.js';
+import {LENGTHS, PRESETS, SWITCHES, canStep, heldNow, leftOf, presetName, presetOf, roundNote, roundOf, stepped, timerColor, typedMinutes} from '../../gnome-extension/src/timerRules.js';
 
 test('a typed length is kept within its stepper', () => {
     assert.equal(typedMinutes('45', 1, 180), 45);
@@ -45,6 +45,49 @@ test('focus is orange on Black and white on glass; every break is green', () => 
         assert.deepEqual(timerColor(phase, false), Palette.GREEN);
         assert.deepEqual(timerColor(phase, true), Palette.GREEN);
     }
+});
+
+test('timer presets name and identify 25/5, 50/10, 90/15, and Custom', () => {
+    assert.deepEqual(PRESETS.map(presetName), ['25 / 5', '50 / 10', '90 / 15']);
+    assert.equal(presetOf({focus_minutes: 25, short_break_minutes: 5}), 0);
+    assert.equal(presetOf({focus_minutes: 50, short_break_minutes: 10}), 1);
+    assert.equal(presetOf({focus_minutes: 90, short_break_minutes: 15}), 2);
+    assert.equal(presetOf({focus_minutes: 30, short_break_minutes: 5}), -1);
+    assert.equal(presetOf(null), -1);
+    assert.deepEqual(LENGTHS.map(length => length.key), [
+        'focus_minutes', 'short_break_minutes', 'long_break_minutes', 'sessions_before_long_break',
+    ]);
+    assert.deepEqual(SWITCHES.map(one => one.key), ['auto_start_breaks', 'auto_start_focus']);
+});
+
+test('round and note rules cover idle, focus, breaks, clamping, and end time', () => {
+    assert.deepEqual(roundOf(null), {total: 4, done: 0, working: true, now: 1});
+    assert.deepEqual(roundOf({phase: 'focus', completed_sessions: 1, sessions_before_long_break: 4}),
+        {total: 4, done: 1, working: true, now: 2});
+    assert.deepEqual(roundOf({phase: 'short_break', completed_sessions: 1, sessions_before_long_break: 4}),
+        {total: 4, done: 1, working: false, now: 1});
+    assert.deepEqual(roundOf({phase: 'focus', completed_sessions: 99, sessions_before_long_break: 0}),
+        {total: 1, done: 1, working: true, now: 1});
+    const config = {focus_minutes: 25, short_break_minutes: 5};
+    assert.equal(roundNote(null, config, null), '25 min focus · 5 min break');
+    assert.equal(roundNote(null, null, null), '');
+    assert.equal(roundNote({phase: 'focus', running: true}, config, '20:53'), '5 min break next · ends 20:53');
+    assert.equal(roundNote({phase: 'short_break', running: false}, config, null), 'Break · paused');
+    assert.equal(roundNote({phase: 'long_break', running: true}, config, '21:10'), 'Long break · ends 21:10');
+});
+
+test('steps and held lengths respect limits and a running phase', () => {
+    const work = LENGTHS[0];
+    assert.equal(stepped(work, 25, -1), 24);
+    assert.equal(stepped(work, 1, -1), 1);
+    assert.equal(stepped(work, 180, 1), 180);
+    assert.equal(stepped(work, undefined, -1), 1);
+    assert.equal(canStep(work, 1, -1), false);
+    assert.equal(canStep(work, 1, 1), true);
+    assert.equal(canStep(work, undefined, 1), false);
+    assert.equal(heldNow(work, 'focus'), true);
+    assert.equal(heldNow(work, 'idle'), false);
+    assert.equal(heldNow(LENGTHS[3], 'focus'), false);
 });
 
 test('a break ending in running focus says Break is over and the focus length', () => {

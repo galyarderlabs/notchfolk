@@ -835,21 +835,16 @@
 
 /* ── Focus ────────────────────────────────────────────── */
 
-/* The Focus page (timer.js): a coloured progress ring, a prominent countdown and compact controls. */
-.notchfolk-timer { spacing: 16px; }
-.notchfolk-timer-glyph { color: rgba(255, 255, 255, 0.92); }
-.notchfolk-timer-main { spacing: 3px; }
-.notchfolk-timer-time { font-size: 38px; font-weight: 700; letter-spacing: -1px; }
-.notchfolk-timer-phase { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); margin-bottom: 3px; }
+/* The Focus page (timer.js): a ring with the time and the phase; beside it the round, a line on it, and Reset,
+ * Start and More in a row. */
+.notchfolk-timer-time { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+.notchfolk-timer-phase { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
 
 /* "Work  25  −  +", as a pill. */
 .notchfolk-steppers { spacing: 8px; }
-.notchfolk-stepper { padding: 3px 4px 3px 8px; spacing: 4px; border-radius: 999px; background-color: #1c1c1e; }
-.notchfolk-stepper-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); width: 34px; }
-.notchfolk-stepper-value { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; width: 22px; text-align: right; padding-right: 4px; }
-.notchfolk-stepper-button { padding: 4px; border-radius: 999px; color: rgba(255, 255, 255, 0.8); }
-.notchfolk-stepper-button:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.1); }
-
+.notchfolk-stepper { padding: 3px 4px 3px 12px; spacing: 8px; border-radius: 999px; background-color: #1c1c1e; }
+.notchfolk-stepper-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+.notchfolk-stepper-value { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; width: 26px; text-align: right; padding-right: 6px; }
 /* The length is a field as well: quiet until the pointer is on it or it is being typed in. */
 #notchfolkIsland .notchfolk-stepper-entry,
 #notchfolkIsland .notchfolk-stepper-entry:hover,
@@ -876,17 +871,55 @@
 /* While a session runs the lengths are locked (timer.js): each reads on in grey, its − / + faint. */
 #notchfolkIsland .notchfolk-stepper-locked .notchfolk-stepper-entry { color: rgba(255, 255, 255, 0.6) !important; }
 
-/* Reset as tall as Start beside it. */
+/* The round, its dots (lit, a ring, or grey; their colour is the ring's, set in timer.js), and what it holds. */
+.notchfolk-timer-front { spacing: 4px; padding-left: 22px; }
+.notchfolk-timer-round-row { spacing: 10px; }
+.notchfolk-timer-round { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.notchfolk-timer-dots { spacing: 5px; }
+.notchfolk-timer-dot { width: 7px; height: 7px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.24); }
+/* The one under way: a ring as large, 2 px round a 3 px hole. */
+.notchfolk-timer-dot.now { width: 3px; height: 3px; border: 2px solid #ffffff; border-radius: 4px; background-color: transparent; }
+.notchfolk-timer-note { font-size: 12px; color: rgba(255, 255, 255, 0.55); padding-bottom: 12px; }
+/* Reset, Start and More, each as wide. Start in the timer's colour on Black, green on a break. */
 .notchfolk-timer-controls { spacing: 8px; }
-.notchfolk-timer-controls .notchfolk-button-round { padding: 10px; }
-.notchfolk-start-pill { padding: 8px 18px; border-radius: 999px; color: #ffffff; background-color: #2c2c2e; }
-.notchfolk-start-pill:hover { background-color: #3a3a3c; }
-.notchfolk-start-pill.notchfolk-phase-focus { background-color: #ff453a; }
-.notchfolk-start-pill.notchfolk-phase-focus:hover { background-color: #ff6259; }
-.notchfolk-start-pill.notchfolk-phase-break { color: #07140a; background-color: #30d158; }
-.notchfolk-start-pill.notchfolk-phase-break:hover { background-color: #4de271; }
+.notchfolk-start-pill { padding: 8px 10px; border-radius: 999px; color: #ffffff; background-color: #2c2c2e; }
+.notchfolk-start-pill:hover, .notchfolk-start-pill:focus { background-color: #3a3a3c; }
 .notchfolk-start-pill-box { spacing: 7px; }
 .notchfolk-start-pill-label { font-size: 14px; font-weight: 600; }
+.notchfolk-start-pill.notchfolk-timer-go, .notchfolk-start-pill.notchfolk-timer-go:focus { color: #000000; background-color: #ff9f0a; }
+.notchfolk-start-pill.notchfolk-timer-go:hover { background-color: #ffb340; }
+.notchfolk-start-pill.notchfolk-timer-go.break, .notchfolk-start-pill.notchfolk-timer-go.break:focus { background-color: #30d158; }
+.notchfolk-start-pill.notchfolk-timer-go.break:hover { background-color: #5ddc7c; }
+
+/* "More" takes the page: Back and Done either side of its title, the presets as wide as each other (the one picked
+ * white), then every length and the switches for what starts on its own, in two columns. */
+.notchfolk-timer-more-side { spacing: 6px; }
+.notchfolk-timer-more-title { font-size: 14px; font-weight: 600; }
+.notchfolk-timer-small { padding: 4px 14px; font-size: 12px; font-weight: 600; }
+.notchfolk-timer-presets { spacing: 6px; }
+.notchfolk-timer-preset:checked, .notchfolk-timer-preset:checked:hover { color: #000000; background-color: #ffffff; }
+.notchfolk-timer-columns { spacing: 8px; }
+.notchfolk-timer-more-side .notchfolk-steppers { spacing: 6px; }
+/* A row pressed as a whole ("More ›", a switch's): as tall as a stepper, lighter under the pointer or the keys. */
+.notchfolk-timer-row { transition-duration: 120ms; }
+.notchfolk-timer-row:hover, .notchfolk-timer-row:focus { background-color: #2c2c2e; }
+.notchfolk-timer-row-box { min-height: 24px; spacing: 8px; }
+.notchfolk-timer-more { padding-right: 10px; }
+.notchfolk-timer-switch { padding-right: 8px; }
+.notchfolk-timer-switch-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+/* 30 × 18 with its padding (St's width and height are the content's): the knob 2 px in on every side, 12 px to
+   travel (KNOB_TRAVEL in pages/timer.js). */
+.notchfolk-switch {
+  width: 26px;
+  height: 14px;
+  padding: 2px;
+  border-radius: 9px;
+  background-color: rgba(255, 255, 255, 0.16);
+  transition-duration: 150ms;
+}
+.notchfolk-switch-knob { width: 14px; height: 14px; border-radius: 7px; background-color: rgba(255, 255, 255, 0.55); }
+.notchfolk-timer-switch:checked .notchfolk-switch { background-color: #30d158; }
+.notchfolk-timer-switch:checked .notchfolk-switch-knob { background-color: #ffffff; }
 
 /* ── Lists (notifications, calendar) ──────────────────── */
 
@@ -1732,11 +1765,16 @@
 .notchfolk-page.notchfolk-large .notchfolk-call-kind { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-call-duration { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-call-control-label { font-size: 12.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-timer-time { font-size: 42.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-time { font-size: 27px; }
 .notchfolk-page.notchfolk-large .notchfolk-timer-phase { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-stepper-name { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-stepper-value { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-round { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-note { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-start-pill-label { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-more-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-small { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-timer-switch-name { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-reminders-title { font-size: 18px; }
 .notchfolk-page.notchfolk-large .notchfolk-reminders-progress { font-size: 47px; }
 .notchfolk-page.notchfolk-large .notchfolk-reminders-progress-summary { font-size: 13.5px; }
@@ -1962,8 +2000,10 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-call-hint { color: rgba(255, 255, 255, 0.67); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-call-kind { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-call-control-label { color: rgba(255, 255, 255, 0.73); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-note,
 #notchfolkIsland.notchfolk-translucent .notchfolk-timer-phase,
-#notchfolkIsland.notchfolk-translucent .notchfolk-stepper-name { color: rgba(255, 255, 255, 0.7); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-stepper-name,
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-switch-name { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-task-add-icon { color: rgba(255, 255, 255, 0.67); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-task-remove { color: rgba(255, 255, 255, 0.8); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-reminder-title.done { color: rgba(255, 255, 255, 0.58); }
@@ -2036,6 +2076,12 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-call-control:active,
 #notchfolkIsland.notchfolk-translucent .notchfolk-start-pill:active,
 #notchfolkIsland.notchfolk-translucent .notchfolk-voice-action:active { background-color: rgba(255, 255, 255, 0.26); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go,
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go:focus,
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-preset:checked { color: #000000; background-color: #ffffff; box-shadow: none; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go:hover { background-color: #e6e6e6; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go.break { background-color: #64dc82; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go.break:hover { background-color: #84e59c; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-voice-stop { background-color: rgba(255, 255, 255, 0.2); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-voice-send-mic { background-color: rgba(255, 255, 255, 0.16); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-voice-send-mic:hover { background-color: rgba(255, 255, 255, 0.24); }
@@ -2108,6 +2154,10 @@
 /* A segmented control and a stepper: a frosted channel, the choice raised in it. */
 #notchfolkIsland.notchfolk-translucent .notchfolk-segmented,
 #notchfolkIsland.notchfolk-translucent .notchfolk-stepper { background-color: rgba(255, 255, 255, 0.08); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-row:hover,
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-row:focus { background-color: rgba(255, 255, 255, 0.13); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-switch { background-color: rgba(255, 255, 255, 0.22); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-switch:checked .notchfolk-switch { background-color: #30d158; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment:hover { background-color: rgba(255, 255, 255, 0.08); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment:checked {
   background-gradient-direction: none;

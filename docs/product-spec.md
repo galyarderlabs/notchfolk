@@ -651,25 +651,35 @@ is laid out at its own height from the top as the pages slide: the one coming in
 while only the island's shape grows or shrinks round it.
 
 **Timer** (its tab, its Settings page and its row in Settings → Pages say
-Timer): a 104 px ring on the left that drains clockwise as the phase
-runs, sharing the closed island's progress and phase colours (orange while
-focusing on Black, white on translucent looks, green on a break), the time
-left inside and the phase under it ("Focus", "Short break", "Long break"). Between the ring and
-Start, centred midway (measured against Start as it reads before a session,
-so nothing moves as Reset and Pause appear), two stepper pills, **Work** and
-**Break**, each with its minutes and − / + (Work 1–180, Break 1–60; each
-click counts, however fast). The minutes can also be typed: a click anywhere
-in the field selects the length, so typing replaces it (digits only, up to
-three, "180" shown whole); Enter or a click elsewhere keeps it, kept to those
-limits, while Esc puts the old one back; leaving the page keeps it too. From
-Start until Reset the lengths hold still and take no clicks, keys or focus:
-each number reads on in grey (white at 60% on Black, 72% on Glass),
-its − / + dimmed as a control that can't act, so it reads as locked, not
-broken; and a length half typed when Start is pressed
-goes back. On the right a **Start** pill (Pause while it runs, Resume when
-paused) with a round reset beside it once the timer has started, in a slot
-as wide as reset and "Resume" together, so Resume is never cut and nothing
-moves as they change. No glows.
+Timer): a 104 px ring on the left, lit for the time left and running down
+as the phase runs, sharing the closed island's progress and phase colours
+(orange while focusing on Black, white on translucent looks, green on a break).
+The open ring is a plain arc, without the closed dial's hand; the time left is
+inside and the phase under it ("Focus", "Break", "Long break"). Beside it:
+**Round 2 of 4** with a dot a session (lit for one finished, a ring for the one
+under way, grey for those to come, in the ring's colour); a line with the lengths
+before a session, then what comes and when the phase ends ("5 min break next ·
+ends 20:53", "Break · paused"); and three buttons as wide as each other:
+**Reset** (dimmed before a session, so nothing moves as one starts), **Start**
+(Pause while it runs, Resume when paused; orange on Black, white on glass, green
+on a break) and **More**. No glows.
+
+**More** takes the whole page, which grows 16 px for it; the ring is put away
+meanwhile. **Back** and **Done** stand either side of its title and both turn
+the page back, as leaving the page does. Four presets as wide as each other set
+work and break together: **25 / 5**, **50 / 10**, **90 / 15** and **Custom**, lit
+for any other pair; pressed, Custom hands the keys to Work's field. Two columns
+then hold **Work** (1–180) and **Break** (1–60), **Long break** (1–120) and
+**Sessions** (1–12), **Auto-start breaks** and **Auto-start focus**. Each length
+has − / + and a typed field: digits only, up to three; Enter or a click elsewhere
+keeps the clamped value, Esc restores it, and rapid clicks count from the last
+value asked. A fresh config starts both kinds of phase automatically. A legacy
+config without the settlement marker enables Auto-start focus once, even when its
+saved value was false; an explicit off after that stays off across save/restore.
+From Start until Reset the three lengths hold still and take no clicks, keys or
+focus. Only unselected presets dim; the selected preset stays lit but cannot be
+clicked. Sessions and both switches still change. Settings keeps its existing
+Timer rows, editing the same daemon config. No glows.
 
 While a focus session runs (paused part way included), Do Not Disturb is on,
 like a Focus mode; it goes off when the phase ends. A focus session waiting
