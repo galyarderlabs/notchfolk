@@ -12,6 +12,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Controller} from './src/controller.js';
+import {setMotionTime} from './src/motion.js';
 import {DISPLAY_KEYS, TAB_KEYS, applyZoom, wantedZoom} from './src/textSize.js';
 import {releaseIconTheme, setIconDir} from './src/widgets.js';
 
@@ -26,6 +27,8 @@ export default class NotchfolkExtension extends Extension {
         setIconDir(this.dir.get_child('icons'));
         this._settings = this.getSettings();
         this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        const motion = () => setMotionTime(this._settings.get_int('island-motion-ms'));
+        motion();
         this._zoom = wantedZoom(this._settings, this._desktop);
         applyZoom(this, this._zoom);
         this._controller = new Controller(this);
@@ -45,6 +48,7 @@ export default class NotchfolkExtension extends Extension {
             });
         };
         this._resizers = [
+            [this._settings, this._settings.connect('changed::island-motion-ms', motion)],
             [this._desktop, this._desktop.connect('changed::text-scaling-factor', resize)],
             [Main.layoutManager, Main.layoutManager.connect('monitors-changed', resize)],
             [this._settings, this._settings.connect('changed::open-size', resize)],

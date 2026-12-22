@@ -121,6 +121,7 @@ export const PREVIEWS = {
         'check-updates',
         'update-shown',
         'prefs-page',
+        'island-motion-ms',
         'open-on',
         'hover-delay',
         'hover-tabs',

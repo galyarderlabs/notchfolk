@@ -386,24 +386,33 @@ test('migration fails closed when target user values cannot be read', () => {
 test('real range and enum formats migrate with normalized types', () => {
     const newLines = [
         'vitals-sample-seconds i 2',
+        'island-motion-ms i 550',
         "super-v enum 'notchfolk' 'calendar' 'none' 'gnome'",
     ].join('\n');
     const current = [
         'vitals-sample-seconds 2',
+        'island-motion-ms 550',
         "super-v 'notchfolk'",
     ].join('\n');
     const {output, sets} = migrate('', newLines, current, current, {
         oldList: [
             'system-interval i 5',
+            'island-motion-ms i 250',
             "super-v s 'calendar'",
         ].join('\n'),
         oldRange: [
             'system-interval range i 1 10',
+            'island-motion-ms range i 250 1000',
             "super-v enum 'isle' 'calendar' 'none' 'gnome'",
         ].join('\n'),
-        newRange: newLines,
+        newRange: [
+            'vitals-sample-seconds range i 1 10',
+            'island-motion-ms range i 250 1000',
+            "super-v enum 'notchfolk' 'calendar' 'none' 'gnome'",
+        ].join('\n'),
     });
     assert.match(output, /would: gsettings set org\.gnome\.shell\.extensions\.notchfolk vitals-sample-seconds 5/);
+    assert.match(output, /would: gsettings set org\.gnome\.shell\.extensions\.notchfolk island-motion-ms 250/);
     assert.match(output, /would: gsettings set org\.gnome\.shell\.extensions\.notchfolk super-v 'calendar'/);
     assert.equal(sets, '');
 });

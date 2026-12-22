@@ -99,6 +99,12 @@
       <summary>How large the open island is</summary>
       <description>"standard": 600 px wide, its pages 150 px tall. "large": 720 px wide and every page 210 px tall, each laid out for the room (a larger cover, timer ring and month, more rows and cards), with page type 12% larger.</description>
     </key>
+    <key name="island-motion-ms" type="i">
+      <range min="250" max="1000"/>
+      <default>550</default>
+      <summary>How long the island takes to open and close, in milliseconds</summary>
+      <description>The same motion played faster or slower, with fades and slides keeping in step.</description>
+    </key>
     <key name="icon-only-tabs" type="b">
       <default>false</default>
       <summary>Tabs show their icons only</summary>
