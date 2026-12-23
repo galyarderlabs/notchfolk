@@ -20,6 +20,7 @@ import * as exportScript from '../scripts/export.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const required = [
+  'island/real-scoped.css',
   'icons/notchfolk-music.svg',
   'icons/notchfolk-play-symbolic.svg',
   'icons/notchfolk-mic-off-symbolic.svg',

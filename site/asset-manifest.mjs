@@ -82,6 +82,7 @@ const extensionIcons = [
 
 export const assetManifest = [
   { name: 'icon.svg', source: 'docs/icon.svg' },
+  { name: 'island/real-scoped.css', source: 'docs/island/real-scoped.css' },
   { name: 'fonts/InterVariable.ttf', source: 'data/fonts/InterVariable.ttf' },
   { name: 'fonts/Inter-LICENSE.txt', source: 'data/fonts/Inter-LICENSE.txt' },
   ...webIcons.map(docsIcon),

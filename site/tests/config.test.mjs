@@ -55,3 +55,15 @@ test('tool configuration keeps scripts blocked and uses official defaults', () =
   assert.match(read('eslint.config.mjs'), /eslint-config-next\/typescript/);
   assert.match(read('tsconfig.json'), /"strict": true/);
 });
+
+test('React integration adds no dependency or browser runtime fallback', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const lock = JSON.parse(read('package-lock.json'));
+  const expected = ['next', 'react', 'react-dom'];
+  assert.deepEqual(Object.keys(pkg.dependencies).sort(), expected);
+  assert.deepEqual(Object.keys(lock.packages[''].dependencies).sort(), expected);
+  for (const name of ['VanillaPage.tsx', 'IslandFrame.tsx', 'IslandDemo.tsx']) {
+    const source = read(`components/island/${name}`);
+    assert.doesNotMatch(source, /refs\/isle|chromiumSandbox|playwright|localStorage|fetch\(/);
+  }
+});
