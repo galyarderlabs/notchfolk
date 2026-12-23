@@ -181,7 +181,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Camera.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/chat-history.png" alt="Chat history: past conversations with their message counts, New chat and Conversation" width="100%"><br>
+<img src="docs/images/chat-history.png?v=20261223" alt="Chat history: past conversations with their message counts, New chat, Conversation and the Ask anything field" width="100%"><br>
 <b>Chat history.</b>
 </td>
 </tr>
