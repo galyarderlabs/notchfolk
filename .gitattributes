@@ -1,0 +1,10 @@
+# Build output is generated, not authored code: keep it out of the
+# language statistics. The website source (Next.js) counts; its
+# exported chunks and HTML do not.
+docs/_next/** linguist-generated=true
+docs/**/*.html linguist-generated=true
+website/.next/** linguist-generated=true
+website/out/** linguist-generated=true
+**/.next/** linguist-generated=true
+*.min.js linguist-generated=true
+*.min.css linguist-generated=true
