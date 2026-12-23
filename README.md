@@ -117,7 +117,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/phone.png" alt="Shelf on your phone: scan the QR code to access the shelf files" width="100%"><br>
+<img src="docs/images/phone.png?v=20261223" alt="Shelf on your phone: scan the QR code with your phone, with an open Wi-Fi warning, Stop and Copy link" width="100%"><br>
 <b>Shelf on your phone.</b>
 </td>
 <td width="50%" valign="top" align="center">
