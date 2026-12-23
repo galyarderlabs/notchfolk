@@ -177,7 +177,7 @@ function timerPresetButton(preset, index, view) {
 function timerCustomButton(view) {
   const locked = view.phase !== 'idle';
   const picked = presetOf(view.config) === -1;
-  return `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small notchfolk-timer-preset st-button${picked ? ' checked' : ''}${locked ? ' notchfolk-disabled' : ''}" data-action="timer/preset" data-preset="-1" data-timer-custom data-focus-target="focus_minutes" aria-label="Custom timer lengths" aria-pressed="${picked}" ${timerStateAttributes(locked)}>Custom</button>`;
+  return `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small notchfolk-timer-preset st-button${picked ? ' checked' : ''}${locked ? ' notchfolk-disabled' : ''}" data-action="timer/preset" data-preset="-1" data-timer-custom data-focus-target="length:focus_minutes" aria-label="Custom timer lengths" aria-pressed="${picked}" ${timerStateAttributes(locked)}>Custom</button>`;
 }
 
 function timerLengthRow(length, view) {

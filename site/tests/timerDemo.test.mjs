@@ -340,10 +340,10 @@ test('Timer markup actions are explicit and Custom can focus the Work field', ()
     assert.equal(MARKUP_ACTIONS.has(`timer/${action}`), true, action);
   }
   const action = actionFromElement({dataset: {
-    action: 'timer/preset', preset: '-1', focusTarget: 'focus_minutes',
+    action: 'timer/preset', preset: '-1', focusTarget: 'length:focus_minutes',
   }}, {nowMs: 10});
   assert.deepEqual(action, {
-    type: 'timer/preset', preset: -1, focusTarget: 'focus_minutes', nowMs: 10, reducedMotion: false,
+    type: 'timer/preset', preset: -1, focusTarget: 'length:focus_minutes', nowMs: 10, reducedMotion: false,
   });
   assert.doesNotMatch(readFileSync(new URL('../../docs/island/real.js', import.meta.url), 'utf8'), /setInterval/);
 });

@@ -167,6 +167,17 @@ test('Camera placeholder stays contained by its preview', () => {
   assert.match(preview, /style="[^"]*position:relative/);
 });
 
+test('Custom timer action targets the Work field focus key', () => {
+  const {html} = render('timer', {page: 'focus', timer: {more: true}});
+  const custom = html.match(/<button[^>]*data-timer-custom[^>]*>/)?.[0];
+  const work = html.match(/<input[^>]*data-key="focus_minutes"[^>]*>/)?.[0];
+  const target = custom?.match(/data-focus-target="([^"]+)"/)?.[1];
+  const focusKey = work?.match(/data-focus-key="([^"]+)"/)?.[1];
+  assert.ok(target, 'Custom focus target is absent');
+  assert.ok(focusKey, 'Work focus key is absent');
+  assert.equal(target, focusKey);
+});
+
 test('markup guard rejects fake button elements and enabled GNOME dispositions', () => {
   assert.throws(() => assertControlMarkup('<div class="st-button">Dead</div>'), /fake/i);
   assert.throws(() => assertControlMarkup('<div data-action="island/open">Dead</div>'), /fake/i);
