@@ -5,6 +5,7 @@ import {assertControlMarkup, bindActions} from './demo/actions.js';
 import {resolveAssetReferences} from './demo/assets.js';
 import {canonicalPage} from './demo/pages.js';
 import {callView} from './demo/call.js';
+import {addDays, agendaMarks, busyDays, dayKey, durationText, startOfDay, untilText} from '../../gnome-extension/src/calendarRules.js';
 import {mediaView} from './demo/media.js';
 import {EMPTY_FADE_MS, LEAVE_MS, MAX_ACTIONS, SWIPE_BACK_MS, SWIPE_CLICK_BLOCK_MS, SWIPE_FADE, SWIPE_START_PX, swipeDisposition} from './demo/notifications.js';
 import {timerView} from './demo/timer.js';
@@ -999,45 +1000,194 @@ function tasks() {
 }
 
 /* ── pages/calendar.js ──────────────────────────────────────────────────────── */
-function calendar() {
-  const WD = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-  const first = 5, days = 30, today = 17;
-  const cells = [];
-  for (let i = 0; i < first; i++) cells.push('');
-  for (let d = 1; d <= days; d++) cells.push(d);
-  const weeks = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  const events = [['R&D OAA', '15:00', '#ff453a'], ['Design QBits', '20:00', '#ff9f0a']];
-  const html = `<div class="notchfolk-calendar st-box">
-    <div class="notchfolk-cal-month st-box-v">
-      <div class="notchfolk-cal-month-header st-box">
-        <button class="notchfolk-cal-month-title st-button"><span class="notchfolk-cal-month-title-box st-box"><span class="notchfolk-cal-month-name">November</span><span class="notchfolk-cal-year">2026</span></span></button>
-        <button class="notchfolk-button notchfolk-button-flat notchfolk-cal-arrow st-button">${img('notchfolk-chevron-left-symbolic', 12)}</button>
-        <button class="notchfolk-button notchfolk-button-flat notchfolk-cal-arrow st-button">${img('notchfolk-chevron-right-symbolic', 12)}</button>
-      </div>
-      <div class="notchfolk-cal-weekdays st-box">${WD.map((d, i) => `<span class="notchfolk-cal-weekday${i > 4 ? ' weekend' : ''}">${d}</span>`).join('')}</div>
-      <div class="notchfolk-cal-grid st-box-v">
-        ${weeks.map(w => `<div class="notchfolk-cal-week st-box">${w.map(d => `<span class="notchfolk-cal-day${d === today ? ' today' : ''}${d === '' ? ' empty' : ''}">${d}</span>`).join('')}</div>`).join('')}
-      </div>
+const CALENDAR_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const CALENDAR_OWN_COLOR = 'rgb(255, 159, 10)';
+const CALENDAR_DESKTOP_COLOR = 'rgb(10, 132, 255)';
+
+function calendarAttribute(value) {
+  return esc(value).replace(/"/g, '&quot;');
+}
+
+function calendarDay(value) {
+  const [year, month, day] = String(value).split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function calendarEventTimes(event) {
+  const day = calendarDay(event.date);
+  if (event.allDay || !event.start) {
+    const start = startOfDay(day);
+    return {start, end: event.allDay ? addDays(start, 1) : null};
+  }
+  const at = value => {
+    const [hours, minutes] = String(value).split(':').map(Number);
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
+  };
+  return {start: at(event.start), end: event.end ? at(event.end) : null};
+}
+
+function calendarMonth(state) {
+  const {calendar, nowMs} = state;
+  const month = new Date(calendar.monthMs);
+  const today = dayKey(new Date(nowMs));
+  const desktop = calendar.events.filter(event => !event.own).map(event => {
+    const times = calendarEventTimes(event);
+    return {...event, date: times.start, end: times.end};
+  });
+  const own = calendar.events.filter(event => event.own);
+  const busy = busyDays(month, (begin, end) => desktop.filter(event => event.date < end && (event.end ?? event.date) > begin), own);
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const lead = (month.getDay() + 6) % 7;
+  const rows = Math.ceil((lead + daysInMonth) / 7);
+  const weeks = Array.from({length: rows}, (_, row) => `<div class="notchfolk-cal-week st-box">${Array.from({length: 7}, (_, column) => {
+    const number = row * 7 + column - lead + 1;
+    if (number < 1 || number > daysInMonth) return '<span class="notchfolk-cal-cell"></span>';
+    const day = new Date(month.getFullYear(), month.getMonth(), number);
+    const key = dayKey(day);
+    const selected = key === calendar.selectedDay;
+    const isToday = key === today;
+    const hasEvents = busy.has(number);
+    const weekend = day.getDay() === 0 || day.getDay() === 6;
+    const classes = ['notchfolk-cal-day', 'st-button', isToday ? 'today' : selected ? 'selected' : weekend ? 'weekend' : ''].filter(Boolean).join(' ');
+    const label = day.toLocaleDateString('en-US', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+    return `<span class="notchfolk-cal-cell"><button type="button" class="${classes}" data-action="calendar/select-day" data-day="${key}" aria-pressed="${selected}"${isToday ? ' data-today="true"' : ''}${hasEvents ? ' data-busy="true"' : ''} aria-label="${calendarAttribute(label)}" style="position:relative"><span class="notchfolk-cal-day-number">${number}</span>${hasEvents ? `<span class="notchfolk-cal-dot${isToday ? ' on-today' : ''}" aria-hidden="true"></span>` : ''}</button></span>`;
+  }).join('')}</div>`).join('');
+  const monthName = month.toLocaleDateString('en-US', {month: 'long'}).toUpperCase();
+  return `<div class="notchfolk-cal-month st-box-v">
+    <div class="notchfolk-cal-month-header st-box">
+      <button type="button" class="notchfolk-cal-month-title st-button" data-action="calendar/today" aria-label="Go to today"><span class="notchfolk-cal-month-title-box st-box"><span class="notchfolk-cal-month-name">${monthName}</span><span class="notchfolk-cal-year">${month.getFullYear()}</span></span></button>
+      <button type="button" class="notchfolk-button notchfolk-button-flat notchfolk-cal-arrow st-button" data-action="calendar/month" data-direction="-1" aria-label="Previous month">${img('notchfolk-chevron-left-symbolic', 12)}</button>
+      <button type="button" class="notchfolk-button notchfolk-button-flat notchfolk-cal-arrow st-button" data-action="calendar/month" data-direction="1" aria-label="Next month">${img('notchfolk-chevron-right-symbolic', 12)}</button>
     </div>
-    <div class="notchfolk-cal-agenda st-box-v">
-      <div class="notchfolk-cal-day-header st-box">
-        <span class="notchfolk-cal-day-name">Today, 17 November</span>
-        <button class="notchfolk-cal-today st-button">Today</button>
-        <button class="notchfolk-cal-today st-button">Done</button>
+    <div class="notchfolk-cal-weekdays st-box">${CALENDAR_WEEKDAYS.map((day, index) => `<span class="notchfolk-cal-weekday${index > 4 ? ' weekend' : ''}">${day}</span>`).join('')}</div>
+    <div class="notchfolk-cal-grid st-box-v${rows > 5 ? ' notchfolk-cal-six-weeks' : ''}">${weeks}</div>
+  </div>`;
+}
+
+function calendarAgendaEvents(state) {
+  return state.calendar.events.filter(event => event.date === state.calendar.selectedDay).map(event => ({
+    ...event, ...calendarEventTimes(event), allDay: Boolean(event.allDay),
+  })).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start);
+}
+
+function calendarEventRow(event, mark) {
+  const own = Boolean(event.own);
+  const color = own ? CALENDAR_OWN_COLOR : CALENDAR_DESKTOP_COLOR;
+  const id = calendarAttribute(event.id);
+  const title = calendarAttribute(event.title);
+  const duration = event.allDay ? 'All day' : durationText(event.start, event.end);
+  const relative = mark === 'next' ? untilText(event.start, new Date(event.nowMs)) : mark === 'now' ? 'Now' : '';
+  const range = event.allDay ? '' : `${event.startText}–${event.endText ?? ''}`;
+  return `<div class="notchfolk-cal-event st-box ${own ? 'own' : 'desktop'}" data-event-id="${id}" data-event-own="${own}">
+    <span class="notchfolk-cal-event-dot" style="background:${color}" aria-hidden="true"></span>
+    <span class="notchfolk-cal-event-title">${esc(event.title)}</span>
+    <span class="notchfolk-cal-event-source">${own ? 'Personal' : 'Desktop'}</span>
+    <span class="notchfolk-cal-event-time">${esc(range)}</span>
+    <span class="notchfolk-cal-event-meta">${esc([duration, relative].filter(Boolean).join(' · '))}</span>
+    ${own ? `<button type="button" class="notchfolk-cal-action st-button" data-action="calendar/start-edit" data-id="${id}" aria-label="Edit ${title}">Edit</button>
+    <button type="button" class="notchfolk-button notchfolk-button-flat st-button" data-action="calendar/remove" data-id="${id}" aria-label="Remove ${title}">${img('notchfolk-close-symbolic', 11)}</button>` : ''}
+  </div>`;
+}
+
+function calendarAgenda(state) {
+  const {calendar, nowMs} = state;
+  const selected = calendarDay(calendar.selectedDay);
+  const today = dayKey(new Date(nowMs));
+  const events = calendarAgendaEvents(state);
+  const marks = calendar.selectedDay === today ? agendaMarks(events, new Date(nowMs)) : null;
+  const dayName = calendar.selectedDay === today
+    ? 'Today'
+    : selected.toLocaleDateString('en-US', {weekday: 'long'});
+  const dateName = selected.toLocaleDateString('en-US', {day: 'numeric', month: 'long'});
+  const rows = events.map((event, index) => calendarEventRow({
+    ...event, nowMs,
+    startText: event.allDay ? '' : `${String(event.start.getHours()).padStart(2, '0')}:${String(event.start.getMinutes()).padStart(2, '0')}`,
+    endText: event.end && !event.allDay ? `${String(event.end.getHours()).padStart(2, '0')}:${String(event.end.getMinutes()).padStart(2, '0')}` : '',
+  }, marks?.states[index] ?? '')).join('');
+  return `<div class="notchfolk-cal-agenda st-box-v" style="flex:1 1 auto;min-width:0">
+    <div class="notchfolk-cal-day-header st-box">
+      <span class="notchfolk-cal-day-name" style="flex:1 1 auto">${dayName}, ${dateName}</span>
+      <button type="button" class="notchfolk-button notchfolk-button-flat notchfolk-cal-world-toggle st-button" data-action="calendar/toggle-world" data-calendar-world aria-pressed="false" aria-label="World Clocks">${img('notchfolk-globe', 13)}</button>
+      <button type="button" class="notchfolk-cal-today st-button" data-action="calendar/today">Today</button>
+    </div>
+    <button type="button" class="notchfolk-entry notchfolk-cal-add st-button" data-action="calendar/start-add" aria-label="Add event" style="text-align:left">${img('notchfolk-plus-symbolic', 12)} Add event</button>
+    <div class="notchfolk-cal-events st-box-v">${rows || '<span class="notchfolk-cal-empty">No events</span>'}</div>
+  </div>`;
+}
+
+function calendarWorldTime(timezone, at) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(at);
+}
+
+function calendarWorldIcon(timezone, at) {
+  const hour = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone, hour: '2-digit', hour12: false,
+  }).format(at)) % 24;
+  if (hour >= 19 || hour < 6) return 'notchfolk-moon';
+  return hour >= 16 ? 'notchfolk-sunset-symbolic' : 'notchfolk-sun-symbolic';
+}
+
+function calendarWorld(state) {
+  const {calendar, nowMs} = state;
+  return `<div class="notchfolk-cal-agenda st-box-v" style="flex:1 1 auto;min-width:0">
+    <div class="notchfolk-cal-day-header st-box">
+      <span class="notchfolk-cal-day-name" style="flex:1 1 auto">World Clocks</span>
+      <button type="button" class="notchfolk-button notchfolk-button-flat notchfolk-cal-world-toggle st-button" data-action="calendar/toggle-world" data-calendar-world aria-pressed="true" aria-label="Hide World Clocks">${img('notchfolk-globe', 13)}</button>
+      <button type="button" class="notchfolk-cal-today st-button" data-action="calendar/today">Today</button>
+    </div>
+    <div class="notchfolk-cal-events notchfolk-cal-world st-box-v">${calendar.cities.map(city => `<div class="notchfolk-cal-world-row st-box" data-world-city="${calendarAttribute(city.timezone)}">
+      ${img(calendarWorldIcon(city.timezone, new Date(nowMs)), 16, 'notchfolk-cal-world-icon')}
+      <span class="notchfolk-cal-world-city" style="flex:1 1 auto">${esc(city.name)}</span>
+      <span class="notchfolk-cal-world-time" data-world-time="${calendarAttribute(city.timezone)}">${calendarWorldTime(city.timezone, new Date(nowMs))}</span>
+    </div>`).join('')}</div>
+  </div>`;
+}
+
+function calendarForm(state) {
+  const draft = state.calendar.draft;
+  const title = draft.mode === 'edit' ? 'Edit event' : 'Add event';
+  const field = (label, name, type, value) => `<label class="notchfolk-cal-field st-box-v">${label}<input class="notchfolk-cal-form-entry" type="${type}" value="${calendarAttribute(value)}" data-action="calendar/change-draft" data-field="${name}" data-focus-key="calendar:${name}" aria-label="${label}" required></label>`;
+  return `<div class="notchfolk-cal-agenda st-box-v" style="flex:1 1 auto;min-width:0">
+    <div class="notchfolk-cal-day-header st-box"><span class="notchfolk-cal-day-name" style="flex:1 1 auto">${title}</span></div>
+    <form class="notchfolk-cal-form st-box-v" data-action="calendar/save" aria-label="${title}">
+      ${field('Title', 'title', 'text', draft.title)}
+      ${field('Date', 'date', 'date', draft.date)}
+      ${field('Start', 'start', 'time', draft.start)}
+      ${field('End', 'end', 'time', draft.end)}
+      <label class="notchfolk-cal-field st-box-v">Calendar<select class="notchfolk-cal-form-entry" data-action="calendar/change-draft" data-field="calendar" aria-label="Calendar" required>
+        ${['Personal', 'Desktop'].map(name => `<option value="${name}"${draft.calendar === name ? ' selected' : ''}>${name}</option>`).join('')}
+      </select></label>
+      <span class="notchfolk-cal-time-error" data-calendar-error role="alert">${esc(draft.error)}</span>
+      <div class="notchfolk-cal-controls st-box" style="gap:6px">
+        <button type="button" class="notchfolk-cal-action st-button" data-action="calendar/cancel-form" data-focus-key="calendar:cancel">Cancel</button>
+        <button type="submit" data-action="calendar/save" data-event="submit" class="notchfolk-cal-action notchfolk-cal-primary st-button" data-focus-key="calendar:save">Save</button>
       </div>
-      <div class="notchfolk-cal-add st-box">
-        <span class="notchfolk-cal-add-field">+ Add event · e.g. Dinner 20:00</span>
-        <div class="notchfolk-cal-field-end st-box">
-          <div class="notchfolk-cal-target st-box"><span class="notchfolk-cal-target-dot"></span><span class="notchfolk-cal-target-name">Personal</span>${img('notchfolk-chevron-down-symbolic', 10, 'notchfolk-cal-target-arrow')}</div>
-        </div>
-      </div>
-      <div class="notchfolk-cal-events st-box-v">
-        ${events.map(([t, time, c]) => `<div class="notchfolk-cal-event st-box"><span class="notchfolk-cal-event-dot" style="background:${c}"></span><span class="notchfolk-cal-event-title">${esc(t)}</span><span class="notchfolk-cal-event-time">${time}</span><button class="notchfolk-button notchfolk-button-flat st-button">${img('notchfolk-close-symbolic', 11)}</button></div>`).join('')}
-      </div>
-      <div class="notchfolk-cal-footer">Bogor 10:45</div>
-    </div></div>`;
-  return { html };
+    </form>
+  </div>`;
+}
+
+function updateCalendar(el, state) {
+  const error = el.querySelector('[data-calendar-error]');
+  if (error) error.textContent = state.calendar.draft?.error ?? '';
+  if (!state.calendar.showWorldClocks) return;
+  const at = new Date(state.nowMs);
+  for (const node of el.querySelectorAll('[data-world-time]')) {
+    node.textContent = calendarWorldTime(node.dataset.worldTime, at);
+  }
+}
+
+function calendar(state) {
+  const html = `<div class="notchfolk-calendar st-box" style="width:100%;height:100%;gap:24px">
+    ${calendarMonth(state)}
+    ${state.calendar.draft ? calendarForm(state) : state.calendar.showWorldClocks ? calendarWorld(state) : calendarAgenda(state)}
+  </div>`;
+  if (!state.calendar.draft && !state.calendar.showWorldClocks) return {html};
+  return {html, update: (el, nextState) => updateCalendar(el, nextState)};
 }
 
 
@@ -1782,7 +1932,17 @@ export const PAGES = {
   devices: { w: 966, h: 197, page: devices },
   notifications: { w: 983, h: 184, page: notifications, layout: () => 'notifications' },
   tasks: { w: 983, h: 184, page: tasks },
-  calendar: { w: 983, h: 184, page: calendar },
+  calendar: {
+    w: 983,
+    h: 184,
+    page: calendar,
+    layout: state => [
+      state.calendar.draft?.mode ?? 'none',
+      state.calendar.showWorldClocks,
+      state.calendar.monthMs,
+      state.calendar.selectedDay,
+    ].join(':'),
+  },
   music: { w: 1108, h: 226, page: music, layout: mediaLayout },
   usage: { w: 1280, h: 236, page: usage },
   weather: { w: 1065, h: 335, page: weather },

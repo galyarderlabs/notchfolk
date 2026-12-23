@@ -10,6 +10,9 @@ export const MARKUP_ACTIONS = new Set([
   'timer/set-length', 'timer/set-switch',
   'call/toggle-mute',
   'notifications/toggle-dnd', 'notifications/clear', 'notifications/dismiss',
+  'calendar/month', 'calendar/today', 'calendar/select-day', 'calendar/toggle-world',
+  'calendar/start-add', 'calendar/start-edit', 'calendar/change-draft', 'calendar/save',
+  'calendar/cancel-form', 'calendar/remove',
 ]);
 
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);

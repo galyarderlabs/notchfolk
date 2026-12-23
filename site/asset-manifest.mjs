@@ -51,6 +51,7 @@ const webIcons = [
 const extensionIcons = [
   'notchfolk-bell-off.svg',
   'notchfolk-clock-symbolic.svg',
+  'notchfolk-globe.svg',
   'notchfolk-lyrics-fill.svg',
   'notchfolk-output-fill.svg',
   'notchfolk-mic-off-symbolic.svg',
@@ -58,6 +59,7 @@ const extensionIcons = [
   'notchfolk-pin-fill.svg',
   'notchfolk-search.svg',
   'notchfolk-speaker-off-symbolic.svg',
+  'notchfolk-sunset-symbolic.svg',
   'notchfolk-water.svg',
 ];
 

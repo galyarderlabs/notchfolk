@@ -7,6 +7,10 @@ import {mediaSample} from './media.js';
 import {timerView} from './timer.js';
 
 export function nextClockDelay(state, page, nowMs) {
+  if (page === 'calendar') {
+    if (!state.calendar.showWorldClocks || !Number.isFinite(nowMs)) return null;
+    return 60_000 - (nowMs % 60_000) + 50;
+  }
   if (page === 'notifications') {
     const deadlines = state.notifications.items.map(item => item.removeAtMs).filter(Number.isFinite);
     return deadlines.length ? Math.max(0, Math.min(...deadlines) - nowMs) : null;
