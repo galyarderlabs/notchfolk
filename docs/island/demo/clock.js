@@ -2,10 +2,16 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import {lengthMs, lineIndexAt, msUntilLineAt, msUntilSecondTurnsAt, positionMsAt} from '../../../gnome-extension/src/playbackRules.js';
+import {callView} from './call.js';
 import {mediaSample} from './media.js';
 import {timerView} from './timer.js';
 
 export function nextClockDelay(state, page, nowMs) {
+  if (page === 'call') {
+    if (!state.call.active) return null;
+    const elapsedMs = callView(state.call, nowMs).durationMs;
+    return 1000 - (elapsedMs % 1000) + 10;
+  }
   if (page === 'focus') {
     if (!state.timer.running) return null;
     const remaining = timerView(state.timer, nowMs).remaining_ms;

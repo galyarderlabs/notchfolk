@@ -80,6 +80,7 @@ export function createInitialState(overrides = {}) {
     call: {
       active: false,
       muted: false,
+      video: false,
       name: 'Demo Contact',
       title: CALL_TITLE,
       service: serviceOf(CALL_TITLE),

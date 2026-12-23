@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import {createInitialState} from './fixtures.js';
+import {reduceCall} from './call.js';
 import {reduceMedia} from './media.js';
 import {availablePages} from './pages.js';
 import {reduceTimer} from './timer.js';
@@ -9,21 +10,27 @@ import {reduceTimer} from './timer.js';
 export function reduceIsland(state, action) {
   const time = Number.isFinite(action?.nowMs) ? {nowMs: action.nowMs} : {};
   const timedAction = action?.type === 'runtime/tick'
-    || (typeof action?.type === 'string' && (action.type.startsWith('media/') || action.type.startsWith('timer/')));
+    || (typeof action?.type === 'string'
+      && (action.type.startsWith('media/') || action.type.startsWith('timer/') || action.type.startsWith('call/')));
   if (timedAction) {
     const media = reduceMedia(state.media, action);
     const timer = reduceTimer(state.timer, {...action, nowMs: action.nowMs ?? state.nowMs});
-    const page = action.type === 'media/restore' && action.openPage === true ? 'music'
-      : media !== state.media && action.type === 'media/dismiss' && media.dismissed && state.page === 'music'
-        ? 'home'
-        : state.page;
-    if (media === state.media && timer === state.timer && page === state.page) {
+    const call = reduceCall(state.call, action);
+    let page = state.page;
+    if (action.type === 'media/restore' && action.openPage === true) page = 'music';
+    else if (media !== state.media && action.type === 'media/dismiss' && media.dismissed && page === 'music') page = 'home';
+    if (action.type === 'call/set-active' && action.active === true && call.active && action.openPage === true) {
+      page = 'call';
+    } else if (action.type === 'call/set-active' && action.active === false && !call.active && page === 'call') {
+      page = 'home';
+    }
+    if (media === state.media && timer === state.timer && call === state.call && page === state.page) {
       if (action.type === 'runtime/tick' && Number.isFinite(action.nowMs) && state.nowMs !== action.nowMs) {
         return {...state, nowMs: action.nowMs};
       }
       return state;
     }
-    return {...state, media, timer, page, ...time};
+    return {...state, media, timer, call, page, ...time};
   }
   if (action?.type === 'island/open' || action?.type === 'island/close') {
     const open = action.type === 'island/open';

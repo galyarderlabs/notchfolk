@@ -4,6 +4,7 @@
 import {assertControlMarkup, bindActions} from './demo/actions.js';
 import {resolveAssetReferences} from './demo/assets.js';
 import {canonicalPage} from './demo/pages.js';
+import {callView} from './demo/call.js';
 import {mediaView} from './demo/media.js';
 import {timerView} from './demo/timer.js';
 import {LENGTHS, PRESETS, SWITCHES, canStep, heldNow, leftOf, presetName, presetOf, roundNote, roundOf, timerColor} from '../../gnome-extension/src/timerRules.js';
@@ -1119,28 +1120,66 @@ function phone() {
 }
 
 /* ── pages/call.js ─────────────────────────────────────────────────────────── */
-function call() {
-  const controls = [['notchfolk-mic-symbolic', 'Mute'], ['notchfolk-speaker-2-symbolic', 'Speaker'], ['notchfolk-video-symbolic', 'Camera'], ['notchfolk-phone-symbolic', 'End']];
-  return { html: `<div class="notchfolk-page notchfolk-call st-box" style="width:100%;height:100%;gap:20px">
-    <div class="notchfolk-call-preview-button st-bin" style="flex:0 0 200px;width:200px;height:150px;align-self:center;position:relative">
+function setCallFragment(node, html, context) {
+  if (!node) return;
+  const resolved = resolveAssetReferences(html, context.assetUrl);
+  if (context.guardControls) assertControlMarkup(resolved);
+  node.innerHTML = resolved;
+}
+
+function updateCall(el, state, context, rendered) {
+  const view = callView(state.call, state.nowMs);
+  if (!view.active) return;
+  const duration = el.querySelector('[data-call-duration]');
+  if (duration) duration.textContent = timerDuration(view.durationMs);
+  if (rendered.muted === view.muted) return;
+  const mute = el.querySelector('[data-call-mute]');
+  if (mute) {
+    mute.setAttribute('aria-label', view.muted ? 'Unmute the microphone' : 'Mute the microphone');
+    mute.setAttribute('aria-pressed', String(view.muted));
+    mute.classList.toggle('checked', view.muted);
+    mute.style.backgroundColor = view.muted ? '#ffffff' : '#2c2c2e';
+    mute.style.color = view.muted ? '#000000' : '#ffffff';
+    setCallFragment(mute, `<span class="notchfolk-call-control-box st-box" style="gap:7px">${img(view.muted ? 'notchfolk-mic-off-symbolic' : 'notchfolk-mic-symbolic', 13)}<span class="notchfolk-call-control-label">${view.muted ? 'Muted' : 'Mute'}</span></span>`, context);
+  }
+  rendered.muted = view.muted;
+}
+
+function call(state, context) {
+  const view = callView(state.call, state.nowMs);
+  const rendered = {muted: view.muted};
+  if (!view.active) {
+    return {
+      html: '<div class="notchfolk-call-empty">No active call</div>',
+      update: (el, nextState, nextContext) => updateCall(el, nextState, nextContext, rendered),
+    };
+  }
+  const kind = view.video ? 'Video call' : 'Voice call';
+  const html = `<div class="notchfolk-page notchfolk-call st-box" style="width:100%;height:100%;gap:22px">
+    <div class="notchfolk-call-preview st-bin" data-call-preview role="img" aria-label="Demo call" style="flex:0 0 196px;width:196px;height:128px;align-self:center;position:relative">
       <div class="notchfolk-call-placeholder st-box-v" style="position:absolute;inset:0;align-items:center;justify-content:center;gap:6px">
-        ${img('notchfolk-video-symbolic', 26, 'notchfolk-call-placeholder-icon')}
-        <span class="notchfolk-call-hint">Video off</span></div>
+        ${img('notchfolk-phone-symbolic', 40, 'notchfolk-call-placeholder-icon')}
+        <span class="notchfolk-call-hint">Demo call</span>
+      </div>
     </div>
     <div class="notchfolk-call-side st-box-v" style="flex:1 1 auto;min-width:0;justify-content:center;gap:10px">
       <div class="notchfolk-call-head st-box" style="gap:8px;align-items:baseline">
-        <span class="notchfolk-call-name">Rani Kusuma</span>
-        <div class="notchfolk-call-status st-box" style="gap:6px">
-          <span class="notchfolk-call-kind">WhatsApp</span>
-          <span class="notchfolk-call-kind">·</span>
-          <span class="notchfolk-call-duration">04:12</span></div>
+        <span class="notchfolk-call-name" style="flex:1 1 auto">${esc(view.name)}</span>
+        <span class="notchfolk-call-duration" data-call-duration>${timerDuration(view.durationMs)}</span>
       </div>
-      <div class="notchfolk-call-controls st-box" style="gap:14px;margin-top:2px">
-        ${controls.map(([ic, cap]) => `<div class="notchfolk-call-control-box st-box-v" style="align-items:center;gap:5px">
-          <div class="notchfolk-call-control st-bin" style="width:38px;height:38px">${img(ic, 18)}</div>
-          <span class="notchfolk-call-control-label">${cap}</span></div>`).join('')}
+      <span class="notchfolk-call-kind">${kind}${view.service ? ` · ${esc(view.service)}` : ''}</span>
+      <div class="notchfolk-call-controls st-box" style="gap:14px;margin-top:2px;align-items:center">
+        <button type="button" class="notchfolk-call-control st-button" data-action="call/toggle-mute" data-call-mute aria-label="${view.muted ? 'Unmute the microphone' : 'Mute the microphone'}" aria-pressed="${view.muted}" style="width:auto;height:auto;min-height:32px;padding:7px 12px;border-radius:999px;background-color:${view.muted ? '#ffffff' : '#2c2c2e'};color:${view.muted ? '#000000' : '#ffffff'}">
+          <span class="notchfolk-call-control-box st-box" style="gap:7px">${img(view.muted ? 'notchfolk-mic-off-symbolic' : 'notchfolk-mic-symbolic', 13)}<span class="notchfolk-call-control-label">${view.muted ? 'Muted' : 'Mute'}</span></span>
+        </button>
+        <span style="flex:1 1 auto"></span>
+        <button type="button" class="notchfolk-call-control notchfolk-call-open notchfolk-disabled st-button" disabled aria-disabled="true" style="opacity:.45;width:auto;height:auto;min-height:32px;padding:7px 12px;border-radius:999px;background-color:#2c2c2e;color:rgba(255,255,255,.4)" aria-label="Open call requires GNOME">
+          <span class="notchfolk-call-control-box st-box" style="gap:7px">${img('notchfolk-open-symbolic', 13)}<span class="notchfolk-call-control-label">Open call requires GNOME</span></span>
+        </button>
       </div>
-    </div></div>` };
+    </div>
+  </div>`;
+  return {html, update: (el, nextState, nextContext) => updateCall(el, nextState, nextContext, rendered)};
 }
 
 /* ── pages/router.js ───────────────────────────────────────────────────────── */
@@ -1340,7 +1379,7 @@ export const PAGES = {
   camera: { w: 500, h: 300, page: camera },
   lyrics: { w: 480, h: 300, page: lyrics, layout: mediaLayout },
   phone: { w: 720, h: 260, page: phone },
-  call: { w: 700, h: 240, page: call },
+  call: { w: 700, h: 240, page: call, layout: state => String(state.call.active) },
   clips: { w: 966, h: 200, page: clips },
   files: { w: 966, h: 200, page: files },
   shelf: { w: 966, h: 200, page: shelf },
