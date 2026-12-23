@@ -29,6 +29,12 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 
 <table>
 <tr>
+<td colspan="2" valign="top" align="center">
+<img src="docs/images/home.png" alt="Home: music, notifications, timer, calendar and vitals cards in the glass island" width="100%"><br>
+<b>Home.</b>
+</td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/hello.png?v=20261223" alt="The glass pill saying hello in script lettering, its greeting on login" width="100%"><br>
 <b>Hello greeting.</b>
