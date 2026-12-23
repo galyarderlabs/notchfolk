@@ -57,6 +57,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/timer.png?v=20261223" alt="Timer page: the focus ring at 49:20, round 1 of 4, 15 min break next, with Reset, Pause and More" width="100%"><br>
+<img src="docs/images/timer-more.png" alt="Timer More: 25/5, 50/10 and 90/15 presets plus Custom work, break, long break and sessions, with auto-start breaks and focus" width="100%"><br>
 <b>Timer.</b>
 </td>
 <td width="50%" valign="top" align="center">
