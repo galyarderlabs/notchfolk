@@ -77,7 +77,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/calendar.png" alt="Calendar: November 2026 beside today's events, R&D OAA and Design GBots" width="100%"><br>
+<img src="docs/images/calendar.png?v=20261223" alt="Calendar: December 2026 beside today, 23 December, with an add-event field and no events" width="100%"><br>
 <b>Calendar.</b>
 </td>
 <td width="50%" valign="top" align="center">
