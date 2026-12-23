@@ -136,89 +136,53 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </td>
 </tr>
 <tr>
-<td colspan="2" valign="top" align="center">
+<td width="50%" valign="top" align="center">
 <img src="docs/images/apps.png?v=20261223" alt="App usage: 40h 40m in 7 days, Brave Origin 25h 7m, then Ghostty, OpenBot and Extensions" width="100%"><br>
 <b>App usage.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/water.png" alt="Water: 0.8 of 2.0 L today, with the intake chart" width="100%"><br>
 <b>Water.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/prayer.png" alt="Prayer: Isya next at 19:04 in 42 minutes, with the day's prayer times on a sun arc" width="100%"><br>
 <b>Prayer.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/calories.png" alt="Calories: today's intake 650 of 2,000 kcal, with a meal logged" width="100%"><br>
 <b>Everyday tools.</b><br>Calories
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/bot-looks.png" alt="The assistant mascot in different shapes and colours, with matching glows" width="100%"><br>
 <b>A bot of your own.</b><br>25 shapes and Natural colours
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/prayer-alert.png" alt="Prayer alert: Dzuhur, it's time to pray in Bogor, 11:36" width="100%"><br>
 <b>Alerts.</b>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/karaoke.png" alt="Karaoke in the closed island: the line being sung centred between the cover and the wave" width="100%"><br>
 <b>Karaoke.</b>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/conversation.png" alt="Chatting with the AI: it remembers the unfinished filmcraft build after four hours" width="100%"><br>
 <b>Speak or type, and talk it through.</b><br>Conversation
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/camera.png" alt="Camera page: live preview in the island with photo and record buttons and the last shot thumbnail" width="100%"><br>
 <b>Camera.</b>
 </td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/more-ais-hermes.png" alt="Hermes Agent selected, with its endpoint at 100.85.83.76:8642/v1" width="100%"><br>
-<b>More AIs.</b><br>Hermes Agent
-</td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/chat-history.png" alt="Chat history: past conversations with their message counts, New chat and Conversation" width="100%"><br>
 <b>Chat history.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/mcp-world.png" alt="The world: camofox browser backend, CDP port 9222, Hindsight endpoint, skill trees, OfficeCLI path" width="100%"><br>
-<b>MCP server.</b><br>The world
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/more-ais.png" alt="The AI picker: OpenAI-compatible API selected, with the provider list open — Automatic, Claude Code, Codex, Hermes Agent, Oh My Pi, opencode, Antigravity" width="100%"><br>
-<b>The AI picker.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/more-ais-compatible.png" alt="OpenAI-compatible API selected, with model claude-mythos-5" width="100%"><br>
-<b>OpenAI-compatible API.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/router-settings.png" alt="Router settings: Remote connection to router.niyatna.com, Compatible proxy API key saved in GNOME Keyring, Last 7 days period, Show on the notch on, connected" width="100%"><br>
-<b>Router settings.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/mcp-settings.png" alt="MCP settings: External AI agents, service running on 127.0.0.1:8765/mcp, client key folky with write scopes" width="100%"><br>
-<b>MCP settings.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/mcp-access-remote.png" alt="MCP settings: Access scopes with Read access and Write actions off, Remote access via Cloudflare Tunnel with public hostname" width="100%"><br>
-<b>MCP access.</b>
 </td>
 </tr>
 </table>
