@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, revision 2 — design direction and capability map approved; canonical-asset and real-local-demo requirements added after operator review. This revision awaits operator approval.
+Accepted, revision 2 — the operator approved the canonical-asset and real-local-demo requirements on 2026-12-23. Implementation proceeds module-by-module after each implementation plan is reviewed.
 
 ## Date
 
@@ -80,12 +80,40 @@ Build order: `site-shell` → `island-runtime` + `changelog-release` → `landin
 11. Implement demo behavior with local fixtures and pure, testable state transitions derived from extension source. Do not add D-Bus, a backend, live user data, or simulated system changes.
 12. Maintain an interaction inventory for every landing control. Each control must map to an extension-backed local action or be removed or rendered as non-interactive content.
 
+## Locked implementation stack
+
+| Package | Exact version |
+|---|---|
+| Node.js / npm | 22.24.0 / 10.9.9 |
+| `next` | 16.5.3 |
+| `react` and `react-dom` | 19.3.1 |
+| `typescript` | 5.9.3 |
+| `tailwindcss` and `@tailwindcss/postcss` | 4.3.5 |
+| `postcss` | 8.5.35 |
+| `eslint` | 9.39.5 |
+| `eslint-config-next` | 16.5.3 |
+| `@types/node` | 22.20.8 |
+| `@types/react` | 19.3.4 |
+| `@types/react-dom` | 19.3.0 |
+
+TypeScript 5.9.3 satisfies the `eslint-config-next` peer range `>=4.8.4 <6.1.0`. ESLint 9 avoids the plugin-peer warnings documented for ESLint 10. Dependency scripts remain disabled unless a specific script is inspected and separately approved.
+
+Official sources:
+
+- Static export: https://nextjs.org/docs/app/guides/static-exports
+- Unoptimized images for static export and SVG: https://nextjs.org/docs/app/api-reference/components/image#unoptimized
+- `basePath`: https://nextjs.org/docs/app/api-reference/config/next-config-js/basePath
+- `trailingSlash`: https://nextjs.org/docs/app/api-reference/config/next-config-js/trailingSlash
+- TypeScript: https://nextjs.org/docs/app/api-reference/config/typescript
+- ESLint flat config and the Next 16 `next lint` removal: https://nextjs.org/docs/app/api-reference/config/eslint
+- Tailwind with Next.js: https://tailwindcss.com/docs/installation/framework-guides/nextjs
+
 ## Required commands
 
 These commands are acceptance criteria for the implementation, not claims about the current repository.
 
 ```bash
-npm --prefix site ci
+npm --prefix site ci --ignore-scripts
 npm --prefix site run dev -- --hostname 127.0.0.1
 npm --prefix site run lint
 npm --prefix site run typecheck
@@ -242,7 +270,7 @@ Do not add comments that restate the code. Document only non-obvious mounting, c
 
 ### Ask first
 
-- Dependencies beyond the approved Next.js, React, TypeScript, and Tailwind stack.
+- Dependencies beyond the approved stack recorded in “Locked implementation stack”.
 - CI workflow changes, moving or deleting existing assets, expanding the generated-path set, and any deployment.
 - Live data, backend, D-Bus, or other system integration.
 - Any departure from the approved visual target or real-local-demo requirement.
@@ -278,4 +306,4 @@ Do not add comments that restate the code. Document only non-obvious mounting, c
 
 ## Open questions
 
-None for this revision. The operator selected real local demo behavior with canonical repository assets. Exact dependency versions will be selected from official current documentation during implementation planning and pinned in the lockfile. Deployment remains a separate decision.
+None for this revision. The operator selected real local demo behavior with canonical repository assets and approved the exact stack recorded above, including ESLint 9. Deployment remains a separate decision.
