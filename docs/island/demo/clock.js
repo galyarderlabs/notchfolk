@@ -3,8 +3,15 @@
 
 import {lengthMs, lineIndexAt, msUntilLineAt, msUntilSecondTurnsAt, positionMsAt} from '../../../gnome-extension/src/playbackRules.js';
 import {mediaSample} from './media.js';
+import {timerView} from './timer.js';
 
 export function nextClockDelay(state, page, nowMs) {
+  if (page === 'focus') {
+    if (!state.timer.running) return null;
+    const remaining = timerView(state.timer, nowMs).remaining_ms;
+    if (remaining <= 0) return 0;
+    return Math.max(0, Math.min(remaining, remaining % 1000 + 15));
+  }
   if (page === 'music') {
     const media = state.media;
     if (media.status !== 'Playing' || media.dismissed) return null;

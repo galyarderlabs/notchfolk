@@ -6,6 +6,8 @@ export const MARKUP_ACTIONS = new Set([
   'media/play-pause', 'media/previous', 'media/next', 'media/seek', 'media/mode',
   'media/toggle-karaoke', 'media/toggle-mute', 'media/set-volume', 'media/set-output',
   'media/choose', 'media/dismiss', 'media/activate-line',
+  'timer/toggle', 'timer/reset', 'timer/more', 'timer/step', 'timer/preset',
+  'timer/set-length', 'timer/set-switch',
 ]);
 
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
@@ -72,10 +74,10 @@ export function assertControlMarkup(html) {
 }
 
 export function actionFromElement(element, {nowMs, reducedMotion = false, inputValue} = {}) {
-  const {action: type, id, page, mode, key, day, field, preset, direction, value} = element.dataset;
+  const {action: type, id, page, mode, key, day, field, focusTarget, preset, direction, value} = element.dataset;
   if (!type) return null;
   const action = {type, nowMs, reducedMotion};
-  for (const [name, item] of Object.entries({id, page, mode, key, day, field})) {
+  for (const [name, item] of Object.entries({id, page, mode, key, day, field, focusTarget})) {
     if (item !== undefined) action[name] = item;
   }
   if (preset !== undefined) action.preset = Number(preset);
@@ -122,7 +124,13 @@ export function bindActions(el, context) {
     event.preventDefault?.();
     const reducedMotion = typeof globalThis.matchMedia === 'function'
       && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    context.dispatch(actionFromElement(target, {reducedMotion, inputValue: inputValue(target)}));
+    const action = actionFromElement(target, {reducedMotion, inputValue: inputValue(target)});
+    context.dispatch(action);
+    if (action?.focusTarget) {
+      const focusTarget = [...(el.querySelectorAll?.('[data-focus-key]') ?? [])]
+        .find(node => node.dataset.focusKey === action.focusTarget);
+      focusTarget?.focus?.({preventScroll: true});
+    }
   };
   for (const type of EVENT_TYPES) el.addEventListener(type, handler);
   let active = true;

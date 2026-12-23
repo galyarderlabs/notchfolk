@@ -5,6 +5,8 @@ import {assertControlMarkup, bindActions} from './demo/actions.js';
 import {resolveAssetReferences} from './demo/assets.js';
 import {canonicalPage} from './demo/pages.js';
 import {mediaView} from './demo/media.js';
+import {timerView} from './demo/timer.js';
+import {LENGTHS, PRESETS, SWITCHES, canStep, heldNow, leftOf, presetName, presetOf, roundNote, roundOf, timerColor} from '../../gnome-extension/src/timerRules.js';
 import {createDemoContext} from './demo/runtime.js';
 
 export {canonicalPage, createDemoContext, resolveAssetReferences};
@@ -88,77 +90,254 @@ function paintWaterChart(cv, entries) {
 }
 
 /* ── pages/timer.js ─────────────────────────────────────────────────────────── */
-function timer() {
-  const RING = 82, state = { phase: 'focus', running: true, remaining_ms: 40 * 60000 + 42000, duration_ms: 60 * 60000 };
-  const onBreak = state.phase === 'short_break' || state.phase === 'long_break';
-  const time = `${String(Math.floor(state.remaining_ms / 60000)).padStart(2, '0')}:${String(Math.floor(state.remaining_ms / 1000) % 60).padStart(2, '0')}`;
-  const progress = 1 - state.remaining_ms / state.duration_ms;
-  const phaseName = { idle: 'Focus', focus: 'Focus', short_break: 'Break', long_break: 'Long break' }[state.phase];
-  const stepper = (name, value, key) => `<div class="notchfolk-stepper st-box">
-      <span class="notchfolk-stepper-name">${name}</span>
-      <span class="notchfolk-stepper-value">${value}</span>
-      <button class="notchfolk-button notchfolk-button-flat notchfolk-stepper-button st-button" data-step="${key}:-1" aria-label="Shorter ${name.toLowerCase()}">${img('notchfolk-minus-symbolic', 12)}</button>
-      <button class="notchfolk-button notchfolk-button-flat notchfolk-stepper-button st-button" data-step="${key}:1" aria-label="Longer ${name.toLowerCase()}">${img('notchfolk-plus-symbolic', 12)}</button>
-    </div>`;
-  const html = `<div class="notchfolk-timer st-box">
-    ${ring({ size: RING, lineWidth: 5, progress, color: '#ff453a', trackOpacity: 0.22, child: img('notchfolk-timer', 29) })}
-    <div class="notchfolk-timer-main st-box-v" style="flex:1 1 auto">
-      <span class="notchfolk-timer-time" style="align-self:center">${time}</span>
-      <span class="notchfolk-timer-phase" style="align-self:center">${phaseName}</span>
-      <div class="notchfolk-steppers st-box" style="align-self:center">${stepper('Work', 60, 'focus_minutes')}${stepper('Break', 15, 'short_break_minutes')}</div>
+const TIMER_PHASES = {idle: 'Focus', focus: 'Focus', short_break: 'Break', long_break: 'Long break'};
+const TIMER_RING_SIZE = 104;
+
+function timerDuration(ms) {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const seconds = String(total % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+}
+
+function timerColorCss(phase) {
+  return `rgb(${timerColor(phase).map(channel => Math.round(channel * 255)).join(', ')})`;
+}
+
+function timerEndTime(view) {
+  if (!view.running || !Number.isFinite(view.ends_at_ms)) return null;
+  const date = new Date(view.ends_at_ms);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+function timerStateAttributes(disabled, extraStyle = '', dimDisabled = true) {
+  const state = disabled ? 'disabled aria-disabled="true"' : '';
+  return `${state} style="opacity:${disabled && dimDisabled ? '.45' : '1'};${extraStyle}"`;
+}
+
+function timerDots(view, color) {
+  const {total, done, working} = roundOf(view);
+  return Array.from({length: total}, (_, index) => {
+    const current = working && index === done;
+    const complete = index < done;
+    const style = complete ? `background-color:${color}`
+      : current ? `border:2px solid ${color};background-color:transparent;width:3px;height:3px` : '';
+    return `<span class="notchfolk-timer-dot${current ? ' now' : ''}${complete ? ' done' : ''}" style="display:inline-block;${style}" aria-hidden="true"></span>`;
+  }).join('');
+}
+
+function timerDotsKey(view) {
+  const {total, done, working} = roundOf(view);
+  return `${total}:${done}:${working}:${view.phase}`;
+}
+
+function timerFront(view, nowMs) {
+  const color = timerColorCss(view.phase);
+  const onBreak = view.phase === 'short_break' || view.phase === 'long_break';
+  const idle = view.phase === 'idle';
+  const progress = idle ? 0 : leftOf(view, nowMs);
+  const {now, total, done} = roundOf(view);
+  const toggleLabel = view.running ? 'Pause' : idle ? 'Start' : 'Resume';
+  const toggleIcon = view.running ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic';
+  const inside = `<div class="st-box-v" style="align-items:center;gap:3px">
+    <span class="notchfolk-timer-time" data-timer-time>${timerDuration(view.remaining_ms)}</span>
+    <span class="notchfolk-timer-phase" data-timer-phase>${TIMER_PHASES[view.phase] ?? 'Focus'}</span>
+  </div>`;
+  return `<div class="notchfolk-timer st-box" style="width:100%;height:100%;align-items:center;gap:16px">
+    <div data-timer-ring>${ring({size: TIMER_RING_SIZE, lineWidth: 5, progress, color, trackOpacity: 0.14, child: inside})}</div>
+    <div class="notchfolk-timer-front st-box-v" style="flex:1 1 auto;justify-content:center;gap:4px;padding-left:22px">
+      <div class="notchfolk-timer-round-row st-box" style="align-items:center;gap:10px">
+        <span class="notchfolk-timer-round" data-timer-round>Round ${now} of ${total}</span>
+        <span class="notchfolk-timer-dots st-box" data-timer-dots style="gap:5px" aria-label="${done} of ${total} sessions completed">${timerDots(view, color)}</span>
+      </div>
+      <span class="notchfolk-timer-note" data-timer-note>${esc(roundNote(view, view.config, timerEndTime(view)))}</span>
+      <div class="notchfolk-timer-controls st-box" style="gap:8px;margin-top:8px">
+        <button type="button" class="notchfolk-start-pill st-button${idle ? ' notchfolk-disabled' : ''}" data-action="timer/reset" data-timer-reset data-focus-key="reset" aria-label="Reset the timer" ${timerStateAttributes(idle)}>
+          <span class="notchfolk-start-pill-box st-box" style="gap:7px">${img('notchfolk-reset', 13)}<span class="notchfolk-start-pill-label">Reset</span></span>
+        </button>
+        <button type="button" class="notchfolk-start-pill notchfolk-timer-go st-button${onBreak ? ' break' : ''}" data-action="timer/toggle" data-timer-toggle data-focus-key="toggle" aria-label="Start or pause" style="background-color:${color};color:${onBreak ? '#07140a' : '#000000'}">
+          <span class="notchfolk-start-pill-box st-box" style="gap:7px">${img(toggleIcon, 13)}<span class="notchfolk-start-pill-label" data-timer-toggle-label>${toggleLabel}</span></span>
+        </button>
+        <button type="button" class="notchfolk-start-pill st-button" data-action="timer/more" data-value="1" data-focus-key="more" aria-label="More timer settings">
+          <span class="notchfolk-start-pill-box st-box"><span class="notchfolk-start-pill-label">More</span></span>
+        </button>
+      </div>
     </div>
-    <div class="notchfolk-timer-controls st-box" style="flex:1 1 auto;justify-content:flex-end">
-      <button class="notchfolk-button notchfolk-button-round st-button" data-act="reset" aria-label="Reset the timer">${img('notchfolk-reset', 14)}</button>
-      <button class="notchfolk-start-pill notchfolk-phase-focus st-button" data-act="toggle">
-        <span class="notchfolk-start-pill-box st-box">${img('notchfolk-pause-symbolic', 13)}<span class="notchfolk-start-pill-label">Pause</span></span>
-      </button>
-    </div></div>`;
-  return { html, after(root) { wireTimer(root); } };
+  </div>`;
 }
 
-function wireTimer(root) {
-  const timeEl = root.querySelector('.notchfolk-timer-time');
-  const phaseEl = root.querySelector('.notchfolk-timer-phase');
-  const pill = root.querySelector('.notchfolk-start-pill');
-  const label = root.querySelector('.notchfolk-start-pill-label');
-  const pillIcon = pill.querySelector('img');
-  const reset = root.querySelector('[data-act="reset"]');
-  const ringArc = root.querySelector('.notchfolk-timer svg circle:last-of-type');
-  const r = +ringArc.getAttribute('r'), c = 2 * Math.PI * r;
-  let phase = 'focus', running = true, remaining = 40 * 60000 + 42000, duration = 60 * 60000, tick = null;
-  const paint = () => {
-    const onBreak = phase === 'short_break' || phase === 'long_break';
-    ringArc.setAttribute('stroke', onBreak ? '#30d158' : '#ff453a');
-    ringArc.setAttribute('stroke-dashoffset', String(c * (1 - (phase === 'idle' ? 0 : 1 - remaining / duration))));
-    timeEl.textContent = `${String(Math.floor(remaining / 60000)).padStart(2, '0')}:${String(Math.floor(remaining / 1000) % 60).padStart(2, '0')}`;
-    phaseEl.textContent = { idle: 'Focus', focus: 'Focus', short_break: 'Break', long_break: 'Long break' }[phase];
-    pillIcon.setAttribute('src', ico(running ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic'));
-    label.textContent = running ? 'Pause' : phase === 'idle' ? 'Start' : 'Resume';
-    reset.style.visibility = phase === 'idle' ? 'hidden' : 'visible';
-    pill.classList.toggle('notchfolk-phase-focus', !onBreak);
-    pill.classList.toggle('notchfolk-phase-break', onBreak);
+function timerPresetButton(preset, index, view) {
+  const locked = view.phase !== 'idle';
+  const picked = presetOf(view.config) === index;
+  return `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small notchfolk-timer-preset st-button${picked ? ' checked' : ''}${locked ? ' notchfolk-disabled' : ''}" data-action="timer/preset" data-preset="${index}" data-timer-preset="${index}" aria-label="${preset.focus_minutes} minutes of work, ${preset.short_break_minutes} of break" aria-pressed="${picked}" ${timerStateAttributes(locked, '', !picked)}>${presetName(preset)}</button>`;
+}
+
+function timerCustomButton(view) {
+  const locked = view.phase !== 'idle';
+  const picked = presetOf(view.config) === -1;
+  return `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small notchfolk-timer-preset st-button${picked ? ' checked' : ''}${locked ? ' notchfolk-disabled' : ''}" data-action="timer/preset" data-preset="-1" data-timer-custom data-focus-target="focus_minutes" aria-label="Custom timer lengths" aria-pressed="${picked}" ${timerStateAttributes(locked, '', !picked)}>Custom</button>`;
+}
+
+function timerLengthRow(length, view) {
+  const value = view.config[length.key];
+  const held = heldNow(length, view.phase);
+  const steps = [-1, 1].map(direction => {
+    const disabled = held || !canStep(length, value, direction);
+    const name = direction < 0 ? length.less : length.more;
+    const icon = direction < 0 ? 'notchfolk-minus-symbolic' : 'notchfolk-plus-symbolic';
+    return `<button type="button" class="notchfolk-button notchfolk-button-flat notchfolk-stepper-button st-button${disabled ? ' notchfolk-disabled' : ''}" data-action="timer/step" data-key="${length.key}" data-direction="${direction}" data-timer-step aria-label="${name}" ${timerStateAttributes(disabled)}>${img(icon, 12)}</button>`;
+  }).join('');
+  return `<div class="notchfolk-stepper st-box${held ? ' notchfolk-stepper-locked' : ''}" data-timer-row="${length.key}">
+    <span class="notchfolk-stepper-name">${length.label}</span>
+    <input class="notchfolk-stepper-value notchfolk-stepper-entry${held ? ' notchfolk-disabled' : ''}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${value}" data-action="timer/set-length" data-key="${length.key}" data-timer-length="${length.key}" data-focus-key="length:${length.key}" aria-label="${length.field}" ${timerStateAttributes(held)}>
+    ${steps}
+  </div>`;
+}
+
+function timerSwitchRow(one, view) {
+  const on = Boolean(view.config[one.key]);
+  return `<button type="button" class="notchfolk-stepper notchfolk-timer-row notchfolk-timer-switch st-box${on ? ' on' : ''}" data-action="timer/set-switch" data-key="${one.key}" data-value="${on ? 0 : 1}" data-timer-switch aria-label="${one.label}" aria-pressed="${on}">
+    <span class="notchfolk-timer-switch-name" style="flex:1 1 auto;text-align:left">${one.label}</span>
+    <span class="notchfolk-switch" data-timer-switch-track style="display:inline-block;width:26px;height:14px;padding:2px;border-radius:9px;background-color:${on ? '#30d158' : 'rgba(255,255,255,.16)'}">
+      <span class="notchfolk-switch-knob" data-timer-switch-knob style="display:block;width:14px;height:14px;border-radius:7px;background-color:${on ? '#ffffff' : 'rgba(255,255,255,.55)'};transform:translateX(${on ? 12 : 0}px)"></span>
+    </span>
+  </button>`;
+}
+
+function timerMore(view) {
+  const left = [LENGTHS[0], LENGTHS[2]].map(length => timerLengthRow(length, view)).join('') + timerSwitchRow(SWITCHES[0], view);
+  const right = [LENGTHS[1], LENGTHS[3]].map(length => timerLengthRow(length, view)).join('') + timerSwitchRow(SWITCHES[1], view);
+  return `<div class="notchfolk-timer notchfolk-timer-more st-box-v" style="width:100%;height:100%;justify-content:center">
+    <div class="notchfolk-timer-more-side st-box-v" style="width:100%;gap:6px">
+      <div class="st-bin" style="position:relative;min-height:28px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small st-button" data-action="timer/more" data-value="0" data-focus-key="back" aria-label="Back to timer">Back</button>
+        <span class="notchfolk-timer-more-title">More</span>
+        <button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small st-button" data-action="timer/more" data-value="0" data-focus-key="more" data-autofocus aria-label="Done with timer settings">Done</button>
+      </div>
+      <div class="notchfolk-timer-presets st-box" style="gap:6px">
+        ${PRESETS.map((preset, index) => timerPresetButton(preset, index, view)).join('')}${timerCustomButton(view)}
+      </div>
+      <div class="notchfolk-timer-columns st-box" style="gap:8px;align-items:flex-start">
+        <div class="notchfolk-steppers st-box-v" style="flex:1 1 0;gap:6px">${left}</div>
+        <div class="notchfolk-steppers st-box-v" style="flex:1 1 0;gap:6px">${right}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function setTimerFragment(node, html, context) {
+  if (!node) return;
+  const resolved = resolveAssetReferences(html, context.assetUrl);
+  if (context.guardControls) assertControlMarkup(resolved);
+  node.innerHTML = resolved;
+}
+
+function setTimerDisabled(node, disabled, dimDisabled = true) {
+  if (!node) return;
+  node.disabled = disabled;
+  if (disabled) {
+    node.setAttribute('disabled', '');
+    node.setAttribute('aria-disabled', 'true');
+  } else {
+    node.removeAttribute('disabled');
+    node.removeAttribute('aria-disabled');
+  }
+  node.style.opacity = disabled && dimDisabled ? '.45' : '1';
+  node.classList.toggle('notchfolk-disabled', disabled);
+}
+
+function updateTimer(el, state, context, rendered) {
+  const view = timerView(state.timer, state.nowMs);
+  const color = timerColorCss(view.phase);
+  const idle = view.phase === 'idle';
+  const onBreak = view.phase === 'short_break' || view.phase === 'long_break';
+  const text = (selector, value) => {
+    const node = el.querySelector(selector);
+    if (node) node.textContent = value;
   };
-  const stop = () => { clearInterval(tick); tick = null; };
-  pill.addEventListener('click', () => {
-    if (!running) {
-      if (phase === 'idle') { phase = 'focus'; remaining = duration; }
-      running = true;
-      stop();
-      tick = setInterval(() => { remaining = Math.max(0, remaining - 1000); if (remaining === 0) { running = false; stop(); phase = phase === 'focus' ? 'short_break' : 'idle'; remaining = phase === 'short_break' ? 5 * 60000 : 25 * 60000; duration = remaining; } paint(); }, 1000);
-    } else { running = false; stop(); }
-    paint();
-  });
-  reset.addEventListener('click', () => { stop(); running = false; phase = 'idle'; remaining = duration = 25 * 60000; paint(); });
-  root.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
-    const [key, d] = b.dataset.step.split(':');
-    const el = b.closest('.notchfolk-stepper').querySelector('.notchfolk-stepper-value');
-    const max = key === 'focus_minutes' ? 180 : 60;
-    el.textContent = String(Math.min(max, Math.max(1, +el.textContent + +d)));
-  }));
-  if (running) { tick = setInterval(() => { remaining = Math.max(0, remaining - 1000); if (remaining === 0) { running = false; clearInterval(tick); } paint(); }, 1000); }
-  paint();
+  text('[data-timer-time]', timerDuration(view.remaining_ms));
+  text('[data-timer-phase]', TIMER_PHASES[view.phase] ?? 'Focus');
+  const round = roundOf(view);
+  text('[data-timer-round]', `Round ${round.now} of ${round.total}`);
+  text('[data-timer-note]', roundNote(view, view.config, timerEndTime(view)));
+  const arc = el.querySelector('[data-timer-ring]')?.querySelector?.('circle:last-of-type');
+  if (arc) {
+    const radius = Number(arc.getAttribute('r'));
+    const circumference = 2 * Math.PI * radius;
+    const progress = idle ? 0 : leftOf(view, state.nowMs);
+    arc.setAttribute('stroke', color);
+    arc.setAttribute('stroke-dashoffset', String(circumference * (1 - progress)));
+  }
+  const dotsKey = timerDotsKey(view);
+  if (rendered.dotsKey !== dotsKey) {
+    const dots = el.querySelector('[data-timer-dots]');
+    setTimerFragment(dots, timerDots(view, color), context);
+    dots?.setAttribute('aria-label', `${round.done} of ${round.total} sessions completed`);
+    rendered.dotsKey = dotsKey;
+  }
+  setTimerDisabled(el.querySelector('[data-timer-reset]'), idle);
+  const toggle = el.querySelector('[data-timer-toggle]');
+  if (toggle) {
+    toggle.classList.toggle('break', onBreak);
+    toggle.style.backgroundColor = color;
+    toggle.style.color = onBreak ? '#07140a' : '#000000';
+    setTimerFragment(toggle, `<span class="notchfolk-start-pill-box st-box" style="gap:7px">${img(view.running ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic', 13)}<span class="notchfolk-start-pill-label" data-timer-toggle-label>${view.running ? 'Pause' : idle ? 'Start' : 'Resume'}</span></span>`, context);
+  }
+  text('[data-timer-toggle-label]', view.running ? 'Pause' : idle ? 'Start' : 'Resume');
+  for (const length of LENGTHS) {
+    const held = heldNow(length, view.phase);
+    const field = el.querySelector(`[data-timer-length="${length.key}"]`);
+    if (field) {
+      if (typeof document === 'undefined' || document.activeElement !== field) field.value = String(view.config[length.key]);
+      setTimerDisabled(field, held);
+    }
+    el.querySelector(`[data-timer-row="${length.key}"]`)?.classList.toggle('notchfolk-stepper-locked', held);
+  }
+  for (const button of el.querySelectorAll('[data-timer-step]')) {
+    const length = LENGTHS.find(item => item.key === button.dataset.key);
+    if (!length) continue;
+    const direction = Number(button.dataset.direction);
+    setTimerDisabled(button, heldNow(length, view.phase) || !canStep(length, view.config[length.key], direction));
+  }
+  const picked = presetOf(view.config);
+  const locked = view.phase !== 'idle';
+  for (const button of el.querySelectorAll('[data-timer-preset]')) {
+    const selected = Number(button.dataset.preset) === picked;
+    setTimerDisabled(button, locked, !selected);
+    button.setAttribute('aria-pressed', String(selected));
+    button.classList.toggle('checked', selected);
+  }
+  const custom = el.querySelector('[data-timer-custom]');
+  if (custom) {
+    const selected = picked === -1;
+    setTimerDisabled(custom, locked, !selected);
+    custom.setAttribute('aria-pressed', String(selected));
+    custom.classList.toggle('checked', selected);
+  }
+  for (const button of el.querySelectorAll('[data-timer-switch]')) {
+    const on = Boolean(view.config[button.dataset.key]);
+    button.dataset.value = String(on ? 0 : 1);
+    button.setAttribute('aria-pressed', String(on));
+    button.classList.toggle('on', on);
+    const track = button.querySelector?.('[data-timer-switch-track]');
+    const knob = button.querySelector?.('[data-timer-switch-knob]');
+    if (track) track.style.backgroundColor = on ? '#30d158' : 'rgba(255,255,255,.16)';
+    if (knob) {
+      knob.style.backgroundColor = on ? '#ffffff' : 'rgba(255,255,255,.55)';
+      knob.style.transform = `translateX(${on ? 12 : 0}px)`;
+    }
+  }
 }
 
+function timer(state, context) {
+  const view = timerView(state.timer, state.nowMs);
+  const rendered = {dotsKey: timerDotsKey(view)};
+  return {
+    html: view.more ? timerMore(view) : timerFront(view, state.nowMs),
+    update: (el, nextState, nextContext) => updateTimer(el, nextState, nextContext, rendered),
+  };
+}
 
 /* ── pages/prayer.js ────────────────────────────────────────────────────────── */
 function prayer() {
@@ -1145,7 +1324,7 @@ const mediaLayout = state => state.media.mode + ':' + state.media.dismissed;
 
 export const PAGES = {
   water: { w: 962, h: 192, page: water },
-  timer: { w: 983, h: 184, page: timer },
+  timer: { w: 983, h: 184, page: timer, layout: state => String(state.timer.more) },
   prayer: { w: 1105, h: 229, page: prayer },
   vitals: { w: 1050, h: 247, page: vitals },
   apps: { w: 962, h: 192, page: apps },
