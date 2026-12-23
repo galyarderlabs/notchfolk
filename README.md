@@ -81,7 +81,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Calendar.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/notifications.png" alt="Notifications: a Telegram notification, with Clear" width="100%"><br>
+<img src="docs/images/notifications.png?v=20261223" alt="Notifications: no notifications, you're all caught up" width="100%"><br>
 <b>Notifications.</b>
 </td>
 </tr>
