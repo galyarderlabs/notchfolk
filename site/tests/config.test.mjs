@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (name) => readFileSync(path.join(siteRoot, name), 'utf8');
+const nextConfig = (await import('../next.config.mjs')).default;
 
 test('package pins the approved stack and commands', () => {
   const pkg = JSON.parse(read('package.json'));
@@ -17,7 +18,7 @@ test('package pins the approved stack and commands', () => {
   assert.equal(pkg.devDependencies.tailwindcss, '4.3.5');
   assert.equal(pkg.devDependencies['@tailwindcss/postcss'], '4.3.5');
   assert.equal(pkg.devDependencies.postcss, '8.5.35');
-  assert.equal(pkg.devDependencies.eslint, '9.39.5');
+  assert.equal(pkg.devDependencies.eslint, '10.17.0');
   assert.equal(pkg.devDependencies['eslint-config-next'], '16.5.3');
   assert.equal(pkg.devDependencies['@types/node'], '22.20.8');
   assert.equal(pkg.devDependencies['@types/react'], '19.3.4');
@@ -29,11 +30,11 @@ test('package pins the approved stack and commands', () => {
 });
 
 test('Next config uses the documented static export settings', () => {
-  const config = read('next.config.mjs');
-  assert.match(config, /output:\s*'export'/);
-  assert.match(config, /basePath:\s*'\/notchfolk'/);
-  assert.match(config, /trailingSlash:\s*true/);
-  assert.match(config, /unoptimized:\s*true/);
+  assert.equal(nextConfig.output, 'export');
+  assert.equal(nextConfig.basePath, '/notchfolk');
+  assert.equal(nextConfig.trailingSlash, true);
+  assert.equal(nextConfig.images.unoptimized, true);
+  assert.equal(nextConfig.turbopack.root, path.resolve(siteRoot, '..'));
 });
 
 test('tool configuration keeps scripts blocked and uses official defaults', () => {

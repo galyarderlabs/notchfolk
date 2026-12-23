@@ -6,13 +6,13 @@
 
 **Architecture:** Create an isolated `site/` package with App Router and static export. Reuse repository files through an explicit asset manifest and copy generated output only into the approved `docs/` paths. Prove export in a disposable worktree so the current production landing page is not replaced by the minimal scaffold.
 
-**Tech Stack:** Node.js 22.24.0, npm 10.9.9, Next.js 16.5.3, React 19.3.1, TypeScript 5.9.3, Tailwind CSS 4.3.5, PostCSS 8.5.35, ESLint 9.39.5, `eslint-config-next` 16.5.3.
+**Tech Stack:** Node.js 22.24.0, npm 10.9.9, Next.js 16.5.3, React 19.3.1, TypeScript 5.9.3, Tailwind CSS 4.3.5, PostCSS 8.5.35, ESLint 10.17.0, `eslint-config-next` 16.5.3.
 
 ---
 
 ## Status
 
-Proposed — awaiting operator review before execution.
+In progress — Tasks 1–3 are committed and pushed. Task 4 is ready for its checkpoint; Task 5 awaits operator approval.
 
 ## Official sources
 
@@ -36,7 +36,7 @@ Proposed — awaiting operator review before execution.
 - Create: `site/tsconfig.json`
 - Create: `site/eslint.config.mjs`
 
-- [ ] **Step 1: Write the failing configuration test**
+- [x] **Step 1: Write the failing configuration test**
 
 ```js
 import test from 'node:test';
@@ -58,7 +58,7 @@ test('package pins the approved stack and commands', () => {
   assert.equal(pkg.devDependencies.tailwindcss, '4.3.5');
   assert.equal(pkg.devDependencies['@tailwindcss/postcss'], '4.3.5');
   assert.equal(pkg.devDependencies.postcss, '8.5.35');
-  assert.equal(pkg.devDependencies.eslint, '9.39.5');
+  assert.equal(pkg.devDependencies.eslint, '10.17.0');
   assert.equal(pkg.devDependencies['eslint-config-next'], '16.5.3');
   assert.equal(pkg.devDependencies['@types/node'], '22.20.8');
   assert.equal(pkg.devDependencies['@types/react'], '19.3.4');
@@ -89,7 +89,7 @@ test('tool configuration keeps scripts blocked and uses official defaults', () =
 });
 ```
 
-- [ ] **Step 2: Run the test and verify the expected failure**
+- [x] **Step 2: Run the test and verify the expected failure**
 
 ```bash
 node --test site/tests/config.test.mjs
@@ -97,7 +97,7 @@ node --test site/tests/config.test.mjs
 
 Expected: FAIL because `site/package.json` does not exist.
 
-- [ ] **Step 3: Create the package and tool configuration**
+- [x] **Step 3: Create the package and tool configuration**
 
 `site/package.json`:
 
@@ -129,7 +129,7 @@ Expected: FAIL because `site/package.json` does not exist.
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
     "postcss": "8.5.35",
     "tailwindcss": "4.3.5",
@@ -156,12 +156,19 @@ out/
 `site/next.config.mjs`:
 
 ```js
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const siteRoot = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   output: 'export',
   basePath: '/notchfolk',
   trailingSlash: true,
   images: {
     unoptimized: true,
+  },
+  turbopack: {
+    root: path.resolve(siteRoot, '..'),
   },
 };
 
@@ -207,7 +214,8 @@ export default config;
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    ".next/types/**/*.ts"
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }
@@ -232,7 +240,7 @@ export default defineConfig([
 ]);
 ```
 
-- [ ] **Step 4: Run the configuration test and verify it passes**
+- [x] **Step 4: Run the configuration test and verify it passes**
 
 ```bash
 node --test site/tests/config.test.mjs
@@ -240,7 +248,7 @@ node --test site/tests/config.test.mjs
 
 Expected: PASS, 3 tests.
 
-- [ ] **Step 5: Commit the tested scaffold**
+- [x] **Step 5: Commit the tested scaffold**
 
 ```bash
 git add site/tests/config.test.mjs site/package.json site/.npmrc site/.gitignore site/next.config.mjs site/postcss.config.mjs site/tsconfig.json site/eslint.config.mjs
@@ -258,7 +266,7 @@ git commit -m "chore(site): scaffold Next.js static export"
 - Create: `site/lib/paths.ts`
 - Create: `site/asset-manifest.mjs`
 
-- [ ] **Step 1: Write the failing route and asset tests**
+- [x] **Step 1: Write the failing route and asset tests**
 
 ```js
 import test from 'node:test';
@@ -299,7 +307,7 @@ test('layout and styles use the canonical font', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and verify the expected failure**
+- [x] **Step 2: Run the tests and verify the expected failure**
 
 ```bash
 node --test site/tests/routes.test.mjs
@@ -307,7 +315,7 @@ node --test site/tests/routes.test.mjs
 
 Expected: FAIL because `site/asset-manifest.mjs` does not exist.
 
-- [ ] **Step 3: Create the routes, styles, path helper, and manifest**
+- [x] **Step 3: Create the routes, styles, path helper, and manifest**
 
 `site/lib/paths.ts`:
 
@@ -433,7 +441,7 @@ pre {
 }
 ```
 
-- [ ] **Step 4: Run all current tests and verify they pass**
+- [x] **Step 4: Run all current tests and verify they pass**
 
 ```bash
 node --test site/tests/config.test.mjs site/tests/routes.test.mjs
@@ -441,7 +449,7 @@ node --test site/tests/config.test.mjs site/tests/routes.test.mjs
 
 Expected: PASS, 6 tests total.
 
-- [ ] **Step 5: Commit the tested routes and manifest**
+- [x] **Step 5: Commit the tested routes and manifest**
 
 ```bash
 git add site/tests/routes.test.mjs site/app site/lib/paths.ts site/asset-manifest.mjs
@@ -454,7 +462,7 @@ git commit -m "feat(site): add release routes and asset manifest"
 - Create: `site/tests/export.test.mjs`
 - Create: `site/scripts/export.mjs`
 
-- [ ] **Step 1: Write the failing export-safety tests**
+- [x] **Step 1: Write the failing export-safety tests**
 
 ```js
 import test from 'node:test';
@@ -498,7 +506,7 @@ test('manifest names are unique and every source is canonical', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and verify the expected failure**
+- [x] **Step 2: Run the tests and verify the expected failure**
 
 ```bash
 node --test site/tests/export.test.mjs
@@ -506,7 +514,7 @@ node --test site/tests/export.test.mjs
 
 Expected: FAIL because `site/scripts/export.mjs` does not exist.
 
-- [ ] **Step 3: Implement output cleaning, path validation, ownership checks, asset copying, and synchronization**
+- [x] **Step 3: Implement output cleaning, path validation, ownership checks, asset copying, and synchronization**
 
 ```js
 import { execFileSync } from 'node:child_process';
@@ -649,7 +657,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
 }
 ```
 
-- [ ] **Step 4: Run all unit tests and verify they pass**
+- [x] **Step 4: Run all unit tests and verify they pass**
 
 ```bash
 npm --prefix site test
@@ -657,7 +665,7 @@ npm --prefix site test
 
 Expected: PASS, 9 tests total. No export to the real `docs/` directory occurs in this step.
 
-- [ ] **Step 5: Commit the tested export pipeline**
+- [x] **Step 5: Commit the tested export pipeline**
 
 ```bash
 git add site/tests/export.test.mjs site/scripts/export.mjs
@@ -669,8 +677,9 @@ git commit -m "feat(site): add safe static export pipeline"
 **Files:**
 - Create: `site/package-lock.json`
 - Create: `site/next-env.d.ts` through `next typegen`, not by hand
+- Modify: `site/package.json`, `site/next.config.mjs`, `site/tests/config.test.mjs`, `site/tsconfig.json`, and the two site planning documents
 
-- [ ] **Step 1: Generate the lockfile without executing dependency scripts**
+- [x] **Step 1: Generate the lockfile without executing dependency scripts**
 
 ```bash
 npm --prefix site install --ignore-scripts --package-lock-only
@@ -678,7 +687,7 @@ npm --prefix site install --ignore-scripts --package-lock-only
 
 Expected: `site/package-lock.json` is created and no dependency install script runs.
 
-- [ ] **Step 2: Inventory every install-script marker before installation**
+- [x] **Step 2: Inventory every install-script marker before installation**
 
 ```bash
 node -e 'const lock=require("./site/package-lock.json"); console.log(JSON.stringify(Object.entries(lock.packages).filter(([,pkg])=>pkg.hasInstallScript).map(([name,pkg])=>({name,hasInstallScript:pkg.hasInstallScript})),null,2))'
@@ -686,7 +695,7 @@ node -e 'const lock=require("./site/package-lock.json"); console.log(JSON.string
 
 Expected: the marker list is reviewed. `site/.npmrc` keeps every script blocked. If a later command fails because a script is required, stop and ask for approval after reading that package's script source; do not blanket-approve scripts.
 
-- [ ] **Step 3: Install from the lockfile with scripts blocked**
+- [x] **Step 3: Install from the lockfile with scripts blocked**
 
 ```bash
 npm --prefix site ci --ignore-scripts
@@ -694,7 +703,7 @@ npm --prefix site ci --ignore-scripts
 
 Expected: dependencies install successfully without running dependency scripts.
 
-- [ ] **Step 4: Audit the committed dependency graph**
+- [x] **Step 4: Audit the committed dependency graph**
 
 ```bash
 npm --prefix site audit
@@ -702,7 +711,7 @@ npm --prefix site audit
 
 Expected: no unmitigated reachable critical or high finding. If one exists, stop and triage reachability and fix availability. Do not run `npm audit fix --force`.
 
-- [ ] **Step 5: Run lint, type checking, unit tests, and the production build**
+- [x] **Step 5: Run lint, type checking, unit tests, and the production build**
 
 ```bash
 npm --prefix site run lint
@@ -713,12 +722,14 @@ npm --prefix site run build
 
 Expected: every command passes. `site/out/index.html` and `site/out/changelog/index.html` exist.
 
-- [ ] **Step 6: Commit the lockfile and generated TypeScript declarations**
+- [x] **Step 6: Commit the lockfile and generated TypeScript declarations**
 
 ```bash
-git add site/package-lock.json site/next-env.d.ts
+git add docs/plans/2026-12-23-nextjs-site-rebuild-design.md docs/plans/2026-12-23-nextjs-site-shell.md site/next.config.mjs site/package.json site/package-lock.json site/next-env.d.ts site/tests/config.test.mjs site/tsconfig.json
 git commit -m "chore(site): lock and verify static build"
 ```
+
+**Verification notes:** ESLint 9.39.5 reported end-of-support, and the operator approved ESLint 10.17.0. The lockfile contains no install-script markers; clean installation and audit succeed with scripts blocked. Install warns that `eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react` do not declare ESLint 10 peers, and `npm ls` reports those peers as invalid. Lint, typecheck, all 9 tests, and the production build nevertheless pass. The diagnostic is not hidden with overrides or forced peer resolution and requires explicit checkpoint acceptance. A separate RED–GREEN config test pinned `turbopack.root` to the repository root after Next.js warned about ambiguous lockfile root detection; the final build has no root warning.
 
 ## Task 5: Prove export and routes in a disposable worktree
 

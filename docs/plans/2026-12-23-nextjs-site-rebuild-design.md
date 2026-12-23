@@ -90,13 +90,13 @@ Build order: `site-shell` → `island-runtime` + `changelog-release` → `landin
 | `typescript` | 5.9.3 |
 | `tailwindcss` and `@tailwindcss/postcss` | 4.3.5 |
 | `postcss` | 8.5.35 |
-| `eslint` | 9.39.5 |
+| `eslint` | 10.17.0 |
 | `eslint-config-next` | 16.5.3 |
 | `@types/node` | 22.20.8 |
 | `@types/react` | 19.3.4 |
 | `@types/react-dom` | 19.3.0 |
 
-TypeScript 5.9.3 satisfies the `eslint-config-next` peer range `>=4.8.4 <6.1.0`. ESLint 9 avoids the plugin-peer warnings documented for ESLint 10. Dependency scripts remain disabled unless a specific script is inspected and separately approved.
+TypeScript 5.9.3 satisfies the `eslint-config-next` peer range `>=4.8.4 <6.1.0`. ESLint 9.39.5 reached end-of-support during installation, so the operator explicitly approved ESLint 10.17.0. The ESLint 10 install, lint, typecheck, tests, and build pass, but `npm ls` exits 1 because `eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react` still declare peer ranges only through ESLint 9. No override or forced peer resolution is used; this diagnostic remains visible for the Task 4 checkpoint. Dependency scripts remain disabled unless a specific script is inspected and separately approved.
 
 Official sources:
 
@@ -107,6 +107,7 @@ Official sources:
 - TypeScript: https://nextjs.org/docs/app/api-reference/config/typescript
 - ESLint flat config and the Next 16 `next lint` removal: https://nextjs.org/docs/app/api-reference/config/eslint
 - Tailwind with Next.js: https://tailwindcss.com/docs/installation/framework-guides/nextjs
+- Explicit Turbopack root for the repository-level canonical inputs: https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory
 
 ## Required commands
 
@@ -306,4 +307,4 @@ Do not add comments that restate the code. Document only non-obvious mounting, c
 
 ## Open questions
 
-None for this revision. The operator selected real local demo behavior with canonical repository assets and approved the exact stack recorded above, including ESLint 9. Deployment remains a separate decision.
+The operator approved ESLint 10.17.0 after ESLint 9 reached end-of-support. The Task 4 checkpoint must explicitly record whether the verified-but-invalid plugin-peer diagnostics are accepted before Task 5 begins; no forced resolution is permitted. Deployment remains a separate decision.
