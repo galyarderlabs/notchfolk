@@ -106,3 +106,44 @@ test('every frame tab icon resolves to a canonical manifest entry', () => {
   assert.equal(new Set(icons).size, icons.length);
   for (const icon of icons) assert.ok(names.has(icon), icon);
 });
+
+test('web demo behavior and network limits are documented', () => {
+  const spec = readFileSync(path.join(repoRoot, 'docs/product-spec.md'), 'utf8');
+  const security = readFileSync(path.join(repoRoot, 'SECURITY.md'), 'utf8');
+  const readme = read('README.md');
+  assert.match(spec, /Web demo runtime/);
+  assert.match(spec, /memory-only/);
+  assert.match(security, /website demo/i);
+  assert.match(security, /same-origin static/i);
+  assert.match(readme, /127\.0\.0\.1/);
+  assert.match(readme, /--ignore-scripts/);
+});
+
+test('web demo README records its commands and export boundary', () => {
+  const readme = read('README.md');
+  for (const command of [
+    'npm ci --ignore-scripts',
+    'npm test',
+    'npm run lint',
+    'npm run typecheck',
+    'npm run build',
+    'npm audit',
+    'npm run dev -- --hostname 127.0.0.1 --port 8766'
+  ]) {
+    assert.ok(readme.includes(command), command);
+  }
+  assert.match(readme, /memory-only/);
+  assert.match(readme, /public\/_next\/static\/media/);
+  assert.match(readme, /npm run export/);
+  assert.match(readme, /forbidden/i);
+  assert.match(readme, /landing parity/i);
+});
+
+test('control inventory records evidence without claiming pending verification', () => {
+  const inventory = readFileSync(path.join(repoRoot, 'docs/island/demo/control-inventory.md'), 'utf8');
+  assert.match(inventory, /Task 11 \| `3b14707cce43`/);
+  assert.match(inventory, /Manual GNOME verification \| Not run/);
+  assert.match(inventory, /Interactive browser verification \| Not run/);
+  assert.match(inventory, /External AUR publication \| Not run/);
+  assert.match(inventory, /Landing parity \| Pending/);
+});

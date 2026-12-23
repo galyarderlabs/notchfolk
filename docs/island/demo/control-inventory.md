@@ -103,3 +103,29 @@ Dispositions:
 | R-calories | Remove/Add/form | remove | Read-only intake fixture; no food or calorie mutation. |
 | R-camera | Thumb/shutter/record/timer | remove | Show `Camera controls require GNOME`; no capture or recording simulation. |
 | R-agents | New chat/History/Ask/Run/Deny | remove | Static labelled conversation only; no command or provider execution. |
+
+## Implementation status
+
+| Task | Commit | Evidence |
+|---|---|---|
+| Task 1 | `c047a4a6427` | Control inventory: focused 6/6 and site 12/12. |
+| Task 2 | `7c6be6ef930` | Canonical assets: focused 9/9, site 15/15, lint/typecheck/build. |
+| Task 3 | `da86c3cf702` | Isolated stores: focused 11/11, site 26/26, canonical extension 58/58. |
+| Task 4 | `362f46387ca` | Mount cleanup: focused 8/8, site 34/34, extension 711/711. |
+| Task 5 | `d3895a6fa06` | Music and Lyrics: site 48/48 and extension 715/715. |
+| Task 6 | `6efff061a4f` | Timer: focused 14/14, site 62/62, extension 715/715. |
+| Task 7 | `ddc29452817` | Call: focused 20/20, site 71/71, extension 715/715. |
+| Task 8 | `cb81fc713b0` | Notifications: focused 13/13, site 84/84, extension 715/715. |
+| Task 9 | `31097a6bb28` | Calendar: focused 11/11, site 95/95, extension 715/715, canonical Calendar 23/23. |
+| Task 10 | `9de7aaf2299` | Control/assets/Home/default guard: focused 7/7, static 12/12, site 102/102, extension 715/715. |
+| Task 11 | `3b14707cce43` | React integration: routes 8/8, site 108/108, extension 715/715, lint/typecheck/build, audit 0. |
+| Task 12 | This documentation change | Disposable export evidence is a separate PR #161 checkpoint; interactive browser approval remains pending. |
+
+These are Node/VM/fake-DOM/SSR/static-build results, not interactive browser or GNOME results.
+
+| Verification boundary | Status | Evidence required |
+|---|---|---|
+| Manual GNOME verification | Not run | Separate canonical GNOME environment and manual checklist. |
+| Interactive browser verification | Not run | Separate approval of browser tool, version, and installation location under `/tmp`. |
+| External AUR publication | Not run | Separate maintainer release process; no package was published here. |
+| Landing parity | Pending | Separate approved landing-parity task and comparison evidence. |
