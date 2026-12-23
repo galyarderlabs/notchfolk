@@ -12,7 +12,7 @@
 
 ## Status
 
-In progress — Tasks 1–3 are committed and pushed. Task 4 is ready for its checkpoint; Task 5 awaits operator approval.
+In progress — Tasks 1–5 are complete. Task 5 is ready for its checkpoint; later module plans await operator approval.
 
 ## Official sources
 
@@ -23,6 +23,9 @@ In progress — Tasks 1–3 are committed and pushed. Task 4 is ready for its ch
 - ESLint flat config: https://nextjs.org/docs/app/api-reference/config/eslint
 - Unoptimized images for static export and SVG: https://nextjs.org/docs/app/api-reference/components/image#unoptimized
 - Tailwind with Next.js: https://tailwindcss.com/docs/installation/framework-guides/nextjs
+- Playwright installation: https://playwright.dev/docs/intro#installing-playwright
+- Hermetic browser binaries: https://playwright.dev/docs/browsers#managing-browser-binaries
+- Chromium sandbox launch option: https://playwright.dev/docs/api/class-browsertype#browser-type-launch
 
 ## Task 1: Pin the package and tool configuration
 
@@ -729,7 +732,7 @@ git add docs/plans/2026-12-23-nextjs-site-rebuild-design.md docs/plans/2026-12-2
 git commit -m "chore(site): lock and verify static build"
 ```
 
-**Verification notes:** ESLint 9.39.5 reported end-of-support, and the operator approved ESLint 10.17.0. The lockfile contains no install-script markers; clean installation and audit succeed with scripts blocked. Install warns that `eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react` do not declare ESLint 10 peers, and `npm ls` reports those peers as invalid. Lint, typecheck, all 9 tests, and the production build nevertheless pass. The diagnostic is not hidden with overrides or forced peer resolution and requires explicit checkpoint acceptance. A separate RED–GREEN config test pinned `turbopack.root` to the repository root after Next.js warned about ambiguous lockfile root detection; the final build has no root warning.
+**Verification notes:** ESLint 9.39.5 reported end-of-support, and the operator approved ESLint 10.17.0. The lockfile contains no install-script markers; clean installation and audit succeed with scripts blocked. Install warns that `eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react` do not declare ESLint 10 peers, and `npm ls` reports those peers as invalid. Lint, typecheck, all 9 tests, and the production build nevertheless pass. The diagnostic is not hidden with overrides or forced peer resolution. The operator explicitly accepted it as a known issue at the Task 4 checkpoint and approved Task 5. A separate RED–GREEN config test pinned `turbopack.root` to the repository root after Next.js warned about ambiguous lockfile root detection; the final build has no root warning.
 
 ## Task 5: Prove export and routes in a disposable worktree
 
@@ -737,7 +740,7 @@ git commit -m "chore(site): lock and verify static build"
 - Modify only generated paths in the disposable worktree: `docs/index.html`, `docs/changelog/`, `docs/_next/`
 - Keep the primary worktree's current landing page unchanged
 
-- [ ] **Step 1: Create a disposable worktree at the tested commit**
+- [x] **Step 1: Create a disposable worktree at the tested commit**
 
 ```bash
 git worktree add --detach /tmp/notchfolk-site-shell-export HEAD
@@ -750,7 +753,7 @@ test ! -e /tmp/notchfolk-site-shell-export/site/out/stale-marker
 
 Expected: build and export pass in the disposable worktree, and the stale marker is removed by the owned output cleanup.
 
-- [ ] **Step 2: Verify that export touched only approved paths**
+- [x] **Step 2: Verify that export touched only approved paths**
 
 ```bash
 unexpected=$(git -C /tmp/notchfolk-site-shell-export status --short | awk '{print $2}' | rg -v '^docs/(_next/|changelog/|index\.html$)' || true)
@@ -759,7 +762,7 @@ test -z "$unexpected" || { printf '%s\n' "$unexpected"; exit 1; }
 
 Expected: no output and exit code 0. Any other path blocks completion.
 
-- [ ] **Step 3: Serve the export on loopback only**
+- [x] **Step 3: Serve the export on loopback only**
 
 ```bash
 mkdir -p /tmp/notchfolk-site-preview
@@ -770,7 +773,7 @@ echo $! > /tmp/notchfolk-site-preview.pid
 
 Expected: the server listens only on `127.0.0.1:8765`; no tunnel or public ingress is created.
 
-- [ ] **Step 4: Verify both routes and canonical assets in a real browser**
+- [x] **Step 4: Verify both routes and canonical assets in a real browser**
 
 Open `http://127.0.0.1:8765/notchfolk/` and `http://127.0.0.1:8765/notchfolk/changelog/`.
 
@@ -780,7 +783,7 @@ Expected evidence:
 - `/notchfolk/_next/static/media/icon.svg` and `/notchfolk/_next/static/media/fonts/InterVariable.ttf` return HTTP 200.
 - The browser console has no uncaught errors and the network log has no failed asset request.
 
-- [ ] **Step 5: Stop the server and remove only the disposable resources**
+- [x] **Step 5: Stop the server and remove only the disposable resources**
 
 ```bash
 kill "$(cat /tmp/notchfolk-site-preview.pid)" 2>/dev/null || true
@@ -791,7 +794,7 @@ git worktree remove --force /tmp/notchfolk-site-shell-export
 
 Expected: the loopback server stops and the disposable worktree is removed. The force flag applies only to the disposable worktree created in Step 1, after its generated changes were inspected. Do not remove any primary-worktree file.
 
-- [ ] **Step 6: Run final repository checks**
+- [x] **Step 6: Run final repository checks**
 
 ```bash
 git status --short
@@ -799,6 +802,8 @@ git diff --check
 ```
 
 Expected: only the intended spec, plan, and `site/` source files are changed in the primary worktree; current generated landing files are untouched.
+
+**Verification notes:** The disposable worktree at `e7b80d4` completed clean install, build, and export. The stale marker was removed. Exactly 33 generated status entries were limited to `docs/index.html`, `docs/changelog/`, and `docs/_next/`; primary generated landing files remained untouched. `/proc` confirmed a single `127.0.0.1:8765` listener, and both routes plus both canonical assets returned HTTP 200. Remote Camofox could not reach the sandbox loopback, so the operator approved a temporary local Playwright 1.66.1 installation. Chromium 161.0.8219.4 ran with `chromiumSandbox: true`; missing shared libraries and fontconfig were resolved only under `/tmp`, without a global install. Both routes passed in Chromium with exact root changelog content, canonical icon/font responses, zero console warnings/errors, zero page errors, zero failed or bad requests, and zero external requests. Screenshots were inspected and were not blank or error pages. The server, failed Camofox tab, disposable worktree, and temporary browser tools were removed; JSON evidence and screenshots remain in `/tmp/notchfolk-site-preview/`.
 
 ## Spec coverage self-review
 

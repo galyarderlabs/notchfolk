@@ -307,4 +307,4 @@ Do not add comments that restate the code. Document only non-obvious mounting, c
 
 ## Open questions
 
-The operator approved ESLint 10.17.0 after ESLint 9 reached end-of-support. The Task 4 checkpoint must explicitly record whether the verified-but-invalid plugin-peer diagnostics are accepted before Task 5 begins; no forced resolution is permitted. Deployment remains a separate decision.
+None blocking the next planning checkpoint. At the Task 4 checkpoint, the operator explicitly accepted the verified-but-invalid ESLint plugin-peer diagnostics as a visible known issue. Task 5 disposable export and real-browser verification are complete. No override or forced peer resolution is permitted. Later module implementation and deployment remain separate decisions.
