@@ -160,6 +160,13 @@ test('unsupported fixture controls are removed and GNOME-only explanations remai
   assert.equal(failures.length, 0, failures.join('\n'));
 });
 
+test('Camera placeholder stays contained by its preview', () => {
+  const {html} = render('camera', {});
+  const preview = html.match(/<div class="notchfolk-camera-preview[^>]*>/)?.[0];
+  assert.ok(preview, 'Camera preview container is absent');
+  assert.match(preview, /style="[^"]*position:relative/);
+});
+
 test('markup guard rejects fake button elements and enabled GNOME dispositions', () => {
   assert.throws(() => assertControlMarkup('<div class="st-button">Dead</div>'), /fake/i);
   assert.throws(() => assertControlMarkup('<div data-action="island/open">Dead</div>'), /fake/i);

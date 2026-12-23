@@ -1634,7 +1634,7 @@ function calories() {
 /* ── pages/camera.js ───────────────────────────────────────────────────────── */
 function camera() {
   return { html: `<div class="notchfolk-page notchfolk-camera-page st-box-v" style="width:100%;height:100%;gap:6px;align-items:center;justify-content:center">
-    <div class="notchfolk-camera-preview st-bin" style="width:100%;flex:1 1 auto;min-height:0">
+    <div class="notchfolk-camera-preview st-bin" style="position:relative;width:100%;flex:1 1 auto;min-height:0">
       <div class="st-box-v" style="position:absolute;inset:0;align-items:center;justify-content:center;gap:6px">
         ${img('notchfolk-camera', 28, 'notchfolk-camera-placeholder-icon')}
         <span class="notchfolk-camera-hint">Camera controls require GNOME</span>
