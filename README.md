@@ -131,7 +131,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>AI usage.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/approvals.png" alt="Notchfolk wants to run sudo pacman -S --needed vlc, with Deny and Run" width="100%"><br>
+<img src="docs/images/approvals.png?v=20261223" alt="Approvals: asked to install VLC, checks done, sudo pacman command shown, needs your password, with Deny and Run" width="100%"><br>
 <b>Approvals.</b>
 </td>
 </tr>
