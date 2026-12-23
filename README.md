@@ -147,7 +147,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/prayer.png" alt="Prayer: Isya next at 19:04 in 42 minutes, with the day's prayer times on a sun arc" width="100%"><br>
+<img src="docs/images/prayer.png?v=20261223" alt="Prayer: Dzuhur next at 11:52 in 2h 21m in Bogor, with the day's prayer times on a sun arc" width="100%"><br>
 <b>Prayer.</b>
 </td>
 <td width="50%" valign="top" align="center">
