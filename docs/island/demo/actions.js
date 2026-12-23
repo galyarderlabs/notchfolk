@@ -15,7 +15,7 @@ export const MARKUP_ACTIONS = new Set([
   'calendar/cancel-form', 'calendar/remove',
 ]);
 
-const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'form']);
 const EVENT_TYPES = ['click', 'input', 'change', 'submit'];
 
 function parseAttributes(source) {
@@ -61,9 +61,16 @@ export function assertControlMarkup(html) {
     const tag = opening[1].toLowerCase();
     const attributes = parseAttributes(opening[2]);
     const classes = (attributes.class ?? '').split(/\s+/);
-    if (!CONTROL_TAGS.has(tag) && !classes.includes('st-button')) continue;
-    const action = attributes['data-action'];
+    const nativeControl = CONTROL_TAGS.has(tag);
     const disabled = Object.hasOwn(attributes, 'disabled') || attributes['aria-disabled'] === 'true';
+    if (attributes['data-disposition'] === 'gnome' && !disabled) {
+      throw new Error(`Enabled GNOME-only element: ${opening[0]}`);
+    }
+    if (!nativeControl && (classes.includes('st-button') || attributes['data-action'])) {
+      throw new Error(`Fake button element: ${opening[0]}`);
+    }
+    if (!nativeControl) continue;
+    const action = attributes['data-action'];
     if (tag === 'a' && !attributes.href) throw new Error(`Anchor requires href: ${opening[0]}`);
     if (!accessibleName(html, opening, tag, attributes, labels)) {
       throw new Error(`Control needs an accessible name: ${opening[0]}`);

@@ -167,7 +167,7 @@ test('runtime dispatches injected time and keeps contexts memory-only', () => {
   const second = createDemoContext({now: () => now});
   assert.equal(first.assetUrl('icons/notchfolk-music.svg'), '/assets/icons/notchfolk-music.svg');
   assert.equal(first.guardControls, true);
-  assert.equal(second.guardControls, false);
+  assert.equal(second.guardControls, true);
   assert.equal(typeof first.connectClock, 'function');
   let calls = 0;
   first.subscribe(() => { calls += 1; });

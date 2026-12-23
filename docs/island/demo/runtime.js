@@ -8,7 +8,7 @@ export function createDemoContext({
   initialState = {},
   assetUrl = name => name,
   now = Date.now,
-  guardControls = false,
+  guardControls = true,
 } = {}) {
   const store = createIslandStore(initialState);
   const dispatch = action => store.dispatch({...action, nowMs: action?.nowMs ?? now()});

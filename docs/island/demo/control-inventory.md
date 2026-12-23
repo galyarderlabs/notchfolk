@@ -83,6 +83,7 @@ Dispositions:
 
 | ID | Control | Disposition | Acceptance |
 |---|---|---|---|
+| R-home | Four default cards | source-fixture | Task 10 uses `DEFAULT_HOME_CARDS` and `CARD_PAGES`; each whole card opens its canonical page and summaries remain read-only. |
 | R-water | Drink/Settings | remove | Read-only fixture from `pages/water.js`; no daemon or Settings action. |
 | R-timer | Reset/Start/More/steppers/presets/switches | source-fixture | Task 6 applies `timerRules.js` and the Rust Pomodoro transitions. |
 | R-phone | QR/Ring/Send clipboard | remove | Replace the random QR with `Phone pairing requires GNOME`; no pairing or transfer claim. |

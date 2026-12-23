@@ -10,6 +10,7 @@ import {mediaView} from './demo/media.js';
 import {EMPTY_FADE_MS, LEAVE_MS, MAX_ACTIONS, SWIPE_BACK_MS, SWIPE_CLICK_BLOCK_MS, SWIPE_FADE, SWIPE_START_PX, swipeDisposition} from './demo/notifications.js';
 import {timerView} from './demo/timer.js';
 import {groupCaptions, listOrder, shownText, urgencyClass, urgencyRank} from '../../gnome-extension/src/notificationRules.js';
+import {CARD_PAGES, DEFAULT_HOME_CARDS} from '../../gnome-extension/src/homeRules.js';
 import {LENGTHS, PRESETS, SWITCHES, canStep, heldNow, leftOf, presetName, presetOf, roundNote, roundOf, timerColor} from '../../gnome-extension/src/timerRules.js';
 import {createDemoContext} from './demo/runtime.js';
 
@@ -36,7 +37,7 @@ export function ring({ size = 82, lineWidth = 5, progress = 0, color = '#ff453a'
 
 /* ── pages/water.js ─────────────────────────────────────────────────────────── */
 function water() {
-  const GOAL = 2000, SERVING = 250, HOURS = 12;
+  const GOAL = 2000;
   const entries = [
     { at_ms: Date.parse('2026-12-20T07:40:00'), amount_ml: 250 },
     { at_ms: Date.parse('2026-12-20T09:10:00'), amount_ml: 250 },
@@ -55,10 +56,6 @@ function water() {
           <span class="notchfolk-water-goal">/ ${L(GOAL)}</span></div>
         <span class="notchfolk-water-status">${total >= GOAL ? `Today · ${pct}% · Goal reached` : `Today · ${pct}% · ${L(GOAL - total)} left`}</span>
         <div class="notchfolk-water-progress-track st-bin"><div class="notchfolk-water-progress-fill" style="width:${Math.min(100, total / GOAL * 100)}%"></div></div>
-        <div class="notchfolk-water-actions st-box">
-          <button class="notchfolk-water-button notchfolk-water-drink st-button"><span class="notchfolk-water-button-contents st-box">${img('notchfolk-water-fill', 13)}<span class="notchfolk-water-button-label">Drink · ${SERVING} ml</span></span></button>
-          <button class="notchfolk-water-button notchfolk-water-settings st-button"><span class="notchfolk-water-button-contents st-box">${img('notchfolk-settings', 13)}<span class="notchfolk-water-button-label">Settings</span></span></button>
-        </div>
       </div>
       <canvas class="notchfolk-water-chart st-fill"></canvas>
     </div></div>`;
@@ -115,9 +112,9 @@ function timerEndTime(view) {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
-function timerStateAttributes(disabled, extraStyle = '', dimDisabled = true) {
+function timerStateAttributes(disabled) {
   const state = disabled ? 'disabled aria-disabled="true"' : '';
-  return `${state} style="opacity:${disabled && dimDisabled ? '.45' : '1'};${extraStyle}"`;
+  return `${state} style="opacity:${disabled ? '.45' : '1'}"`;
 }
 
 function timerDots(view, color) {
@@ -174,13 +171,13 @@ function timerFront(view, nowMs) {
 function timerPresetButton(preset, index, view) {
   const locked = view.phase !== 'idle';
   const picked = presetOf(view.config) === index;
-  return `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small notchfolk-timer-preset st-button${picked ? ' checked' : ''}${locked ? ' notchfolk-disabled' : ''}" data-action="timer/preset" data-preset="${index}" data-timer-preset="${index}" aria-label="${preset.focus_minutes} minutes of work, ${preset.short_break_minutes} of break" aria-pressed="${picked}" ${timerStateAttributes(locked, '', !picked)}>${presetName(preset)}</button>`;
+  return `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small notchfolk-timer-preset st-button${picked ? ' checked' : ''}${locked ? ' notchfolk-disabled' : ''}" data-action="timer/preset" data-preset="${index}" data-timer-preset="${index}" aria-label="${preset.focus_minutes} minutes of work, ${preset.short_break_minutes} of break" aria-pressed="${picked}" ${timerStateAttributes(locked)}>${presetName(preset)}</button>`;
 }
 
 function timerCustomButton(view) {
   const locked = view.phase !== 'idle';
   const picked = presetOf(view.config) === -1;
-  return `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small notchfolk-timer-preset st-button${picked ? ' checked' : ''}${locked ? ' notchfolk-disabled' : ''}" data-action="timer/preset" data-preset="-1" data-timer-custom data-focus-target="focus_minutes" aria-label="Custom timer lengths" aria-pressed="${picked}" ${timerStateAttributes(locked, '', !picked)}>Custom</button>`;
+  return `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-timer-small notchfolk-timer-preset st-button${picked ? ' checked' : ''}${locked ? ' notchfolk-disabled' : ''}" data-action="timer/preset" data-preset="-1" data-timer-custom data-focus-target="focus_minutes" aria-label="Custom timer lengths" aria-pressed="${picked}" ${timerStateAttributes(locked)}>Custom</button>`;
 }
 
 function timerLengthRow(length, view) {
@@ -237,7 +234,7 @@ function setTimerFragment(node, html, context) {
   node.innerHTML = resolved;
 }
 
-function setTimerDisabled(node, disabled, dimDisabled = true) {
+function setTimerDisabled(node, disabled) {
   if (!node) return;
   node.disabled = disabled;
   if (disabled) {
@@ -247,7 +244,7 @@ function setTimerDisabled(node, disabled, dimDisabled = true) {
     node.removeAttribute('disabled');
     node.removeAttribute('aria-disabled');
   }
-  node.style.opacity = disabled && dimDisabled ? '.45' : '1';
+  node.style.opacity = disabled ? '.45' : '1';
   node.classList.toggle('notchfolk-disabled', disabled);
 }
 
@@ -308,14 +305,14 @@ function updateTimer(el, state, context, rendered) {
   const locked = view.phase !== 'idle';
   for (const button of el.querySelectorAll('[data-timer-preset]')) {
     const selected = Number(button.dataset.preset) === picked;
-    setTimerDisabled(button, locked, !selected);
+    setTimerDisabled(button, locked);
     button.setAttribute('aria-pressed', String(selected));
     button.classList.toggle('checked', selected);
   }
   const custom = el.querySelector('[data-timer-custom]');
   if (custom) {
     const selected = picked === -1;
-    setTimerDisabled(custom, locked, !selected);
+    setTimerDisabled(custom, locked);
     custom.setAttribute('aria-pressed', String(selected));
     custom.classList.toggle('checked', selected);
   }
@@ -358,7 +355,7 @@ function prayer() {
         <div class="notchfolk-prayer-hero st-box-v" style="flex:0 0 auto">
           <div class="notchfolk-prayer-hero-top st-box">
             <span class="notchfolk-prayer-eyebrow">UP NEXT</span>
-            <img class="st-icon notchfolk-prayer-time-icon" src="${ico('notchfolk-sun')}" width="11" height="11" alt="">
+            <img class="st-icon notchfolk-prayer-time-icon" src="${ico('notchfolk-sun-symbolic')}" width="11" height="11" alt="">
           </div>
           <span class="notchfolk-prayer-next-name">${nextName}</span>
           <div class="notchfolk-prayer-next-details st-box">
@@ -508,11 +505,6 @@ function devices() {
             ${ring({ size: 34, lineWidth: 3, progress: 0.5, color: '#ffffff', trackOpacity: 0.18, child: '<span style="font-size:9px;font-weight:700">50%</span>' })}
           </div>
         </div>
-        <div class="notchfolk-phone-page-divider" style="flex:1 1 auto"></div>
-        <div class="notchfolk-phone-page-actions st-box" style="flex:1 1 auto">
-          <button class="notchfolk-pill st-button"><span class="notchfolk-phone-page-action-content st-box">${img('notchfolk-phone', 13)}<span>Ring phone</span></span></button>
-          <button class="notchfolk-pill st-button"><span class="notchfolk-phone-page-action-content st-box">${img('notchfolk-clipboard', 13)}<span>Send clipboard</span></span></button>
-        </div>
       </div>
     </div></div>`;
   return { html };
@@ -554,7 +546,7 @@ function notificationRowHtml(item, caption, nowMs) {
   const actions = (item.actions ?? []).slice(0, MAX_ACTIONS);
   return `<div class="notchfolk-notification-slot" data-notification-id="${id}" data-leaving="${leaving ? '1' : ''}" style="position:relative;touch-action:pan-y">
     <span class="notchfolk-notification-caption" data-notification-caption ${caption ? '' : 'hidden'} style="display:${caption ? 'block' : 'none'};padding:4px 10px 5px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.4)">${esc(caption ?? '')}</span>
-    <button type="button" class="notchfolk-notification-row ${urgency}" data-notification-activation disabled aria-disabled="true" aria-label="Available in GNOME" style="width:100%;text-align:left;opacity:.65;pointer-events:none;${critical ? 'background-color:rgba(255,69,58,.16);' : ''}">
+    <button type="button" class="notchfolk-notification-row ${urgency}" data-notification-activation disabled aria-disabled="true" aria-label="Available in GNOME" style="width:100%;text-align:left;opacity:.45;pointer-events:none;${critical ? 'background-color:rgba(255,69,58,.16);' : ''}">
       <span class="notchfolk-notification st-box" style="width:100%;align-items:center">
         <span class="notchfolk-notification-glyph st-bin" style="display:inline-flex;align-items:center;justify-content:center;flex:none">${img('notchfolk-bell', 12)}</span>
         <span class="notchfolk-notification-texts st-box-v" style="flex:1 1 auto;min-width:0;align-items:flex-start">
@@ -957,9 +949,11 @@ function notifications(state, context) {
 }
 
 /* ── pages/tasks.js (Reminders) ─────────────────────────────────────────────── */
+const REMINDER_OPEN = [['Ship the shelf scroll fix', 'today'], ['Reply to Zickrian on the PR', 'today'],
+  ['Record the island demo', 'tomorrow'], ['Write the changelog entry', 'Fri']];
+
 function tasks() {
-  const open = [['Ship the shelf scroll fix', 'today'], ['Reply to Zickrian on the PR', 'today'],
-    ['Record the island demo', 'tomorrow'], ['Write the changelog entry', 'Fri']];
+  const open = REMINDER_OPEN;
   const upcoming = [['Design review', 'Mon 10:00'], ['Niyatna kit e2e run', 'Tue 09:30']];
   const row = ([title, when], done = false) => `<div class="notchfolk-reminder st-box ${done ? 'notchfolk-reminder-done' : ''}">
       <div class="notchfolk-reminder-check st-bin">${done ? img('notchfolk-check-symbolic', 10, 'notchfolk-reminder-checkmark') : ''}</div>
@@ -969,7 +963,6 @@ function tasks() {
         </div>
         <span class="notchfolk-reminder-scheduled-time">${esc(when)}</span>
       </div>
-      <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Remove">${img('notchfolk-close-symbolic', 11)}</button>
     </div>`;
   const schedRow = ([title, when]) => `<div class="notchfolk-reminder-scheduled-row st-box">
       <span class="notchfolk-reminder-scheduled-marker"></span>
@@ -981,10 +974,6 @@ function tasks() {
         <span class="notchfolk-reminders-title">Reminders</span>
         <span class="notchfolk-reminders-progress">${open.length}</span>
         <span class="notchfolk-reminders-progress-summary">open · 2 done today</span>
-        <div class="notchfolk-reminders-actions st-box">
-          <button class="notchfolk-reminders-action notchfolk-reminders-add-action st-button"><span class="notchfolk-reminders-action-contents st-box">${img('notchfolk-plus-symbolic', 12)}<span class="notchfolk-reminders-action-label">Add task</span></span></button>
-          <button class="notchfolk-reminders-action notchfolk-reminders-edit-action st-button"><span class="notchfolk-reminders-action-contents st-box">${img('notchfolk-text', 12)}<span class="notchfolk-reminders-action-label">Edit</span></span></button>
-        </div>
       </div>
       <div class="notchfolk-reminders-content st-box-v">
         <div class="notchfolk-reminders-scroll-content st-box-v">
@@ -997,6 +986,54 @@ function tasks() {
       </div>
     </div></div>`;
   return { html };
+}
+
+/* ── pages/home.js ──────────────────────────────────────────────────────────── */
+const HOME_CARD_DETAILS = {
+  notifications: {label: 'Notifications', icon: 'notchfolk-bell'},
+  focus: {label: 'Timer', icon: 'notchfolk-timer'},
+  reminders: {label: 'Reminders', icon: 'notchfolk-tasks'},
+  calendar: {label: 'Calendar', icon: 'notchfolk-calendar'},
+};
+
+function homeSummaries(state) {
+  const notifications = listOrder(state.notifications.items);
+  const timer = timerView(state.timer, state.nowMs);
+  const month = new Date(state.calendar.monthMs);
+  const monthName = month.toLocaleDateString('en-US', {month: 'long'}).toUpperCase();
+  const events = state.calendar.events.filter(event => event.date === state.calendar.selectedDay).length;
+  return {
+    notifications: notifications.length
+      ? `${notifications.length} · ${notificationText(notifications[0].title || notifications[0].source)}`
+      : 'No notifications',
+    focus: timerDuration(timer.remaining_ms),
+    reminders: `${REMINDER_OPEN.length} open · ${REMINDER_OPEN[0][0]}`,
+    calendar: `${monthName} ${month.getFullYear()} · ${events} ${events === 1 ? 'event' : 'events'}`,
+  };
+}
+
+function home(state) {
+  const summaries = homeSummaries(state);
+  const cards = DEFAULT_HOME_CARDS.filter(name => CARD_PAGES.includes(name));
+  const html = `<div class="notchfolk-home st-box" style="width:100%;height:100%;gap:8px;align-items:stretch">
+    ${cards.map(name => {
+      const detail = HOME_CARD_DETAILS[name];
+      return `<button type="button" class="notchfolk-home-card notchfolk-home-card-${name} st-button st-box-v" data-action="island/page" data-page="${name}" aria-label="Open ${detail.label}" style="flex:1 1 0;min-width:0;align-items:flex-start;justify-content:center;gap:7px;padding:10px;text-align:left">
+        <span class="notchfolk-home-caption st-box" style="align-items:center;gap:6px">${img(detail.icon, 14, 'notchfolk-home-caption-icon')}<span class="notchfolk-home-caption-label">${detail.label}</span></span>
+        <span class="notchfolk-home-row-title" data-home-summary="${name}">${esc(summaries[name])}</span>
+      </button>`;
+    }).join('')}
+  </div>`;
+  return {
+    html,
+    update(el, nextState) {
+      const next = homeSummaries(nextState);
+      for (const [name, value] of Object.entries(next)) {
+        const node = el.querySelector(`[data-home-summary="${name}"]`);
+        if (node) node.textContent = value;
+      }
+    },
+  };
 }
 
 /* ── pages/calendar.js ──────────────────────────────────────────────────────── */
@@ -1465,8 +1502,8 @@ function usage() {
         </div>
       </div>
       <div class="notchfolk-usage-dots st-box-v" style="flex:none">
-        <button class="notchfolk-usage-dot shown st-button" aria-label="Claude"></button>
-        <button class="notchfolk-usage-dot st-button" aria-label="Codex"></button>
+        <span class="notchfolk-usage-dot shown" role="img" aria-label="Claude selected" data-selected="true"></span>
+        <span class="notchfolk-usage-dot" role="img" aria-label="Codex" data-selected="false"></span>
       </div>
     </div></div>`;
   return { html };
@@ -1475,12 +1512,12 @@ function usage() {
 
 /* ── pages/weather.js ───────────────────────────────────────────────────────── */
 function weather() {
-  const hours = [['13', 28, 'weather-few-clouds-symbolic'], ['14', 29, 'weather-few-clouds-symbolic'], ['15', 29, 'weather-showers-scattered-symbolic'],
-    ['16', 28, 'weather-showers-scattered-symbolic'], ['17', 27, 'weather-few-clouds-symbolic'], ['18', 26, 'weather-clear-night-symbolic'],
-    ['19', 25, 'weather-clear-night-symbolic'], ['20', 25, 'weather-clear-night-symbolic']];
+  const hours = [['13', 28, 'notchfolk-cloud-symbolic'], ['14', 29, 'notchfolk-cloud-symbolic'], ['15', 29, null],
+    ['16', 28, null], ['17', 27, 'notchfolk-cloud-symbolic'], ['18', 26, 'notchfolk-moon'],
+    ['19', 25, 'notchfolk-moon'], ['20', 25, 'notchfolk-moon']];
   const days = [['Today', 30, 24], ['Mon', 31, 24], ['Tue', 29, 23], ['Wed', 28, 23], ['Thu', 27, 22]];
   const stat = (title, value, icon) => `<div class="notchfolk-weather-stat st-box-v">
-      <div class="notchfolk-weather-stat-heading st-box">${img(icon, 12, 'notchfolk-weather-stat-icon')}<span class="notchfolk-weather-stat-title">${title}</span></div>
+      <div class="notchfolk-weather-stat-heading st-box">${icon ? img(icon, 12, 'notchfolk-weather-stat-icon') : ''}<span class="notchfolk-weather-stat-title">${title}</span></div>
       <span class="notchfolk-weather-stat-value">${value}</span></div>`;
   const html = `<div class="notchfolk-weather st-bin">
     <div class="notchfolk-weather-column st-box-v">
@@ -1498,9 +1535,9 @@ function weather() {
             </div>
           </div>
           <div class="notchfolk-weather-stats st-box" style="gap:18px;margin-top:6px">
-            ${stat('Wind', '8 km/h', 'notchfolk-wind')}
-            ${stat('Daylight', '12h 26m', 'notchfolk-sun')}
-            ${stat('Humidity', '74%', 'notchfolk-drop')}
+            ${stat('Wind', '8 km/h', null)}
+            ${stat('Daylight', '12h 26m', 'notchfolk-sun-symbolic')}
+            ${stat('Humidity', '74%', 'notchfolk-water')}
           </div>
         </div>
         <div class="notchfolk-weather-forecast st-box-v" style="flex:1 1 auto;min-width:0">
@@ -1508,7 +1545,7 @@ function weather() {
           <canvas class="notchfolk-weather-curve" style="height:92px;width:100%;display:block"></canvas>
           <div class="notchfolk-weather-curve-labels st-box">
             ${hours.map(([h, t, ic]) => `<div class="st-box-v" style="flex:1 1 0;align-items:center">
-              <span class="notchfolk-weather-hour-time">${h}</span>${img(ic, 14, 'notchfolk-weather-hour-icon')}
+              <span class="notchfolk-weather-hour-time">${h}</span>${ic ? img(ic, 14, 'notchfolk-weather-hour-icon') : ''}
               <span class="notchfolk-weather-hour-temp">${t}°</span></div>`).join('')}
           </div>
         </div>
@@ -1521,7 +1558,7 @@ function weather() {
           </div>
         </div>
         <div class="notchfolk-weather-quakes-block st-box-v" style="align-items:flex-start;flex:1 1 0;min-width:0">
-          <div class="notchfolk-weather-quake-heading st-box">${img('notchfolk-alert', 12, 'notchfolk-weather-quake-icon')}<span class="notchfolk-weather-quakes-title">Recent earthquakes</span></div>
+          <div class="notchfolk-weather-quake-heading st-box"><span class="notchfolk-weather-quakes-title">Recent earthquakes</span></div>
           <div class="notchfolk-weather-quakes-content st-box-v">
             <div class="notchfolk-weather-quake-text"><span class="notchfolk-weather-quake-where">Cianjur</span> <span class="notchfolk-weather-quake-meta">M 3.2 · 42 km · 2h ago</span></div>
             <div class="notchfolk-weather-quake-text"><span class="notchfolk-weather-quake-where">Sukabumi</span> <span class="notchfolk-weather-quake-meta">M 2.7 · 61 km · 7h ago</span></div>
@@ -1556,8 +1593,8 @@ function terminal() {
     <div class="notchfolk-empty st-box-v" style="width:100%;height:100%;align-items:center;justify-content:center;gap:5px">
       ${img('notchfolk-terminal', 24, 'notchfolk-empty-icon')}
       <span class="notchfolk-empty-title">Terminal</span>
-      <span class="notchfolk-empty-hint">Your shell, here or in an external terminal</span>
-      <div class="notchfolk-pill notchfolk-pill-small st-box" style="gap:6px;margin-top:2px">${img('notchfolk-terminal-symbolic', 16)}<span>Open terminal</span></div>
+      <span class="notchfolk-empty-hint">Terminal integration is unavailable in the web demo</span>
+      <button type="button" class="notchfolk-pill notchfolk-pill-small st-button" disabled aria-disabled="true" style="opacity:.45" aria-label="Open terminal requires GNOME">${img('notchfolk-terminal-symbolic', 16)}<span>Open terminal requires GNOME</span></button>
     </div></div>` };
 }
 
@@ -1588,13 +1625,7 @@ function calories() {
         <div class="notchfolk-calorie-scroll st-box-v" style="flex:1 1 auto;min-height:0;width:100%;gap:2px">
           ${meals.map(([f, k]) => `<div class="notchfolk-calorie-row st-box" style="width:100%">
             <span class="notchfolk-calorie-food" style="flex:1 1 auto">${esc(f)}</span>
-            <span class="notchfolk-calorie-kcal">+${k} kcal</span>
-            ${img('notchfolk-close-symbolic', 12, 'notchfolk-calorie-remove')}</div>`).join('')}
-        </div>
-        <div class="notchfolk-calorie-form st-box" style="width:100%;gap:6px">
-          <div class="notchfolk-calorie-field notchfolk-calorie-field-food st-box" style="flex:1 1 auto"><span class="notchfolk-calorie-placeholder">Food</span></div>
-          <div class="notchfolk-calorie-field notchfolk-calorie-field-kcal st-box"><span class="notchfolk-calorie-placeholder">kcal</span></div>
-          <div class="notchfolk-pill notchfolk-pill-small st-box">Add</div>
+            <span class="notchfolk-calorie-kcal">+${k} kcal</span></div>`).join('')}
         </div>
       </div>
     </div></div>` };
@@ -1602,30 +1633,15 @@ function calories() {
 
 /* ── pages/camera.js ───────────────────────────────────────────────────────── */
 function camera() {
-  return { html: `<div class="notchfolk-page notchfolk-camera-page st-box-v" style="width:100%;height:100%;gap:6px;align-items:center">
+  return { html: `<div class="notchfolk-page notchfolk-camera-page st-box-v" style="width:100%;height:100%;gap:6px;align-items:center;justify-content:center">
     <div class="notchfolk-camera-preview st-bin" style="width:100%;flex:1 1 auto;min-height:0">
       <div class="st-box-v" style="position:absolute;inset:0;align-items:center;justify-content:center;gap:6px">
         ${img('notchfolk-camera', 28, 'notchfolk-camera-placeholder-icon')}
-        <span class="notchfolk-camera-hint">Camera preview</span>
+        <span class="notchfolk-camera-hint">Camera controls require GNOME</span>
+        <span class="notchfolk-empty-hint">No capture or recording in the web demo</span>
       </div>
     </div>
-    <div class="notchfolk-camera-controls st-box" style="width:100%;align-items:center;gap:14px">
-      <div class="notchfolk-camera-thumb st-bin" style="width:36px;height:36px;flex:none">
-        ${img('notchfolk-camera', 16, 'notchfolk-shelf-preview')}
-      </div>
-      <div style="flex:1 1 auto"></div>
-      <div class="notchfolk-button notchfolk-camera-shutter st-bin" style="width:52px;height:52px;flex:none">
-        <div class="notchfolk-camera-shutter-disc" style="width:42px;height:42px;border-radius:50%"></div>
-      </div>
-      <div class="notchfolk-camera-record st-bin" style="width:36px;height:36px;flex:none">
-        <div class="notchfolk-camera-record-disc" style="width:18px;height:18px;border-radius:50%;background:#ff453a"></div>
-      </div>
-      <div style="flex:1 1 auto"></div>
-      <div class="notchfolk-camera-time st-box" style="width:36px;justify-content:flex-end;gap:4px">
-        <div class="notchfolk-camera-dot" style="width:6px;height:6px;border-radius:50%;background:#ff453a"></div>
-        <span class="notchfolk-camera-timer">0:00</span>
-      </div>
-    </div></div>` };
+  </div>` };
 }
 
 /* ── pages/lyrics.js ───────────────────────────────────────────────────────── */
@@ -1635,50 +1651,11 @@ function lyrics(state, context) {
 
 /* ── pages/phone.js ────────────────────────────────────────────────────────── */
 function phone() {
-  const steps = ['Open Settings on your phone', 'Choose “Link a device”', 'Point the camera at this code'];
-  return { html: `<div class="notchfolk-page notchfolk-phone st-box" style="width:100%;height:100%;gap:22px">
-    <div class="notchfolk-phone-code st-bin" style="flex:0 0 148px;width:148px;height:148px;align-self:center">
-      <canvas style="width:132px;height:132px;display:block"></canvas>
-    </div>
-    <div class="st-box-v" style="flex:1 1 auto;min-width:0;gap:8px">
-      <span class="notchfolk-phone-title">Scan with your phone</span>
-      <div class="notchfolk-phone-steps st-box-v" style="gap:6px">
-        ${steps.map((t, i) => `<div class="notchfolk-phone-step st-box" style="gap:8px">
-          <div class="notchfolk-phone-step-number st-bin"><span class="notchfolk-phone-step-digit">${i + 1}</span></div>
-          <span class="notchfolk-phone-step-text" style="flex:1 1 auto">${esc(t)}</span></div>`).join('')}
-      </div>
-      <div class="notchfolk-phone-rows st-box-v" style="gap:2px;margin-top:4px">
-        <div class="notchfolk-phone-row notchfolk-phone-status st-box" style="gap:8px">
-          <div class="notchfolk-phone-dot" style="width:6px;height:6px;border-radius:50%;background:#32d74b"></div>
-          <span class="notchfolk-phone-status-text" style="flex:1 1 auto">Galih’s Pixel 8 · connected</span></div>
-      </div>
-      <div class="notchfolk-phone-note st-box" style="gap:6px;align-items:flex-start">
-        ${img('notchfolk-wifi-symbolic', 12, 'notchfolk-phone-note-icon')}
-        <span class="notchfolk-phone-note-text" style="flex:1 1 auto">Keep both devices on the same network.</span></div>
-    </div></div>`,
-    after(el) {
-      const c = el.querySelector('.notchfolk-phone-code canvas');
-      if (!c) return;
-      const n = 29, q = 132 / n, dpr = 2;
-      c.width = 132 * dpr; c.height = 132 * dpr;
-      const g = c.getContext('2d'); g.scale(dpr, dpr);
-      g.fillStyle = '#fff'; g.fillRect(0, 0, 132, 132);
-      g.fillStyle = '#111';
-      let seed = 20261220;
-      const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-      const finder = (x, y) => {
-        g.fillRect(x * q, y * q, 7 * q, 7 * q);
-        g.fillStyle = '#fff'; g.fillRect((x + 1) * q, (y + 1) * q, 5 * q, 5 * q);
-        g.fillStyle = '#111'; g.fillRect((x + 2) * q, (y + 2) * q, 3 * q, 3 * q);
-      };
-      for (let y = 0; y < n; y++)
-        for (let x = 0; x < n; x++) {
-          const inFinder = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
-          if (inFinder) continue;
-          if (rnd() > 0.52) g.fillRect(x * q, y * q, q, q);
-        }
-      finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
-    } };
+  return { html: `<div class="notchfolk-page notchfolk-phone st-box-v" style="width:100%;height:100%;align-items:center;justify-content:center;gap:8px">
+    ${img('notchfolk-phone', 28, 'notchfolk-empty-icon')}
+    <span class="notchfolk-empty-title">Phone pairing requires GNOME</span>
+    <span class="notchfolk-empty-hint">No pairing, clipboard, or device state is simulated</span>
+  </div>` };
 }
 
 /* ── pages/call.js ─────────────────────────────────────────────────────────── */
@@ -1877,19 +1854,8 @@ function shelf() {
   return { html: `<div class="notchfolk-page notchfolk-shelf st-box-v" style="width:100%;height:100%;gap:8px">
     <div class="notchfolk-shelf-bar st-box" style="width:100%;gap:10px;align-items:center">
       <div class="notchfolk-segmented st-box" style="gap:0">
-        <div class="notchfolk-segment st-box active" data-active="1">Clipboard</div>
-        <div class="notchfolk-segment st-box">Files</div></div>
-      <div class="notchfolk-shelf-controls st-box" style="flex:1 1 auto;gap:8px;align-items:center">
-        <div class="notchfolk-segmented notchfolk-segmented-icons st-box" style="gap:0">
-          <div class="notchfolk-segment st-box active" data-active="1">${img('notchfolk-text', 12)}</div>
-          <div class="notchfolk-segment st-box">${img('notchfolk-camera', 12)}</div>
-          <div class="notchfolk-segment st-box">${img('notchfolk-output', 12)}</div></div>
-        <div class="notchfolk-entry notchfolk-shelf-field st-box" style="flex:1 1 auto;gap:6px">
-          ${img('notchfolk-search', 12, 'notchfolk-shelf-field-icon')}<span class="notchfolk-shelf-placeholder">Search</span></div>
-      </div>
-      <div class="notchfolk-shelf-phone-box st-box" style="gap:6px;align-items:center">
-        <span class="notchfolk-shelf-phone-label">Phone</span>
-        <div class="notchfolk-pill notchfolk-pill-small notchfolk-shelf-phone st-box">Send</div></div>
+        <span class="notchfolk-segment st-box active" data-active="1">Clipboard</span>
+        <span class="notchfolk-segment st-box">Files</span></div>
     </div>
     <div class="notchfolk-shelf-content st-bin" style="width:100%;flex:1 1 auto;min-height:0;position:relative">
       <div class="notchfolk-clips st-box" style="width:100%;height:100%;gap:10px;align-items:stretch">
@@ -1904,8 +1870,6 @@ function agents() {
   return { html: `<div class="notchfolk-agents st-box-v" style="width:100%;height:100%;gap:10px">
     <div class="notchfolk-agents-head st-box" style="width:100%;gap:8px">
       <span class="notchfolk-agents-title">Conversation</span>
-      <div class="notchfolk-pill notchfolk-pill-small notchfolk-agents-control st-box">New chat</div>
-      <div class="notchfolk-pill notchfolk-pill-small notchfolk-agents-control st-box">History</div>
       <span class="notchfolk-agents-time">14:46</span>
     </div>
     <div class="notchfolk-agents-list st-box-v" style="width:100%;flex:1 1 auto;min-height:0;gap:8px">
@@ -1915,23 +1879,21 @@ function agents() {
         <div class="notchfolk-agents-bubble assistant st-box">Yang tadi masang menginstall: film craft belum terpasang, build-nya kepotong di tengah. Sisanya tinggal sedikit karena cache cargo-nya masih ada. Mau lanjut sekarang, atau ada yang lain dulu?</div>
       </div>
     </div>
-    <div class="notchfolk-entry notchfolk-agents-field st-box" style="width:100%;gap:8px">
-      ${img('notchfolk-mic-symbolic', 12, 'notchfolk-agents-mic')}
-      <span class="notchfolk-agents-placeholder">Ask anything…</span>
-    </div></div>` };
+  </div>` };
 }
 
 const mediaLayout = state => state.media.mode + ':' + state.media.dismissed;
 
 export const PAGES = {
-  water: { w: 962, h: 192, page: water },
+  home: { w: 983, h: 184, page: home },
+  water: { w: 962, h: 192, page: water, select: () => null },
   timer: { w: 983, h: 184, page: timer, layout: state => String(state.timer.more) },
-  prayer: { w: 1105, h: 229, page: prayer },
-  vitals: { w: 1050, h: 247, page: vitals },
-  apps: { w: 962, h: 192, page: apps },
-  devices: { w: 966, h: 197, page: devices },
+  prayer: { w: 1105, h: 229, page: prayer, select: () => null },
+  vitals: { w: 1050, h: 247, page: vitals, select: () => null },
+  apps: { w: 962, h: 192, page: apps, select: () => null },
+  devices: { w: 966, h: 197, page: devices, select: () => null },
   notifications: { w: 983, h: 184, page: notifications, layout: () => 'notifications' },
-  tasks: { w: 983, h: 184, page: tasks },
+  tasks: { w: 983, h: 184, page: tasks, select: () => null },
   calendar: {
     w: 983,
     h: 184,
@@ -1944,19 +1906,19 @@ export const PAGES = {
     ].join(':'),
   },
   music: { w: 1108, h: 226, page: music, layout: mediaLayout },
-  usage: { w: 1280, h: 236, page: usage },
-  weather: { w: 1065, h: 335, page: weather },
-  terminal: { w: 500, h: 246, page: terminal },
-  calories: { w: 900, h: 260, page: calories },
-  camera: { w: 500, h: 300, page: camera },
+  usage: { w: 1280, h: 236, page: usage, select: () => null },
+  weather: { w: 1065, h: 335, page: weather, select: () => null },
+  terminal: { w: 500, h: 246, page: terminal, select: () => null },
+  calories: { w: 900, h: 260, page: calories, select: () => null },
+  camera: { w: 500, h: 300, page: camera, select: () => null },
   lyrics: { w: 480, h: 300, page: lyrics, layout: mediaLayout },
-  phone: { w: 720, h: 260, page: phone },
+  phone: { w: 720, h: 260, page: phone, select: () => null },
   call: { w: 700, h: 240, page: call, layout: state => String(state.call.active) },
-  clips: { w: 966, h: 200, page: clips },
-  files: { w: 966, h: 200, page: files },
-  shelf: { w: 966, h: 200, page: shelf },
-  agents: { w: 983, h: 240, page: agents },
-  router: { w: 1107, h: 388, page: router },
+  clips: { w: 966, h: 200, page: clips, select: () => null },
+  files: { w: 966, h: 200, page: files, select: () => null },
+  shelf: { w: 966, h: 200, page: shelf, select: () => null },
+  agents: { w: 983, h: 240, page: agents, select: () => null },
+  router: { w: 1107, h: 388, page: router, select: () => null },
 };
 
 export function mount(el, name, context = createDemoContext({initialState: {page: canonicalPage(name)}})) {

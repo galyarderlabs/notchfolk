@@ -50,6 +50,7 @@ test('every audited landing record has exactly one explicit disposition', () => 
 
 test('every renderer control has its reviewed disposition and acceptance', () => {
   const expected = [
+    ['R-home', 'Four default cards', 'source-fixture'],
     ['R-water', 'Drink/Settings', 'remove'],
     ['R-timer', 'Reset/Start/More/steppers/presets/switches', 'source-fixture'],
     ['R-phone', 'QR/Ring/Send clipboard', 'remove'],
