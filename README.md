@@ -61,7 +61,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Timer.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/reminders.png" alt="Reminders page: 1/1 tasks completed, with a checked task" width="100%"><br>
+<img src="docs/images/reminders.png?v=20261223" alt="Reminders page: 0/1 tasks completed, with Add task and Edit" width="100%"><br>
 <b>Reminders.</b>
 </td>
 </tr>
