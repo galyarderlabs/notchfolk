@@ -97,7 +97,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/voice.png" alt="Voice assistant: the island asking “How can I help?”, with History" width="100%"><br>
+<img src="docs/images/voice.png?v=20261223" alt="Voice assistant: the island getting ready, with History" width="100%"><br>
 <b>Voice assistant.</b>
 </td>
 <td width="50%" valign="top" align="center">
