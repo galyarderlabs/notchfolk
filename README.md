@@ -71,7 +71,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Weather.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/router.png" alt="Router: 7,349 requests, 643.8M / 4.8M tokens, $54.53 estimated cost, connected" width="100%"><br>
+<img src="docs/images/router.png?v=20261223" alt="Router: 193 requests, 1.7M / 19K tokens, $0.16 estimated cost, connected" width="100%"><br>
 <b>Router.</b>
 </td>
 </tr>
