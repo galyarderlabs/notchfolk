@@ -1,6 +1,6 @@
 <div align="center">
 
-![Notchfolk — a little world in your notch](docs/images/banner.png)
+![Notchfolk — a little world in your notch](docs/images/banner.png?v=20261223)
 
 A little world in your desktop notch.
 Hover it and it springs open: music, calls, timer, calendar, weather, and your AI agents through a built-in MCP server.
