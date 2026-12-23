@@ -1,3 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Galyarder Labs
+
+import {assertControlMarkup, bindActions} from './demo/actions.js';
+import {resolveAssetReferences} from './demo/assets.js';
+import {canonicalPage} from './demo/pages.js';
+import {createDemoContext} from './demo/runtime.js';
+
+export {canonicalPage, createDemoContext, resolveAssetReferences};
+
 /* Real island renderer: every page is transcribed from gnome-extension/src/pages/<name>.js
    and styled by the extension's own stylesheet.css (island/real.css). No invented markup. */
 const ico = n => `icons/${n}.svg`;
@@ -984,10 +994,62 @@ export const PAGES = {
   router: { w: 1107, h: 388, page: router },
 };
 
-export function mount(el, name) {
-  const p = PAGES[name];
-  if (!p) { el.textContent = `no page: ${name}`; return; }
-  const { html, after } = p.page();
-  el.innerHTML = `<div class="notchfolk-page" style="width:${p.w}px;height:${p.h}px">${html}</div>`;
-  if (after) { after(el); requestAnimationFrame(() => after(el)); }
+export function mount(el, name, context = createDemoContext({initialState: {page: canonicalPage(name)}})) {
+  const page = PAGES[name];
+  if (!page) { el.textContent = `no page: ${name}`; return () => {}; }
+  const select = state => page.select ? page.select(state) : state;
+  let disposed = false;
+  let disposePage = () => {};
+  let view = null;
+  let hasRendered = false;
+  let selected = select(context.getState());
+  let layout = page.layout?.(context.getState()) ?? null;
+  const render = () => {
+    if (disposed) return;
+    const focused = typeof document !== 'undefined' && el.contains?.(document.activeElement)
+      ? document.activeElement.dataset.focusKey ?? null
+      : null;
+    disposePage();
+    const state = context.getState();
+    view = page.page(state, context);
+    const resolved = resolveAssetReferences(view.html, context.assetUrl);
+    if (context.guardControls) assertControlMarkup(resolved);
+    el.innerHTML = `<div class="notchfolk-page" style="width:${page.w}px;height:${page.h}px">${resolved}</div>`;
+    selected = select(state);
+    layout = page.layout?.(state) ?? null;
+    disposePage = view.after?.(el, context) ?? (() => {});
+    if (hasRendered) {
+      const target = [...el.querySelectorAll('[data-focus-key]')].find(node => node.dataset.focusKey === focused)
+        ?? el.querySelector('[data-autofocus]');
+      target?.focus({preventScroll: true});
+    }
+    hasRendered = true;
+  };
+  const update = () => {
+    if (disposed) return;
+    const state = context.getState();
+    const nextSelected = select(state);
+    const nextLayout = page.layout?.(state) ?? null;
+    if (nextLayout !== layout || (nextSelected !== selected && !view?.update)) {
+      render();
+    } else if (nextSelected !== selected) {
+      view.update(el, state, context);
+      selected = nextSelected;
+      layout = nextLayout;
+    }
+  };
+  const unsubscribe = context.subscribe(update);
+  const disconnectClock = context.connectClock(el, canonicalPage(name));
+  const disposeActions = bindActions(el, context);
+  render();
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    unsubscribe();
+    disconnectClock();
+    disposeActions();
+    disposePage();
+    disposePage = () => {};
+    el.replaceChildren();
+  };
 }
