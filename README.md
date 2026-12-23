@@ -157,8 +157,8 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/bot-looks.png" alt="The assistant mascot in different shapes and colours, with matching glows" width="100%"><br>
-<b>A bot of your own.</b><br>25 shapes and Natural colours
+<img src="docs/images/bot-looks.png?v=20261223" alt="The mascot shape and colour picker, the bunny shape selected" width="100%"><br>
+<b>A bot of your own.</b>
 </td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/alert-water.png" alt="Alert: halfway to your water goal, 1.0 L of 2.0 L logged today, 50%" width="100%"><br>
