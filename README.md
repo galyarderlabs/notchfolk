@@ -141,7 +141,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>App usage.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/water.png" alt="Water: 0.8 of 2.0 L today, with the intake chart" width="100%"><br>
+<img src="docs/images/water.png?v=20261223" alt="Water Reminder: 0.5 of 2.0 L today, 25%, with the intake chart and Drink 250 ml" width="100%"><br>
 <b>Water.</b>
 </td>
 </tr>
