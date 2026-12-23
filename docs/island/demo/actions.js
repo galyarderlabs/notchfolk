@@ -9,6 +9,7 @@ export const MARKUP_ACTIONS = new Set([
   'timer/toggle', 'timer/reset', 'timer/more', 'timer/step', 'timer/preset',
   'timer/set-length', 'timer/set-switch',
   'call/toggle-mute',
+  'notifications/toggle-dnd', 'notifications/clear', 'notifications/dismiss',
 ]);
 
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);

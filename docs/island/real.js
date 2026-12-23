@@ -6,7 +6,9 @@ import {resolveAssetReferences} from './demo/assets.js';
 import {canonicalPage} from './demo/pages.js';
 import {callView} from './demo/call.js';
 import {mediaView} from './demo/media.js';
+import {EMPTY_FADE_MS, LEAVE_MS, MAX_ACTIONS, SWIPE_BACK_MS, SWIPE_CLICK_BLOCK_MS, SWIPE_FADE, SWIPE_START_PX, swipeDisposition} from './demo/notifications.js';
 import {timerView} from './demo/timer.js';
+import {groupCaptions, listOrder, shownText, urgencyClass, urgencyRank} from '../../gnome-extension/src/notificationRules.js';
 import {LENGTHS, PRESETS, SWITCHES, canStep, heldNow, leftOf, presetName, presetOf, roundNote, roundOf, timerColor} from '../../gnome-extension/src/timerRules.js';
 import {createDemoContext} from './demo/runtime.js';
 
@@ -516,32 +518,442 @@ function devices() {
 }
 
 /* ── pages/notifications.js ─────────────────────────────────────────────────── */
-function notifications() {
-  const rows = [
-    ['Calendar', 'Meeting in 5 min', 'Design sync · 10:30', '2m'],
-    ['Claude Code', 'Claude Code asks', 'Run the test suite in ~/notchfolk?', '9m'],
-    ['Messages', 'Sarah', 'running 10 late, order me a flat white?', '21m'],
-  ];
-  const html = `<div class="notchfolk-notifications st-box-v">
-    <div class="notchfolk-notifications-bar st-box">
-      <span class="notchfolk-notifications-heading">Notifications</span>
-      <button class="notchfolk-button notchfolk-button-round notchfolk-pill-small st-button" aria-label="Do not disturb">${img('notchfolk-moon', 12)}</button>
-      <button class="notchfolk-button notchfolk-pill-small st-button">Clear</button>
-    </div>
-    <div class="notchfolk-notification-list st-box-v">
-      ${rows.map(([src, title, body, ago]) => `<button class="notchfolk-notification-row st-button" style="width:100%;justify-content:flex-start">
-        <div class="notchfolk-notification st-box" style="width:100%">
-          <div class="notchfolk-notification-glyph">${img('notchfolk-bell', 12)}</div>
-          <div class="notchfolk-notification-texts st-box-v" style="flex:1 1 auto;align-items:flex-start">
-            <span class="notchfolk-notification-title">${esc(title)}</span>
-            <span class="notchfolk-notification-body">${esc(body)}</span>
-          </div>
-          <div class="notchfolk-notification-corner"><span class="notchfolk-notification-time">${ago}</span></div>
-        </div></button>`).join('')}
-    </div></div>`;
-  return { html };
+function notificationReducedMotion() {
+  return typeof globalThis.matchMedia === 'function'
+    && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function notificationText(value) {
+  return shownText(String(value ?? '').replace(/\s+/g, ' ').trim());
+}
+
+function notificationAttribute(value) {
+  return esc(String(value ?? '')).replace(/"/g, '&quot;');
+}
+
+function notificationAgo(createdAtMs, nowMs) {
+  const minutes = Math.max(0, Math.floor((nowMs - createdAtMs) / 60_000));
+  if (minutes < 1) return 'now';
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`;
+  const date = new Date(createdAtMs);
+  return minutes < 6 * 24 * 60
+    ? date.toLocaleDateString('en-US', {weekday: 'short', day: 'numeric', month: 'short'})
+    : date.toLocaleDateString('en-US', {day: 'numeric', month: 'short'});
+}
+
+function notificationRowHtml(item, caption, nowMs) {
+  const id = notificationAttribute(item.id);
+  const urgency = urgencyClass(item.urgency);
+  const leaving = item.removeAtMs !== null && item.removeAtMs !== undefined;
+  const critical = urgency === 'critical';
+  const low = urgency === 'low';
+  const title = notificationText(item.title || item.source);
+  const body = notificationText(item.body);
+  const actions = (item.actions ?? []).slice(0, MAX_ACTIONS);
+  return `<div class="notchfolk-notification-slot" data-notification-id="${id}" data-leaving="${leaving ? '1' : ''}" style="position:relative;touch-action:pan-y">
+    <span class="notchfolk-notification-caption" data-notification-caption ${caption ? '' : 'hidden'} style="display:${caption ? 'block' : 'none'};padding:4px 10px 5px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.4)">${esc(caption ?? '')}</span>
+    <button type="button" class="notchfolk-notification-row ${urgency}" data-notification-activation disabled aria-disabled="true" aria-label="Available in GNOME" style="width:100%;text-align:left;opacity:.65;pointer-events:none;${critical ? 'background-color:rgba(255,69,58,.16);' : ''}">
+      <span class="notchfolk-notification st-box" style="width:100%;align-items:center">
+        <span class="notchfolk-notification-glyph st-bin" style="display:inline-flex;align-items:center;justify-content:center;flex:none">${img('notchfolk-bell', 12)}</span>
+        <span class="notchfolk-notification-texts st-box-v" style="flex:1 1 auto;min-width:0;align-items:flex-start">
+          <span class="notchfolk-notification-line st-box" style="width:100%;gap:6px;align-items:baseline">
+            <span class="notchfolk-notification-title" ${low ? 'style="color:rgba(255,255,255,.62);font-weight:500"' : ''}>${esc(title)}</span>
+            ${body ? `<span class="notchfolk-notification-body" ${low ? 'style="color:rgba(255,255,255,.42)"' : ''}>${esc(body)}</span>` : ''}
+          </span>
+        </span>
+        <span class="notchfolk-notification-time" data-notification-time style="margin-left:auto;padding:0 26px 0 8px;${critical ? 'color:#ff6961;font-weight:600;' : ''}">${notificationAgo(item.createdAtMs, nowMs)}</span>
+      </span>
+    </button>
+    ${actions.length ? `<div class="notchfolk-notification-actions st-box" style="flex-wrap:wrap;gap:6px;margin:0 8px 6px 30px;padding-top:6px">
+      ${actions.map(action => `<button type="button" class="notchfolk-pill notchfolk-pill-small notchfolk-notification-action st-button notchfolk-disabled" data-notification-action disabled aria-disabled="true" style="opacity:.45" aria-label="Available in GNOME">${esc(action.label)}</button>`).join('')}
+    </div>` : ''}
+    <button type="button" class="notchfolk-button notchfolk-button-flat notchfolk-notification-dismiss st-button${leaving ? ' notchfolk-disabled' : ''}" data-action="notifications/dismiss" data-id="${id}" data-notification-dismiss aria-label="Dismiss" ${leaving ? 'disabled aria-disabled="true" style="opacity:.45;position:absolute;top:8px;right:8px"' : 'style="position:absolute;top:8px;right:8px"'}>${img('notchfolk-close-symbolic', 10)}</button>
+  </div>`;
+}
+
+function notificationRowsHtml(state) {
+  const ordered = listOrder(state.notifications.items);
+  const captions = groupCaptions(ordered.map(item => urgencyRank(item.urgency)));
+  return ordered.map((item, index) => notificationRowHtml(item, captions[index], state.nowMs)).join('');
+}
+
+function setNotificationFragment(node, html, context) {
+  if (!node) return;
+  const resolved = resolveAssetReferences(html, context.assetUrl);
+  if (context.guardControls) assertControlMarkup(resolved);
+  node.innerHTML = resolved;
+}
+
+function setNotificationDisabled(node, disabled) {
+  if (!node) return;
+  node.disabled = disabled;
+  if (disabled) {
+    node.setAttribute('disabled', '');
+    node.setAttribute('aria-disabled', 'true');
+  } else {
+    node.removeAttribute('disabled');
+    node.removeAttribute('aria-disabled');
+  }
+  node.style.opacity = disabled ? '.45' : '1';
+  node.classList.toggle('notchfolk-disabled', disabled);
+}
+
+function notificationCanAnimate(root, runtime) {
+  return !runtime.disposed && runtime.visible && root.isConnected !== false && !notificationReducedMotion()
+    && (typeof document === 'undefined' || !document.hidden);
+}
+
+function notificationTrackAnimation(runtime, row, animation) {
+  runtime.animations.add(animation);
+  if (!runtime.rowAnimations.has(row)) runtime.rowAnimations.set(row, new Set());
+  runtime.rowAnimations.get(row).add(animation);
+  const done = () => {
+    runtime.animations.delete(animation);
+    runtime.rowAnimations.get(row)?.delete(animation);
+  };
+  animation.finished?.then(done, done);
+  return animation;
+}
+
+function notificationCancelRowAnimations(runtime, row) {
+  for (const animation of runtime.rowAnimations.get(row) ?? []) {
+    animation.cancel();
+    runtime.animations.delete(animation);
+  }
+  runtime.rowAnimations.delete(row);
+  for (const [id, owner] of runtime.timeouts) {
+    if (owner !== row) continue;
+    clearTimeout(id);
+    runtime.timeouts.delete(id);
+  }
+}
+
+function notificationCancelAnimations(runtime) {
+  for (const animation of runtime.animations) animation.cancel();
+  runtime.animations.clear();
+  runtime.rowAnimations.clear();
+  for (const id of runtime.timeouts.keys()) clearTimeout(id);
+  runtime.timeouts.clear();
+}
+
+function notificationAnimateLeaving(root, row, item, nowMs, runtime) {
+  notificationCancelRowAnimations(runtime, row);
+  if (!notificationCanAnimate(root, runtime)) return;
+  if (typeof row.animate !== 'function') return;
+  const rect = row.getBoundingClientRect?.() ?? {width: row.width || 1, height: 0};
+  const width = Math.max(1, rect.width || row.width || 1);
+  const height = Math.max(0, rect.height || 0);
+  const exit = row.dataset.swipeOut === '1' ? `translateX(${width}px)` : 'translateX(0px)';
+  const animation = row.animate([
+    {opacity: row.style.opacity || '1', transform: row.style.transform || 'translateX(0px)', height: `${height}px`},
+    {opacity: '0', transform: exit, height: '0px'},
+  ], {
+    duration: LEAVE_MS,
+    delay: Math.max(0, item.removeAtMs - nowMs - LEAVE_MS),
+    easing: 'ease-out',
+    fill: 'forwards',
+  });
+  notificationTrackAnimation(runtime, row, animation);
+}
+
+function notificationSnapBack(root, row, runtime) {
+  notificationCancelRowAnimations(runtime, row);
+  const reset = () => {
+    row.style.transform = 'translateX(0px)';
+    row.style.opacity = '1';
+  };
+  if (!notificationCanAnimate(root, runtime)) {
+    reset();
+    return;
+  }
+  if (typeof row.animate === 'function') {
+    const animation = row.animate([
+      {transform: row.style.transform || 'translateX(0px)', opacity: row.style.opacity || '1'},
+      {transform: 'translateX(0px)', opacity: '1'},
+    ], {duration: SWIPE_BACK_MS, easing: 'ease-out', fill: 'forwards'});
+    notificationTrackAnimation(runtime, row, animation);
+    animation.finished?.then(() => {
+      if (!runtime.disposed) reset();
+      animation.cancel();
+    }, () => {});
+    return;
+  }
+  const id = setTimeout(() => {
+    runtime.timeouts.delete(id);
+    if (!runtime.disposed) reset();
+  }, SWIPE_BACK_MS);
+  runtime.timeouts.set(id, row);
+}
+
+function notificationEventRow(event) {
+  return event.target?.closest?.('[data-notification-id]') ?? null;
+}
+
+function notificationReleaseDrag(runtime) {
+  const drag = runtime.drag;
+  if (!drag) return;
+  runtime.drag = null;
+  if (drag.captured) drag.row.releasePointerCapture?.(drag.pointerId);
+  drag.captured = false;
+}
+
+function notificationResetDrag(runtime) {
+  const drag = runtime.drag;
+  if (!drag) return;
+  notificationReleaseDrag(runtime);
+  drag.row.style.transform = 'translateX(0px)';
+  drag.row.style.opacity = '1';
+}
+
+function notificationMoveDrag(event, drag) {
+  const dx = event.clientX - drag.startX;
+  const x = Math.max(0, Math.min(drag.width, dx));
+  drag.x = x;
+  drag.row.style.transform = `translateX(${x}px)`;
+  drag.row.style.opacity = String(Math.max(0, 1 - SWIPE_FADE * x / drag.width));
+}
+
+function bindNotificationPointer(root, context, runtime) {
+  const listeners = [];
+  const clockNow = () => context.now?.() ?? globalThis.performance?.now?.() ?? Date.now();
+  const listen = (type, handler, capture = false) => {
+    root.addEventListener(type, handler, capture);
+    listeners.push([type, handler, capture]);
+  };
+  listen('pointerdown', event => {
+    if (runtime.disposed || runtime.drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    const row = notificationEventRow(event);
+    if (!row || row.dataset.leaving === '1') return;
+    const activation = event.target?.closest?.('[data-notification-activation]');
+    const button = event.target?.closest?.('button');
+    if (button && button !== activation) return;
+    runtime.drag = {
+      row, id: String(row.dataset.notificationId), pointerId: event.pointerId,
+      pointerType: event.pointerType || 'mouse', startX: event.clientX, startY: event.clientY,
+      active: false, moved: false, captured: false, width: 1, x: 0,
+    };
+  });
+  listen('pointermove', event => {
+    const drag = runtime.drag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const over = notificationEventRow(event);
+    if (!drag.active && over && over !== drag.row) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.active) {
+      if (drag.moved || Math.hypot(dx, dy) < SWIPE_START_PX) return;
+      drag.moved = true;
+      const rect = drag.row.getBoundingClientRect?.() ?? {width: drag.row.width || 1};
+      drag.width = Math.max(1, rect.width || drag.row.width || 1);
+      if (swipeDisposition({pointerType: drag.pointerType, dx, dy, width: drag.width}) === 'ignore') return;
+      drag.active = true;
+      notificationCancelRowAnimations(runtime, drag.row);
+      try {
+        drag.row.setPointerCapture?.(drag.pointerId);
+        drag.captured = typeof drag.row.setPointerCapture === 'function';
+      } catch {
+        drag.captured = false;
+      }
+    }
+    notificationMoveDrag(event, drag);
+    event.preventDefault?.();
+  });
+  const release = event => {
+    const drag = runtime.drag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (drag.active && event.type !== 'pointercancel') notificationMoveDrag(event, drag);
+    const disposition = drag.active && event.type !== 'pointercancel'
+      ? swipeDisposition({
+        pointerType: drag.pointerType,
+        dx: event.clientX - drag.startX,
+        dy: event.clientY - drag.startY,
+        width: drag.width,
+      })
+      : 'ignore';
+    if (drag.moved) runtime.clickBlocks.set(drag.row, clockNow() + SWIPE_CLICK_BLOCK_MS);
+    const {row, id, active} = drag;
+    notificationReleaseDrag(runtime);
+    if (active && disposition === 'dismiss') {
+      row.dataset.swipeOut = '1';
+      context.dispatch({type: 'notifications/dismiss', id, reducedMotion: notificationReducedMotion()});
+    } else if (active && event.type !== 'pointercancel') {
+      notificationSnapBack(root, row, runtime);
+    } else {
+      row.style.transform = 'translateX(0px)';
+      row.style.opacity = '1';
+    }
+  };
+  listen('pointerup', release);
+  listen('pointercancel', release);
+  listen('lostpointercapture', event => {
+    if (runtime.drag?.pointerId === event.pointerId) notificationResetDrag(runtime);
+  });
+  listen('click', event => {
+    const row = notificationEventRow(event);
+    if (!row) return;
+    const until = runtime.clickBlocks.get(row) ?? 0;
+    if (until > clockNow()) {
+      event.preventDefault?.();
+      event.stopPropagation?.();
+    } else if (until) {
+      runtime.clickBlocks.delete(row);
+    }
+  }, true);
+  return () => {
+    for (const [type, handler, capture] of listeners) root.removeEventListener(type, handler, capture);
+  };
+}
+
+function notificationCreateRow(list, html) {
+  const documentRef = list.ownerDocument ?? (typeof document === 'undefined' ? null : document);
+  if (!documentRef) return null;
+  const template = documentRef.createElement('template');
+  template.innerHTML = html.trim();
+  return template.content.firstElementChild;
+}
+
+function updateNotifications(root, state, context, runtime) {
+  if (runtime.disposed) return;
+  const domain = state.notifications;
+  const ordered = listOrder(domain.items);
+  const captions = groupCaptions(ordered.map(item => urgencyRank(item.urgency)));
+  const ids = new Set(ordered.map(item => String(item.id)));
+  if (runtime.drag) {
+    const item = ordered.find(each => String(each.id) === runtime.drag.id);
+    if (!item || item.removeAtMs !== null && item.removeAtMs !== undefined) notificationResetDrag(runtime);
+  }
+  const dnd = root.querySelector('[data-notifications-dnd]');
+  if (runtime.dnd !== domain.dnd) {
+    if (dnd) {
+      dnd.setAttribute('aria-pressed', String(domain.dnd));
+      dnd.classList.toggle('checked', domain.dnd);
+      dnd.style.backgroundColor = domain.dnd ? '#5e5ce6' : '';
+      setNotificationFragment(dnd, img(domain.dnd ? 'notchfolk-bell-off' : 'notchfolk-bell', 13), context);
+    }
+    runtime.dnd = domain.dnd;
+  }
+  const note = root.querySelector('[data-notifications-dnd-note]');
+  if (note) {
+    note.hidden = !domain.dnd;
+    note.style.display = domain.dnd ? 'flex' : 'none';
+  }
+  const clearable = domain.items.some(item => item.removeAtMs === null || item.removeAtMs === undefined);
+  setNotificationDisabled(root.querySelector('[data-notifications-clear]'), !clearable);
+  const list = root.querySelector('[data-notifications-list]');
+  if (!list) return;
+  for (const [id, row] of [...runtime.rows]) {
+    if (ids.has(id)) continue;
+    if (runtime.drag?.row === row) notificationResetDrag(runtime);
+    notificationCancelRowAnimations(runtime, row);
+    row.remove();
+    runtime.rows.delete(id);
+  }
+  ordered.forEach((item, index) => {
+    const id = String(item.id);
+    let row = runtime.rows.get(id);
+    const reference = list.children?.[index] ?? null;
+    if (!row) {
+      row = notificationCreateRow(list, notificationRowHtml(item, captions[index], state.nowMs));
+      if (!row) return;
+      runtime.rows.set(id, row);
+    }
+    if (reference !== row && typeof list.insertBefore === 'function') list.insertBefore(row, reference);
+    const caption = row.querySelector('[data-notification-caption]');
+    if (caption) {
+      caption.textContent = captions[index] ?? '';
+      caption.hidden = !captions[index];
+      caption.style.display = captions[index] ? 'block' : 'none';
+    }
+    const time = row.querySelector('[data-notification-time]');
+    if (time) time.textContent = notificationAgo(item.createdAtMs, state.nowMs);
+    const leaving = item.removeAtMs !== null && item.removeAtMs !== undefined;
+    const wasLeaving = row.dataset.leaving === '1';
+    row.dataset.leaving = leaving ? '1' : '';
+    setNotificationDisabled(row.querySelector('[data-notification-dismiss]'), leaving);
+    if (leaving && !wasLeaving) notificationAnimateLeaving(root, row, item, state.nowMs, runtime);
+  });
+  const empty = root.querySelector('[data-notifications-empty]');
+  const isEmpty = ordered.length === 0;
+  list.style.display = isEmpty ? 'none' : '';
+  if (empty && runtime.empty !== isEmpty) {
+    empty.hidden = !isEmpty;
+    empty.style.display = isEmpty ? 'flex' : 'none';
+    notificationCancelRowAnimations(runtime, empty);
+    if (isEmpty && notificationCanAnimate(root, runtime) && typeof empty.animate === 'function') {
+      empty.style.opacity = '0';
+      const animation = empty.animate([{opacity: '0'}, {opacity: '1'}], {
+        duration: EMPTY_FADE_MS, easing: 'ease-out', fill: 'forwards',
+      });
+      notificationTrackAnimation(runtime, empty, animation);
+      animation.finished?.then(() => {
+        if (!runtime.disposed) empty.style.opacity = '1';
+        animation.cancel();
+      }, () => {});
+    } else {
+      empty.style.opacity = '1';
+    }
+    runtime.empty = isEmpty;
+  }
+}
+
+function notifications(state, context) {
+  const domain = state.notifications;
+  const clearable = domain.items.some(item => item.removeAtMs === null || item.removeAtMs === undefined);
+  const runtime = {
+    rows: new Map(), animations: new Set(), rowAnimations: new Map(), timeouts: new Map(),
+    drag: null, clickBlocks: new WeakMap(), disposed: false, visible: true, observer: null,
+    dnd: domain.dnd, empty: domain.items.length === 0,
+  };
+  const html = `<div class="notchfolk-notifications st-box-v" style="width:100%;height:100%;min-height:0">
+    <div class="notchfolk-notifications-bar st-box" data-notifications-header style="align-items:center">
+      <span class="notchfolk-notifications-heading" style="flex:1 1 auto">Notifications</span>
+      <button type="button" class="notchfolk-button notchfolk-button-round notchfolk-pill-small notchfolk-dnd-toggle st-button${domain.dnd ? ' checked' : ''}" data-action="notifications/toggle-dnd" data-notifications-dnd aria-label="Do Not Disturb" aria-pressed="${domain.dnd}" style="${domain.dnd ? 'background-color:#5e5ce6;' : ''}">${img(domain.dnd ? 'notchfolk-bell-off' : 'notchfolk-bell', 13)}</button>
+      <button type="button" class="notchfolk-button notchfolk-pill-small notchfolk-notifications-clear st-button${clearable ? '' : ' notchfolk-disabled'}" data-action="notifications/clear" data-notifications-clear aria-label="Clear notifications" ${clearable ? '' : 'disabled aria-disabled="true"'} style="opacity:${clearable ? '1' : '.45'}">Clear</button>
+    </div>
+    <div class="notchfolk-notifications-dnd-note st-box" data-notifications-dnd-note ${domain.dnd ? '' : 'hidden'} style="display:${domain.dnd ? 'flex' : 'none'};align-items:center">
+      ${img('notchfolk-bell-off', 10)}<span class="notchfolk-notifications-dnd-text">Do Not Disturb: new ones wait here; urgent ones still show</span>
+    </div>
+    <div style="position:relative;flex:1 1 auto;min-height:0;overflow:auto">
+      <div class="notchfolk-notification-list st-box-v" data-notifications-list style="touch-action:pan-y;${domain.items.length ? '' : 'display:none'}">${notificationRowsHtml(state)}</div>
+      <div class="notchfolk-empty st-box-v" data-notifications-empty ${domain.items.length ? 'hidden' : ''} style="position:absolute;inset:0;align-items:center;justify-content:center;display:${domain.items.length ? 'none' : 'flex'}">
+        ${img('notchfolk-bell', 24, 'notchfolk-empty-icon')}
+        <span class="notchfolk-empty-title">No notifications</span>
+        <span class="notchfolk-empty-hint">You’re all caught up</span>
+      </div>
+    </div>
+  </div>`;
+  return {
+    html,
+    update: (root, nextState, nextContext) => updateNotifications(root, nextState, nextContext, runtime),
+    after(root, nextContext) {
+      for (const row of root.querySelectorAll('[data-notification-id]')) {
+        runtime.rows.set(String(row.dataset.notificationId), row);
+      }
+      const removeListeners = bindNotificationPointer(root, nextContext, runtime);
+      if (typeof IntersectionObserver !== 'undefined') {
+        runtime.observer = new IntersectionObserver(entries => {
+          runtime.visible = entries.at(-1)?.isIntersecting ?? false;
+          if (!runtime.visible) {
+            notificationCancelAnimations(runtime);
+            notificationResetDrag(runtime);
+          }
+        });
+        runtime.observer.observe(root);
+      }
+      updateNotifications(root, nextContext.getState(), nextContext, runtime);
+      return () => {
+        if (runtime.disposed) return;
+        runtime.disposed = true;
+        notificationResetDrag(runtime);
+        notificationCancelAnimations(runtime);
+        runtime.observer?.disconnect();
+        removeListeners();
+        runtime.rows.clear();
+      };
+    },
+  };
+}
 
 /* ── pages/tasks.js (Reminders) ─────────────────────────────────────────────── */
 function tasks() {
@@ -1368,7 +1780,7 @@ export const PAGES = {
   vitals: { w: 1050, h: 247, page: vitals },
   apps: { w: 962, h: 192, page: apps },
   devices: { w: 966, h: 197, page: devices },
-  notifications: { w: 983, h: 184, page: notifications },
+  notifications: { w: 983, h: 184, page: notifications, layout: () => 'notifications' },
   tasks: { w: 983, h: 184, page: tasks },
   calendar: { w: 983, h: 184, page: calendar },
   music: { w: 1108, h: 226, page: music, layout: mediaLayout },

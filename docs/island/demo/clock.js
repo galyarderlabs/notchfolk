@@ -7,6 +7,10 @@ import {mediaSample} from './media.js';
 import {timerView} from './timer.js';
 
 export function nextClockDelay(state, page, nowMs) {
+  if (page === 'notifications') {
+    const deadlines = state.notifications.items.map(item => item.removeAtMs).filter(Number.isFinite);
+    return deadlines.length ? Math.max(0, Math.min(...deadlines) - nowMs) : null;
+  }
   if (page === 'call') {
     if (!state.call.active) return null;
     const elapsedMs = callView(state.call, nowMs).durationMs;
