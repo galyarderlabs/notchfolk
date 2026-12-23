@@ -136,13 +136,9 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </td>
 </tr>
 <tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/apps.png" alt="App usage: Firefox 1h 36m today, then ChatGPT, Muse and Files" width="100%"><br>
+<td colspan="2" valign="top" align="center">
+<img src="docs/images/apps.png?v=20261223" alt="App usage: 40h 40m in 7 days, Brave Origin 25h 7m, then Ghostty, OpenBot and Extensions" width="100%"><br>
 <b>App usage.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/glass.png" alt="App usage in the glass island: Ghostty 2h 54m today, the desktop behind it showing through, blurred" width="100%"><br>
-<b>Glass.</b>
 </td>
 </tr>
 <tr>
