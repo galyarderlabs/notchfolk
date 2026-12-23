@@ -161,7 +161,8 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>A bot of your own.</b><br>25 shapes and Natural colours
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/prayer-alert.png" alt="Prayer alert: Dzuhur, it's time to pray in Bogor, 11:36" width="100%"><br>
+<img src="docs/images/alert-water.png" alt="Alert: halfway to your water goal, 1.0 L of 2.0 L logged today, 50%" width="100%"><br>
+<img src="docs/images/alert-telegram.png" alt="Alert: a Telegram message from Raka, invoice received, thanks" width="100%"><br>
 <b>Alerts.</b>
 </td>
 </tr>
