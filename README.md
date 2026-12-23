@@ -152,7 +152,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/calories.png?v=20261223" alt="Calories: today's intake 1,359 of 2,000 kcal, nasi goreng with eggs logged" width="100%"><br>
-<b>Everyday tools.</b><br>Calories
+<b>Calories.</b>
 </td>
 </tr>
 <tr>
