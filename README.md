@@ -46,7 +46,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/lyrics.png" alt="Synced lyrics: the line being sung large and bright, Little Dark Age by MGMT" width="100%"><br>
+<img src="docs/images/lyrics.png?v=20261223" alt="Synced lyrics: the line being sung large and bright, Versace on the Floor by Bruno Mars" width="100%"><br>
 <b>Synced lyrics.</b>
 </td>
 <td width="50%" valign="top" align="center">
