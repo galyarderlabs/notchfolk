@@ -76,7 +76,7 @@ Not in this plan: full landing visual reconstruction, reminders/shelf/files/wate
 - `docs/island/island.js` — backward-compatible per-root context/cleanup only; never import its global label-driven listeners into React.
 - `gnome-extension/src/playback.js` — wrap extracted helpers with existing `nowMs()` behavior.
 - `site/asset-manifest.mjs`, `site/scripts/export.mjs` — canonical assets and shared safe development/export copy.
-- `site/package.json`, `site/.gitignore` — module test mode, `predev`/`prebuild`, generated-public ignore; no dependency or lockfile change.
+- `site/package.json`, `site/.gitignore` — module test mode, inline development/build asset commands, generated-public ignore; no dependency or lockfile change.
 - `site/tests/config.test.mjs`, `export.test.mjs`, `routes.test.mjs` — pin commands and runtime route.
 - `site/app/page.tsx`, `site/app/globals.css` — minimal runtime proof without exporting over `docs/index.html`.
 - `docs/product-spec.md`, `SECURITY.md` — web-demo behavior and static-network disclosure.
@@ -96,7 +96,7 @@ Use existing repository files only. Prefer white web variants in `docs/icons`; u
 | Dynamic play/pause, mute, DND, lyrics/output, Open call | Add canonical play/pause, mic/mic-off, bell/bell-off, lyrics/lyrics-fill, output/output-fill, and open symbols. |
 | Covers/avatar | Use `docs/covers/bleachers.png` and `docs/covers/avatar.png`; no remote cover request. |
 
-Development assets use generated `site/public/_next/static/media`. A disposable probe of locked Next 16.5.3 proved `public/_next/static/media/probe.svg` is served at `/notchfolk/_next/static/media/probe.svg` (200), while the unprefixed URL is 404. Therefore `predev`/`prebuild` mirror the manifest into `public`; export copies the same manifest into `out/_next/static/media`. The mirror is ignored and never hand-edited.
+Development assets use generated `site/public/_next/static/media`. A disposable probe of locked Next 16.5.3 proved `public/_next/static/media/probe.svg` is served at `/notchfolk/_next/static/media/probe.svg` (200), while the unprefixed URL is 404. Therefore `dev` prepares the mirror inline before `next dev`. `build` removes that generated mirror before `next build`, then copies the same manifest into `out/_next/static/media`; export uses the same copy. The mirror is ignored and never hand-edited. npm's [`ignore-scripts` behavior](https://docs.npmjs.com/cli/v10/using-npm/config#ignore-scripts) means pre/post scripts do not run, so there are no `predev`/`prebuild` scripts. Next's [`public/_next` restriction](https://nextjs.org/docs/messages/public-next-folder-conflict) requires the cleanup before build.
 
 ## Tasks
 
@@ -383,11 +383,27 @@ export function prepareAssets(outDir) {
 }
 ```
 
-Keep `mediaDestination`'s existing absolute/`..` rejection for every manifest name and the existing canonical-source realpath checks. Add CLI `--prepare-dev` calling `prepareAssets(path.join(siteRoot, 'public'))`; retain `--clean` and `--export`. Add scripts:
+Keep `mediaDestination`'s existing absolute/`..` rejection for every manifest name and the existing canonical-source realpath checks. Add idempotent development cleanup:
+
+```js
+export function cleanDevelopmentAssets(outDir) {
+  const root = path.resolve(outDir);
+  const generatedRoot = path.join(root, '_next');
+  const relative = path.relative(root, generatedRoot);
+  if (relative !== '_next') {
+    throw new Error(`Refusing development output: ${generatedRoot}`);
+  }
+  if (existsSync(generatedRoot)) {
+    rmSync(generatedRoot, { recursive: true, force: false });
+  }
+}
+```
+
+Add CLI `--prepare-dev` calling `prepareAssets(path.join(siteRoot, 'public'))`, `--clean-dev` calling `cleanDevelopmentAssets` on the same directory, and `--assets` calling `copyManifestAssets(path.join(siteRoot, 'out'))`; retain `--clean` and `--export`. Add inline scripts, with no pre/post scripts:
 
 ```json
-"predev": "node scripts/export.mjs --prepare-dev",
-"prebuild": "node scripts/export.mjs --prepare-dev"
+"dev": "node scripts/export.mjs --prepare-dev && next dev",
+"build": "node scripts/export.mjs --clean-dev && next build && node scripts/export.mjs --assets"
 ```
 
 Add `public/_next/static/media/` to `site/.gitignore`. Update config/export tests for these exact commands and path rejection.
@@ -395,27 +411,38 @@ Add `public/_next/static/media/` to `site/.gitignore`. Update config/export test
 - [ ] **Step 4: Run tests and loopback development smoke**
 
 ```bash
-node --experimental-default-type=module --test site/tests/assets.test.mjs site/tests/export.test.mjs
+node --experimental-default-type=module --test site/tests/assets.test.mjs site/tests/export.test.mjs site/tests/config.test.mjs
 npm --prefix site test
-npm --prefix site run predev
-test -f site/public/_next/static/media/icons/notchfolk-music.svg
-(cd site && exec ./node_modules/.bin/next dev --hostname 127.0.0.1 --port 8766) >/tmp/notchfolk-island-dev.log 2>&1 &
+npm --prefix site run lint
+npm --prefix site run typecheck
+npm --prefix site run build
+test -f site/out/_next/static/media/icons/notchfolk-music.svg
+test -f site/out/_next/static/media/covers/bleachers.png
+test -f site/out/_next/static/media/manifest.json
+test ! -e site/public/_next
+(cd site && exec setsid npm run dev -- --hostname 127.0.0.1 --port 8766) >/tmp/notchfolk-island-dev.log 2>&1 &
 pid=$!
-trap 'kill "$pid" 2>/dev/null || true' EXIT
+trap 'kill -TERM -- "-$pid" 2>/dev/null || true' EXIT
 for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8766/notchfolk/ >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS http://127.0.0.1:8766/notchfolk/_next/static/media/icons/notchfolk-music.svg >/dev/null
 curl -fsS http://127.0.0.1:8766/notchfolk/_next/static/media/covers/bleachers.png >/dev/null
-kill "$pid" 2>/dev/null || true
+curl -fsS http://127.0.0.1:8766/notchfolk/_next/static/media/fonts/InterVariable.ttf >/dev/null
+curl -fsS http://127.0.0.1:8766/notchfolk/_next/static/media/manifest.json >/dev/null
+test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8766/_next/static/media/icons/notchfolk-music.svg)" = 404
+kill -TERM -- "-$pid" 2>/dev/null || true
 wait "$pid" 2>/dev/null || true
 trap - EXIT
+node site/scripts/export.mjs --clean-dev
+test ! -e site/public/_next
 ```
 
-Expected: tests pass, both assets return 200, and `/proc/net/tcp*` shows no remaining listener.
+Expected: tests, lint, typecheck, and build pass; the page and four prefixed assets return 200; the unprefixed asset returns 404; `/proc/net/tcp*` shows no remaining listener. Do not run the primary-worktree export or overwrite `docs/index.html`.
 
 - [ ] **Step 5: Commit and checkpoint**
 
 ```bash
-git add site/asset-manifest.mjs site/scripts/export.mjs site/tests/assets.test.mjs site/tests/export.test.mjs site/tests/config.test.mjs site/package.json site/.gitignore
+git add docs/plans/2026-12-23-island-runtime.md site/asset-manifest.mjs site/scripts/export.mjs site/tests/assets.test.mjs site/tests/export.test.mjs site/tests/config.test.mjs site/package.json site/.gitignore
+git diff --cached --check
 git commit -m "feat(site): serve canonical island assets"
 git push -u origin vibe/next-site-rebuild-289acc
 ```

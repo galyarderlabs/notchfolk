@@ -1,10 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Galyarder Labs
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetManifest } from '../asset-manifest.mjs';
-import { mediaDestination, validateRelativeTarget } from '../scripts/export.mjs';
+import * as exportScript from '../scripts/export.mjs';
+
+const { mediaDestination, validateRelativeTarget } = exportScript;
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = path.resolve(siteRoot, '..');
@@ -26,6 +31,13 @@ test('media destinations cannot escape the generated media root', () => {
   );
   assert.throws(() => mediaDestination(outDir, '../secret'), /Refusing media path/);
   assert.throws(() => mediaDestination(outDir, '/etc/passwd'), /Refusing media path/);
+});
+
+test('development preparation preserves the exported media guards', () => {
+  assert.equal(typeof exportScript.prepareAssets, 'function');
+  assert.equal(typeof exportScript.cleanDevelopmentAssets, 'function');
+  assert.throws(() => exportScript.mediaDestination('/tmp/notchfolk', '../secret'), /Refusing media path/);
+  assert.throws(() => exportScript.mediaDestination('/tmp/notchfolk', '/etc/passwd'), /Refusing media path/);
 });
 
 test('manifest names are unique and every source is canonical', () => {

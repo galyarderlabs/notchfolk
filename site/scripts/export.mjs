@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Galyarder Labs
+
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -58,7 +61,7 @@ function assertOwnedTarget(relative) {
   return target;
 }
 
-function copyManifestAssets(outDir) {
+export function copyManifestAssets(outDir) {
   const manifest = assetManifest.map((entry) => {
     const candidate = path.resolve(repoRoot, entry.source);
     if (!isInside(repoRoot, candidate) || !existsSync(candidate)) {
@@ -77,6 +80,31 @@ function copyManifestAssets(outDir) {
     mediaDestination(outDir, 'manifest.json'),
     `${JSON.stringify(manifest, null, 2)}\n`,
   );
+}
+
+export function prepareAssets(outDir) {
+  const root = path.resolve(outDir);
+  const mediaRoot = path.join(root, '_next', 'static', 'media');
+  const relative = path.relative(root, mediaRoot);
+  if (relative !== path.join('_next', 'static', 'media')) {
+    throw new Error(`Refusing asset output: ${mediaRoot}`);
+  }
+  if (existsSync(mediaRoot)) {
+    rmSync(mediaRoot, { recursive: true, force: false });
+  }
+  copyManifestAssets(root);
+}
+
+export function cleanDevelopmentAssets(outDir) {
+  const root = path.resolve(outDir);
+  const generatedRoot = path.join(root, '_next');
+  const relative = path.relative(root, generatedRoot);
+  if (relative !== '_next') {
+    throw new Error(`Refusing development output: ${generatedRoot}`);
+  }
+  if (existsSync(generatedRoot)) {
+    rmSync(generatedRoot, { recursive: true, force: false });
+  }
 }
 
 export function cleanOutput() {
@@ -130,9 +158,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
   const command = process.argv[2];
   if (command === '--clean') {
     cleanOutput();
+  } else if (command === '--clean-dev') {
+    cleanDevelopmentAssets(path.join(siteRoot, 'public'));
+  } else if (command === '--prepare-dev') {
+    prepareAssets(path.join(siteRoot, 'public'));
+  } else if (command === '--assets') {
+    copyManifestAssets(path.join(siteRoot, 'out'));
   } else if (command === '--export') {
     exportSite();
   } else {
-    throw new Error('Expected --clean or --export');
+    throw new Error('Expected --clean, --clean-dev, --prepare-dev, --assets, or --export');
   }
 }

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Galyarder Labs
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,6 +26,10 @@ test('package pins the approved stack and commands', () => {
   assert.equal(pkg.devDependencies['@types/node'], '22.20.8');
   assert.equal(pkg.devDependencies['@types/react'], '19.3.4');
   assert.equal(pkg.devDependencies['@types/react-dom'], '19.3.0');
+  assert.equal(pkg.scripts.dev, 'node scripts/export.mjs --prepare-dev && next dev');
+  assert.equal(pkg.scripts.build, 'node scripts/export.mjs --clean-dev && next build && node scripts/export.mjs --assets');
+  assert.equal(pkg.scripts.predev, undefined);
+  assert.equal(pkg.scripts.prebuild, undefined);
   assert.equal(pkg.scripts.lint, 'eslint .');
   assert.equal(pkg.scripts.typecheck, 'next typegen && tsc --noEmit');
   assert.equal(pkg.scripts.test, 'node --experimental-default-type=module --test tests/*.test.mjs');
@@ -42,6 +49,7 @@ test('tool configuration keeps scripts blocked and uses official defaults', () =
   assert.match(read('.gitignore'), /^node_modules\/$/m);
   assert.match(read('.gitignore'), /^\.next\/$/m);
   assert.match(read('.gitignore'), /^out\/$/m);
+  assert.match(read('.gitignore'), /^public\/_next\/static\/media\/$/m);
   assert.match(read('postcss.config.mjs'), /@tailwindcss\/postcss/);
   assert.match(read('eslint.config.mjs'), /core-web-vitals/);
   assert.match(read('eslint.config.mjs'), /eslint-config-next\/typescript/);

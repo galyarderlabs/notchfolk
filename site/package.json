@@ -8,8 +8,8 @@
     "node": ">=22.24.0 <23"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/export.mjs --prepare-dev && next dev",
+    "build": "node scripts/export.mjs --clean-dev && next build && node scripts/export.mjs --assets",
     "export": "node scripts/export.mjs --clean && npm run build && node scripts/export.mjs --export",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
