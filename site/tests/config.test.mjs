@@ -25,7 +25,7 @@ test('package pins the approved stack and commands', () => {
   assert.equal(pkg.devDependencies['@types/react-dom'], '19.3.0');
   assert.equal(pkg.scripts.lint, 'eslint .');
   assert.equal(pkg.scripts.typecheck, 'next typegen && tsc --noEmit');
-  assert.equal(pkg.scripts.test, 'node --test tests/*.test.mjs');
+  assert.equal(pkg.scripts.test, 'node --experimental-default-type=module --test tests/*.test.mjs');
   assert.equal(pkg.scripts.export, 'node scripts/export.mjs --clean && npm run build && node scripts/export.mjs --export');
 });
 
