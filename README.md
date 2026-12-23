@@ -109,7 +109,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <tr>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/clipboard.png" alt="Shelf: clipboard history of images, with their sizes" width="100%"><br>
-<b>Shelf.</b><br>Clipboard history
+<b>Shelf.</b>
 </td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/files.png" alt="The files tray: 13 of 14 files, click to copy or drag into any app" width="100%"><br>
