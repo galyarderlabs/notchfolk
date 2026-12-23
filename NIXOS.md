@@ -73,15 +73,15 @@ own dconf values still win. No activation script writes to a user session.
 ## NixOS with a copied module
 
 Copy `nix/module.nix` and `nix/package.nix` into the configuration and import
-`nix/module.nix`. A copied module defaults to the pinned Notchfolk 1.8.0
-source at full revision `d7a0cd9926e48aafef305d78d4b0349acf37bf9f`, not a
+`nix/module.nix`. A copied module defaults to the pinned Notchfolk 1.9.0
+source at full revision `3e20143833fe3c038da3ab80e4c5c7217107e804`, not a
 floating branch. Its options are:
 
 | Option | Default | Purpose |
 |---|---|---|
 | `programs.notchfolk.enable` | `false` | Install and configure Notchfolk |
 | `programs.notchfolk.package` | pinned release | Package to install; override with a local build |
-| `programs.notchfolk.version` | `"1.8.0"` | Source version |
+| `programs.notchfolk.version` | `"1.9.0"` | Source version |
 | `programs.notchfolk.rev` | full commit above | Exact source revision |
 | `programs.notchfolk.srcHash` | pinned SRI hash | Hash of the unpacked source |
 | `programs.notchfolk.enableGnomeShellExtension` | `true` | Enable the extension in system dconf |

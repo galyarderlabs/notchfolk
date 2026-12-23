@@ -39,19 +39,19 @@ in
 
     version = lib.mkOption {
       type = lib.types.str;
-      default = "1.8.0";
+      default = "1.9.0";
       description = "Version of the pinned Notchfolk source release.";
     };
 
     rev = lib.mkOption {
       type = lib.types.str;
-      default = "d7a0cd9926e48aafef305d78d4b0349acf37bf9f";
+      default = "3e20143833fe3c038da3ab80e4c5c7217107e804";
       description = "Full Git revision of the pinned Notchfolk source release.";
     };
 
     srcHash = lib.mkOption {
       type = lib.types.str;
-      default = "sha256-fBMH3zc0BA5EVZl20SH8Cxa1//v85/o03D1TTdJE+BU=";
+      default = "sha256-smzQ05nT5EzOWcJSad5rVZbazFSgtr/0Jvo41XC0UDs=";
       description = "SRI hash of the unpacked source at programs.notchfolk.rev.";
     };
 
