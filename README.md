@@ -15,10 +15,10 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/pill.png" alt="The closed island as a floating pill: avatar, time, mascot, date, signal, with a separate activity pill beside it" width="100%"><br>Pill<br>
+<img src="docs/images/pill.png?v=20261223" alt="The closed island as a floating pill: avatar, time, mascot, date, signal, with a separate activity pill beside it" width="100%"><br>Pill<br>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/notch.png" alt="The closed island as a notch attached to the top edge: avatar, time, mascot, date, signal" width="100%"><br>Notch<br>
+<img src="docs/images/notch.png?v=20261223" alt="The closed island as a notch attached to the top edge: avatar, time, mascot, date, signal" width="100%"><br>Notch<br>
 </td>
 </tr>
 </table>
@@ -30,7 +30,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/hello.png" alt="The glass pill saying hello in script lettering, its greeting on login" width="100%"><br>
+<img src="docs/images/hello.png?v=20261223" alt="The glass pill saying hello in script lettering, its greeting on login" width="100%"><br>
 <b>Hello greeting.</b>
 </td>
 <td width="50%" valign="top" align="center">
