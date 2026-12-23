@@ -30,7 +30,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/hello.png" alt="The island saying hello in script lettering, its greeting on login" width="100%"><br>
+<img src="docs/images/hello.png" alt="The glass pill saying hello in script lettering, its greeting on login" width="100%"><br>
 <b>Hello greeting.</b>
 </td>
 <td width="50%" valign="top" align="center">
