@@ -1,6 +1,6 @@
 pkgbase = notchfolk-bin
 	pkgdesc = Notchfolk (formerly Isle): a living dynamic island and AI companion for the GNOME Shell top bar, with a built-in MCP server and local Whisper voice
-	pkgver = 1.0.0
+	pkgver = 1.9.0
 	pkgrel = 1
 	url = https://github.com/galyarderlabs/notchfolk
 	install = notchfolk-bin.install
@@ -25,7 +25,7 @@ pkgbase = notchfolk-bin
 	conflicts = isle-bin
 	options = !strip
 	options = !debug
-	source_x86_64 = https://github.com/galyarderlabs/notchfolk/releases/download/v1.0.0/notchfolk-1.0.0-x86_64-linux.tar.gz
-	sha256sums_x86_64 = 41074f0efec1bb6b37d94152871d1a21540a6ef3a00e0aaeb9bcc6ce10bb31de
+	source_x86_64 = https://github.com/galyarderlabs/notchfolk/releases/download/v1.9.0/notchfolk-1.9.0-x86_64-linux.tar.gz
+	sha256sums_x86_64 = ad884bc9fb3a314bf60375512f9ad65786ec51f310991642a711e3819a21d32f
 
 pkgname = notchfolk-bin
