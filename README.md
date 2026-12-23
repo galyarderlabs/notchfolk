@@ -325,7 +325,7 @@ GPL-licensed effects attributed to Blur My Shell
 
 <div align="center">
 
-[![Give Notchfolk a star](docs/images/footer.png)](https://github.com/galyarderlabs/notchfolk)
+[![Give Notchfolk a star](docs/images/footer.png?v=20261223)](https://github.com/galyarderlabs/notchfolk)
 
 </div>
 
