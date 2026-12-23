@@ -119,13 +119,16 @@ Dispositions:
 | Task 9 | `31097a6bb28` | Calendar: focused 11/11, site 95/95, extension 715/715, canonical Calendar 23/23. |
 | Task 10 | `9de7aaf2299` | Control/assets/Home/default guard: focused 7/7, static 12/12, site 102/102, extension 715/715. |
 | Task 11 | `3b14707cce43` | React integration: routes 8/8, site 108/108, extension 715/715, lint/typecheck/build, audit 0. |
-| Task 12 | This documentation change | Disposable export evidence is a separate PR #161 checkpoint; interactive browser approval remains pending. |
+| Task 12 | `f766420039ef` | Documentation and export contract; final disposable export evidence is a separate PR #161 checkpoint. |
+| Task 12 browser fix | `399402961ee5` | Camera containment: RED 7/8, GREEN 8/8; the real-browser tab click path passed. |
+| Task 12 browser fix | `68ee09bd388f` | Custom Timer focus: RED 8/9, GREEN 9/9; real-browser Work-field focus passed. |
+| Task 12 browser verification | Playwright 1.66.1 / Chromium 161.0.8219.4 | 17 checkpoints and 184/184 enabled control keys; sandbox enabled; zero console, page, request, HTTP, or external errors. |
 
-These are Node/VM/fake-DOM/SSR/static-build results, not interactive browser or GNOME results.
+Tasks 1–11 and the automated gates use Node/VM/fake-DOM/SSR/static-build evidence. Task 12 also has the real Chromium evidence above; none of these is manual GNOME verification.
 
 | Verification boundary | Status | Evidence required |
 |---|---|---|
 | Manual GNOME verification | Not run | Separate canonical GNOME environment and manual checklist. |
-| Interactive browser verification | Not run | Separate approval of browser tool, version, and installation location under `/tmp`. |
+| Interactive browser verification | Passed with limits | Approved Playwright 1.66.1 and Chromium 161.0.8219.4 under `/tmp`: 17 checkpoints and 184/184 enabled control keys, with zero diagnostic errors. Offscreen used real IntersectionObserver; hidden used synthetic `document.hidden/visibilitychange` because headless Chromium exposes no native visibility CDP command. |
 | External AUR publication | Not run | Separate maintainer release process; no package was published here. |
 | Landing parity | Pending | Separate approved landing-parity task and comparison evidence. |

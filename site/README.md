@@ -31,4 +31,4 @@ Running `npm run export` in the primary worktree is **forbidden** until landing 
 
 ## Verification limits
 
-The automated checks use Node, VM, fake DOM, SSR, and HTTP smoke tests. They do not constitute interactive browser verification, manual GNOME verification, full landing parity, or external AUR publication. Browser tooling requires separate approval of its tool, version, and temporary installation location; it must not be added to this package.
+The automated checks use Node, VM, fake DOM, SSR, and HTTP smoke tests; they do not themselves constitute interactive browser or manual GNOME verification. Separate approved browser evidence and its limits are recorded in `docs/island/demo/control-inventory.md`. Browser tooling requires separate approval of its tool, version, and temporary installation location; it must not be added to this package. Full landing parity and external AUR publication remain separate work.

@@ -139,11 +139,15 @@ test('web demo README records its commands and export boundary', () => {
   assert.match(readme, /landing parity/i);
 });
 
-test('control inventory records evidence without claiming pending verification', () => {
+test('control inventory records browser evidence and remaining verification boundaries', () => {
   const inventory = readFileSync(path.join(repoRoot, 'docs/island/demo/control-inventory.md'), 'utf8');
   assert.match(inventory, /Task 11 \| `3b14707cce43`/);
+  assert.match(inventory, /`399402961ee5`/);
+  assert.match(inventory, /`68ee09bd388f`/);
   assert.match(inventory, /Manual GNOME verification \| Not run/);
-  assert.match(inventory, /Interactive browser verification \| Not run/);
+  assert.match(inventory, /Interactive browser verification \| Passed with limits/);
+  assert.match(inventory, /184\/184 enabled control keys/);
+  assert.match(inventory, /synthetic `document\.hidden\/visibilitychange`/);
   assert.match(inventory, /External AUR publication \| Not run/);
   assert.match(inventory, /Landing parity \| Pending/);
 });
