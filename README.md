@@ -92,7 +92,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>AI agents.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/terminal.png" alt="Terminal page: the shell running notchfolkd --doctor, reporting version 1.5.0, the service running, and the voice assistant runtimes" width="100%"><br>
+<img src="docs/images/terminal.png?v=20261223" alt="Terminal page: opening terminal, your shell here or in an external terminal, with Open terminal" width="100%"><br>
 <b>Terminal.</b>
 </td>
 </tr>
