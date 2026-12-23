@@ -1,10 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Galyarder Labs
 
+import {lengthMs, lineIndexAt, msUntilLineAt, msUntilSecondTurnsAt, positionMsAt} from '../../../gnome-extension/src/playbackRules.js';
+import {mediaSample} from './media.js';
+
 export function nextClockDelay(state, page, nowMs) {
-  void state;
-  void page;
-  void nowMs;
+  if (page === 'music') {
+    const media = state.media;
+    if (media.status !== 'Playing' || media.dismissed) return null;
+    const sample = mediaSample(state, nowMs);
+    if (!sample.available) return null;
+    const position = positionMsAt(sample, nowMs);
+    const length = lengthMs(sample);
+    if (length > 0 && position >= length) return null;
+    const second = msUntilSecondTurnsAt(sample, nowMs);
+    if (second === null) return null;
+    if (second <= 0) return 0;
+    let delay = Math.min(250, Math.ceil(second) + 2);
+    if (media.mode === 'lyrics') {
+      const lines = sample.lyrics ?? [];
+      const index = lineIndexAt(lines, position);
+      const line = msUntilLineAt(sample, lines, index, nowMs);
+      if (line !== null) {
+        if (line <= 0) return 0;
+        delay = Math.min(delay, Math.ceil(line) + 30);
+      }
+    }
+    return Math.max(0, delay);
+  }
   return null;
 }
 

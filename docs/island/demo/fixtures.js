@@ -15,7 +15,7 @@ export function createInitialState(overrides = {}) {
     page: 'music',
     media: {
       available: true,
-      status: 'Paused',
+      status: 'Playing',
       dismissed: false,
       mode: 'player',
       trackIndex: 0,

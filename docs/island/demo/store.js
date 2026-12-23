@@ -2,10 +2,25 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import {createInitialState} from './fixtures.js';
+import {reduceMedia} from './media.js';
 import {availablePages} from './pages.js';
 
 export function reduceIsland(state, action) {
   const time = Number.isFinite(action?.nowMs) ? {nowMs: action.nowMs} : {};
+  if (action?.type === 'runtime/tick' || (typeof action?.type === 'string' && action.type.startsWith('media/'))) {
+    const media = reduceMedia(state.media, action);
+    const page = action.type === 'media/restore' && action.openPage === true ? 'music'
+      : media !== state.media && action.type === 'media/dismiss' && media.dismissed && state.page === 'music'
+        ? 'home'
+        : state.page;
+    if (media === state.media && page === state.page) {
+      if (action.type === 'runtime/tick' && Number.isFinite(action.nowMs) && state.nowMs !== action.nowMs) {
+        return {...state, nowMs: action.nowMs};
+      }
+      return state;
+    }
+    return {...state, media, page, ...time};
+  }
   if (action?.type === 'island/open' || action?.type === 'island/close') {
     const open = action.type === 'island/open';
     if (state.open === open && (!Number.isFinite(action.nowMs) || state.nowMs === action.nowMs)) return state;

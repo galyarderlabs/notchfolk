@@ -57,6 +57,7 @@ const extensionIcons = [
   'notchfolk-open-symbolic.svg',
   'notchfolk-pin-fill.svg',
   'notchfolk-search.svg',
+  'notchfolk-speaker-off-symbolic.svg',
   'notchfolk-water.svg',
 ];
 

@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Galyarder Labs
 
-export const MARKUP_ACTIONS = new Set(['island/open', 'island/close', 'island/page']);
+export const MARKUP_ACTIONS = new Set([
+  'island/open', 'island/close', 'island/page',
+  'media/play-pause', 'media/previous', 'media/next', 'media/seek', 'media/mode',
+  'media/toggle-karaoke', 'media/toggle-mute', 'media/set-volume', 'media/set-output',
+  'media/choose', 'media/dismiss', 'media/activate-line',
+]);
 
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
 const EVENT_TYPES = ['click', 'input', 'change', 'submit'];
@@ -77,6 +82,7 @@ export function actionFromElement(element, {nowMs, reducedMotion = false, inputV
   if (direction !== undefined) action.direction = Number(direction);
   if (inputValue !== undefined) action.value = String(inputValue);
   else if (value !== undefined) action.value = Number(value);
+  else if (element.type === 'range' && element.value !== undefined) action.value = Number(element.value);
   return action;
 }
 

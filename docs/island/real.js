@@ -4,6 +4,7 @@
 import {assertControlMarkup, bindActions} from './demo/actions.js';
 import {resolveAssetReferences} from './demo/assets.js';
 import {canonicalPage} from './demo/pages.js';
+import {mediaView} from './demo/media.js';
 import {createDemoContext} from './demo/runtime.js';
 
 export {canonicalPage, createDemoContext, resolveAssetReferences};
@@ -449,41 +450,249 @@ function calendar() {
 
 
 /* ── pages/media.js (Now playing) ───────────────────────────────────────────── */
-function music() {
-  const ART = 104;
-  const html = `<div class="notchfolk-media st-bin">
+function mediaDuration(seconds) {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const rest = String(total % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
+}
+
+function mediaTimes(view) {
+  return [
+    mediaDuration(Math.floor(view.positionMs / 1000)),
+    view.lengthMs > 0 ? `−${mediaDuration(Math.ceil((view.lengthMs - view.positionMs) / 1000))}` : '',
+  ];
+}
+
+function mediaProgress(view) {
+  const [elapsed, remaining] = mediaTimes(view);
+  const fraction = view.lengthMs > 0 ? Math.min(1, Math.max(0, view.positionMs / view.lengthMs)) : 0;
+  return `<div class="notchfolk-player-progress st-box" style="width:100%">
+    <span class="notchfolk-time" data-media-elapsed>${elapsed}</span>
+    <input class="notchfolk-slider notchfolk-seek" type="range" min="0" max="1" step="0.001" value="${fraction}" data-action="media/seek" aria-label="Seek" style="width:100%">
+    <span class="notchfolk-time notchfolk-time-end" data-media-remaining>${remaining}</span>
+  </div>`;
+}
+
+function mediaTransport(view) {
+  const label = view.playing ? 'Pause' : 'Play';
+  const icon = view.playing ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic';
+  return `<div class="notchfolk-transport st-box" style="align-self:center">
+    <button class="notchfolk-button notchfolk-button-flat st-button" data-action="media/previous" aria-label="Previous">${img('notchfolk-backward-symbolic', 18)}</button>
+    <button class="notchfolk-button notchfolk-button-round st-button" data-action="media/play-pause" data-media-play aria-label="${label}">${img(icon, 18)}</button>
+    <button class="notchfolk-button notchfolk-button-flat st-button" data-action="media/next" aria-label="Next">${img('notchfolk-forward-symbolic', 18)}</button>
+  </div>`;
+}
+
+function mediaModeButtons(view, mode) {
+  const lyrics = mode === 'lyrics';
+  const audio = mode === 'audio';
+  return `<button class="notchfolk-button notchfolk-button-flat st-button" data-action="media/mode" data-mode="lyrics" data-mode-button="lyrics" aria-label="${lyrics ? 'Hide lyrics' : 'Show lyrics'}" aria-pressed="${lyrics}">${img(lyrics ? 'notchfolk-lyrics-fill' : 'notchfolk-lyrics', 16)}</button>
+    <button class="notchfolk-button notchfolk-button-flat st-button" data-action="media/mode" data-mode="audio" data-mode-button="audio" aria-label="${audio ? 'Back to the player' : 'Volume and output'}" aria-pressed="${audio}">${img(audio ? 'notchfolk-output-fill' : 'notchfolk-output', 16)}</button>`;
+}
+
+function mediaKaraoke(view) {
+  return `<button class="notchfolk-pill notchfolk-karaoke-toggle${view.karaoke ? ' on' : ''}" data-action="media/toggle-karaoke" data-media-karaoke aria-pressed="${view.karaoke}">Karaoke</button>`;
+}
+
+function mediaDismiss(view) {
+  return `<button class="notchfolk-button notchfolk-button-flat st-button" data-action="media/dismiss" data-media-dismiss aria-label="Hide until it plays again" ${view.playing ? 'hidden disabled aria-disabled="true" style="opacity:.45"' : 'aria-disabled="false" style="opacity:1"'}>${img('notchfolk-close-symbolic', 14)}</button>`;
+}
+
+function mediaChoose(view) {
+  return `<label class="notchfolk-demo-track-choice">Track
+    <select data-action="media/choose" aria-label="Choose track">
+      ${view.tracks.map(track => `<option value="${track.id}" ${track.id === view.track.id ? 'selected' : ''}>${esc(track.title)}</option>`).join('')}
+    </select>
+  </label>`;
+}
+
+function mediaCover(view, size) {
+  return `<div class="notchfolk-player-art st-bin" style="width:${size}px;height:${size}px;flex:none">
+    <img data-media-cover src="${view.track.cover}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px">
+    <div class="notchfolk-app-badge">${img('notchfolk-music', 12)}</div>
+  </div>`;
+}
+
+function mediaLyricLines(view) {
+  if (!view.lines.length) return '<span class="notchfolk-lyric-empty">No timed lyrics in this fixture</span>';
+  return view.lines.map((line, index) => {
+    const active = index === view.lyricIndex;
+    return `<button type="button" class="notchfolk-lyric-line${active ? ' active' : ' plain'}" data-action="media/activate-line" data-value="${line.time_ms}" data-lyric-index="${index}" aria-pressed="${active}" ${active ? 'data-active="1"' : ''}>${esc(line.text)}</button>`;
+  }).join('');
+}
+
+function mediaPlayer(view, mode) {
+  return `<div class="notchfolk-media st-bin">
     <div class="notchfolk-player st-box">
-      <div class="notchfolk-player-art st-bin" style="width:${ART}px;height:${ART}px;flex:none">
-        <img src="covers/bleachers.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px">
-        <div class="notchfolk-app-badge">${img('notchfolk-music', 12)}</div>
-      </div>
+      ${mediaCover(view, 104)}
       <div class="notchfolk-player-column st-box-v" style="flex:1 1 auto;min-width:0">
         <div class="notchfolk-player-head st-box" style="width:100%">
           <div class="notchfolk-player-texts st-box-v" style="flex:1 1 auto;min-width:0;align-items:flex-start">
-            <span class="notchfolk-track-title">Modern Girl</span>
-            <span class="notchfolk-track-subtitle">Bleachers · 2024</span>
+            <span class="notchfolk-track-title" data-media-title>${esc(view.track.title)}</span>
+            <span class="notchfolk-track-subtitle" data-media-artist>${esc(view.track.artist)} · ${view.track.year}</span>
           </div>
           <div class="notchfolk-player-modes st-box" style="flex:none">
-            <span class="notchfolk-pill notchfolk-karaoke-toggle">Karaoke</span>
-            <button class="notchfolk-button notchfolk-button-flat notchfolk-player-switch st-button">${img('notchfolk-music', 16)}</button>
-            <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Show lyrics">${img('notchfolk-lyrics', 16)}</button>
-            <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Volume and output">${img('notchfolk-output', 16)}</button>
-            <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Close">${img('notchfolk-close-symbolic', 14)}</button>
+            ${mediaKaraoke(view)}${mediaModeButtons(view, mode)}${mediaDismiss(view)}
           </div>
         </div>
-        <div class="notchfolk-player-progress st-box" style="width:100%">
-          <span class="notchfolk-time">1:12</span>
-          <div class="notchfolk-slider st-fill st-bin"><div class="notchfolk-slider-track" style="position:absolute;left:0;right:0;top:7px;height:2px"></div><div class="notchfolk-slider-fill" style="position:absolute;left:0;top:7px;height:2px;width:31%"></div><div class="notchfolk-slider-knob" style="position:absolute;left:calc(31% - 4px);top:3px;width:8px;height:10px"></div></div>
-          <span class="notchfolk-time notchfolk-time-end">−2:41</span>
-        </div>
-        <div class="notchfolk-transport st-box" style="align-self:center">
-          <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Previous">${img('notchfolk-backward-symbolic', 18)}</button>
-          <button class="notchfolk-button notchfolk-button-round st-button" aria-label="Play">${img('notchfolk-pause-symbolic', 18)}</button>
-          <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Next">${img('notchfolk-forward-symbolic', 18)}</button>
+        ${mediaChoose(view)}${mediaProgress(view)}${mediaTransport(view)}
+      </div>
+    </div>
+  </div>`;
+}
+
+function mediaLyrics(view, mode) {
+  const bars = [5, 9, 6, 11].map(height => `<div class="notchfolk-bar" style="height:${height}px"></div>`).join('');
+  return `<div class="notchfolk-page notchfolk-lyrics-layout st-box" style="width:100%;height:100%">
+    <div class="notchfolk-lyrics-side st-box-v">
+      <div class="notchfolk-player-top st-box">
+        ${mediaCover(view, 64)}
+        <div class="notchfolk-player-texts st-box-v" style="flex:1 1 auto;min-width:0">
+          <span class="notchfolk-side-title" data-media-title>${esc(view.track.title)}</span>
+          <span class="notchfolk-side-artist" data-media-artist>${esc(view.track.artist)} · ${view.track.year}</span>
+          <div class="notchfolk-bars notchfolk-side-bars st-box" style="align-items:flex-end">${bars}</div>
         </div>
       </div>
-    </div></div>`;
-  return { html };
+      ${mediaProgress(view)}
+      <div class="notchfolk-lyrics-controls st-box" style="width:100%">
+        ${mediaKaraoke(view)}${mediaModeButtons(view, mode)}${mediaTransport(view)}${mediaDismiss(view)}
+      </div>
+    </div>
+    <div class="notchfolk-lyrics st-bin" style="flex:1 1 auto;min-width:0">
+      <div class="notchfolk-lyrics-column st-box-v" style="width:100%;height:100%;gap:0;justify-content:center">
+        <div class="notchfolk-lyrics-scroll st-box-v" data-media-lyrics style="gap:2px">${mediaLyricLines(view)}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function mediaAudio(view, mode) {
+  return `<div class="notchfolk-media notchfolk-audio st-box-v">
+    <div class="notchfolk-volume-row st-box">
+      <button class="notchfolk-button notchfolk-button-flat st-button" data-action="media/toggle-mute" data-media-mute aria-label="${view.muted ? 'Unmute' : 'Mute'}" aria-pressed="${view.muted}">${img(view.muted ? 'notchfolk-speaker-off-symbolic' : 'notchfolk-speaker-2-symbolic', 18)}</button>
+      <input type="range" min="0" max="1" step="0.01" value="${view.volume}" data-action="media/set-volume" aria-label="Volume">
+      <span data-media-volume-text>${view.muted ? 'Muted' : `${Math.round(view.volume * 100)}%`}</span>
+      ${mediaModeButtons(view, mode)}
+    </div>
+    <div class="notchfolk-output-list st-box-v">
+      ${view.outputs.map(output => {
+        const active = output.id === view.outputId;
+        return `<button type="button" class="notchfolk-output-button${active ? ' active' : ''}" data-action="media/set-output" data-id="${output.id}" data-output-id="${output.id}" aria-pressed="${active}">${esc(output.name)}</button>`;
+      }).join('')}
+    </div>
+    ${mediaChoose(view)}${mediaProgress(view)}${mediaTransport(view)}
+  </div>`;
+}
+
+function setMediaFragment(node, html, context) {
+  const resolved = resolveAssetReferences(html, context.assetUrl);
+  if (context.guardControls) assertControlMarkup(resolved);
+  node.innerHTML = resolved;
+}
+
+function setMediaDisabled(node, disabled) {
+  if (!node) return;
+  node.disabled = disabled;
+  node.setAttribute('aria-disabled', String(disabled));
+  if (disabled) node.setAttribute('disabled', '');
+  else node.removeAttribute('disabled');
+  node.style.opacity = disabled ? '.45' : '1';
+}
+
+function updateMedia(el, state, context, rendered) {
+  const view = mediaView(state, state.nowMs);
+  if (!view.available || !view.track) return;
+  const mode = view.mode;
+  const text = (selector, value) => {
+    const node = el.querySelector(selector);
+    if (node) node.textContent = value;
+  };
+  text('[data-media-title]', view.track.title);
+  text('[data-media-artist]', `${view.track.artist} · ${view.track.year}`);
+  const cover = el.querySelector('[data-media-cover]');
+  if (cover) cover.src = context.assetUrl(view.track.cover);
+  const choose = el.querySelector('[data-action="media/choose"]');
+  if (choose) choose.value = view.track.id;
+  const [elapsed, remaining] = mediaTimes(view);
+  text('[data-media-elapsed]', elapsed);
+  text('[data-media-remaining]', remaining);
+  const seek = el.querySelector('[data-action="media/seek"]');
+  if (seek) seek.value = view.lengthMs > 0 ? Math.min(1, Math.max(0, view.positionMs / view.lengthMs)) : 0;
+  const play = el.querySelector('[data-media-play]');
+  if (play) {
+    play.setAttribute('aria-label', view.playing ? 'Pause' : 'Play');
+    setMediaFragment(play, img(view.playing ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic', 18), context);
+  }
+  const dismiss = el.querySelector('[data-media-dismiss]');
+  setMediaDisabled(dismiss, view.playing);
+  if (dismiss) dismiss.hidden = view.playing;
+  setMediaDisabled(el.querySelector('[data-action="media/previous"]'), view.tracks.length < 2);
+  setMediaDisabled(el.querySelector('[data-action="media/next"]'), view.tracks.length < 2);
+  for (const node of el.querySelectorAll('[data-mode-button]')) {
+    const active = node.dataset.modeButton === mode;
+    const lyrics = node.dataset.modeButton === 'lyrics';
+    node.setAttribute('aria-pressed', String(active));
+    node.setAttribute('aria-label', lyrics
+      ? active ? 'Hide lyrics' : 'Show lyrics'
+      : active ? 'Back to the player' : 'Volume and output');
+    node.classList.toggle('on', active);
+    const icon = lyrics
+      ? active ? 'notchfolk-lyrics-fill' : 'notchfolk-lyrics'
+      : active ? 'notchfolk-output-fill' : 'notchfolk-output';
+    setMediaFragment(node, img(icon, 16), context);
+  }
+  const karaoke = el.querySelector('[data-media-karaoke]');
+  if (karaoke) {
+    karaoke.setAttribute('aria-pressed', String(view.karaoke));
+    karaoke.classList.toggle('on', view.karaoke);
+  }
+  const volume = el.querySelector('[data-action="media/set-volume"]');
+  if (volume) volume.value = view.volume;
+  text('[data-media-volume-text]', view.muted ? 'Muted' : `${Math.round(view.volume * 100)}%`);
+  const mute = el.querySelector('[data-media-mute]');
+  if (mute) {
+    mute.setAttribute('aria-label', view.muted ? 'Unmute' : 'Mute');
+    mute.setAttribute('aria-pressed', String(view.muted));
+    setMediaFragment(mute, img(view.muted ? 'notchfolk-speaker-off-symbolic' : 'notchfolk-speaker-2-symbolic', 18), context);
+  }
+  for (const node of el.querySelectorAll('[data-output-id]')) {
+    const active = node.dataset.outputId === view.outputId;
+    node.setAttribute('aria-pressed', String(active));
+    node.classList.toggle('active', active);
+  }
+  if (rendered.trackId !== view.track.id) {
+    const container = el.querySelector('[data-media-lyrics]');
+    if (container) setMediaFragment(container, mediaLyricLines(view), context);
+    rendered.trackId = view.track.id;
+  }
+  for (const node of el.querySelectorAll('[data-lyric-index]')) {
+    const active = Number(node.dataset.lyricIndex) === view.lyricIndex;
+    node.setAttribute('aria-pressed', String(active));
+    if (active) node.setAttribute('data-active', '1');
+    else node.removeAttribute('data-active');
+    node.classList.toggle('active', active);
+    node.classList.toggle('plain', !active);
+  }
+}
+
+function mediaPage(state, context) {
+  const view = mediaView(state, state.nowMs);
+  const mode = view.mode;
+  const html = !view.available ? '<div class="notchfolk-media-empty">No local track</div>'
+    : mode === 'lyrics' ? mediaLyrics(view, mode)
+      : mode === 'audio' ? mediaAudio(view, mode)
+        : mediaPlayer(view, mode);
+  const rendered = {trackId: view.track?.id ?? null};
+  return {
+    html,
+    update: (el, nextState, nextContext) => updateMedia(el, nextState, nextContext, rendered),
+  };
+}
+
+function music(state, context) {
+  return mediaPage(state, context);
 }
 
 
@@ -678,44 +887,8 @@ function camera() {
 }
 
 /* ── pages/lyrics.js ───────────────────────────────────────────────────────── */
-function lyrics() {
-  const lines = ['I keep the porch light on', 'for a car that never turns', 'and the radio plays', 'the same three chords', 'like it knows the words', 'better than I do'];
-  const bars = [5, 9, 6, 11].map(h => `<div class="notchfolk-bar" style="height:${h}px"></div>`).join('');
-  return { html: `<div class="notchfolk-page notchfolk-lyrics-layout st-box" style="width:100%;height:100%">
-    <div class="notchfolk-lyrics-side st-box-v">
-      <div class="notchfolk-player-top st-box">
-        <div class="notchfolk-player-art st-bin" style="width:64px;height:64px;flex:none">
-          <img src="covers/bleachers.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">
-          <div class="notchfolk-app-badge">${img('notchfolk-music', 10)}</div>
-        </div>
-        <div class="notchfolk-player-texts st-box-v" style="flex:1 1 auto;min-width:0">
-          <span class="notchfolk-side-title">Modern Girl</span>
-          <span class="notchfolk-side-artist">Bleachers</span>
-          <div class="notchfolk-bars notchfolk-side-bars st-box" style="align-items:flex-end">${bars}</div>
-        </div>
-      </div>
-      <div class="notchfolk-player-progress st-box" style="width:100%">
-        <span class="notchfolk-time">1:12</span>
-        <div class="notchfolk-slider st-fill st-bin"><div class="notchfolk-slider-track" style="position:absolute;left:0;right:0;top:7px;height:2px"></div><div class="notchfolk-slider-fill" style="position:absolute;left:0;top:7px;height:2px;width:31%"></div><div class="notchfolk-slider-knob" style="position:absolute;left:calc(31% - 4px);top:3px;width:8px;height:10px"></div></div>
-        <span class="notchfolk-time notchfolk-time-end">−2:41</span>
-      </div>
-      <div class="notchfolk-lyrics-controls st-box" style="width:100%">
-        <span class="notchfolk-pill notchfolk-mode-toggle notchfolk-active">${img('notchfolk-lyrics', 14)}</span>
-        <div class="notchfolk-transport st-box" style="flex:1 1 auto;justify-content:center">
-          <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Previous">${img('notchfolk-backward-symbolic', 18)}</button>
-          <button class="notchfolk-button notchfolk-button-round st-button" aria-label="Play">${img('notchfolk-pause-symbolic', 18)}</button>
-          <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Next">${img('notchfolk-forward-symbolic', 18)}</button>
-        </div>
-        <button class="notchfolk-button notchfolk-button-flat st-button" aria-label="Volume and output">${img('notchfolk-output', 16)}</button>
-      </div>
-    </div>
-    <div class="notchfolk-lyrics st-bin" style="flex:1 1 auto;min-width:0">
-      <div class="notchfolk-lyrics-column st-box-v" style="width:100%;height:100%;gap:0;justify-content:center">
-        <div class="notchfolk-lyrics-scroll st-box-v" style="gap:2px">
-          ${lines.map((l, i) => `<span class="notchfolk-lyric-line${i === 3 ? '' : ' plain'}"${i === 3 ? ' data-active="1"' : ''}>${esc(l)}</span>`).join('')}
-        </div>
-      </div>
-    </div></div>` };
+function lyrics(state, context) {
+  return mediaPage(state, context);
 }
 
 /* ── pages/phone.js ────────────────────────────────────────────────────────── */
@@ -968,6 +1141,8 @@ function agents() {
     </div></div>` };
 }
 
+const mediaLayout = state => state.media.mode + ':' + state.media.dismissed;
+
 export const PAGES = {
   water: { w: 962, h: 192, page: water },
   timer: { w: 983, h: 184, page: timer },
@@ -978,13 +1153,13 @@ export const PAGES = {
   notifications: { w: 983, h: 184, page: notifications },
   tasks: { w: 983, h: 184, page: tasks },
   calendar: { w: 983, h: 184, page: calendar },
-  music: { w: 1108, h: 226, page: music },
+  music: { w: 1108, h: 226, page: music, layout: mediaLayout },
   usage: { w: 1280, h: 236, page: usage },
   weather: { w: 1065, h: 335, page: weather },
   terminal: { w: 500, h: 246, page: terminal },
   calories: { w: 900, h: 260, page: calories },
   camera: { w: 500, h: 300, page: camera },
-  lyrics: { w: 480, h: 300, page: lyrics },
+  lyrics: { w: 480, h: 300, page: lyrics, layout: mediaLayout },
   phone: { w: 720, h: 260, page: phone },
   call: { w: 700, h: 240, page: call },
   clips: { w: 966, h: 200, page: clips },
@@ -997,6 +1172,9 @@ export const PAGES = {
 export function mount(el, name, context = createDemoContext({initialState: {page: canonicalPage(name)}})) {
   const page = PAGES[name];
   if (!page) { el.textContent = `no page: ${name}`; return () => {}; }
+  if (name === 'lyrics' && context.getState().media.mode !== 'lyrics') {
+    context.dispatch({type: 'media/mode', mode: 'lyrics'});
+  }
   const select = state => page.select ? page.select(state) : state;
   let disposed = false;
   let disposePage = () => {};

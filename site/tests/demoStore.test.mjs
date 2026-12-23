@@ -97,7 +97,7 @@ test('fixtures contain complete local domains and canonical defaults', () => {
   assert.equal(state.nowMs, FIXTURE_NOW_MS);
   assert.equal(state.open, true);
   assert.equal(state.page, 'music');
-  assert.equal(state.media.status, 'Paused');
+  assert.equal(state.media.status, 'Playing');
   assert.equal(state.media.tracks.length, 2);
   assert.ok(state.media.tracks.every(track => track.lengthMs > 0));
   assert.deepEqual([...new Set(state.media.tracks.map(track => track.cover))], ['covers/bleachers.png']);
