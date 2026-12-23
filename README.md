@@ -34,7 +34,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Hello greeting.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/music.png" alt="Music page: Merry Christmas, Please Don't Call by Bleachers at 0:15, with Karaoke" width="100%"><br>
+<img src="docs/images/music.png?v=20261223" alt="Music page: Kenangan Terindah by SAMSONS at 0:33, with Karaoke" width="100%"><br>
 <b>Music.</b>
 </td>
 </tr>
