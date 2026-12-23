@@ -67,7 +67,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/weather.png" alt="Weather page: Bogor conditions, hourly temperature chart, five-day forecast and a recent earthquake" width="100%"><br>
+<img src="docs/images/weather.png?v=20261223" alt="Weather page: Bogor at 27.0 °C with light rain, hourly temperature chart, five-day forecast and a recent earthquake" width="100%"><br>
 <b>Weather.</b>
 </td>
 <td width="50%" valign="top" align="center">
