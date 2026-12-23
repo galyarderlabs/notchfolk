@@ -50,7 +50,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Synced lyrics.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/call.png" alt="A Telegram voice call in the island: 0:08, with Mute and Open" width="100%"><br>
+<img src="docs/images/call.png?v=20261223" alt="A Telegram voice call in the island: 0:11, with Mute and Open call" width="100%"><br>
 <b>Calls.</b>
 </td>
 </tr>
