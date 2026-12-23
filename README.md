@@ -87,8 +87,8 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/command.png" alt="The install command running: sudo pacman -S --needed vlc, asking to proceed" width="100%"><br>
-<b>Installs and fixes things.</b>
+<img src="docs/images/ai-agents.png" alt="AI agents: chatting with Notchfolk, the assistant built into your desktop's top bar" width="100%"><br>
+<b>AI agents.</b>
 </td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/terminal.png" alt="Terminal page: the shell running notchfolkd --doctor, reporting version 1.5.0, the service running, and the voice assistant runtimes" width="100%"><br>
@@ -132,7 +132,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/approvals.png" alt="Notchfolk wants to run sudo pacman -S --needed vlc, with Deny and Run" width="100%"><br>
-<b>AI agents.</b>
+<b>Approvals.</b>
 </td>
 </tr>
 <tr>
