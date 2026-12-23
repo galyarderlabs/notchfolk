@@ -181,15 +181,6 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 </table>
 
-### Current desktop surfaces
-
-- **Look, bar, and dock:** Crystal and Clear Glass, reduced-size blur, optional Blur My Shell and overview blur, a standalone island with native Quick Settings, configurable top-bar items and menus, and an opt-in dock with Trash, running indicators, and magnification.
-- **Motion and levels:** configurable 0.25–1 s opening motion (0.55 s by default), growth-linked fades and slides that keep pace, live volume changes, and Volume/Brightness levels on the lock screen.
-- **Closed island and Home:** split activity pills, an optional date beside every activity, clickable status icons, a closed timer dial, crossed-out DND, and balanced two-row Home cards.
-- **Pages:** redesigned Timer, Calendar, Call, Devices, Notifications, Apps, Clipboard, and Vitals; vertical Clipboard with independent keyboard/mouse paste; cached cover retry and visible-only cava visualizations.
-- **Settings:** nine purpose-built pages with a Notchfolk About header, optional GNOME clock preservation, and bounded previews that cover every public setting explicitly.
-- **Installation:** the regular user installer plus a local-checkout Nix flake with NixOS and Home Manager modules.
-
 ## Usage
 
 Rest the pointer on the notch to open the island. Every gesture, shortcut
