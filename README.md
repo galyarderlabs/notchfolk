@@ -101,7 +101,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Voice assistant.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/vitals.png" alt="Vitals page: CPU load with its sparkline, temperature, cores, memory and disk bars, network and uptime" width="100%"><br>
+<img src="docs/images/vitals.png?v=20261223" alt="Vitals page: CPU 8%, memory 47%, GPU 25%, network, and disk, swap, load and uptime below" width="100%"><br>
 <b>Vitals.</b>
 </td>
 </tr>
