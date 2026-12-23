@@ -295,8 +295,8 @@ A star, a bug report or telling a friend helps just as much.
 ## License
 
 Notchfolk is a modified version of [Isle](https://github.com/zickrian/isle) by
-zickrian, used under GPL-3.0-or-later. Copyright © 2026 zickrian for the
-upstream work; Copyright © 2026 Galyarder Labs for the modifications — both
+zickrian, used under GPL-3.0-or-later. Copyright © 2026 Galyarder Labs for
+the modifications; Copyright © 2026 zickrian for the upstream work — both
 published under the same licence.
 
 Notchfolk is free software: you can redistribute it and/or modify it under the
