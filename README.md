@@ -41,6 +41,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </td>
 <td width="50%" valign="top" align="center">
 <img src="docs/images/music.png?v=20261223" alt="Music page: Kenangan Terindah by SAMSONS at 0:33, with Karaoke" width="100%"><br>
+<img src="docs/images/karaoke.png?v=20261223" alt="Karaoke in the closed island: the line being sung, But you won't need it anymore, between the cover and the wave" width="100%"><br>
 <b>Music.</b>
 </td>
 </tr>
@@ -165,16 +166,6 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <img src="docs/images/alert-telegram.png" alt="Alert: a Telegram message from Raka, invoice received, thanks" width="100%"><br>
 <img src="docs/images/alert-charging.png" alt="Alert: charging, charger connected, 57%" width="100%"><br>
 <b>Alerts.</b>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/karaoke.png" alt="Karaoke in the closed island: the line being sung centred between the cover and the wave" width="100%"><br>
-<b>Karaoke.</b>
-</td>
-<td width="50%" valign="top" align="center">
-<img src="docs/images/conversation.png" alt="Chatting with the AI: it remembers the unfinished filmcraft build after four hours" width="100%"><br>
-<b>Speak or type, and talk it through.</b><br>Conversation
 </td>
 </tr>
 <tr>
