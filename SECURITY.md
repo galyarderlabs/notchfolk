@@ -73,8 +73,6 @@ connects to the network only for these:
 When ChatGPT can't be asked (offline, signed out), its limits are read from
 Codex's own logs on this computer, with no network at all.
 
-The Notchfolk website demo runs entirely in the browser with memory-only fixtures. GitHub Pages serves same-origin static HTML, JavaScript, CSS, fonts, icons, and cover images; the demo sends no fixture state, credentials, notifications, calendar events, or provider requests and opens no D-Bus or phone connection. External repository, release, issue, and coffee links are followed only when the visitor chooses them. The install-command Copy button uses the browser Clipboard API only after that explicit gesture.
-
 ## What stays on your computer
 
 - The clipboard history, shelf, reminders, calendar events kept in Notchfolk (with
