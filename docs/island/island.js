@@ -1,75 +1,6 @@
 /* Notchfolk island for the web: real DOM structure and class names from gnome-extension/src, styled by
    gnome-extension/stylesheet.css (ported in real-island.css). */
 (function(){
-  const contexts=new WeakMap();
-  const cleanups=new WeakMap();
-  const generations=new WeakMap();
-  const resizeObservers=new WeakMap();
-  const visibilityObservers=new WeakMap();
-  const suspended=new WeakSet();
-
-  function clearCycle(root){
-    if(root._nfkCycle===undefined||root._nfkCycle===null) return;
-    clearInterval(root._nfkCycle);
-    root._nfkCycle=null;
-  }
-  function invalidate(root){
-    const generation=(generations.get(root)||0)+1;
-    generations.set(root,generation);
-    const cleanup=cleanups.get(root);
-    if(cleanup) cleanup();
-    cleanups.delete(root);
-    return generation;
-  }
-  function suspend(root){
-    suspended.add(root);
-    invalidate(root);
-    clearCycle(root);
-    resizeObservers.get(root)?.disconnect();
-  }
-  function remove(root){
-    suspend(root);
-    visibilityObservers.get(root)?.disconnect();
-    visibilityObservers.delete(root);
-    resizeObservers.delete(root);
-    contexts.delete(root);
-  }
-  function observeResize(root){
-    if(suspended.has(root)) return;
-    const slot=root.parentElement;
-    if(!slot||!window.ResizeObserver) return;
-    let observer=resizeObservers.get(root);
-    if(!observer){
-      observer=new window.ResizeObserver(()=>fit(slot));
-      resizeObservers.set(root,observer);
-    }
-    observer.observe(slot.parentElement||slot);
-  }
-  function observeVisibility(root){
-    if(root.isConnected===false||!window.IntersectionObserver) return;
-    let observer=visibilityObservers.get(root);
-    if(!observer){
-      observer=new window.IntersectionObserver(entries=>{
-        const entry=entries.at(-1);
-        if(!entry||entry.target!==root) return;
-        if(entry.isIntersecting){
-          if(entry.target.isConnected===false){ remove(root); return; }
-          if(!suspended.has(root)) return;
-          suspended.delete(root);
-          render(root);
-          observeResize(root);
-          observeVisibility(root);
-        }else if(entry.target.isConnected===false){
-          remove(root);
-        }else if(!suspended.has(root)){
-          suspend(root);
-        }
-      });
-      visibilityObservers.set(root,observer);
-    }
-    observer.observe(root);
-  }
-
   const ICONS='icons/';
   // Exactly the tabs of gnome-extension/src/expanded.js TABS, in its order.
   const TABS=[['call','notchfolk-phone.svg','Call'],['music','notchfolk-music.svg','Music'],
@@ -555,9 +486,6 @@
   const PAGE_H={music:226,lyrics:184,timer:184,tasks:184,weather:335,vitals:247,call:184,usage:246,devices:197,shelf:200,notifications:184,agents:240,calendar:184,phone:184,router:388,apps:192,calories:184,water:192,prayer:229,terminal:308,camera:330};
   const PAGE_W={music:1108,lyrics:983,timer:983,tasks:983,weather:1065,vitals:1050,call:983,usage:1280,devices:966,shelf:966,notifications:983,agents:983,calendar:983,phone:983,router:1107,apps:962,calories:983,water:962,prayer:1105,terminal:1114};
   function render(root){
-    if(suspended.has(root)) return;
-    const generation=invalidate(root);
-    clearCycle(root);
     const open=root.dataset.open==='1';
     const page=root.dataset.page||'music';
     const tabs=TABS.map(([id,f,l])=>{
@@ -580,23 +508,7 @@
     </div>`;
     { const realEl=root.querySelector('.nfk-page .nfk-real');
       if(realEl){ const nm=realEl.dataset.real;
-        (window.NFK_REAL?Promise.resolve(window.NFK_REAL):import('./real.js')).then(m=>{
-          if(generations.get(root)!==generation||suspended.has(root)||realEl.isConnected===false) return;
-          const page=m.canonicalPage(nm);
-          let context=contexts.get(root);
-          if(!context){
-            context=m.createDemoContext({initialState:{page,open:root.dataset.open==='1'}});
-            contexts.set(root,context);
-          }
-          if(context.getState().page!==page) context.dispatch({type:'island/page',page});
-          context.dispatch({type:root.dataset.open==='1'?'island/open':'island/close'});
-          const cleanup=m.mount(realEl,nm,context);
-          if(generations.get(root)!==generation||suspended.has(root)||realEl.isConnected===false){
-            cleanup();
-            return;
-          }
-          cleanups.set(root,cleanup);
-        }).catch(e=>console.log('real mount',e)); } }
+        (window.NFK_REAL?Promise.resolve(window.NFK_REAL):import('./real.js')).then(m=>m.mount(realEl,nm)).catch(e=>console.log('real mount',e)); } }
     root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();root.dataset.page=b.dataset.tab;render(root);}));
     // the notch is only so wide: keep the open page's tab in view, the way the extension scrolls its header
     { const tabsEl=root.querySelector('.nfk-tabs'), activeEl=tabsEl&&tabsEl.querySelector('.nfk-tab.checked');
@@ -606,6 +518,7 @@
     if(page==='shelf'){ const t2=root.dataset.shelfTab||'clip', wrap=root.querySelector('.nfk-page');
       if(wrap){ wrap.style.width=(t2==='files'?1098:983)+'px'; wrap.style.height='216px'; } }
     if(root.dataset.cycle==='1'){
+      clearInterval(root._nfkCycle);
       root._nfkCycle=setInterval(()=>{
         const n=(parseInt(root.dataset.step||'1',10)%5)+1;
         root.dataset.step=String(n); render(root);
@@ -645,18 +558,10 @@
       slot.style.overflow='hidden';
       slot.appendChild(el); render(el);
       requestAnimationFrame(()=>fit(slot)); setTimeout(()=>fit(slot),120);
-      observeResize(el);
-      observeVisibility(el);
+      if(window.ResizeObserver) new ResizeObserver(()=>fit(slot)).observe(slot.parentElement||slot);
     });
   }
-  function mountAll(){
-    document.querySelectorAll('.nfk-i').forEach(root=>{
-      render(root);
-      observeResize(root);
-      observeVisibility(root);
-    });
-    mountSlots();
-  }
+  function mountAll(){ document.querySelectorAll('.nfk-i').forEach(render); mountSlots(); }
   window.NotchfolkIsland={
     mountAll,
     apply(root,{page,open}){ if(page)root.dataset.page=page; if(open!==undefined)root.dataset.open=open?'1':'0'; render(root); },

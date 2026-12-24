@@ -19,11 +19,12 @@ test('About packages and shows the Notchfolk logo, name, and version', () => {
     assert.ok(prefs.includes("label: 'Notchfolk'"), 'About does not show the Notchfolk name');
     assert.ok(prefs.includes("this.metadata['version-name']"), 'About does not show the installed version');
     assert.ok(prefs.includes('pixel_size: 56'), 'About logo has no explicit presentational size');
+    assert.ok(prefs.includes('A little world in your notch'), 'About does not show the short description');
 });
 
 test('Settings does not present Notchfolk as a modified Isle UI', () => {
     assert.ok(!prefs.includes('A modified version of Isle'));
     assert.ok(!/modified version of Isle/i.test(prefs));
-    assert.ok(prefs.includes('© 2026 zickrian and Galyarder Labs'));
+    assert.ok(prefs.includes('© 2026 Galyarder Labs and zickrian'));
     assert.ok(prefs.includes('free software under the GPL'));
 });

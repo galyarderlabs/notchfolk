@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
+// Copyright (C) 2026 zickrian
 
 // Notchfolk's Settings window: GSettings for the island and the assistant, plus what notchfolkd keeps itself
 // (timer lengths, clipboard history, AI models), over D-Bus.
@@ -82,6 +82,9 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const names = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 2, valign: Gtk.Align.CENTER});
         names.append(new Gtk.Label({label: 'Notchfolk', css_classes: ['title-2'], xalign: 0}));
         names.append(new Gtk.Label({label: this.metadata['version-name'] ?? '', css_classes: ['dim-label'], xalign: 0}));
+        names.append(new Gtk.Label({label: 'A little world in your notch — music, calendar, focus, tasks ' +
+            'and an AI assistant, living in a glass island at the top of your screen.',
+            css_classes: ['dim-label'], wrap: true, xalign: 0}));
         header.append(names);
         const top = new Adw.PreferencesGroup();
         top.add(header);
@@ -124,7 +127,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         reset.add(resetRow);
         page.add(reset);
         const credits = new Adw.PreferencesGroup();
-        credits.add(new Gtk.Label({label: '© 2026 zickrian and Galyarder Labs; free software under the GPL.',
+        credits.add(new Gtk.Label({label: '© 2026 Galyarder Labs and zickrian; free software under the GPL.',
             css_classes: ['dim-label', 'caption'], wrap: true, justify: Gtk.Justification.CENTER}));
         page.add(credits);
         return page;

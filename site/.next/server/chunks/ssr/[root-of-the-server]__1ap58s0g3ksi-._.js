@@ -1,0 +1,3 @@
+module.exports=[71381,a=>{"use strict";var b=a.i(75403),c=a.i(2157),d=a.i(50227);a.s(["default",0,function(){let a=(0,c.readFileSync)(d.default.join(process.cwd(),"..","CHANGELOG.md"),"utf8");return(0,b.jsxs)("main",{children:[(0,b.jsx)("h1",{children:"Notchfolk changelog"}),(0,b.jsx)("pre",{children:a})]})}])},2157,(a,b,c)=>{b.exports=a.x("node:fs",()=>require("node:fs"))},50227,(a,b,c)=>{b.exports=a.x("node:path",()=>require("node:path"))},72782,function(a){a.n(a.i(71381))}];
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__1ap58s0g3ksi-._.js.map

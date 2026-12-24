@@ -6,9 +6,6 @@
 
 import {DesktopAppInfo} from './appInfo.js';
 import {nowMs} from './format.js';
-import {msUntilLineAt, msUntilSecondTurnsAt, positionMsAt} from './playbackRules.js';
-
-export {lengthMs, lineIndexAt} from './playbackRules.js';
 
 /** Whether a player is up and playing right now. */
 export function isPlaying(nowPlaying) {
@@ -25,19 +22,61 @@ export function showsClosed(nowPlaying) {
     return hasTrack(nowPlaying) && !nowPlaying.resting;
 }
 
+/** The speed it plays at; 0 while notchfolkd sees it buffering, though the player says it plays. */
+function rateOf(nowPlaying) {
+    return nowPlaying.rate ?? 1;
+}
+
 /** The playback position now (ms), advanced in real time from the daemon's last sample while playing. */
 export function positionMs(nowPlaying) {
-    return positionMsAt(nowPlaying, nowMs());
+    if (!nowPlaying?.available)
+        return 0;
+    let position = nowPlaying.position_us / 1000;
+    if (nowPlaying.status === 'Playing')
+        position += (nowMs() - nowPlaying.sampled_at_ms) * rateOf(nowPlaying);
+    const length = nowPlaying.length_us / 1000;
+    return length > 0 ? Math.min(Math.max(position, 0), length) : Math.max(position, 0);
+}
+
+/** The track's length in ms, 0 when unknown. */
+export function lengthMs(nowPlaying) {
+    return (nowPlaying?.length_us ?? 0) / 1000;
+}
+
+/** Index of the line being sung at `position`, or -1 before the first line. */
+export function lineIndexAt(lines, position) {
+    let low = 0;
+    let high = lines.length - 1;
+    let found = -1;
+    while (low <= high) {
+        const middle = (low + high) >> 1;
+        if (lines[middle].time_ms <= position) {
+            found = middle;
+            low = middle + 1;
+        } else {
+            high = middle - 1;
+        }
+    }
+    return found;
 }
 
 /** Milliseconds until the line after `index` starts at the current playback speed, or null if none (or stalled). */
 export function msUntilLine(nowPlaying, lines, index) {
-    return msUntilLineAt(nowPlaying, lines, index, nowMs());
+    const next = lines[index + 1];
+    const rate = rateOf(nowPlaying);
+    if (!next || !(rate > 0))
+        return null;
+    return Math.max(0, (next.time_ms - positionMs(nowPlaying)) / rate);
 }
 
 /** Milliseconds until the elapsed or remaining whole second shown turns at the current speed, or null if stalled. */
 export function msUntilSecondTurns(nowPlaying) {
-    return msUntilSecondTurnsAt(nowPlaying, nowMs());
+    const rate = rateOf(nowPlaying);
+    if (!(rate > 0))
+        return null;
+    const position = positionMs(nowPlaying);
+    const left = lengthMs(nowPlaying) - position;
+    return Math.min(1000 - position % 1000, left > 0 ? left % 1000 || 1000 : Infinity) / rate;
 }
 
 /** The playing app per player, looked up once: `desktop_entry|identity`. */
