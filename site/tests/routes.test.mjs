@@ -149,5 +149,5 @@ test('control inventory records browser evidence and remaining verification boun
   assert.match(inventory, /184\/184 enabled control keys/);
   assert.match(inventory, /synthetic `document\.hidden\/visibilitychange`/);
   assert.match(inventory, /External AUR publication \| Not run/);
-  assert.match(inventory, /Landing parity \| Pending/);
+  assert.match(inventory, /Landing parity \| Passed with limits/);
 });

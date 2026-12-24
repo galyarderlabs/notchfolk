@@ -131,4 +131,4 @@ Tasks 1–11 and the automated gates use Node/VM/fake-DOM/SSR/static-build evide
 | Manual GNOME verification | Not run | Separate canonical GNOME environment and manual checklist. |
 | Interactive browser verification | Passed with limits | Approved Playwright 1.66.1 and Chromium 161.0.8219.4 under `/tmp`: 17 checkpoints and 184/184 enabled control keys, with zero diagnostic errors. Offscreen used real IntersectionObserver; hidden used synthetic `document.hidden/visibilitychange` because headless Chromium exposes no native visibility CDP command. |
 | External AUR publication | Not run | Separate maintainer release process; no package was published here. |
-| Landing parity | Pending | Separate approved landing-parity task and comparison evidence. |
+| Landing parity | Passed with limits | See `docs/island/demo/landing-verification.md`: site tests, build/lint/typecheck, mobile 390px + desktop browser evidence; no manual GNOME verification. |

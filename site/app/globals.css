@@ -2,6 +2,7 @@
 /* Copyright (C) 2026 Galyarder Labs */
 
 @import "../components/island/island.css";
+@import "../components/landing/landing.css";
 @import "tailwindcss";
 
 @font-face {
@@ -30,6 +31,22 @@ main {
   max-width: 72rem;
   margin: 0 auto;
   padding: 4rem 1.5rem;
+}
+
+main.nf-main {
+  max-width: 1180px;
+  padding-top: 0;
+  padding-bottom: 4rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 img {

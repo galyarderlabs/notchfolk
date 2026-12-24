@@ -4,6 +4,7 @@
 const docsIcon = (name) => ({ name: `icons/${name}`, source: `docs/icons/${name}` });
 const extensionIcon = (name) => ({ name: `icons/${name}`, source: `gnome-extension/icons/${name}` });
 const docsCover = (name) => ({ name: `covers/${name}`, source: `docs/covers/${name}` });
+const docsImage = (name) => ({ name: `images/${name}`, source: `docs/images/${name}` });
 
 const webIcons = [
   'notchfolk-apps.svg',
@@ -87,6 +88,15 @@ export const assetManifest = [
   { name: 'fonts/Inter-LICENSE.txt', source: 'data/fonts/Inter-LICENSE.txt' },
   ...webIcons.map(docsIcon),
   ...extensionIcons.map(extensionIcon),
+  docsImage('banner.png'),
+  docsImage('glass.png'),
+  docsImage('music.png'),
+  docsImage('lyrics.png'),
+  docsImage('notifications.png'),
+  docsImage('calendar.png'),
+  docsImage('devices.png'),
+  docsImage('usage.png'),
+  docsImage('apps.png'),
   docsCover('avatar.png'),
   docsCover('bleachers.png'),
 ];
