@@ -3,7 +3,7 @@
 'use client';
 
 import Image from 'next/image';
-import {useId, useSyncExternalStore, type KeyboardEvent} from 'react';
+import {useEffect, useId, useRef, useSyncExternalStore, type KeyboardEvent} from 'react';
 import {availablePages} from '../../../docs/island/demo/pages.js';
 import {VanillaPage} from './VanillaPage';
 import type {IslandContext} from './types';
@@ -31,11 +31,41 @@ const TAB_DETAILS = {
   camera: {label: 'Camera', icon: 'notchfolk-camera'},
 } as const;
 
-export function IslandFrame({context, label}: {context: IslandContext; label: string}) {
+export function IslandFrame({context, label, frameId}: {context: IslandContext; label: string; frameId?: string}) {
+  const frameRef = useRef<HTMLElement>(null);
   const state = useSyncExternalStore(context.subscribe, context.getState, context.getState);
   const reactId = useId();
-  const id = `nfk${reactId.replace(/:/g, '')}`;
+  const id = frameId ?? `nfk${reactId.replace(/:/g, '')}`;
   const pages = availablePages(state);
+  // The island is a desktop-width surface. On narrow screens it scales
+  // down whole, like the old landing, instead of clipping its tabs.
+  useEffect(() => {
+    const frame = frameRef.current;
+    const shell = frame?.querySelector<HTMLElement>('.nfk-shell');
+    if (!frame || !shell) return;
+    let raf = 0;
+    const fit = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        shell.style.transform = '';
+        frame.style.height = '';
+        const natural = shell.scrollWidth;
+        const avail = frame.clientWidth;
+        if (natural > avail && avail > 0) {
+          const scale = avail / natural;
+          shell.style.transformOrigin = 'top left';
+          shell.style.transform = `scale(${scale})`;
+          frame.style.height = `${Math.ceil(shell.scrollHeight * scale)}px`;
+        }
+      });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(frame);
+    const mo = new MutationObserver(fit);
+    mo.observe(shell, {childList: true, subtree: true});
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); };
+  }, [state.open, state.page]);
   const tabId = (page: string) => `${id}-${page}-tab`;
   const panelId = (page: string) => `${id}-${page}-panel`;
   const selectPage = (page: string) => context.dispatch({type: 'island/page', page});
@@ -54,7 +84,7 @@ export function IslandFrame({context, label}: {context: IslandContext; label: st
   };
 
   if (!state.open) {
-    return <section id={id} className="nfk-i" aria-label={label}>
+    return <section id={id} ref={frameRef} tabIndex={-1} data-demo-island={frameId} className="nfk-i" aria-label={label}>
       <div className="nfk-shell nfk-real" data-frame={label}>
         <button type="button" className="nfk-compact" aria-label={`Open ${label}`}
           onClick={() => context.dispatch({type: 'island/open'})}>
@@ -66,7 +96,7 @@ export function IslandFrame({context, label}: {context: IslandContext; label: st
     </section>;
   }
 
-  return <section id={id} className="nfk-i" aria-label={label}>
+  return <section id={id} ref={frameRef} tabIndex={-1} data-demo-island={frameId} className="nfk-i" aria-label={label}>
     <div className="nfk-shell nfk-real" data-frame={label}>
       <header className="notchfolk-header nfk-bar">
         <span className="notchfolk-header-clock">Notchfolk</span>

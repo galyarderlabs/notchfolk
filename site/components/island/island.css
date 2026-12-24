@@ -24,8 +24,7 @@
 .nfk-i {
   display: block;
   max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
   background: rgba(28, 28, 30, 0.92);

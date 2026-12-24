@@ -14,9 +14,8 @@ const read = (name) => readFileSync(path.join(siteRoot, name), 'utf8');
 
 test('routes use real release content and canonical assets', () => {
   const page = read('app/page.tsx');
-  assert.match(page, /1\.9\.0/);
-  assert.match(page, /Linux\/GNOME/);
-  assert.match(page, /assetPath\('icon\.svg'\)/);
+  assert.match(page, /RELEASE\.version/);
+  assert.match(page, /Linux \(GNOME Shell 46/);
   const changelog = read('app/changelog/page.tsx');
   assert.match(changelog, /CHANGELOG\.md/);
   assert.match(changelog, /readFileSync/);
@@ -38,11 +37,11 @@ test('layout and styles use the canonical font', () => {
   assert.match(css, /\/notchfolk\/_next\/static\/media\/fonts\/InterVariable\.ttf/);
 });
 
-test('the minimal route mounts two independent client islands', () => {
+test('the landing route mounts the hero demo island', () => {
   const page = read('app/page.tsx');
-  assert.match(page, /IslandDemo/);
-  assert.match(page, /1\.9\.0/);
-  assert.match(page, /Linux\/GNOME/);
+  assert.match(page, /HeroDemo/);
+  assert.match(page, /RELEASE\.version/);
+  assert.match(page, /Linux \(GNOME Shell 46/);
   const demo = read('components/island/IslandDemo.tsx');
   assert.ok((demo.match(/createDemoContext/g) ?? []).length >= 2);
   assert.equal((demo.match(/useState\(\(\) => createDemoContext/g) ?? []).length, 2);
@@ -92,7 +91,7 @@ test('client sources and styles preserve the runtime boundary', () => {
   assert.match(layout, /<link rel="stylesheet" href=\{assetPath\('island\/real-scoped\.css'\)\} \/>/);
   assert.ok(assetManifest.some(entry => entry.name === 'island/real-scoped.css' && entry.source === 'docs/island/real-scoped.css'));
   const island = read('components/island/island.css');
-  assert.match(island, /overflow-x:\s*auto/);
+  assert.match(island, /overflow:\s*hidden/);
   assert.match(island, /opacity:\s*\.45/);
   assert.match(island, /prefers-reduced-motion:\s*reduce/);
   assert.match(island, /:focus-visible/);
