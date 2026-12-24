@@ -4,6 +4,8 @@
 const docsIcon = (name) => ({ name: `icons/${name}`, source: `docs/icons/${name}` });
 const extensionIcon = (name) => ({ name: `icons/${name}`, source: `gnome-extension/icons/${name}` });
 const docsCover = (name) => ({ name: `covers/${name}`, source: `docs/covers/${name}` });
+const docsImage = (name) => ({ name: `images/${name}`, source: `docs/images/${name}` });
+const docsShot = (name) => ({ name: `shots/${name}`, source: `docs/shots/${name}` });
 
 const webIcons = [
   'notchfolk-apps.svg',
@@ -89,4 +91,26 @@ export const assetManifest = [
   ...extensionIcons.map(extensionIcon),
   docsCover('avatar.png'),
   docsCover('bleachers.png'),
+  // Landing page media (docs/plans/2026-12-23-landing-parity.md). Every
+  // source below was verified to exist under docs/ before being added.
+  docsImage('banner.png'),
+  docsImage('footer.png'),
+  docsImage('notch.png'),
+  docsImage('music.png'),
+  docsShot('desktop-assistant.webp'),
+  docsShot('desktop-charging.webp'),
+  docsShot('desktop-devices.webp'),
+  docsShot('desktop-lyrics.webp'),
+  docsShot('desktop-rest.webp'),
+  docsShot('page-devices.webp'),
+  docsShot('page-lyrics.webp'),
+  docsShot('page-music.webp'),
+  docsShot('pill-charging.webp'),
+  docsShot('pill-message.webp'),
+  docsShot('pill-song.webp'),
+  docsCover('sunset.webp'),
+  docsCover('tide.webp'),
+  docsIcon('notchfolk-gemini.svg'),
+  docsIcon('notchfolk-openai.svg'),
+  docsIcon('notchfolk-sparkle-symbolic.svg'),
 ];

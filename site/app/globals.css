@@ -2,6 +2,7 @@
 /* Copyright (C) 2026 Galyarder Labs */
 
 @import "../components/island/island.css";
+@import "../components/landing/landing.css";
 @import "tailwindcss";
 
 @font-face {
@@ -19,17 +20,23 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  background: #08090b;
+  background: #000;
   color: #f5f5f7;
-  font-family: Inter, sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 main {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 4rem 1.5rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 
 img {
@@ -43,4 +50,10 @@ a {
 
 pre {
   white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
