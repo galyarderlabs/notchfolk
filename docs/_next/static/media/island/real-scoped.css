@@ -1,0 +1,1262 @@
+
+*{box-sizing:border-box !important}
+.nfk-i .nfk-real{display:block !important}
+.nfk-i .nfk-real .st-box{display:flex !important;flex-direction:row !important;align-items:center !important}
+.nfk-i .nfk-real .st-box-v{display:flex !important;flex-direction:column !important}
+.nfk-i .nfk-real .st-fill{flex:1 1 auto !important}
+.nfk-i .nfk-real .st-icon{display:block !important;flex:none !important}
+.nfk-i .nfk-real button.st-button{background:transparent;border:0 !important;font:inherit !important;color:inherit !important;cursor:pointer !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;padding:0 !important}
+.nfk-i .nfk-real img{max-width:none !important}
+.nfk-i .nfk-real{color: #ffffff !important;font-family: "Inter Variable" !important;}
+.nfk-i .nfk-real .notchfolk-compact-clock,.nfk-i .nfk-real .notchfolk-header-time,.nfk-i .nfk-real .notchfolk-recording-time,.nfk-i .nfk-real .notchfolk-timer-time,.nfk-i .nfk-real .notchfolk-stepper-value,.nfk-i .nfk-real .notchfolk-time,.nfk-i .nfk-real .notchfolk-volume-text,.nfk-i .nfk-real .notchfolk-peek-value,.nfk-i .nfk-real .notchfolk-call-duration,.nfk-i .nfk-real .notchfolk-cal-event-time,.nfk-i .nfk-real .notchfolk-cal-day,.nfk-i .nfk-real .notchfolk-usage-percent,.nfk-i .nfk-real .notchfolk-calorie-total,.nfk-i .nfk-real .notchfolk-calorie-kcal,.nfk-i .nfk-real .notchfolk-prayer-card-time,.nfk-i .nfk-real .notchfolk-calorie-ring-val,.nfk-i .nfk-real .notchfolk-prayer-card-countdown{font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-button{color: #ffffff !important;border-radius: 999px !important;padding: 6px !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-button:hover{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real .notchfolk-button:active{background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real .notchfolk-button:focus{color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-button-flat{background-color: transparent !important;}
+.nfk-i .nfk-real .notchfolk-button-round{background-color: #2c2c2e !important;padding: 8px !important;}
+.nfk-i .nfk-real .notchfolk-button-round:hover{background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-button-small{padding: 6px !important;}
+.nfk-i .nfk-real .notchfolk-pill{font-weight: 600 !important;border-radius: 999px !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-pill-small{font-size: 12px !important;padding: 5px 14px !important;color: #ffffff !important;background-color: #2c2c2e !important;}
+.nfk-i .nfk-real .notchfolk-pill-small:hover{background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-pill-small:active{background-color: #48484a !important;}
+.nfk-i .nfk-real .notchfolk-pill-accent{background-color: #0a84ff !important;}
+.nfk-i .nfk-real .notchfolk-pill-accent:hover{background-color: #2b95ff !important;}
+.nfk-i .nfk-real .notchfolk-pill-accent:active{background-color: #0071e3 !important;}
+.nfk-i .nfk-real .notchfolk-art{background-color: #2c2c2e !important;}
+.nfk-i .nfk-real .notchfolk-art-placeholder{color: rgba(255, 255, 255, 0.4) !important;}
+.nfk-i .nfk-real .notchfolk-level{height: 5px !important;border-radius: 3px !important;background-color: rgba(255, 255, 255, 0.18) !important;}
+.nfk-i .nfk-real .notchfolk-level-fill{border-radius: 3px !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-bars{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-bar{width: 3px !important;border-radius: 2px !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-empty{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-empty-icon{color: rgba(255, 255, 255, 0.35) !important;padding-bottom: 4px !important;}
+.nfk-i .nfk-real .notchfolk-empty-title{font-size: 15px !important;font-weight: 600 !important;letter-spacing: -0.1px !important;}
+.nfk-i .nfk-real .notchfolk-empty-hint{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-entry{color: #ffffff !important;font-size: 13px !important;border-radius: 999px !important;padding: 8px 14px !important;border: none !important;background-color: #1c1c1e !important;caret-color: #0a84ff !important;selection-background-color: rgba(10, 132, 255, 0.5) !important;selected-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-entry:focus{background-color: #2c2c2e !important;}
+.nfk-i .nfk-real .notchfolk-entry StLabel.hint-text{color: rgba(255, 255, 255, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-entry{color: #ffffff !important;background-color: #1c1c1e !important;}
+.nfk-i .nfk-real .notchfolk-entry:focus{background-color: #2c2c2e !important;box-shadow: none !important;}
+.nfk-i .nfk-real .notchfolk-entry StLabel.hint-text{color: rgba(255, 255, 255, 0.45) !important;}
+.nfk-i .nfk-real #panel.notchfolk-compact-bar{height: 26px !important;font-size: 13px !important;font-family: "Inter Variable" !important;font-weight: 500 !important;}
+.nfk-i .nfk-real #panel.notchfolk-notch-bar{height: 32px !important;}
+.nfk-i .nfk-real #panel.notchfolk-notch-bar.notchfolk-pill-bar{height: 36px !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button{color: #ffffff !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button:focus,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button:hover{box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.17) !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button:active,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button:checked{box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.28) !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button:active:hover,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button:checked:hover{box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.32) !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button#panelActivities .workspace-dot{background-color: #ffffff !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-recording-indicator:focus,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-recording-indicator:hover{box-shadow: inset 0 0 0 100px #d61f2d !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-recording-indicator:active,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-recording-indicator:checked{box-shadow: inset 0 0 0 100px #e02a37 !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-recording-indicator:active:hover,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-recording-indicator:checked:hover{box-shadow: inset 0 0 0 100px #e13340 !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-sharing-indicator:focus,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-sharing-indicator:hover{box-shadow: inset 0 0 0 100px #ff861a !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-sharing-indicator:active,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-sharing-indicator:checked{box-shadow: inset 0 0 0 100px #ff902e !important;}
+.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-sharing-indicator:active:hover,.nfk-i .nfk-real #panel.notchfolk-panel .panel-button.screen-sharing-indicator:checked:hover{box-shadow: inset 0 0 0 100px #ff9638 !important;}
+.nfk-i .nfk-real #panel.notchfolk-glass-bar .panel-button{text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55) !important;icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.55) !important;}
+.nfk-i .nfk-real #panel.notchfolk-compact-bar .panel-button{font-weight: 500 !important;border-width: 2px !important;-natural-hpadding: 10px !important;-minimum-hpadding: 5px !important;}
+.nfk-i .nfk-real .notchfolk-compact-row{padding: 0 !important;gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-compact-clock-side{gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-compact-clock{font-size: 15px !important;font-weight: 600 !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-compact-clock-box{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-compact-status{gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-compact-status-item{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-compact-rest-date{font-size: 15px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.9) !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-compact-status-time{font-size: 13px !important;font-weight: 600 !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-compact-recording-time{color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-compact-notification-count{color: #ff453a !important;font-size: 11px !important;font-weight: 700 !important;}
+.nfk-i .nfk-real .notchfolk-compact-assistant-button{width: 34px !important;height: 34px !important;padding: 2px !important;border-radius: 999px !important;background-color: transparent !important;}
+.nfk-i .nfk-real .notchfolk-compact-assistant-button:hover,.nfk-i .nfk-real .notchfolk-compact-assistant-button:focus{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-header-pin.on{background-color: rgba(255, 159, 10, 0.25) !important;color: #ffb748 !important;border-radius: 999px !important;}
+.nfk-i .nfk-real .notchfolk-compact-karaoke{font-size: 15px !important;font-weight: 600 !important;letter-spacing: -0.2px !important;color: rgba(255, 255, 255, 0.9) !important;}
+.nfk-i .nfk-real .notchfolk-compact-karaoke-coming{color: rgba(255, 255, 255, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-compact-karaoke-button{border-radius: 8px !important;padding: 2px 6px !important;}
+.nfk-i .nfk-real .notchfolk-compact-karaoke-button:hover,.nfk-i .nfk-real .notchfolk-compact-karaoke-button:focus{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-karaoke-toggle.on{background-color: rgba(255, 159, 10, 0.25) !important;color: #ffb748 !important;}
+.nfk-i .nfk-real .notchfolk-compact-in-bar .notchfolk-compact-row{padding: 0 !important;gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-compact-in-bar .notchfolk-compact-clock-side{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-compact-in-bar .notchfolk-compact-status{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-compact-in-bar .notchfolk-compact-clock{font-size: 14px !important;letter-spacing: -0.1px !important;}
+.nfk-i .nfk-real .notchfolk-compact-in-bar .notchfolk-compact-rest-date{font-size: 14px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.9) !important;letter-spacing: -0.1px !important;}
+.nfk-i .nfk-real .notchfolk-compact-in-bar .notchfolk-compact-status-time{font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-compact-in-bar .notchfolk-compact-assistant-button{width: 30px !important;height: 30px !important;padding: 1px !important;}
+.nfk-i .nfk-real .notchfolk-privacy-dots{gap: 6px !important;padding-left: 6px !important;}
+.nfk-i .nfk-real .notchfolk-privacy-dots-in-slot{padding-left: 0 !important;}
+.nfk-i .nfk-real .notchfolk-privacy-dot{width: 7px !important;height: 7px !important;border-radius: 4px !important;}
+.nfk-i .nfk-real .notchfolk-privacy-dot.camera{background-color: #34c759 !important;}
+.nfk-i .nfk-real .notchfolk-privacy-dot.microphone{background-color: #ff9f0a !important;}
+.nfk-i .nfk-real .notchfolk-privacy-dot.screenShare{background-color: #0a84ff !important;}
+.nfk-i .nfk-real .notchfolk-privacy-dot.phone{background-color: #bf5af2 !important;}
+.nfk-i .nfk-real .notchfolk-recording-dot{width: 10px !important;height: 10px !important;border-radius: 5px !important;background-color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-call-icon{color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-call-muted{color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-compact-call-time{color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-compact-call-status{color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-compact-trail{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-compact-second-time{font-size: 17px !important;font-weight: 600 !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-compact-in-bar .notchfolk-compact-second-time{font-size: 15px !important;letter-spacing: -0.1px !important;}
+.nfk-i .nfk-real .notchfolk-peek-row{padding: 0 12px !important;gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-peek-row-asks{padding: 12px 12px 0 12px !important;gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-peek-row-glow{padding: 16px 16px 0 16px !important;}
+.nfk-i .nfk-real .notchfolk-peek-icon{width: 32px !important;height: 32px !important;border-radius: 16px !important;box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real .notchfolk-peek-ring-badge{width: 22px !important;height: 22px !important;border-radius: 11px !important;}
+.nfk-i .nfk-real .notchfolk-peek-status{font-size: 12px !important;font-weight: 600 !important;padding: 3px 10px !important;border-radius: 999px !important;}
+.nfk-i .nfk-real .notchfolk-peek-title{font-size: 14px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-peek-subtitle{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-peek-code{font-family: monospace !important;font-size: 12px !important;color: rgba(255, 255, 255, 0.9) !important;margin-top: 6px !important;padding: 5px 9px !important;border-radius: 8px !important;background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-peek-actions{padding-top: 10px !important;}
+.nfk-i .nfk-real .notchfolk-corner-close{padding: 0 !important;width: 18px !important;height: 18px !important;color: rgba(255, 255, 255, 0.85) !important;background-color: #3a3a3c !important;border: 1px solid rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real .notchfolk-corner-close:hover{color: #ffffff !important;background-color: #4a4a4e !important;}
+.nfk-i .nfk-real .notchfolk-corner-close:active{background-color: #5a5a5e !important;}
+.nfk-i .nfk-real .notchfolk-peek-answered{gap: 6px !important;padding-top: 9px !important;}
+.nfk-i .nfk-real .notchfolk-peek-answered-text{font-size: 12px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-peek-allowed{color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-peek-denied{color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-peek-value{font-size: 20px !important;font-weight: 600 !important;letter-spacing: -0.5px !important;}
+.nfk-i .nfk-real .notchfolk-peek-level-box{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-peek-level-text{font-size: 12px !important;font-weight: 600 !important;min-width: 30px !important;text-align: right !important;}
+.nfk-i .nfk-real .notchfolk-voice-row{padding: 14px 16px 20px 16px !important;gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-voice-orb{border-radius: 999px !important;}
+.nfk-i .nfk-real .notchfolk-voice-heard{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;padding-bottom: 2px !important;}
+.nfk-i .nfk-real .notchfolk-voice-text{font-size: 15px !important;font-weight: 500 !important;letter-spacing: -0.1px !important;}
+.nfk-i .nfk-real .notchfolk-voice-text-dim{color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-voice-text-long{font-size: 14px !important;font-weight: 400 !important;color: rgba(255, 255, 255, 0.92) !important;}
+.nfk-i .nfk-real .notchfolk-voice-hint{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;padding-top: 4px !important;}
+.nfk-i .nfk-real .notchfolk-voice-steps{gap: 3px !important;padding-top: 5px !important;}
+.nfk-i .nfk-real .notchfolk-voice-step{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-voice-step-tick{color: rgba(255, 255, 255, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-voice-step-text{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-voice-sign-in{margin-top: 10px !important;}
+.nfk-i .nfk-real .notchfolk-voice-heard-row{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-voice-heard-button{padding: 0 !important;border-radius: 6px !important;}
+.nfk-i .nfk-real .notchfolk-voice-heard-button:hover .notchfolk-voice-heard{color: rgba(255, 255, 255, 0.75) !important;}
+.nfk-i .nfk-real .notchfolk-voice-earlier{color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-voice-still{font-size: 12px !important;color: rgba(255, 255, 255, 0.46) !important;padding-top: 4px !important;}
+.nfk-i .nfk-real .notchfolk-voice-undo{gap: 8px !important;padding-bottom: 6px !important;}
+.nfk-i .nfk-real .notchfolk-voice-ideas{gap: 6px !important;padding-top: 8px !important;}
+.nfk-i .nfk-real .notchfolk-voice-idea{font-size: 12px !important;font-weight: 600 !important;padding: 4px 11px !important;border-radius: 999px !important;color: rgba(255, 255, 255, 0.8) !important;background-color: rgba(255, 255, 255, 0.09) !important;border: 1px solid transparent !important;}
+.nfk-i .nfk-real .notchfolk-voice-idea:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.13) !important;}
+.nfk-i .nfk-real .notchfolk-voice-undo-text{font-size: 12px !important;color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-voice-undo-button{font-size: 12px !important;padding: 3px 10px !important;}
+.nfk-i .nfk-real .notchfolk-card{margin-top: 8px !important;gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-card-ended{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-card-head{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-card-title{font-size: 13px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-card-subtitle{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-card-terminal{padding: 8px 11px !important;gap: 4px !important;border-radius: 10px !important;background-color: rgba(255, 255, 255, 0.07) !important;}
+.nfk-i .nfk-real .notchfolk-card-ended .notchfolk-card-terminal{padding: 5px 10px !important;background-color: rgba(255, 255, 255, 0.05) !important;}
+.nfk-i .nfk-real .notchfolk-card-line{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-copy-button{padding: 0 !important;border-radius: 4px !important;}
+.nfk-i .nfk-real .notchfolk-copy-button:hover .notchfolk-card-command,.nfk-i .nfk-real .notchfolk-copy-button:hover .notchfolk-chat-command-text{color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-card-command{font-family: monospace !important;font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-card-output{font-family: monospace !important;font-size: 11px !important;color: rgba(255, 255, 255, 0.46) !important;}
+.nfk-i .nfk-real .notchfolk-card-output-failed{color: #ff6961 !important;}
+.nfk-i .nfk-real .notchfolk-card-sweep{margin-top: 2px !important;}
+.nfk-i .nfk-real .notchfolk-card-foot{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-card-risks{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-card-risk{gap: 6px !important;color: #ffb340 !important;}
+.nfk-i .nfk-real .notchfolk-card-risk-removes{color: #ff6961 !important;}
+.nfk-i .nfk-real .notchfolk-card-risk-text{font-size: 12px !important;font-weight: 500 !important;}
+.nfk-i .nfk-real .notchfolk-card-button{padding: 5px 8px 5px 14px !important;}
+.nfk-i .nfk-real .notchfolk-card-button-plain{padding: 5px 14px !important;}
+.nfk-i .nfk-real .notchfolk-card-button-box{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-card-button-label{font-size: 12px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-card-key{font-size: 11px !important;font-weight: 500 !important;padding: 0 1px !important;}
+.nfk-i .nfk-real .notchfolk-card-ghost{color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-card-ghost .notchfolk-card-key{color: rgba(255, 255, 255, 0.46) !important;}
+.nfk-i .nfk-real .notchfolk-card-run,.nfk-i .nfk-real .notchfolk-pill-white{color: #000000 !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-card-run:hover,.nfk-i .nfk-real .notchfolk-pill-white:hover{background-color: rgba(255, 255, 255, 0.86) !important;}
+.nfk-i .nfk-real .notchfolk-card-run:active,.nfk-i .nfk-real .notchfolk-pill-white:active{background-color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real .notchfolk-card-run .notchfolk-card-key{color: rgba(0, 0, 0, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-card-status{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-card-status-text{font-size: 11px !important;font-weight: 600 !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-card-done{color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-card-failed{color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-card-denied{color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-chat{padding: 10px 16px 0 16px !important;gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-chat-header{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-chat-title{font-size: 12px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.46) !important;}
+.nfk-i .nfk-real .notchfolk-chat-copied,.nfk-i .nfk-real .notchfolk-card-copied{color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-chat-control-content{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-chat-control{padding: 6px 10px !important;color: rgba(255, 255, 255, 0.82) !important;background-color: rgba(255, 255, 255, 0.08) !important;border: 1px solid rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-chat-control:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.15) !important;}
+.nfk-i .nfk-real .notchfolk-chat-control:active{background-color: rgba(255, 255, 255, 0.21) !important;}
+.nfk-i .nfk-real .notchfolk-chat-control-label{font-size: 11px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-chat-history-active{color: #ffffff !important;background-color: rgba(48, 209, 88, 0.18) !important;border-color: rgba(48, 209, 88, 0.22) !important;}
+.nfk-i .nfk-real .notchfolk-chat-history-active:hover{background-color: rgba(48, 209, 88, 0.25) !important;}
+.nfk-i .nfk-real .notchfolk-chat-close{padding: 6px !important;color: rgba(255, 255, 255, 0.68) !important;background-color: rgba(255, 255, 255, 0.06) !important;border-radius: 999px !important;}
+.nfk-i .nfk-real .notchfolk-chat-close:hover{color: #ffffff !important;background-color: rgba(255, 69, 58, 0.2) !important;}
+.nfk-i .nfk-real .notchfolk-chat-list{gap: 10px !important;padding-top: 6px !important;padding-bottom: 4px !important;}
+.nfk-i .nfk-real .notchfolk-chat-scroll{-st-vfade-offset: 28px !important;}
+.nfk-i .nfk-real .notchfolk-chat-user{padding: 6px 12px !important;gap: 5px !important;border-radius: 15px !important;background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real .notchfolk-chat-user-text{font-size: 13px !important;}
+.nfk-i .nfk-real .notchfolk-chat-reply{font-size: 13px !important;color: rgba(255, 255, 255, 0.9) !important;}
+.nfk-i .nfk-real .notchfolk-chat-reply-row{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-chat-time{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.46) !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-chat-command{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-chat-command-text{font-family: monospace !important;font-size: 11px !important;padding: 5px 9px !important;border-radius: 8px !important;background-color: rgba(255, 255, 255, 0.06) !important;}
+.nfk-i .nfk-real .notchfolk-chat-command-status{min-width: 56px !important;}
+.nfk-i .nfk-real .notchfolk-chat-command-status .notchfolk-card-status-text{font-size: 11px !important;}
+.nfk-i .nfk-real .notchfolk-voice-action{padding: 8px !important;color: rgba(255, 255, 255, 0.7) !important;background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-voice-action:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.15) !important;}
+.nfk-i .nfk-real .notchfolk-voice-action:active{background-color: rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real .notchfolk-voice-stop{padding: 10px !important;color: #ffffff !important;background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real .notchfolk-voice-send{padding: 7px !important;border-radius: 999px !important;color: #000000 !important;background-color: #ffffff !important;transition-duration: 150ms !important;}
+.nfk-i .nfk-real .notchfolk-voice-send-mic{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real .notchfolk-voice-send-mic:hover{background-color: rgba(255, 255, 255, 0.24) !important;}
+.nfk-i .nfk-real .notchfolk-voice-entry,.nfk-i .nfk-real .notchfolk-voice-entry:hover,.nfk-i .nfk-real .notchfolk-voice-entry:focus,.nfk-i .nfk-real .notchfolk-voice-entry:focus:hover{font-size: 14px !important;font-weight: 500 !important;min-height: 0 !important;padding: 4px 4px 4px 16px !important;border-radius: 999px !important;color: #ffffff !important;background-color: rgba(255, 255, 255, 0.09) !important;border: 1px solid transparent !important;box-shadow: none !important;caret-color: #ffffff !important;selection-background-color: rgba(255, 255, 255, 0.28) !important;selected-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-voice-entry:focus,.nfk-i .nfk-real .notchfolk-voice-entry:focus:hover{border: 1px solid rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real .notchfolk-voice-entry StLabel.hint-text{color: rgba(255, 255, 255, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-compact-warning{color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-header-mic{padding: 4px !important;color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-header-mic:hover{color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-header{padding: 0 16px 0 20px !important;}
+.nfk-i .nfk-real .notchfolk-header-clock{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-tabs{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-tab{padding: 4px 10px !important;border-radius: 999px !important;color: #ffffff !important;transition-duration: 150ms !important;}
+.nfk-i .nfk-real .notchfolk-tab:hover,.nfk-i .nfk-real .notchfolk-tab:focus{background-color: rgba(255, 255, 255, 0.05) !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-tab:checked{background-color: rgba(255, 255, 255, 0.09) !important;}
+.nfk-i .nfk-real .notchfolk-tab-box{gap: 0 !important;min-height: 18px !important;}
+.nfk-i .nfk-real .notchfolk-tab-label{font-size: 13px !important;font-weight: 600 !important;margin-left: 6px !important;padding-bottom: 1px !important;}
+.nfk-i .nfk-real .notchfolk-tab-badge{width: 6px !important;height: 6px !important;border-radius: 3px !important;background-color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-header-date{font-size: 13px !important;color: rgba(255, 255, 255, 0.9) !important;}
+.nfk-i .nfk-real .notchfolk-header-time{font-size: 13px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-header-time-box{gap: 3px !important;}
+.nfk-i .nfk-real .notchfolk-header-meridiem{font-size: 10.4px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real .notchfolk-compact-meridiem{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real .notchfolk-header-settings{padding: 4px !important;color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-header-settings:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-header-status{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-recording-pill{padding: 2px 9px !important;border-radius: 999px !important;background-color: rgba(255, 69, 58, 0.18) !important;}
+.nfk-i .nfk-real .notchfolk-recording-pill:hover{background-color: rgba(255, 69, 58, 0.32) !important;}
+.nfk-i .nfk-real .notchfolk-recording-pill-box{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-recording-time{font-size: 12px !important;font-weight: 700 !important;color: #ff6961 !important;}
+.nfk-i .nfk-real .notchfolk-page{padding: 6px 20px 0 20px !important;}
+.nfk-i .nfk-real .notchfolk-player{gap: 20px !important;}
+.nfk-i .nfk-real .notchfolk-player-column{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-player-head{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-player-modes{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-player-modes .notchfolk-button{padding: 5px !important;color: rgba(255, 255, 255, 0.75) !important;}
+.nfk-i .nfk-real .notchfolk-player-top{gap: 14px !important;}
+.nfk-i .nfk-real .notchfolk-player-texts{gap: 1px !important;}
+.nfk-i .nfk-real .notchfolk-track-title{font-size: 17px !important;font-weight: 600 !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-track-subtitle{font-size: 13px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-app-badge{padding: 2px !important;border-radius: 999px !important;background-color: #000000 !important;}
+.nfk-i .nfk-real .notchfolk-player-progress{gap: 10px !important;padding-top: 6px !important;}
+.nfk-i .nfk-real .notchfolk-time{font-size: 12px !important;font-weight: 500 !important;min-width: 34px !important;color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-time-end{text-align: right !important;}
+.nfk-i .nfk-real .notchfolk-slider{height: 16px !important;}
+.nfk-i .nfk-real .notchfolk-slider-track{border-radius: 2px !important;background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real .notchfolk-slider-fill{border-radius: 2px !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-slider-knob{border-radius: 6px !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-transport{gap: 20px !important;}
+.nfk-i .nfk-real .notchfolk-play{padding: 6px !important;}
+.nfk-i .nfk-real .notchfolk-mode-toggle.on{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real .notchfolk-audio-layout{gap: 8px !important;padding-top: 2px !important;}
+.nfk-i .nfk-real .notchfolk-volume-row{gap: 6px !important;padding-left: 6px !important;}
+.nfk-i .nfk-real .notchfolk-volume-text{font-size: 12px !important;font-weight: 600 !important;min-width: 46px !important;text-align: right !important;color: rgba(255, 255, 255, 0.85) !important;}
+.nfk-i .nfk-real .notchfolk-output-list{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-output-button{border-radius: 12px !important;padding: 6px 12px !important;color: #ffffff !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-output-button:hover{background-color: #1c1c1e !important;}
+.nfk-i .nfk-real .notchfolk-output-button.active{background-color: #1c1c1e !important;}
+.nfk-i .nfk-real .notchfolk-output-row{gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-output-name{font-size: 13px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-output-detail{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-layout{gap: 26px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-side{width: 232px !important;gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-side .notchfolk-player-top{gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-side .notchfolk-player-progress{padding-top: 2px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-controls{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-controls .notchfolk-transport{gap: 14px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-controls .notchfolk-mode-toggle{color: rgba(255, 255, 255, 0.75) !important;}
+.nfk-i .nfk-real .notchfolk-side-title{font-size: 15px !important;font-weight: 700 !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-side-artist{font-size: 12px !important;color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-side-bars{padding-top: 5px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-scroll{-st-vfade-offset: 26px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-column,.nfk-i .nfk-real .notchfolk-lyrics-block{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-end{height: 72px !important;}
+.nfk-i .nfk-real .notchfolk-lyric-line{font-size: 18px !important;font-weight: 700 !important;letter-spacing: -0.3px !important;padding: 3px 0 !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-lyric-line.plain{font-size: 14px !important;font-weight: 500 !important;letter-spacing: 0 !important;color: rgba(255, 255, 255, 0.85) !important;}
+.nfk-i .nfk-real .notchfolk-lyric-dots{gap: 6px !important;padding: 9px 2px !important;}
+.nfk-i .nfk-real .notchfolk-lyric-dot{width: 7px !important;height: 7px !important;border-radius: 4px !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-state{gap: 3px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-state-icon{color: rgba(255, 255, 255, 0.4) !important;padding-bottom: 5px !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-state-dots{padding: 4px 0 8px 0 !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-state-dots .notchfolk-lyric-dot{background-color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-state-title{font-size: 14px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.85) !important;}
+.nfk-i .nfk-real .notchfolk-lyrics-state-hint{font-size: 12px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-call-preview{background-color: #1c1c1e !important;border-radius: 14px !important;}
+.nfk-i .nfk-real .notchfolk-call-preview-button{border-radius: 14px !important;}
+.nfk-i .nfk-real .notchfolk-call-preview-button:focus{color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-call-placeholder{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-call-hint{font-size: 11px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-call-preview-hover{padding: 9px !important;border-radius: 999px !important;color: #ffffff !important;background-color: rgba(0, 0, 0, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-call-side{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-call-head{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-call-name{font-size: 17px !important;font-weight: 600 !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-call-status{gap: 5px !important;padding-left: 1px !important;}
+.nfk-i .nfk-real .notchfolk-call-kind{font-size: 13px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-call-duration{font-size: 13px !important;font-weight: 600 !important;color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-call-controls{gap: 18px !important;padding-top: 14px !important;}
+.nfk-i .nfk-real .notchfolk-call-control-box{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-call-control{width: 40px !important;height: 40px !important;border-radius: 20px !important;color: #ffffff !important;background-color: #2c2c2e !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-call-control:hover{background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-call-control:focus{color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-call-control:checked{color: #000000 !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-call-control:checked:hover{background-color: #e6e6e6 !important;}
+.nfk-i .nfk-real .notchfolk-call-control-label{font-size: 11px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-tab-call StIcon{color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-timer{gap: 16px !important;}
+.nfk-i .nfk-real .notchfolk-timer-glyph{color: rgba(255, 255, 255, 0.92) !important;}
+.nfk-i .nfk-real .notchfolk-timer-main{gap: 3px !important;}
+.nfk-i .nfk-real .notchfolk-timer-time{font-size: 38px !important;font-weight: 700 !important;letter-spacing: -1px !important;}
+.nfk-i .nfk-real .notchfolk-timer-phase{font-size: 12px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.55) !important;margin-bottom: 3px !important;}
+.nfk-i .nfk-real .notchfolk-steppers{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-stepper{padding: 3px 4px 3px 8px !important;gap: 4px !important;border-radius: 999px !important;background-color: #1c1c1e !important;}
+.nfk-i .nfk-real .notchfolk-stepper-name{font-size: 12px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.55) !important;width: 34px !important;}
+.nfk-i .nfk-real .notchfolk-stepper-value{font-size: 15px !important;font-weight: 600 !important;letter-spacing: -0.1px !important;width: 22px !important;text-align: right !important;padding-right: 4px !important;}
+.nfk-i .nfk-real .notchfolk-stepper-button{padding: 4px !important;border-radius: 999px !important;color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real .notchfolk-stepper-button:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-stepper-entry,.nfk-i .nfk-real .notchfolk-stepper-entry:hover,.nfk-i .nfk-real .notchfolk-stepper-entry:focus,.nfk-i .nfk-real .notchfolk-stepper-entry:focus:hover{width: 2.4em !important;min-height: 0 !important;padding: 0 6px 0 0 !important;border: none !important;border-radius: 6px !important;color: #ffffff !important;background-color: transparent !important;box-shadow: none !important;caret-color: #ffffff !important;selection-background-color: rgba(255, 255, 255, 0.28) !important;selected-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-stepper-entry:hover{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-stepper-entry:focus,.nfk-i .nfk-real .notchfolk-stepper-entry:focus:hover{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real .notchfolk-stepper-button{padding: 6px !important;border-radius: 999px !important;color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real .notchfolk-stepper-button:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-stepper-locked .notchfolk-stepper-entry{color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-timer-controls{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-timer-controls .notchfolk-button-round{padding: 10px !important;}
+.nfk-i .nfk-real .notchfolk-start-pill{padding: 8px 18px !important;border-radius: 999px !important;color: #ffffff !important;background-color: #2c2c2e !important;}
+.nfk-i .nfk-real .notchfolk-start-pill:hover{background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-start-pill.notchfolk-phase-focus{background-color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-start-pill.notchfolk-phase-focus:hover{background-color: #ff6259 !important;}
+.nfk-i .nfk-real .notchfolk-start-pill.notchfolk-phase-break{color: #07140a !important;background-color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-start-pill.notchfolk-phase-break:hover{background-color: #4de271 !important;}
+.nfk-i .nfk-real .notchfolk-start-pill-box{gap: 7px !important;}
+.nfk-i .nfk-real .notchfolk-start-pill-label{font-size: 14px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-task-scroll{padding: 6px 0 !important;-st-vfade-offset: 18px !important;}
+.nfk-i .nfk-real .notchfolk-task-add-icon{color: rgba(255, 255, 255, 0.5) !important;padding-right: 4px !important;}
+.nfk-i .nfk-real .notchfolk-task-remove{padding: 3px !important;color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real .notchfolk-reminders-layout{gap: 16px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-summary{width: 188px !important;gap: 3px !important;padding-right: 8px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-title{font-size: 16px !important;font-weight: 700 !important;color: #ffffff !important;letter-spacing: -0.3px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-progress{font-size: 42px !important;font-weight: 700 !important;letter-spacing: -1.4px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-progress-summary{font-size: 12px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-reminders-actions{gap: 6px !important;margin-top: 6px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-action{padding: 6px 9px !important;border-radius: 999px !important;background-color: #2c2c2e !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-reminders-action:hover{background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-reminders-action:focus{background-color: #48484a !important;}
+.nfk-i .nfk-real .notchfolk-reminders-action-contents{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-action-label{font-size: 11px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-reminders-add-action{background-color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-reminders-add-action:hover{background-color: #ff6259 !important;}
+.nfk-i .nfk-real .notchfolk-reminders-edit-action:checked{background-color: #48484a !important;}
+.nfk-i .nfk-real .notchfolk-reminders-content{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-reminder-list{gap: 5px !important;padding: 4px 0 !important;}
+.nfk-i .nfk-real .notchfolk-reminders-scroll-content{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled{gap: 7px !important;padding: 8px 0 4px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled-heading{gap: 8px !important;padding: 0 4px !important;}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled-title{font-size: 10px !important;font-weight: 700 !important;color: rgba(255, 255, 255, 0.48) !important;letter-spacing: 0.7px !important;text-transform: uppercase !important;}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled-count{font-size: 10px !important;color: rgba(255, 255, 255, 0.38) !important;}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled-list{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-row{min-height: 34px !important;gap: 9px !important;padding: 6px 9px !important;border-radius: 10px !important;background-color: rgba(255, 255, 255, 0.055) !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-row:hover{background-color: rgba(255, 255, 255, 0.09) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-marker{width: 6px !important;height: 6px !important;border-radius: 99px !important;background-color: #ff6259 !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-details{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-text{font-size: 12.5px !important;font-weight: 600 !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-time{font-size: 10.5px !important;color: rgba(255, 255, 255, 0.52) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-dismiss{padding: 4px !important;border-radius: 99px !important;color: rgba(255, 255, 255, 0.42) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-dismiss:hover{color: #ff6259 !important;background-color: rgba(255, 69, 58, 0.15) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-scroll{-st-vfade-offset: 14px !important;}
+.nfk-i .nfk-real .notchfolk-reminder{min-height: 30px !important;gap: 10px !important;padding: 4px 8px !important;border-radius: 12px !important;background-color: rgba(255, 255, 255, 0.06) !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-reminder:hover{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-done{background-color: rgba(48, 209, 88, 0.18) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-done:hover{background-color: rgba(48, 209, 88, 0.25) !important;}
+.nfk-i .nfk-real .notchfolk-reminder .notchfolk-reminder-check{margin-top: 3px !important;}
+.nfk-i .nfk-real .notchfolk-reminder-new .notchfolk-reminder-check{margin-top: 0 !important;}
+.nfk-i .nfk-real .notchfolk-reminder-title-box{padding: 3px 0 !important;}
+.nfk-i .nfk-real .notchfolk-reminder-check{width: 10px !important;height: 10px !important;padding: 2.5px !important;border-radius: 99px !important;border: 1.5px solid rgba(255, 255, 255, 0.32) !important;transition-duration: 160ms !important;}
+.nfk-i .nfk-real .notchfolk-reminder-check:hover{border-color: rgba(255, 255, 255, 0.65) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-check:checked{border-color: #30d158 !important;background-color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-reminder-check.faint{border-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-content{gap: 6px !important;padding-right: 2px !important;}
+.nfk-i .nfk-real .notchfolk-reminder-title{font-size: 13.5px !important;color: #ffffff !important;transition-duration: 200ms !important;}
+.nfk-i .nfk-real .notchfolk-reminder-title.done{color: rgba(255, 255, 255, 0.62) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-strike{height: 1.5px !important;background-color: rgba(255, 255, 255, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-remove{padding: 3px !important;border-radius: 99px !important;color: rgba(255, 255, 255, 0.4) !important;}
+.nfk-i .nfk-real .notchfolk-reminder-remove:hover{color: #ff453a !important;background-color: rgba(255, 69, 58, 0.15) !important;}
+.nfk-i .nfk-real .notchfolk-reminders-empty{font-size: 13px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.45) !important;padding-top: 22px !important;}
+.nfk-i .nfk-real .notchfolk-reminder-field,.nfk-i .nfk-real .notchfolk-reminder-field:focus{font-size: 13.5px !important;padding: 0 !important;border: none !important;color: #ffffff !important;background-color: transparent !important;box-shadow: none !important;caret-color: #ffffff !important;selection-background-color: rgba(255, 255, 255, 0.28) !important;selected-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-reminder-field StLabel.hint-text{color: rgba(255, 255, 255, 0.45) !important;margin-left: 0 !important;padding-left: 0 !important;}
+.nfk-i .nfk-real .notchfolk-entry StLabel.hint-text,.nfk-i .nfk-real .notchfolk-voice-entry StLabel.hint-text{margin-left: 6px !important;padding-left: 0 !important;}
+.nfk-i .nfk-real .notchfolk-cal-add StLabel.hint-text{margin-left: 0 !important;}
+.nfk-i .nfk-real .notchfolk-calories{padding: 0 4px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-layout{gap: 14px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-left{width: 130px !important;gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-flame-icon{color: #ff453a !important;margin-bottom: 1px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-ring-val{font-size: 24px !important;font-weight: 700 !important;color: #ffffff !important;letter-spacing: -0.6px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-ring-unit{font-size: 10px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.45) !important;text-transform: uppercase !important;letter-spacing: 0.5px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-goal-sub{font-size: 10.5px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.75) !important;}
+.nfk-i .nfk-real .notchfolk-calorie-remaining{font-size: 10px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.42) !important;}
+.nfk-i .nfk-real .notchfolk-calorie-divider{width: 1px !important;height: 128px !important;background-color: rgba(255, 255, 255, 0.08) !important;margin: 6px 0 !important;}
+.nfk-i .nfk-real .notchfolk-calorie-right{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-header{height: 22px !important;padding: 0 !important;gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-title{font-size: 13px !important;font-weight: 700 !important;color: #ffffff !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-badge{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.7) !important;background-color: rgba(255, 255, 255, 0.08) !important;border: 1px solid rgba(255, 255, 255, 0.12) !important;border-radius: 999px !important;padding: 1px 8px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-scroll{-st-vfade-offset: 14px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-list{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-row{min-height: 25px !important;padding: 3px 8px !important;gap: 8px !important;border-radius: 8px !important;background-color: rgba(255, 255, 255, 0.04) !important;border: 1px solid rgba(255, 255, 255, 0.06) !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-calorie-row:hover{background-color: rgba(255, 255, 255, 0.08) !important;border-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real .notchfolk-calorie-food{font-size: 12.5px !important;font-weight: 500 !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-calorie-kcal{font-size: 11.5px !important;font-weight: 700 !important;color: #ff453a !important;background-color: rgba(255, 69, 58, 0.14) !important;border-radius: 5px !important;padding: 1px 6px !important;}
+.nfk-i .nfk-real .notchfolk-calorie-remove{padding: 3px !important;border-radius: 999px !important;color: rgba(255, 255, 255, 0.35) !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-calorie-remove:hover{color: #ff453a !important;background-color: rgba(255, 69, 58, 0.15) !important;}
+.nfk-i .nfk-real .notchfolk-calorie-empty{font-size: 12px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.38) !important;}
+.nfk-i .nfk-real .notchfolk-calorie-form{height: 28px !important;padding: 2px 4px 2px 10px !important;gap: 8px !important;border-radius: 999px !important;background-color: rgba(255, 255, 255, 0.05) !important;border: 1px solid rgba(255, 255, 255, 0.1) !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-calorie-form:focus-within{background-color: rgba(255, 255, 255, 0.08) !important;border-color: rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real .notchfolk-calorie-field-sep{width: 1px !important;height: 16px !important;background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real .notchfolk-calorie-field,.nfk-i .nfk-real .notchfolk-calorie-field:focus{font-size: 12px !important;padding: 0 !important;border: none !important;color: #ffffff !important;background-color: transparent !important;box-shadow: none !important;caret-color: #ffffff !important;selection-background-color: rgba(255, 255, 255, 0.28) !important;selected-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-calorie-field StLabel.hint-text{color: rgba(255, 255, 255, 0.35) !important;margin-left: 0 !important;padding-left: 0 !important;}
+.nfk-i .nfk-real .notchfolk-calorie-add-btn{width: 22px !important;height: 22px !important;padding: 0 !important;border-radius: 999px !important;color: #ffffff !important;background-color: #ff453a !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-calorie-add-btn:hover{background-color: #ff5f55 !important;}
+.nfk-i .nfk-real .notchfolk-prayer{padding: 5px 26px 1px !important;}
+.nfk-i .nfk-real .notchfolk-prayer-column{gap: 1px !important;}
+.nfk-i .nfk-real .notchfolk-prayer-heading{height: 22px !important;gap: 7px !important;}
+.nfk-i .nfk-real .notchfolk-prayer-heading-icon{opacity: 0.82 !important;color: #f4c869 !important;}
+.nfk-i .nfk-real .notchfolk-prayer-title{font-size: 14px !important;font-weight: 700 !important;letter-spacing: -0.1px !important;}
+.nfk-i .nfk-real .notchfolk-prayer-date{font-size: 10px !important;color: rgba(255, 255, 255, 0.48) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-row{gap: 18px !important;padding: 0 !important;}
+.nfk-i .nfk-real .notchfolk-prayer-hero{width: 228px !important;gap: 4px !important;padding: 8px 13px !important;border-radius: 15px !important;background-color: rgba(255, 255, 255, 0.06) !important;border: 1px solid rgba(255, 255, 255, 0.10) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-hero-top{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-prayer-eyebrow{font-size: 9px !important;font-weight: 700 !important;letter-spacing: 0.4px !important;color: rgba(255, 211, 107, 0.7) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-next-name{font-size: 25px !important;font-weight: 700 !important;letter-spacing: -0.7px !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-prayer-next-details{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-prayer-next-time{font-size: 18px !important;font-weight: 700 !important;letter-spacing: -0.2px !important;color: #ffd36b !important;}
+.nfk-i .nfk-real .notchfolk-prayer-next-countdown{font-size: 10px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-progress-track{height: 3px !important;border-radius: 2px !important;background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-progress-fill{height: 3px !important;border-radius: 2px !important;background-gradient-direction: horizontal !important;background-gradient-start: #ffce5c !important;background-gradient-end: #ff9f0a !important;}
+.nfk-i .nfk-real .notchfolk-prayer-timeline{gap: 0 !important;}
+.nfk-i .nfk-real .notchfolk-prayer-arc{height: 76px !important;}
+.nfk-i .nfk-real .notchfolk-prayer-labels{height: 30px !important;gap: 0 !important;}
+.nfk-i .nfk-real .notchfolk-prayer-mark{gap: 1px !important;}
+.nfk-i .nfk-real .notchfolk-prayer-mark-name{font-size: 9px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-mark-time{font-size: 10px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.43) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-mark.past .notchfolk-prayer-mark-name,.nfk-i .nfk-real .notchfolk-prayer-mark.past .notchfolk-prayer-mark-time{color: rgba(255, 255, 255, 0.3) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-mark.next .notchfolk-prayer-mark-name{font-size: 10px !important;font-weight: 700 !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-prayer-mark.next .notchfolk-prayer-mark-time{color: #ffd36b !important;font-weight: 700 !important;}
+.nfk-i .nfk-real .notchfolk-prayer-footer{margin-top: 0 !important;}
+.nfk-i .nfk-real .notchfolk-prayer-source{font-size: 8px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.3) !important;}
+.nfk-i .nfk-real .notchfolk-prayer-empty{font-size: 12.5px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.4) !important;}
+.nfk-i .nfk-real .notchfolk-water-layout{gap: 18px !important;}
+.nfk-i .nfk-real .notchfolk-water-summary{width: 238px !important;gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-water-heading{gap: 7px !important;}
+.nfk-i .nfk-real .notchfolk-water-title{font-size: 15px !important;font-weight: 700 !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-water-amount{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-water-total{font-size: 34px !important;font-weight: 700 !important;letter-spacing: -1px !important;}
+.nfk-i .nfk-real .notchfolk-water-goal{font-size: 14px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.48) !important;margin-bottom: 4px !important;}
+.nfk-i .nfk-real .notchfolk-water-status{font-size: 11px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.56) !important;}
+.nfk-i .nfk-real .notchfolk-water-progress-track{height: 6px !important;border-radius: 999px !important;background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real .notchfolk-water-progress-fill{height: 6px !important;border-radius: 999px !important;background-color: #0a84ff !important;}
+.nfk-i .nfk-real .notchfolk-water-actions{gap: 8px !important;margin-top: 2px !important;}
+.nfk-i .nfk-real .notchfolk-water-button{padding: 7px 11px !important;border-radius: 999px !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-water-button-contents{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-water-button-label{font-size: 12px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-water-drink{background-color: #0a84ff !important;}
+.nfk-i .nfk-real .notchfolk-water-drink:hover{background-color: #329bff !important;}
+.nfk-i .nfk-real .notchfolk-water-settings{background-color: #2c2c2e !important;}
+.nfk-i .nfk-real .notchfolk-water-settings:hover{background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-water-chart{height: 112px !important;}
+.nfk-i .nfk-real .notchfolk-cal-month{width: 196px !important;gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-cal-month-header{gap: 0 !important;padding-bottom: 2px !important;}
+.nfk-i .nfk-real .notchfolk-cal-month-title{padding: 1px 4px !important;border-radius: 6px !important;}
+.nfk-i .nfk-real .notchfolk-cal-month-title:hover{background-color: rgba(255, 255, 255, 0.06) !important;}
+.nfk-i .nfk-real .notchfolk-cal-month-title-box{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-cal-month-name{font-size: 12px !important;font-weight: 700 !important;color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-cal-year{font-size: 12px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-cal-arrow{padding: 4px !important;color: rgba(255, 255, 255, 0.75) !important;}
+.nfk-i .nfk-real .notchfolk-cal-weekdays{padding-bottom: 1px !important;}
+.nfk-i .nfk-real .notchfolk-cal-weekday{width: 28px !important;font-size: 10px !important;font-weight: 600 !important;text-align: center !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-cal-weekday.weekend{color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-cal-cell{width: 28px !important;}
+.nfk-i .nfk-real .notchfolk-cal-day{width: 19px !important;height: 19px !important;border-radius: 10px !important;font-size: 11px !important;font-weight: 600 !important;color: #ffffff !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-cal-day:hover{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real .notchfolk-cal-day:focus{background-color: rgba(255, 255, 255, 0.1) !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-cal-day.weekend{color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-cal-day.selected{background-color: rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real .notchfolk-cal-day.today{background-color: #ff453a !important;font-weight: 700 !important;}
+.nfk-i .nfk-real .notchfolk-cal-day.today:hover{background-color: #ff5f55 !important;}
+.nfk-i .nfk-real .notchfolk-cal-six-weeks .notchfolk-cal-day{width: 17px !important;height: 17px !important;border-radius: 9px !important;}
+.nfk-i .nfk-real .notchfolk-cal-tall .notchfolk-cal-day{width: 24px !important;height: 24px !important;border-radius: 12px !important;font-size: 13px !important;}
+.nfk-i .nfk-real .notchfolk-cal-tall.notchfolk-cal-six-weeks .notchfolk-cal-day{width: 22px !important;height: 22px !important;border-radius: 11px !important;font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-cal-tall .notchfolk-cal-dot{margin-bottom: 5px !important;}
+.nfk-i .nfk-real .notchfolk-cal-tall.notchfolk-cal-six-weeks .notchfolk-cal-dot{margin-bottom: 3px !important;}
+.nfk-i .nfk-real .notchfolk-cal-dot{width: 3px !important;height: 3px !important;margin-bottom: 1px !important;border-radius: 2px !important;background-color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-cal-dot.on-today{background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-cal-agenda{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-cal-day-header{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-cal-day-name{font-size: 14px !important;font-weight: 600 !important;letter-spacing: -0.1px !important;}
+.nfk-i .nfk-real .notchfolk-cal-today{font-size: 11px !important;font-weight: 600 !important;padding: 2px 9px !important;border-radius: 999px !important;color: #ffffff !important;background-color: #2c2c2e !important;}
+.nfk-i .nfk-real .notchfolk-cal-today:hover{background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-cal-add{height: 30px !important;min-height: 0 !important;padding: 0 12px 0 11px !important;font-size: 13px !important;}
+.nfk-i .nfk-real .notchfolk-cal-field-end{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-cal-preview{font-size: 12px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.55) !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-cal-target{gap: 5px !important;padding: 2px 7px 2px 6px !important;border-radius: 999px !important;background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-cal-target:hover,.nfk-i .nfk-real .notchfolk-cal-target:checked{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-dot{width: 7px !important;height: 7px !important;border-radius: 4px !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-name{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.8) !important;max-width: 96px !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-arrow{color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-row{border-radius: 8px !important;padding: 5px 10px !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-row:hover{background-color: rgba(255, 255, 255, 0.06) !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-row-box{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-row-name{font-size: 13px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-row-account{font-size: 12px !important;color: rgba(255, 255, 255, 0.46) !important;max-width: 190px !important;}
+.nfk-i .nfk-real .notchfolk-cal-target-tick{color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-cal-scroll{-st-vfade-offset: 14px !important;}
+.nfk-i .nfk-real .notchfolk-cal-events{gap: 3px !important;padding-bottom: 2px !important;}
+.nfk-i .nfk-real .notchfolk-cal-event{gap: 8px !important;padding: 0 8px 0 10px !important;min-height: 26px !important;border-radius: 7px !important;background-color: rgba(255, 255, 255, 0.07) !important;}
+.nfk-i .nfk-real .notchfolk-cal-event-dot,.nfk-i .nfk-real .notchfolk-cal-target-row .notchfolk-cal-target-dot{width: 7px !important;height: 7px !important;border-radius: 4px !important;margin: 0 5px 0 4px !important;}
+.nfk-i .nfk-real .notchfolk-cal-event-dot.waiting{width: 4px !important;height: 4px !important;border: 1.5px solid transparent !important;background-color: transparent !important;}
+.nfk-i .nfk-real .notchfolk-cal-event-title{font-size: 13px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-cal-event-time{font-size: 11px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.65) !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-toggle{padding: 4px !important;border-radius: 999px !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-toggle:hover{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-toggle:checked{background-color: rgba(255, 255, 255, 0.18) !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-row{gap: 8px !important;padding: 0 10px !important;min-height: 26px !important;border-radius: 7px !important;background-color: rgba(255, 255, 255, 0.07) !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-icon{icon-size: 16px !important;color: rgba(255, 255, 255, 0.9) !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-city{font-size: 13px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-meta{font-size: 11px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-time{font-size: 13px !important;font-weight: 600 !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-strip{padding: 3px 2px 0 2px !important;border-top: 1px solid rgba(255, 255, 255, 0.1) !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-strip:hover .notchfolk-cal-world-chip-city{color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-strip-box{gap: 14px !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-chip{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-chip-city{font-size: 11px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-cal-world-chip-time{font-size: 11px !important;font-weight: 600 !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-cal-empty{font-size: 13px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-cal-accounts{font-size: 12px !important;color: rgba(10, 132, 255, 1) !important;padding: 4px 8px !important;border-radius: 8px !important;}
+.nfk-i .nfk-real .notchfolk-cal-accounts:hover{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-cal-accounts:focus{color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-notifications-bar{gap: 6px !important;padding: 0 10px 6px 10px !important;}
+.nfk-i .nfk-real .notchfolk-notifications-heading{font-size: 13px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-notifications-clear{font-size: 12px !important;font-weight: 600 !important;padding: 5px 12px !important;}
+.nfk-i .nfk-real .notchfolk-dnd-toggle:checked{color: #ffffff !important;background-color: #5e5ce6 !important;}
+.nfk-i .nfk-real .notchfolk-dnd-toggle:checked:hover{background-color: #6e6cf0 !important;}
+.nfk-i .nfk-real .notchfolk-notifications-dnd-note{gap: 6px !important;padding: 0 10px 8px 10px !important;}
+.nfk-i .nfk-real .notchfolk-notifications-dnd-text{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-notification-list{gap: 6px !important;padding-bottom: 8px !important;}
+.nfk-i .nfk-real .notchfolk-notification-row{border-radius: 12px !important;background-color: rgba(255, 255, 255, 0.05) !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-notification-row:hover{background-color: rgba(255, 255, 255, 0.09) !important;}
+.nfk-i .nfk-real .notchfolk-notification{gap: 10px !important;padding: 8px 10px !important;}
+.nfk-i .nfk-real .notchfolk-notification-texts{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-notification-title{font-size: 13px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-notification-body{font-size: 13px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-notification-tools{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-notification-actions{padding-top: 6px !important;}
+.nfk-i .nfk-real .notchfolk-notification-action{font-size: 11px !important;padding: 3px 10px !important;}
+.nfk-i .nfk-real .notchfolk-notification-dismiss{padding: 4px !important;border-radius: 999px !important;color: rgba(255, 255, 255, 0.7) !important;background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-notification-glyph{width: 20px !important;height: 20px !important;border-radius: 6px !important;background-color: #2c2c2e !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-notification-time{font-size: 12px !important;color: rgba(255, 255, 255, 0.46) !important;padding-left: 8px !important;}
+.nfk-i .nfk-real .notchfolk-dnd-moon{color: rgba(255, 255, 255, 0.85) !important;}
+.nfk-i .nfk-real .notchfolk-shelf-bar{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-controls{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-segmented{padding: 3px !important;gap: 2px !important;border-radius: 999px !important;background-color: #1c1c1e !important;}
+.nfk-i .nfk-real .notchfolk-segment{font-size: 12px !important;font-weight: 600 !important;padding: 3px 10px !important;border-radius: 999px !important;color: rgba(255, 255, 255, 0.6) !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-segment:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.05) !important;}
+.nfk-i .nfk-real .notchfolk-segment:checked{color: #ffffff !important;background-gradient-direction: vertical !important;background-gradient-start: #4a4a4d !important;background-gradient-end: #3a3a3c !important;box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-segmented-icons .notchfolk-segment{padding: 5px 7px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-field{height: 29px !important;min-height: 0 !important;padding: 0 12px !important;font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-field-icon{padding-right: 6px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-confirm{padding: 5px 12px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-hint{font-size: 12px !important;color: rgba(255, 255, 255, 0.55) !important;transition-duration: 180ms !important;}
+.nfk-i .nfk-real .notchfolk-shelf-hint.active{color: #ffffff !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-clips-scroll{-st-hfade-offset: 18px !important;}
+.nfk-i .nfk-real .notchfolk-clips{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-clip{width: 136px !important;height: 103px !important;border-radius: 12px !important;border: 2px solid transparent !important;background-color: #1c1c1e !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-clip:hover{background-color: #242426 !important;}
+.nfk-i .nfk-real .notchfolk-clip:selected{border-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-clip-header{padding: 7px 9px !important;gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-clip-age{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-clip-body{padding: 28px 10px 8px 10px !important;gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-clip-text{font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-clip-code{font-family: monospace !important;font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-clip-host{font-size: 13px !important;font-weight: 700 !important;}
+.nfk-i .nfk-real .notchfolk-clip-url{font-size: 12px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-clip-file-name{font-size: 12px !important;font-weight: 600 !important;padding-top: 4px !important;}
+.nfk-i .nfk-real .notchfolk-clip-subtle{font-size: 12px !important;color: rgba(255, 255, 255, 0.5) !important;}
+.nfk-i .nfk-real .notchfolk-clip-thumb{border-radius: 12px !important;background-size: cover !important;background-color: #2c2c2e !important;}
+.nfk-i .nfk-real .notchfolk-clip-image .notchfolk-clip-header{margin: 5px !important;padding: 3px 7px !important;border-radius: 999px !important;background-color: rgba(0, 0, 0, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-clip-badge{margin: 5px !important;padding: 2px 6px !important;border-radius: 999px !important;background-color: rgba(0, 0, 0, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-clip-badge-label{font-size: 11px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-clip-actions{padding: 5px !important;gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-clip-action{padding: 4px !important;background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-clip-action:hover{background-color: #4a4a4c !important;}
+.nfk-i .nfk-real .notchfolk-clip-feedback{border-radius: 12px !important;background-color: rgba(28, 28, 30, 0.95) !important;}
+.nfk-i .nfk-real .notchfolk-clip-feedback-label{font-size: 12px !important;font-weight: 700 !important;padding-top: 4px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-files{border-radius: 16px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-row{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-files StScrollBar{min-width: 0 !important;min-height: 0 !important;margin: 0 !important;padding: 0 !important;}
+.nfk-i .nfk-real .notchfolk-shelf-files StScrollBar StButton#hhandle,.nfk-i .nfk-real .notchfolk-shelf-files StScrollBar StButton#vhandle,.nfk-i .nfk-real .notchfolk-shelf-files StScrollBar StBin#trough{background-color: transparent !important;border: none !important;}
+.nfk-i .nfk-real .notchfolk-shelf-tile{padding: 6px 0 !important;border-radius: 14px !important;color: #ffffff !important;transition-duration: 120ms !important;}
+.nfk-i .nfk-real .notchfolk-shelf-tile:hover{background-color: #1c1c1e !important;}
+.nfk-i .nfk-real .notchfolk-shelf-tile:focus{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-shelf-tile-box{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-name{font-size: 12px !important;text-align: center !important;}
+.nfk-i .nfk-real .notchfolk-shelf-name-lines{font-size: 12px !important;height: 2.5em !important;}
+.nfk-i .nfk-real .notchfolk-shelf-preview{border-radius: 12px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-preview.thumbnail{background-color: #2c2c2e !important;background-size: cover !important;}
+.nfk-i .nfk-real .notchfolk-shelf-preview.thumbnail.whole{background-color: transparent !important;border-radius: 0 !important;}
+.nfk-i .nfk-real .notchfolk-shelf-copied{border-radius: 12px !important;background-color: rgba(0, 0, 0, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-shelf-remove{padding: 0 !important;border-radius: 9px !important;color: #ffffff !important;background-color: #3a3a3c !important;}
+.nfk-i .nfk-real .notchfolk-shelf-remove:hover{background-color: #5a5a5e !important;}
+.nfk-i .nfk-real .notchfolk-shelf-column{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-phone{padding: 5px 12px 5px 10px !important;}
+.nfk-i .nfk-real .notchfolk-shelf-phone-box{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-phone{gap: 0 !important;}
+.nfk-i .nfk-real .notchfolk-phone-title{font-size: 15px !important;font-weight: 600 !important;letter-spacing: -0.1px !important;padding-bottom: 6px !important;}
+.nfk-i .nfk-real .notchfolk-phone-steps{gap: 2px !important;padding-bottom: 6px !important;}
+.nfk-i .nfk-real .notchfolk-phone-step{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-phone-step-number{width: 16px !important;height: 16px !important;border-radius: 8px !important;background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real .notchfolk-phone-step-digit{font-size: 10px !important;font-weight: 700 !important;font-feature-settings: "tnum" !important;padding-top: 1px !important;}
+.nfk-i .nfk-real .notchfolk-phone-step-text{font-size: 12px !important;color: rgba(255, 255, 255, 0.82) !important;}
+.nfk-i .nfk-real .notchfolk-phone-warning{color: #ff9f0a !important;}
+.nfk-i .nfk-real .notchfolk-phone-hint,.nfk-i .nfk-real .notchfolk-phone-copy-text{font-size: 12px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-phone-rows{gap: 0 !important;}
+.nfk-i .nfk-real .notchfolk-phone-row{padding-bottom: 6px !important;}
+.nfk-i .nfk-real .notchfolk-phone-status{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-phone-dot{width: 7px !important;height: 7px !important;border-radius: 4px !important;background-color: rgba(255, 255, 255, 0.35) !important;}
+.nfk-i .nfk-real .notchfolk-phone-dot.on{background-color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-phone-status-text{font-size: 12px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-phone-leaving .notchfolk-phone-status-text,.nfk-i .nfk-real .notchfolk-phone-away .notchfolk-phone-status-text{font-weight: 400 !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-phone-ask{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-phone-note{gap: 6px !important;color: #ff9f0a !important;padding-bottom: 6px !important;}
+.nfk-i .nfk-real .notchfolk-phone-note-icon{padding-top: 1px !important;}
+.nfk-i .nfk-real .notchfolk-phone-note-text{font-size: 12px !important;color: #ff9f0a !important;}
+.nfk-i .nfk-real .notchfolk-phone-copy{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-phone-code-text{font-size: 13px !important;font-weight: 700 !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-phone-remove{padding: 4px !important;border-radius: 999px !important;background-color: #2c2c2e !important;}
+.nfk-i .nfk-real .notchfolk-phone-remove:hover{background-color: #3a3a3c !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-remove{background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-remove:hover{background-color: rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-hint,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-copy-text,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-leaving .notchfolk-phone-status-text,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-away .notchfolk-phone-status-text{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-step-text{color: rgba(255, 255, 255, 0.9) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-step-number{background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-dot.on{background-color: rgb(100, 220, 130) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-note,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-note-text,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-phone-warning{color: rgb(255, 183, 71) !important;}
+.nfk-i .nfk-real .notchfolk-usage-content{gap: 14px !important;padding: 0 0 4px 0 !important;}
+.nfk-i .nfk-real .notchfolk-usage-head{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-usage-mark{width: 10px !important;height: 10px !important;border-radius: 5px !important;}
+.nfk-i .nfk-real .notchfolk-usage-name{font-size: 15px !important;font-weight: 700 !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-usage-plan{font-size: 11px !important;font-weight: 600 !important;padding: 1px 7px !important;border-radius: 99px !important;color: rgba(255, 255, 255, 0.7) !important;background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-usage-stamp{font-size: 11px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-usage-stamp.warning{color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real .notchfolk-usage-limits{gap: 11px !important;}
+.nfk-i .nfk-real .notchfolk-usage-limit{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-usage-line{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-usage-window{font-size: 13px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.9) !important;}
+.nfk-i .nfk-real .notchfolk-usage-reset{font-size: 11px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-usage-percent{font-size: 13px !important;font-weight: 700 !important;min-width: 40px !important;text-align: right !important;}
+.nfk-i .nfk-real .notchfolk-usage-percent.critical{color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-usage-track{height: 5px !important;border-radius: 3px !important;background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-usage-fill{height: 5px !important;border-radius: 3px !important;}
+.nfk-i .nfk-real .notchfolk-usage-fill.critical{background-color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-usage-empty{font-size: 12px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-usage-dots{gap: 6px !important;padding-left: 14px !important;}
+.nfk-i .nfk-real .notchfolk-usage-dot{width: 6px !important;height: 6px !important;border-radius: 3px !important;background-color: rgba(255, 255, 255, 0.22) !important;transition-duration: 200ms !important;}
+.nfk-i .nfk-real .notchfolk-usage-dot:hover{background-color: rgba(255, 255, 255, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-usage-dot.shown{height: 16px !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-apps-bar{gap: 10px !important;padding: 0 0 6px 0 !important;}
+.nfk-i .nfk-real .notchfolk-apps-heading{font-size: 13px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real .notchfolk-apps-total{font-size: 11px !important;color: rgba(255, 255, 255, 0.46) !important;}
+.nfk-i .nfk-real .notchfolk-apps-scroll{padding: 2px 0 6px 0 !important;-st-vfade-offset: 16px !important;}
+.nfk-i .nfk-real .notchfolk-apps-list{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-apps-row{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-apps-name{font-size: 13px !important;color: rgba(255, 255, 255, 0.92) !important;}
+.nfk-i .nfk-real .notchfolk-apps-track{width: 120px !important;height: 4px !important;border-radius: 2px !important;background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-apps-fill{height: 4px !important;border-radius: 2px !important;background-color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real .notchfolk-apps-time{font-size: 12px !important;color: rgba(255, 255, 255, 0.6) !important;min-width: 44px !important;text-align: right !important;}
+.nfk-i .nfk-real .notchfolk-pill:focus,.nfk-i .nfk-real .notchfolk-pill-small:focus,.nfk-i .nfk-real .notchfolk-notification-row:focus,.nfk-i .nfk-real .notchfolk-output-button:focus,.nfk-i .nfk-real .notchfolk-cal-today:focus,.nfk-i .nfk-real .notchfolk-cal-month-title:focus,.nfk-i .nfk-real .notchfolk-segment:focus,.nfk-i .nfk-real .notchfolk-usage-dot:focus,.nfk-i .nfk-real .notchfolk-recording-pill:focus{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-button:focus{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-art-placeholder{color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-empty-icon{color: rgba(255, 255, 255, 0.56) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-empty-hint,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-peek-subtitle,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-heard{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-text-dim{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-hint{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-step-tick{color: rgba(255, 255, 255, 0.63) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-step-text{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-heard-button:hover .notchfolk-voice-heard{color: rgba(255, 255, 255, 0.83) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-earlier{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-still{color: rgba(255, 255, 255, 0.64) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-undo-text{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-subtitle{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-output,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-ghost .notchfolk-card-key{color: rgba(255, 255, 255, 0.64) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-denied{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-title{color: rgba(255, 255, 255, 0.64) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-new{color: rgba(255, 255, 255, 0.83) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-new:hover{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-time{color: rgba(255, 255, 255, 0.64) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-action{color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-action:hover{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-header-mic{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-header-mic:hover{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-header-settings{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-header-settings:hover{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-player-modes .notchfolk-button{color: rgba(255, 255, 255, 0.83) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-track-subtitle{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-time{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-output-detail{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-lyrics-controls .notchfolk-mode-toggle{color: rgba(255, 255, 255, 0.83) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-side-artist{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-lyrics-state-icon{color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-lyrics-state-hint{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-hint{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-kind{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-control-label{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-timer-phase,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-stepper-name{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-task-add-icon{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-task-remove{color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-title.done{color: rgba(255, 255, 255, 0.58) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-remove{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-remove:hover{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminders-empty{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-year{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-arrow{color: rgba(255, 255, 255, 0.83) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-weekday{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-weekday.weekend{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-day.weekend,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-preview,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-target-arrow{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-target-row-account{color: rgba(255, 255, 255, 0.64) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-event-time{color: rgba(255, 255, 255, 0.77) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-world-meta,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-world-chip-city,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-empty{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notifications-heading{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notifications-dnd-text{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notification-body{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notification-dismiss{color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notification-time{color: rgba(255, 255, 255, 0.64) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-segment{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-segment:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-segment:checked{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-shelf-hint{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-shelf-hint.active{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip-age{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip-url{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip-subtle{color: rgba(255, 255, 255, 0.67) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-plan{color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-stamp{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-stamp.warning{color: rgba(255, 255, 255, 0.8) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-reset,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-empty{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-apps-heading{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-apps-total{color: rgba(255, 255, 255, 0.64) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-apps-time{color: rgba(255, 255, 255, 0.73) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-segment:focus{color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-button:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-header-settings:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-stepper-button:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-remove:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-world-toggle:hover{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-button:active{background-color: rgba(255, 255, 255, 0.24) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-button-round,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-small,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-control,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-start-pill,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-today,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-new,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-action{background-color: rgba(255, 255, 255, 0.14) !important;box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-button-round:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-small:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-control:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-start-pill:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-today:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-new:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-action:hover{background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-button-round:active,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-small:active,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-control:active,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-start-pill:active,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-action:active{background-color: rgba(255, 255, 255, 0.26) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-stop{background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-send-mic{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-send-mic:hover{background-color: rgba(255, 255, 255, 0.24) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notification-dismiss,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip-action,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-corner-close{background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notification-dismiss:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip-action:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-corner-close:hover{background-color: rgba(255, 255, 255, 0.28) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-corner-close:active{background-color: rgba(255, 255, 255, 0.34) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-shelf-remove{background-color: rgba(70, 72, 80, 0.92) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-shelf-remove:hover{background-color: rgba(98, 100, 110, 0.95) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notification-row,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-event,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-world-row,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-output-button.active{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notification-row:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip:hover{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-output-button:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-shelf-tile:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-target-row:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-month-title:hover{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-output-button.active:hover{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-shelf-tile:focus{background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-user{background-color: rgba(255, 255, 255, 0.15) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-idea{color: rgba(255, 255, 255, 0.86) !important;background-color: rgba(255, 255, 255, 0.1) !important;border-color: transparent !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-idea:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-target{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-target:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-target:checked{background-color: rgba(255, 255, 255, 0.18) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-accounts:hover{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-plan{background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-art,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip-thumb,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-shelf-preview.thumbnail{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-shelf-preview.thumbnail.whole{background-color: transparent !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-notification-glyph{background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-app-badge{background-color: #16171c !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-clip-feedback{background-color: rgba(20, 20, 26, 0.9) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-preview{background-color: rgba(0, 0, 0, 0.3) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-terminal,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-peek-code,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-command-text{background-color: rgba(0, 0, 0, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-ended .notchfolk-card-terminal{background-color: rgba(0, 0, 0, 0.14) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-tab:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-tab:focus{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-tab:checked{background-color: rgba(255, 255, 255, 0.16) !important;box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-segmented,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-stepper{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-segment:hover{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-segment:checked{background-gradient-direction: none !important;background-color: rgba(255, 255, 255, 0.24) !important;box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-entry{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-entry:focus{background-color: rgba(255, 255, 255, 0.14) !important;box-shadow: inset 0 0 0 2px rgba(53, 132, 228, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-entry,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-entry:hover{background-color: rgba(255, 255, 255, 0.1) !important;border: 1px solid transparent !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-entry:focus,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-entry:focus:hover{background-color: rgba(255, 255, 255, 0.12) !important;border: 1px solid rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-stepper-entry:hover{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-stepper-entry:focus,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-stepper-entry:focus:hover{background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-entry StLabel.hint-text,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-entry StLabel.hint-text,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-field StLabel.hint-text{color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-line{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-world-strip{border-top-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-strike{background-color: rgba(255, 255, 255, 0.6) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-check{border-color: rgba(255, 255, 255, 0.46) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-check:hover{border-color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-check:checked{border-color: #ff9f0a !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-check.faint{border-color: rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-level{background-color: rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-slider-track{background-color: rgba(255, 255, 255, 0.24) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-track,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-apps-track{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-dot{background-color: rgba(255, 255, 255, 0.3) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-dot:hover{background-color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-dot.shown{background-color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-dot{background-color: rgba(255, 255, 255, 0.68) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-dot.on-today{background-color: #ffffff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-day:hover{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-day.selected{background-color: rgba(255, 255, 255, 0.26) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-day.today{background-color: #ff453a !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-day.today:hover{background-color: #ff5f55 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-recording-time,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-peek-denied,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-output-failed,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-risk-removes,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-failed,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-muted,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-compact-warning,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-month-name,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-usage-percent.critical{color: #ff968d !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-icon,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-duration,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-tab-call StIcon,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-peek-allowed,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-done,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-chat-copied,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-copied{color: #64dc82 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-accounts{color: #8cc4ff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-recording-dot{background-color: #ff7369 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-privacy-dot.camera{background-color: #67d582 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-privacy-dot.microphone{background-color: #ffb748 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-privacy-dot.screenShare{background-color: #47a3ff !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-privacy-dot.phone{background-color: #cf83f5 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-stepper-locked .notchfolk-stepper-entry{color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-entry,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-entry:focus:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-reminder-field{selection-background-color: rgba(53, 132, 228, 0.6) !important;}
+.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-button-round,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-pill-small,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-call-control,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-start-pill,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-cal-today,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-chat-new,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-voice-action{background-color: rgba(255, 255, 255, 0.115) !important;box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;}
+.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-button-round:hover,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-pill-small:hover,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-call-control:hover,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-start-pill:hover,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-cal-today:hover,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-chat-new:hover,.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-voice-action:hover{background-color: rgba(255, 255, 255, 0.17) !important;}
+.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-tab:checked{background-color: rgba(255, 255, 255, 0.13) !important;box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;}
+.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-segment:checked{background-color: rgba(255, 255, 255, 0.19) !important;box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-button:hover{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-button-round,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-pill-small,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-call-control,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-start-pill,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-cal-today,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-chat-new,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-action{background-color: rgba(255, 255, 255, 0.1) !important;box-shadow: none !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-button-round:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-pill-small:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-call-control:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-start-pill:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-cal-today:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-chat-new:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-action:hover{background-color: rgba(255, 255, 255, 0.15) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-button-round:active,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-pill-small:active,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-call-control:active,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-start-pill:active,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-action:active{background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-notification-dismiss,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-clip-action,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-corner-close{background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-notification-dismiss:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-clip-action:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-corner-close:hover{background-color: rgba(255, 255, 255, 0.2) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-notification-row,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-cal-event,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-cal-world-row,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-clip,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-output-button.active{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-notification-row:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-clip:hover{background-color: rgba(255, 255, 255, 0.15) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-chat-user,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-usage-plan{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-idea,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-cal-target,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-art,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-clip-thumb,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-shelf-preview.thumbnail,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-notification-glyph{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-shelf-preview.thumbnail.whole{background-color: transparent !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-tab:hover,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-tab:focus{background-color: rgba(255, 255, 255, 0.06) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-tab:checked{background-color: rgba(255, 255, 255, 0.1) !important;box-shadow: none !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-segmented,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-stepper{background-color: rgba(255, 255, 255, 0.07) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-segment:hover{background-color: rgba(255, 255, 255, 0.06) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-segment:checked{background-color: rgba(255, 255, 255, 0.16) !important;box-shadow: none !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-entry{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-entry:focus{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-entry,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-entry:hover{background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-entry:focus,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-entry:focus:hover{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-slider-track{background-color: rgba(255, 255, 255, 0.18) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-level{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-usage-track,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-apps-track{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-reminder-line{background-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-cal-world-strip{border-top-color: rgba(255, 255, 255, 0.12) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-shelf-remove{background-color: rgba(80, 80, 86, 0.95) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-shelf-remove:hover{background-color: rgba(100, 100, 108, 0.97) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-white{background-color: #ffffff !important;box-shadow: none !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-white:hover{background-color: rgba(255, 255, 255, 0.86) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-white:active{background-color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-accent,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-run,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-decision,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-send,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-control:checked,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-mode-toggle.on,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-world-toggle:checked,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-dnd-toggle:checked{color: #ffffff !important;background-color: #3584e4 !important;box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-accent:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-run:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-decision:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-voice-send:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-call-control:checked:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-mode-toggle.on:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-cal-world-toggle:checked:hover,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-dnd-toggle:checked:hover{background-color: #4a90e8 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-accent:active,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-run:active,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-pill-decision:active,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-mode-toggle.on:active{background-color: #2a76d3 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-card-run .notchfolk-card-key{color: rgba(255, 255, 255, 0.7) !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-slider-fill{background-color: #3584e4 !important;}
+.nfk-i .nfk-real.notchfolk-translucent .notchfolk-entry,.nfk-i .nfk-real.notchfolk-translucent .notchfolk-stepper-entry{caret-color: #3584e4 !important;selection-background-color: #3584e4 !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-pill-accent,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-card-run,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-pill-decision,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-voice-send,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-call-control:checked,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-mode-toggle.on,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-cal-world-toggle:checked,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-dnd-toggle:checked,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-slider-fill{color: -st-accent-fg-color !important;background-color: -st-accent-color !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-pill-accent:hover,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-card-run:hover,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-pill-decision:hover,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-voice-send:hover,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-call-control:checked:hover,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-mode-toggle.on:hover,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-cal-world-toggle:checked:hover,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-dnd-toggle:checked:hover{background-color: st-lighten(-st-accent-color, 5%) !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-pill-accent:active,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-card-run:active,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-pill-decision:active{background-color: st-darken(-st-accent-color, 5%) !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-entry{caret-color: -st-accent-color !important;selection-background-color: -st-accent-color !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-entry:focus{box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.4) !important;}
+.nfk-i .nfk-real .notchfolk-device-card{gap: 12px !important;padding: 0 14px 0 10px !important;border-radius: 12px !important;background-color: rgba(255, 255, 255, 0.07) !important;}
+.nfk-i .nfk-real .notchfolk-device-tile{width: 32px !important;height: 32px !important;border-radius: 8px !important;background-color: rgba(255, 255, 255, 0.14) !important;}
+.nfk-i .nfk-real .notchfolk-device-icon{icon-size: 16px !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-device-texts{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-device-name{font-size: 14px !important;font-weight: 600 !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-device-status{gap: 6px !important;font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-device-dot{width: 6px !important;height: 6px !important;border-radius: 3px !important;background-color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-device-connected,.nfk-i .nfk-real .notchfolk-device-none{color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-device-none{font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-device-power{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-device-battery{gap: 1px !important;}
+.nfk-i .nfk-real .notchfolk-device-battery-body{width: 22px !important;height: 11px !important;padding: 1px !important;border: 1px solid rgba(255, 255, 255, 0.45) !important;border-radius: 4px !important;}
+.nfk-i .nfk-real .notchfolk-device-battery-fill{border-radius: 2px !important;background-color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-device-battery-nub{width: 2px !important;height: 4px !important;border-radius: 0 1px 1px 0 !important;background-color: rgba(255, 255, 255, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-device-level{min-width: 34px !important;font-size: 13px !important;font-weight: 600 !important;color: #ffffff !important;text-align: right !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-device-card.low .notchfolk-device-battery-fill,.nfk-i .nfk-real .notchfolk-device-card.low .notchfolk-device-dot{background-color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-device-card.low .notchfolk-device-level,.nfk-i .nfk-real .notchfolk-device-card.low .notchfolk-device-connected{color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-devices-dense .notchfolk-device-card{gap: 10px !important;padding: 0 12px 0 7px !important;}
+.nfk-i .nfk-real .notchfolk-devices-dense .notchfolk-device-tile{width: 28px !important;height: 28px !important;border-radius: 7px !important;}
+.nfk-i .nfk-real .notchfolk-devices-dense .notchfolk-device-icon{icon-size: 14px !important;}
+.nfk-i .nfk-real .notchfolk-devices-dense .notchfolk-device-texts{gap: 0 !important;}
+.nfk-i .nfk-real .notchfolk-devices-dense .notchfolk-device-name{font-size: 13px !important;}
+.nfk-i .nfk-real .notchfolk-devices-dense .notchfolk-device-status,.nfk-i .nfk-real .notchfolk-devices-dense .notchfolk-device-none{font-size: 11px !important;}
+.nfk-i .nfk-real .notchfolk-devices-dense .notchfolk-device-level{min-width: 32px !important;font-size: 12px !important;}
+.nfk-i .nfk-real .notchfolk-devices-scroll{-st-vfade-offset: 16px !important;}
+.nfk-i .nfk-real .notchfolk-camera-page{padding: 0 !important;}
+.nfk-i .nfk-real .notchfolk-camera-preview{background-color: black !important;}
+.nfk-i .nfk-real .notchfolk-camera-controls{gap: 10px !important;opacity: 0.999 !important;padding: 8px 10px !important;border-radius: 16px !important;background-color: rgba(0, 0, 0, 0.38) !important;border: 1px solid rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-camera-shutter{padding: 5px !important;background-color: rgba(0, 0, 0, 0.3) !important;box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85) !important;}
+.nfk-i .nfk-real .notchfolk-camera-shutter:hover{background-color: rgba(0, 0, 0, 0.42) !important;box-shadow: inset 0 0 0 2px #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-camera-shutter:active .notchfolk-camera-shutter-disc{background-color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real .notchfolk-camera-shutter-disc{border-radius: 999px !important;background-color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-camera-record{color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-camera-time{gap: 5px !important;}
+.nfk-i .nfk-real .notchfolk-camera-dot{width: 8px !important;height: 8px !important;border-radius: 4px !important;background-color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-camera-timer{font-size: 11px !important;font-weight: 600 !important;color: #ffffff !important;font-feature-settings: "tnum" !important;text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-camera-hint{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.85) !important;}
+.nfk-i .nfk-real .notchfolk-camera-thumb{background-color: transparent !important;padding: 0 !important;border-radius: 999px !important;box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75) !important;}
+.nfk-i .nfk-real .notchfolk-camera-thumb:hover{box-shadow: inset 0 0 0 2px #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-camera-thumb > *{border-radius: 999px !important;background-color: rgba(0, 0, 0, 0.42) !important;}
+.nfk-i .nfk-real.notchfolk-glass-mid .notchfolk-camera-thumb,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-camera-thumb{box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85) !important;}
+.nfk-i .nfk-real .notchfolk-camera-thumb .notchfolk-shelf-preview.thumbnail{background-size: cover !important;}
+.nfk-i .nfk-real .notchfolk-camera-pill{padding: 7px 14px !important;border-radius: 999px !important;background-color: rgba(0, 0, 0, 0.38) !important;border: 1px solid rgba(255, 255, 255, 0.08) !important;opacity: 0.999 !important;}
+.nfk-i .nfk-real .notchfolk-camera-status{font-size: 12px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.7) !important;text-align: center !important;text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45) !important;}
+.nfk-i .nfk-real .notchfolk-camera-page.notchfolk-camera-no-preview{padding: 6px 20px 0 20px !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-list{gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-card{gap: 12px !important;padding: 14px 16px !important;border-radius: 18px !important;background-color: rgba(255, 255, 255, 0.06) !important;border: 1px solid rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-header{gap: 14px !important;min-height: 42px !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-icon-well{width: 42px !important;height: 42px !important;border-radius: 13px !important;background-color: rgba(255, 255, 255, 0.08) !important;color: rgba(255, 255, 255, 0.92) !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-identity{gap: 3px !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-name{font-size: 16px !important;font-weight: 700 !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-connection{font-size: 11px !important;color: rgba(255, 255, 255, 0.58) !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-battery{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-battery-info{gap: 2px !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-battery-caption{font-size: 10px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-charge{font-size: 12px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-figure{font-size: 10px !important;font-weight: 700 !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-divider{height: 1px !important;background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-actions{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-action{padding: 9px 12px !important;border-radius: 999px !important;background-color: rgba(255, 255, 255, 0.09) !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-action:hover{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-action:active{background-color: rgba(255, 255, 255, 0.22) !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-action-content{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-phone-page-action-label{font-size: 12px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-voice-toolbar{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-voice-chat-content{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-voice-chat-label{font-size: 11px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-voice-chat-button{padding: 0 10px !important;height: 32px !important;border-radius: 999px !important;color: rgba(255, 255, 255, 0.86) !important;background-color: rgba(255, 255, 255, 0.09) !important;border: 1px solid rgba(255, 255, 255, 0.09) !important;}
+.nfk-i .nfk-real .notchfolk-voice-chat-button:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.17) !important;}
+.nfk-i .nfk-real .notchfolk-voice-chat-button:active{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.23) !important;}
+.nfk-i .nfk-real .notchfolk-voice-close{color: rgba(255, 255, 255, 0.88) !important;}
+.nfk-i .nfk-real .notchfolk-voice-close:hover{color: #ffffff !important;background-color: rgba(255, 69, 58, 0.24) !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-pill-decision:active,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-mode-toggle.on:active{background-color: st-darken(-st-accent-color, 5%) !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-entry,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-stepper-entry{caret-color: -st-accent-color !important;selection-background-color: -st-accent-color !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-entry:focus{box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.3) !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-voice-entry,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-voice-entry:focus:hover,.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-reminder-field{selection-background-color: st-transparentize(-st-accent-color, 0.4) !important;}
+.nfk-i .nfk-real.notchfolk-accent-system .notchfolk-cal-accounts{color: st-lighten(-st-accent-color, 25%) !important;}
+.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-pill-accent,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-card-run,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-pill-decision,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-voice-send,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-call-control:checked,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-mode-toggle.on,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-cal-world-toggle:checked,.nfk-i .nfk-real.notchfolk-glass-dark .notchfolk-dnd-toggle:checked{box-shadow: none !important;}
+.nfk-i .nfk-real .notchfolk-chat-archive{gap: 6px !important;padding: 8px 0 !important;}
+.nfk-i .nfk-real .notchfolk-chat-archive-row{padding: 10px 12px !important;border-radius: 10px !important;background-color: rgba(255, 255, 255, 0.05) !important;}
+.nfk-i .nfk-real .notchfolk-chat-archive-row:hover{background-color: rgba(255, 255, 255, 0.1) !important;}
+.nfk-i .nfk-real .notchfolk-chat-archive-row:active{background-color: rgba(255, 255, 255, 0.16) !important;}
+.nfk-i .nfk-real .notchfolk-chat-archive-when{font-size: 13px !important;font-weight: 600 !important;}
+.nfk-i .nfk-real .notchfolk-chat-archive-count{font-size: 11px !important;color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-chat-archive-now{background-color: rgba(255, 255, 255, 0.09) !important;}
+.nfk-i .nfk-real .notchfolk-chat-archive-now .notchfolk-chat-archive-when{color: #7dd87d !important;}
+.nfk-i .nfk-real .notchfolk-router-layout{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-router-heading{gap: 8px !important;min-height: 22px !important;}
+.nfk-i .nfk-real .notchfolk-router-title{font-size: 14px !important;font-weight: 700 !important;letter-spacing: -0.2px !important;}
+.nfk-i .nfk-real .notchfolk-router-status-pill{gap: 5px !important;padding: 3px 8px !important;border-radius: 999px !important;background-color: rgba(255, 255, 255, 0.06) !important;}
+.nfk-i .nfk-real .notchfolk-router-status-dot{width: 6px !important;height: 6px !important;border-radius: 3px !important;background-color: rgba(255, 255, 255, 0.34) !important;}
+.nfk-i .nfk-real .notchfolk-router-status-dot.connected{background-color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-router-status-dot.error{background-color: #ff6961 !important;}
+.nfk-i .nfk-real .notchfolk-router-status-dot.setup{background-color: #ffb340 !important;}
+.nfk-i .nfk-real .notchfolk-router-status-dot.busy{animation: notchfolk-router-status-pulse 1.3s ease-in-out infinite !important;}
+.nfk-i .nfk-real .notchfolk-router-status{font-size: 9px !important;font-weight: 650 !important;color: rgba(255, 255, 255, 0.62) !important;}
+.nfk-i .nfk-real .notchfolk-router-status.connected{color: #8aefae !important;}
+.nfk-i .nfk-real .notchfolk-router-status.error{color: #ff938d !important;}
+.nfk-i .nfk-real .notchfolk-router-status.setup{color: #ffd17a !important;}
+.nfk-i .nfk-real .notchfolk-router-periods{gap: 2px !important;padding: 2px !important;border-radius: 9px !important;background-color: rgba(255, 255, 255, 0.055) !important;}
+.nfk-i .nfk-real .notchfolk-router-period{padding: 2px 7px !important;border-radius: 7px !important;font-size: 10px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.52) !important;}
+.nfk-i .nfk-real .notchfolk-router-period:hover{color: #ffffff !important;background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-router-period.picked{color: #ffffff !important;background-color: rgba(48, 209, 88, 0.22) !important;}
+.nfk-i .nfk-real .notchfolk-router-metrics{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-router-metric{padding: 3px 9px !important;gap: 1px !important;border-radius: 9px !important;background-color: rgba(255, 255, 255, 0.045) !important;border: 1px solid rgba(255, 255, 255, 0.065) !important;}
+.nfk-i .nfk-real .notchfolk-router-metric-label{font-size: 9px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.48) !important;}
+.nfk-i .nfk-real .notchfolk-router-metric-value{font-size: 14px !important;font-weight: 700 !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-router-content{gap: 12px !important;min-height: 0 !important;align-items: stretch !important;flex: 1 1 0 !important;overflow: hidden !important}
+.nfk-i .nfk-real .notchfolk-router-activity{flex:1 1 0 !important;min-width:0 !important;gap:4px !important;overflow:hidden !important;align-self:stretch !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-router-section.notchfolk-router-recent{align-self:stretch !important;height:100% !important;overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-router-section{gap: 4px !important;min-width: 0 !important;}
+.nfk-i .nfk-real .notchfolk-router-section-heading{gap: 6px !important;min-height: 13px !important;}
+.nfk-i .nfk-real .notchfolk-router-section-title{font-size: 10px !important;font-weight: 700 !important;color: rgba(255, 255, 255, 0.66) !important;}
+.nfk-i .nfk-real .notchfolk-router-activity-meta{font-size: 9px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.43) !important;}
+.nfk-i .nfk-real .notchfolk-router-chart{flex:1 1 0 !important;height:auto !important;min-height:0 !important;border-radius: 8px !important;background-color: rgba(255, 255, 255, 0.035) !important;}
+.nfk-i .nfk-real .notchfolk-router-top-model{gap: 5px !important;min-height: 11px !important;}
+.nfk-i .nfk-real .notchfolk-router-top-tag{font-size: 8px !important;font-weight: 700 !important;color: #79e6a0 !important;letter-spacing: 0.4px !important;}
+.nfk-i .nfk-real .notchfolk-router-top-name{font-size: 9px !important;color: rgba(255, 255, 255, 0.54) !important;}
+.nfk-i .nfk-real .notchfolk-router-recent-scroll{-st-vfade-offset: 8px !important;}
+.nfk-i .nfk-real .notchfolk-router-request-list{gap: 1px !important;}
+.nfk-i .nfk-real .notchfolk-router-request{gap: 6px !important;padding: 1px 4px !important;border-radius: 5px !important;min-height: 16px !important;}
+.nfk-i .nfk-real .notchfolk-router-request:hover{background-color: rgba(255, 255, 255, 0.045) !important;}
+.nfk-i .nfk-real .notchfolk-router-request-model{font-size: 10px !important;color: rgba(255, 255, 255, 0.82) !important;}
+.nfk-i .nfk-real .notchfolk-router-request-tokens{font-size: 9px !important;font-feature-settings: "tnum" !important;color: rgba(255, 255, 255, 0.55) !important;min-width: 54px !important;text-align: right !important;}
+.nfk-i .nfk-real .notchfolk-router-request-result{gap: 4px !important;min-width: 30px !important;}
+.nfk-i .nfk-real .notchfolk-router-result-dot{width: 5px !important;height: 5px !important;border-radius: 3px !important;background-color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-router-result-dot.error{background-color: #ff6961 !important;}
+.nfk-i .nfk-real .notchfolk-router-request-state{font-size: 9px !important;font-weight: 700 !important;color: #8aefae !important;}
+.nfk-i .nfk-real .notchfolk-router-request.error .notchfolk-router-request-state{color: #ff938d !important;}
+.nfk-i .nfk-real .notchfolk-router-request-time{min-width: 34px !important;font-size: 9px !important;color: rgba(255, 255, 255, 0.43) !important;text-align: right !important;}
+.nfk-i .nfk-real .notchfolk-router-empty{font-size: 10px !important;color: rgba(255, 255, 255, 0.42) !important;padding-top: 3px !important;}
+
+@keyframes notchfolk-router-status-pulse {
+  0%, 100% { opacity: 1.0; }
+.nfk-i .nfk-real 50%{opacity: 0.42 !important;}
+.nfk-i .nfk-real }
+
+
+.notchfolk-router-dot{width: 8px !important;height: 8px !important;border-radius: 4px !important;background-color: rgba(255, 255, 255, 0.3) !important;}
+.nfk-i .nfk-real .notchfolk-router-dot.connected{background-color: #30d158 !important;}
+.nfk-i .nfk-real .notchfolk-router-dot.offline{background-color: rgba(255, 255, 255, 0.3) !important;}
+.nfk-i .nfk-real .notchfolk-router-dot.unauthorized{background-color: #ff453a !important;}
+.nfk-i .nfk-real .notchfolk-router-dot.busy{animation: notchfolk-router-pulse 1.6s ease-in-out infinite !important;}
+
+@keyframes notchfolk-router-pulse {
+  0% { opacity: 1.0; }
+.nfk-i .nfk-real 50%{opacity: 0.35 !important;}
+.nfk-i .nfk-real 100%{opacity: 1.0 !important;}
+.nfk-i .nfk-real }
+
+
+.notchfolk-weather{padding: 4px 20px 0 20px !important;background-image: linear-gradient(135deg, #101014 0%, #151519 58%, #1a1a20 100%) !important;}
+.nfk-i .nfk-real .notchfolk-weather-scroll{-st-vfade-offset: 18px !important;}
+.nfk-i .nfk-real .notchfolk-weather-column{gap: 8px !important;padding: 6px 20px !important;}
+.nfk-i .nfk-real .notchfolk-weather-row{gap: 12px !important;}
+.nfk-i .nfk-real .notchfolk-weather-overview{width: 300px !important;gap: 8px !important;padding: 0 !important;}
+.nfk-i .nfk-real .notchfolk-weather-forecast{gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-weather-days-block,.nfk-i .nfk-real .notchfolk-weather-quakes-block{gap: 6px !important;}
+.nfk-i .nfk-real .notchfolk-weather-days-block{width: 300px !important;}
+.nfk-i .nfk-real .notchfolk-weather-section-title{font-size: 11px !important;font-weight: 700 !important;letter-spacing: 0.8px !important;text-transform: uppercase !important;color: rgba(255, 255, 255, 0.72) !important;margin-bottom: 4px !important;}
+.nfk-i .nfk-real .notchfolk-weather-hours-title{margin-left: 40px !important;}
+.nfk-i .nfk-real .notchfolk-weather-quakes-title{font-size: 13px !important;font-weight: 650 !important;color: rgba(255, 255, 255, 0.9) !important;margin-bottom: 2px !important;}
+.nfk-i .nfk-real .notchfolk-weather-location{font-size: 13px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.78) !important;}
+.nfk-i .nfk-real .notchfolk-weather-hero{gap: 10px !important;}
+.nfk-i .nfk-real .notchfolk-weather-disc{width: 52px !important;height: 52px !important;}
+.nfk-i .nfk-real .notchfolk-weather-icon{icon-size: 32px !important;}
+.nfk-i .nfk-real .notchfolk-weather-hero-text{gap: 4px !important;min-width: 0 !important;}
+.nfk-i .nfk-real .notchfolk-weather-temperature{font-size: 58px !important;font-weight: 300 !important;letter-spacing: -2px !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-weather-summary{font-size: 15px !important;font-weight: 500 !important;color: rgba(255, 255, 255, 0.86) !important;}
+.nfk-i .nfk-real .notchfolk-weather-stats{margin-top: 4px !important;}
+.nfk-i .nfk-real .notchfolk-weather-stat{min-width: 0 !important;gap: 8px !important;padding: 4px 0 !important;}
+.nfk-i .nfk-real .notchfolk-weather-stat-heading{gap: 4px !important;min-width: 0 !important;}
+.nfk-i .nfk-real .notchfolk-weather-stat-icon{icon-size: 14px !important;color: rgba(255, 255, 255, 0.78) !important;}
+.nfk-i .nfk-real .notchfolk-weather-stat-title{font-size: 11px !important;color: rgba(255, 255, 255, 0.76) !important;}
+.nfk-i .nfk-real .notchfolk-weather-stat-value{min-width: 0 !important;font-size: 12px !important;font-weight: 700 !important;color: #ffffff !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-weather-curve{height: 72px !important;}
+.nfk-i .nfk-real .notchfolk-weather-curve-mark{min-width: 0 !important;gap: 4px !important;padding: 4px 0 !important;}
+.nfk-i .nfk-real .notchfolk-weather-curve-mark.next .notchfolk-weather-hour-time{color: #ffffff !important;font-weight: 700 !important;}
+.nfk-i .nfk-real .notchfolk-weather-hour-time{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.76) !important;}
+.nfk-i .nfk-real .notchfolk-weather-hour-icon{icon-size: 20px !important;}
+.nfk-i .nfk-real .notchfolk-weather-hour-temp{font-size: 12px !important;font-weight: 700 !important;color: #ffffff !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-weather-day{min-width: 0 !important;gap: 2px !important;padding: 2px 0 !important;}
+.nfk-i .nfk-real .notchfolk-weather-day .notchfolk-weather-hour-icon{icon-size: 16px !important;}
+.nfk-i .nfk-real .notchfolk-weather-day-name{font-size: 11px !important;color: rgba(255, 255, 255, 0.76) !important;}
+.nfk-i .nfk-real .notchfolk-weather-day-high{font-size: 13px !important;font-weight: 700 !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-weather-day-low{font-size: 11px !important;color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-heading{gap: 7px !important;}
+.nfk-i .nfk-real .notchfolk-weather-quakes-content{gap: 6px !important;margin-left: 40px !important;margin-right: 40px !important;}
+.nfk-i .nfk-real .notchfolk-weather-quakes{gap: 8px !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake{min-width: 0 !important;gap: 12px !important;padding: 8px 12px !important;border-radius: 12px !important;background-color: rgba(255, 255, 255, 0.045) !important;border: 1px solid rgba(255, 255, 255, 0.09) !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-badge{min-width: 48px !important;padding: 5px 8px !important;border-radius: 999px !important;font-size: 13px !important;font-weight: 700 !important;color: rgba(255, 255, 255, 0.9) !important;font-feature-settings: "tnum" !important;background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-badge.minor{background-color: rgba(255, 255, 255, 0.055) !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-badge.moderate{background-color: rgba(255, 255, 255, 0.09) !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-badge.major{background-color: rgba(255, 255, 255, 0.14) !important;font-weight: 800 !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-text{min-width: 0 !important;gap: 4px !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-icon{icon-size: 15px !important;color: rgba(255, 255, 255, 0.72) !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-where{font-size: 13px !important;font-weight: 700 !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-weather-quake-meta{font-size: 11px !important;color: rgba(255, 255, 255, 0.74) !important;}
+.nfk-i .nfk-real .notchfolk-weather-empty{font-size: 13px !important;color: rgba(255, 255, 255, 0.78) !important;}
+.nfk-i .nfk-real .notchfolk-vitals-column{gap: 4px !important;padding: 0 6px !important;}
+.nfk-i .nfk-real .notchfolk-vitals-pulse{gap: 10px !important;padding: 2px 4px !important;}
+.nfk-i .nfk-real .notchfolk-vitals-figure{gap: 1px !important;}
+.nfk-i .nfk-real .notchfolk-vitals-figure-value{font-size: 24px !important;font-weight: 700 !important;letter-spacing: -0.6px !important;font-feature-settings: "tnum" !important;color: #ffffff !important;}
+.nfk-i .nfk-real .notchfolk-vitals-figure-name{font-size: 9px !important;font-weight: 700 !important;letter-spacing: 0.4px !important;text-transform: uppercase !important;color: rgba(255, 255, 255, 0.38) !important;}
+.nfk-i .nfk-real .notchfolk-vitals-figure-note{font-size: 10px !important;font-weight: 700 !important;letter-spacing: 0.5px !important;text-transform: uppercase !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-vitals-spark{height: 28px !important;}
+.nfk-i .nfk-real .notchfolk-vitals-info-row{gap: 8px !important;padding: 0 4px !important;}
+.nfk-i .nfk-real .notchfolk-vitals-info-name{width: 68px !important;font-size: 10px !important;font-weight: 700 !important;letter-spacing: 0.8px !important;text-transform: uppercase !important;color: rgba(255, 255, 255, 0.42) !important;}
+.nfk-i .nfk-real .notchfolk-vitals-info-value{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.78) !important;font-feature-settings: "tnum" !important;text-align: right !important;}
+.nfk-i .nfk-real .notchfolk-vitals-info-proc{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.5) !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-vitals-cores{gap: 2px !important;height: 18px !important;}
+.nfk-i .nfk-real .notchfolk-vitals-core-track{width: 3px !important;height: 18px !important;border-radius: 1.5px !important;background-color: rgba(255, 255, 255, 0.10) !important;}
+.nfk-i .nfk-real .notchfolk-vitals-core-fill{width: 3px !important;border-radius: 1.5px !important;background-color: rgba(255, 255, 255, 0.55) !important;}
+.nfk-i .nfk-real .notchfolk-vitals-hairline{height: 1px !important;background-color: rgba(255, 255, 255, 0.07) !important;margin: 4px 0 !important;}
+.nfk-i .nfk-real .notchfolk-vitals-storage{gap: 8px !important;padding: 0 4px !important;}
+.nfk-i .nfk-real .notchfolk-vitals-storage-name{width: 68px !important;font-size: 10px !important;font-weight: 700 !important;letter-spacing: 0.8px !important;text-transform: uppercase !important;color: rgba(255, 255, 255, 0.42) !important;}
+.nfk-i .nfk-real .notchfolk-vitals-storage-value{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.78) !important;font-feature-settings: "tnum" !important;}
+.nfk-i .nfk-real .notchfolk-vitals-bar-track{height: 4px !important;border-radius: 2px !important;background-color: rgba(255, 255, 255, 0.08) !important;}
+.nfk-i .nfk-real .notchfolk-vitals-bar-fill{height: 4px !important;border-radius: 2px !important;background-gradient-direction: horizontal !important;background-gradient-start: #ffce5c !important;background-gradient-end: #ff9f0a !important;}
+.nfk-i .nfk-real .notchfolk-vitals-footer{gap: 14px !important;padding: 0 4px !important;}
+.nfk-i .nfk-real .notchfolk-vitals-footer-value{font-size: 11px !important;font-weight: 600 !important;color: rgba(255, 255, 255, 0.62) !important;font-feature-settings: "tnum" !important;}
+/* page-level alignment the GJS layout managers do for us */
+.nfk-i .nfk-real .notchfolk-timer{align-items:center !important}
+.nfk-i .nfk-real .notchfolk-timer-main{align-self:center !important}
+.nfk-i .nfk-real .notchfolk-timer-controls{align-self:center !important}
+.nfk-i .nfk-real .notchfolk-prayer-row{align-items:center !important;display:flex !important}
+.nfk-i .nfk-real .notchfolk-prayer-timeline{flex:1 1 0 !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-prayer-hero{flex:none !important}
+.nfk-i .nfk-real .notchfolk-prayer-labels{align-items:flex-start !important}
+.nfk-i .nfk-real .notchfolk-vitals-column,.nfk-i .nfk-real .notchfolk-apps,.nfk-i .nfk-real .notchfolk-notifications,.nfk-i .nfk-real .notchfolk-phone-page{height:100% !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-prayer-column{width:100% !important}
+.nfk-i .nfk-real .notchfolk-prayer-arc{width:100% !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-vitals-pulse{flex-wrap:nowrap !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-vitals-spark{min-width:0 !important;width:auto !important}
+.nfk-i .nfk-real .notchfolk-vitals-column{width:100% !important}
+/* fill/stretch the GJS layout managers give these pages */
+.nfk-i .nfk-real .notchfolk-reminders-layout{align-items:stretch !important;height:100% !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-reminders-content{flex:1 1 auto !important;min-width:0 !important;justify-content:flex-start !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-reminders-scroll-content,.nfk-i .nfk-real .notchfolk-reminder-list,.nfk-i .nfk-real .notchfolk-reminder{width:100% !important}
+.nfk-i .nfk-real .notchfolk-reminders-summary{flex:0 0 auto !important}
+.nfk-i .nfk-real .notchfolk-calendar{align-items:stretch !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-cal-month{flex:0 0 auto !important}
+.nfk-i .nfk-real .notchfolk-cal-grid,.nfk-i .nfk-real .notchfolk-cal-week,.nfk-i .nfk-real .notchfolk-cal-weekdays{width:100% !important}
+.nfk-i .nfk-real .notchfolk-cal-day,.nfk-i .nfk-real .notchfolk-cal-weekday{flex:1 1 0 !important;text-align:center !important}
+.nfk-i .nfk-real .notchfolk-cal-agenda{flex:1 1 auto !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-cal-day-header{width:100% !important}
+.nfk-i .nfk-real .notchfolk-cal-events{width:100% !important}
+.nfk-i .nfk-page:has(> .nfk-real){display:block !important;padding:0 !important;align-items:stretch !important}
+.nfk-i .nfk-real > .notchfolk-page{display:block !important;width:100% !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-reminders-content{overflow:hidden !important}
+/* layout the St layout managers do (must be !important: the sheet above is all !important and beats inline styles) */
+.nfk-i .nfk-real .notchfolk-weather-column{width:100% !important;align-items:stretch !important}
+.nfk-i .nfk-real .notchfolk-weather-row{display:flex !important;width:100% !important;gap:26px !important;align-items:flex-start !important}
+.nfk-i .nfk-real .notchfolk-weather-overview{flex:0 0 300px !important;width:300px !important;align-items:flex-start !important}
+.nfk-i .nfk-real .notchfolk-weather-hero{gap:10px !important;margin-top:4px !important}
+.nfk-i .nfk-real .notchfolk-weather-hero-text{align-items:flex-start !important}
+.nfk-i .nfk-real .notchfolk-weather-stats{gap:20px !important;margin-top:8px !important;width:auto !important}
+.nfk-i .nfk-real .notchfolk-weather-forecast{flex:1 1 auto !important;width:auto !important;min-width:0 !important;align-items:stretch !important}
+.nfk-i .nfk-real .notchfolk-weather-curve{height:92px !important;width:100% !important;display:block !important}
+.nfk-i .nfk-real .notchfolk-weather-curve-labels{width:100% !important;gap:0 !important}
+.nfk-i .nfk-real .notchfolk-weather-details{display:grid !important;grid-template-columns:1fr 1fr !important;gap:26px !important;margin-top:10px !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-weather-days-block,.nfk-i .nfk-real .notchfolk-weather-quakes-block{align-items:flex-start !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-weather-days{width:100% !important}
+.nfk-i .nfk-real .notchfolk-weather-day{width:100% !important}
+.nfk-i .nfk-real .notchfolk-weather-days{gap:0 !important;row-gap:1px !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-weather-day{height:19px !important;width:100% !important;align-items:center !important}
+.nfk-i .nfk-real .notchfolk-weather-day-name{font-size:11px !important}
+.nfk-i .nfk-real .notchfolk-weather-day-low,.nfk-i .nfk-real .notchfolk-weather-day-high{font-size:11px !important;width:34px !important;text-align:right !important}
+.nfk-i .nfk-real .notchfolk-weather-section-title{font-size:10px !important;margin:0 0 3px 0 !important}
+.nfk-i .nfk-real .notchfolk-weather-details{margin-top:4px !important}
+.nfk-i .nfk-real .notchfolk-weather-quakes-content{gap:2px !important}
+.nfk-i .nfk-real .notchfolk-weather-quake-text{font-size:10px !important}
+.nfk-i .nfk-real .notchfolk-weather-details{grid-template-columns:250px 1fr !important;margin-top:0 !important;gap:20px !important}
+.nfk-i .nfk-real .notchfolk-weather-curve{height:70px !important}
+.nfk-i .nfk-real .notchfolk-weather-temperature{font-size:42px !important;line-height:1 !important}
+.nfk-i .nfk-real .notchfolk-weather-hero{margin-top:0 !important}
+.nfk-i .nfk-real .notchfolk-weather-stats{margin-top:2px !important}
+.nfk-i .nfk-real .notchfolk-weather-location{margin-bottom:2px !important}
+.nfk-i .nfk-real .notchfolk-weather-day{height:18px !important}
+.nfk-i .nfk-real .notchfolk-weather-summary{font-size:11px !important}
+.nfk-i .nfk-real .notchfolk-weather-days{width:190px !important;max-width:190px !important}
+.nfk-i .nfk-real .notchfolk-weather-day{width:190px !important;justify-content:space-between !important}
+.nfk-i .nfk-real{font-family:inherit !important}
+.nfk-i .nfk-real .notchfolk-calories,.nfk-i .nfk-real .notchfolk-call,.nfk-i .nfk-real .notchfolk-phone,.nfk-i .nfk-real .notchfolk-lyrics{padding:6px 40px 0 40px !important}
+.nfk-i .nfk-real .notchfolk-calorie-left{flex:0 0 130px !important}
+.nfk-i .nfk-real .notchfolk-call-name{font-size:19px !important;font-weight:600 !important;font-family:inherit !important}
+.nfk-i .nfk-real .notchfolk-call-preview-button{background:rgba(255,255,255,.04) !important;border-radius:12px !important}
+.nfk-i .nfk-real .notchfolk-phone-code{background:#fff !important;border-radius:10px !important;overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-phone-code{background:#fff !important;padding:8px !important;border-radius:10px !important;align-items:center !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-terminal{height:100% !important}
+.nfk-i .nfk-real .notchfolk-terminal .notchfolk-empty{height:100% !important;justify-content:center !important;padding-top:0 !important}
+.nfk-i .nfk-real .notchfolk-empty-title{font-family:inherit !important}
+.nfk-i .nfk-real .notchfolk-empty-hint{font-family:inherit !important}
+.nfk-i .nfk-real .notchfolk-phone-step-number{background:rgba(255,255,255,.12) !important;border-radius:50% !important;width:16px !important;height:16px !important;display:flex !important;align-items:center !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-phone-step-digit{font-size:9px !important}
+.nfk-i .nfk-real .notchfolk-page.notchfolk-calories{padding:4px 44px 0 44px !important}
+.nfk-i .nfk-real .notchfolk-page.notchfolk-call{padding:0 40px !important}
+.nfk-i .nfk-real .notchfolk-page.notchfolk-phone{padding:4px 40px 0 40px !important}
+.nfk-i .nfk-real .notchfolk-page.notchfolk-lyrics{padding:0 40px !important}
+.nfk-i .nfk-real .notchfolk-calorie-left{flex:0 0 120px !important;min-width:120px !important}
+.nfk-i .nfk-real .notchfolk-calorie-left .st-bin > .st-box-v{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;justify-content:center !important;align-items:center !important}
+.nfk-i .nfk-real .notchfolk-calorie-ring-val{font-size:26px !important;line-height:1 !important}
+.nfk-i .nfk-real .notchfolk-clip{overflow:hidden !important;border-radius:12px !important}
+.nfk-i .nfk-real .notchfolk-clip-text{font-size:11px !important;line-height:1.35 !important;display:-webkit-box !important;-webkit-line-clamp:4 !important;-webkit-box-orient:vertical !important;overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-clip-url{font-size:11px !important;overflow:hidden !important;display:-webkit-box !important;-webkit-line-clamp:3 !important;-webkit-box-orient:vertical !important}
+.nfk-i .nfk-real .notchfolk-clip-host{font-size:12px !important;font-weight:600 !important}
+.nfk-i .nfk-real .notchfolk-clip-file-name{font-size:11px !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;max-width:100% !important}
+.nfk-i .nfk-real .notchfolk-clip-header{padding:8px 10px 0 10px !important}
+.nfk-i .nfk-real .notchfolk-clip-body{padding:6px 10px 10px 10px !important}
+.nfk-i .nfk-real .notchfolk-shelf-preview{background:rgba(255,255,255,.06) !important;border-radius:10px !important;display:flex !important;align-items:center !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-shelf-name{font-size:11px !important;text-align:center !important;line-height:1.25 !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical !important;overflow:hidden !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-shelf-meta{font-size:10px !important;opacity:.55 !important}
+.nfk-i .nfk-real .notchfolk-shelf-row{gap:20px !important;padding-top:2px !important}
+.nfk-i .nfk-real .notchfolk-clips-page .notchfolk-clip{flex:1 1 0 !important;width:auto !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-clips-page{padding:6px 28px 0 28px !important}
+.nfk-i .nfk-real .notchfolk-usage{display:flex !important;align-items:center !important;justify-content:center !important}
+.nfk-i .nfk-real .notchfolk-usage-content{justify-content:center !important;gap:14px !important}
+.nfk-i .nfk-real .notchfolk-usage-limits{gap:14px !important}
+.nfk-i .nfk-real .notchfolk-usage-name{font-family:inherit !important}
+.nfk-i .nfk-real{width:100% !important;height:100% !important}
+.nfk-i .nfk-real > .notchfolk-page{width:100% !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-usage-card{display:flex !important;align-items:center !important;justify-content:center !important;padding:0 28px !important}
+.nfk-i .nfk-real .notchfolk-usage-content{height:auto !important;width:100% !important}
+.nfk-i .nfk-real > .notchfolk-page > .notchfolk-usage{height:100% !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-agents{padding:18px 22px !important}
+.nfk-i .nfk-real .notchfolk-agents-title{font-size:13px !important;font-weight:600 !important;color:rgba(255,255,255,.92) !important}
+.nfk-i .nfk-real .notchfolk-agents-control{font-size:11px !important;padding:3px 10px !important;color:rgba(255,255,255,.72) !important;background-color:rgba(255,255,255,.1) !important;border-radius:999px !important}
+.nfk-i .nfk-real .notchfolk-agents-time{margin-left:auto !important;font-size:11px !important;color:rgba(255,255,255,.45) !important;font-feature-settings:"tnum" !important}
+.nfk-i .nfk-real .notchfolk-agents-list{overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-agents-bubble{font-size:13px !important;line-height:1.38 !important;padding:8px 12px !important;border-radius:14px !important;max-width:78% !important;display:block !important}
+.nfk-i .nfk-real .notchfolk-agents-bubble.user{background-color:rgba(255,255,255,.12) !important;color:#ffffff !important}
+.nfk-i .nfk-real .notchfolk-agents-bubble.assistant{background-color:rgba(255,255,255,.06) !important;color:rgba(255,255,255,.86) !important}
+.nfk-i .nfk-real .notchfolk-agents-avatar{flex:none !important;border-radius:5px !important;margin-top:2px !important}
+.nfk-i .nfk-real .notchfolk-agents-field{padding:7px 12px !important;border-radius:999px !important;background-color:rgba(255,255,255,.08) !important;gap:8px !important}
+.nfk-i .nfk-real .notchfolk-agents-placeholder{font-size:12px !important;color:rgba(255,255,255,.45) !important;flex:1 1 auto !important}
+.nfk-i .nfk-real .notchfolk-agents-mic{opacity:.7 !important}
+.nfk-i .nfk-real .notchfolk-clips{align-items:stretch !important}
+.nfk-i .nfk-real .notchfolk-clip{align-self:stretch !important;height:100% !important;padding:9px 11px !important;gap:6px !important;border-radius:12px !important;background-color:rgba(255,255,255,.055) !important}
+.nfk-i .nfk-real .notchfolk-clip-source{font-size:11px !important;font-weight:600 !important;color:rgba(255,255,255,.8) !important}
+.nfk-i .nfk-real .notchfolk-clip-age{margin-left:auto !important;font-size:10px !important;color:rgba(255,255,255,.42) !important}
+.nfk-i .nfk-real .notchfolk-clip-text{font-size:11.5px !important;line-height:1.35 !important;color:rgba(255,255,255,.8) !important;overflow:hidden !important;display:-webkit-box !important;-webkit-line-clamp:4 !important;-webkit-box-orient:vertical !important}
+.nfk-i .nfk-real .notchfolk-clip-host{font-size:11.5px !important;font-weight:600 !important;color:rgba(255,255,255,.9) !important}
+.nfk-i .nfk-real .notchfolk-clip-url{font-size:10.5px !important;color:rgba(255,255,255,.45) !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+.nfk-i .nfk-real .notchfolk-clip-thumb{border-radius:8px !important;overflow:hidden !important;background-color:rgba(255,255,255,.08) !important}
+.nfk-i .nfk-real .notchfolk-clip-badge{background-color:rgba(0,0,0,.55) !important;border-radius:6px !important;padding:2px 6px !important}
+.nfk-i .nfk-real .notchfolk-clip-badge-label{font-size:9px !important;font-weight:600 !important;color:rgba(255,255,255,.85) !important}
+.nfk-i .nfk-real .notchfolk-clip-file-icon{opacity:.75 !important}
+.nfk-i .nfk-real .notchfolk-clip-file-name{font-size:11px !important;color:rgba(255,255,255,.8) !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+.nfk-i .nfk-real .notchfolk-cal-grid{flex:1 1 auto !important;justify-content:space-between !important;gap:0 !important}
+.nfk-i .nfk-real .notchfolk-cal-week{flex:0 0 auto !important;justify-content:space-between !important}
+.nfk-i .nfk-real .notchfolk-reminder{min-height:0 !important;padding:5px 9px !important;align-items:center !important}
+.nfk-i .nfk-real .notchfolk-reminder-content{justify-content:center !important;gap:0 !important;min-height:0 !important}
+.nfk-i .nfk-real .notchfolk-reminder-title-box{height:auto !important;line-height:1.15 !important}
+.nfk-i .nfk-real .notchfolk-reminder-title{font-size:12.5px !important;line-height:1.15 !important}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-time{font-size:10px !important;line-height:1.1 !important;margin-top:1px !important}
+.nfk-i .nfk-real .notchfolk-reminders-content{overflow:hidden !important;min-height:0 !important}
+.nfk-i .nfk-real .notchfolk-reminder-list{gap:3px !important}
+.nfk-i .nfk-real .notchfolk-reminder{height:33px !important;max-height:33px !important;padding:3px 9px !important}
+.nfk-i .nfk-real .notchfolk-reminder-title{font-size:12px !important}
+.nfk-i .nfk-real .notchfolk-reminder-scheduled-time{font-size:9.5px !important}
+.nfk-i .nfk-real .notchfolk-reminder-check{width:13px !important;height:13px !important;border-radius:7px !important;border-width:1.4px !important}
+.nfk-i .nfk-real .notchfolk-notifications{padding:8px 16px 10px !important;gap:6px !important}
+.nfk-i .nfk-real .notchfolk-notifications-bar{padding-bottom:2px !important}
+.nfk-i .nfk-real .notchfolk-notification-list{overflow:hidden !important;min-height:0 !important;gap:4px !important}
+.nfk-i .nfk-real .notchfolk-notification{padding:7px 11px !important;gap:10px !important;border-radius:12px !important}
+.nfk-i .nfk-real .notchfolk-notification-title{font-size:12px !important;line-height:1.2 !important}
+.nfk-i .nfk-real .notchfolk-notification-body{font-size:11px !important;line-height:1.25 !important}
+.nfk-i .nfk-real .notchfolk-notification{padding:5px 10px !important}
+.nfk-i .nfk-real .notchfolk-notification-title{font-size:11.5px !important}
+.nfk-i .nfk-real .notchfolk-notification-body{font-size:10.5px !important}
+.nfk-i .nfk-real .notchfolk-music{justify-content:center !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-music{display:flex !important;flex-direction:column !important;justify-content:center !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-media{display:flex !important;flex-direction:column !important;justify-content:center !important;height:100% !important}
+.nfk-i .nfk-real .notchfolk-player{width:100% !important}
+.nfk-i .nfk-real .notchfolk-vitals-bar-fill{background-color:#ffb340 !important;background-image:linear-gradient(90deg,#ffce5c,#ff9f0a) !important}
+.nfk-i .nfk-real .notchfolk-vitals-bar-track{background-color:rgba(255,255,255,.09) !important}
+.nfk-i .nfk-real .notchfolk-vitals-storage-name{text-transform:none !important;font-size:11px !important;font-weight:500 !important;letter-spacing:0 !important;color:rgba(255,255,255,.6) !important}
+.nfk-i .nfk-real .notchfolk-vitals-label{text-transform:none !important}
+.nfk-i .nfk-real .notchfolk-phone-page-battery{gap:14px !important}
+.nfk-i .nfk-real .notchfolk-phone-page-battery-info{width:auto !important;flex:0 0 auto !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-phone-page-charge{white-space:nowrap !important}
+.nfk-i .nfk-real .notchfolk-lyrics .notchfolk-lyrics-column{justify-content:flex-start !important;padding-top:4px !important}
+.nfk-i .nfk-real .notchfolk-lyrics{overflow:hidden !important}
+.nfk-i .nfk-real .notchfolk-prayer-labels{height:30px !important;align-items:flex-start !important}
+.nfk-i .nfk-real .notchfolk-prayer-mark{align-items:center !important;gap:1px !important}
+.nfk-i .nfk-real .notchfolk-router{padding-bottom:10px !important}
+.nfk-i .nfk-real .notchfolk-router-chart{height:202px !important}
+.nfk-i .nfk-real .notchfolk-reminders-scroll-content{gap:8px !important}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled-heading{padding-top:2px !important}
+.nfk-i .nfk-real .notchfolk-reminders-scheduled-list{gap:4px !important}
+.nfk-i .nfk-real .notchfolk-reminder{height:30px !important;max-height:30px !important}
+.nfk-i .nfk-real .notchfolk-weather-details{display:grid !important;grid-template-columns:1fr 1fr !important;gap:24px !important}
+.nfk-i .nfk-real .notchfolk-weather-details > *{align-self:start !important}
+.nfk-i .nfk-real .notchfolk-weather-details{display:flex !important;flex-direction:row !important;align-items:flex-start !important;gap:24px !important}
+.nfk-i .nfk-real .notchfolk-weather-details > *{flex:1 1 0 !important;align-self:flex-start !important;min-width:0 !important}

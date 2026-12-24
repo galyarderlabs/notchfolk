@@ -325,6 +325,10 @@ place, dimmed, so the layout never jumps.
   existing sweep from empty to their value over 1 s, starting 350 ms in.
 - With "reduce animations" on, everything jumps to its end state.
 
+## Web demo runtime
+
+The website demo is a local, memory-only fixture, not a connection to GNOME, notchfolkd, a provider, or a phone. Each island owns its state; reload restores the published fixtures. Canonical tabs follow `pageOrder.js`, Call appears first only while its fixture is active, and Lyrics is a Music mode. Music, Timer, Call, Notifications, Calendar, and Home controls change only their own island's fixture. Desktop-only actions are removed or visibly disabled; the demo never claims to open windows, execute commands, capture media, pair devices, activate notifications, or change system settings. Clocks and animations run only for the visible page and stop offscreen, while reduced motion jumps to the settled state. Every enabled control has an explicit action and accessible name; `docs/island/demo/control-inventory.md` records every legacy landing and renderer disposition.
+
 ## 3. Interaction flow
 
 | Input | Closed / alert | Open |
