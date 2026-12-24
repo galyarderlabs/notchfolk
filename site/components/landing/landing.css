@@ -670,3 +670,53 @@ button.lp-page-card:hover { border-color: rgba(255,255,255,0.24); background: #1
 /* Island sits centred at desktop width inside the mock, like the old page. */
 .landing-main .nfk-i { max-width: 720px; margin-inline: auto; }
 .lp-closing-bg { opacity: .45; }
+
+/* Fix round: old-site mobile patterns */
+@media (max-width: 640px) {
+  .lp-header-inner { width: calc(100% - 12px); gap: 5px; }
+  .lp-brand { font-size: 10px; gap: 3px; }
+  .lp-brand span { display: inline; }
+  .lp-brand img { width: 16px; height: 16px; }
+  .lp-nav { gap: 6px; overflow: visible; margin-left: 0; }
+  .lp-nav a { font-size: 9.5px; }
+  .lp-star-btn { width: auto; }
+  .lp-header-actions { gap: 5px; }
+  .lp-icon-btn { width: 22px; height: 22px; font-size: 10px; }
+  .lp-star-btn { padding: 0 6px; }
+  .lp-ai-row { gap: 8px; flex-wrap: nowrap; }
+  .lp-ai-tile { width: 48px; height: 48px; border-radius: 13px; flex: none; }
+  .lp-ai-tile img { width: 26px; height: 26px; }
+  /* keep card grids two-column like the old page instead of collapsing */
+  .lp-mini-grid, .lp-feature-fixtures, .lp-pages-grid,
+  .lp-stats, .lp-craft-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lp-footer-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .lp-mini-grid > *, .lp-feature-fixtures > *, .lp-pages-grid > *,
+  .lp-stats > *, .lp-craft-grid > * { padding: 18px; }
+}
+@media (max-width: 360px) {
+  .lp-header-inner { gap: 5px; }
+  .lp-brand span { display: none; }
+  .lp-nav { gap: 4px; }
+  .lp-nav a { font-size: 8px; }
+  .lp-star-btn { padding: 0 4px; }
+  .lp-icon-btn { width: 20px; height: 20px; font-size: 9px; }
+  .lp-star-btn { width: auto; }
+  .lp-ai-tile { width: 42px; height: 42px; }
+  .lp-ai-row { gap: 6px; }
+}
+@media (max-width: 640px) {
+  .lp-section { padding-top: 64px; }
+  .lp-eyebrow { margin-bottom: 32px; }
+  .lp-demo { margin-top: 40px; }
+  .lp-mini-grid, .lp-feature-fixtures, .lp-pages-grid { margin-top: 32px; }
+  .lp-assistant-grid, .lp-craft-grid, .lp-stats { margin-top: 40px; }
+  .lp-pages-preview { margin-top: 40px; }
+  .lp-step { padding: 20px 0; }
+  .lp-works { margin-top: 40px; }
+  .lp-make { margin-top: 40px; }
+}
+@media (max-width: 640px) {
+  .lp-desktop { min-height: 380px; }
+  .lp-hero { padding-top: 48px; }
+  .lp-caption { margin-top: 16px; font-size: 15px; }
+}

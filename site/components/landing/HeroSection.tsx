@@ -2,16 +2,18 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import type {ReactNode} from 'react';
+import Image from 'next/image';
+import {assetPath} from '../../lib/paths';
 import {Disclosure} from './Disclosure';
 import {INSTALL_COMMAND, RELEASE} from '../../lib/release.server';
 
 const AI_TILES = [
-  {name: 'Claude Code', glyph: '✳', color: '#d97757'},
-  {name: 'Codex', glyph: '◎', color: '#fff'},
-  {name: 'Antigravity', glyph: '✦', color: '#a78bfa'},
-  {name: 'Grok', glyph: '∅', color: '#fff'},
-  {name: 'opencode', glyph: '▣', color: '#fff'},
-  {name: 'Pi', glyph: 'π', color: '#fff'},
+  {name: 'Claude Code', icon: 'icons/notchfolk-claude.svg'},
+  {name: 'Codex', icon: 'icons/notchfolk-openai.svg'},
+  {name: 'Antigravity', icon: 'icons/notchfolk-gemini.svg'},
+  {name: 'Grok', icon: 'icons/notchfolk-grok.svg'},
+  {name: 'opencode', icon: 'icons/notchfolk-opencode.svg'},
+  {name: 'Pi', icon: 'icons/notchfolk-pi.svg'},
 ] as const;
 
 export function HeroSection({demo}: {demo: ReactNode}) {
@@ -59,8 +61,8 @@ export function HeroSection({demo}: {demo: ReactNode}) {
         <p className="lp-works">Works with the AI you already use.</p>
         <div className="lp-ai-row" aria-hidden="true">
           {AI_TILES.map(tile => (
-            <div className="lp-ai-tile" key={tile.name} title={tile.name} style={{color: tile.color}}>
-              {tile.glyph}
+            <div className="lp-ai-tile" key={tile.name} title={tile.name}>
+              <Image src={assetPath(tile.icon)} alt="" width={34} height={34} />
             </div>
           ))}
         </div>
