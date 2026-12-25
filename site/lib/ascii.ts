@@ -325,4 +325,94 @@ const code: Art = (x, y, t) => {
   return Math.abs(y - ly) < 0.34 && Math.abs(y) < 0.68 && -y < far ? LIT : 0;
 };
 
-export const ARTS = {house, record, microphone, sparkle, bell, timer, ticks, calendar, clipboard, tray, headphones, gauge, bars, graph, lock, run, code};
+
+/** Sun behind a rain cloud: Bogor weather. */
+const weather: Art = (x, y, t) => {
+  if (far(x - 0.55, y + 0.48) < 0.34) return LIT;
+  const cloud = Math.min(far(x + 0.35, y + 0.05) - 0.42, far(x - 0.15, y + 0.18) - 0.5, box(x, y - 0.12, 0.85, 0.3, 0.28));
+  if (cloud < 0) return 0.82;
+  for (let i = 0; i < 4; i++) {
+    const rx = -0.62 + i * 0.42, fall = fract(t / 1.6 + i * 0.27);
+    if (line(x, y, rx, 0.32 + fall * 0.42, rx - 0.09, 0.52 + fall * 0.42) < 0.045) return 0.95;
+  }
+  return 0;
+};
+/** A sun arc over a crescent: prayer times. */
+const prayer: Art = (x, y, t) => {
+  const arc = Math.abs(far(x, y - 0.72) - 1.18);
+  if (arc < 0.045 && y < 0.72) return 0.75;
+  const a = Math.PI * (0.78 - 0.1 * Math.sin(t * 0.7));
+  if (far(x - 1.18 * Math.cos(a), y - 0.72 + 1.18 * Math.sin(a)) < 0.17) return LIT;
+  const moon = far(x, y - 0.28) < 0.42 && far(x - 0.2, y - 0.38) > 0.36;
+  return moon ? 0.95 : 0;
+};
+/** A droplet filling up. */
+const droplet: Art = (x, y, t) => {
+  const body = Math.min(far(x, y - 0.28) - 0.52, line(x, y, -0.4, 0.02, 0, -0.85), line(x, y, 0.4, 0.02, 0, -0.85));
+  if (body > 0.02) return 0;
+  const level = 0.42 - 0.16 * (0.5 + 0.5 * Math.sin(t * 1.3));
+  return y > level ? LIT : 0.45;
+};
+/** A bowl with steam: calories logged. */
+const bowl: Art = (x, y, t) => {
+  for (let i = -1; i <= 1; i++) {
+    const sx = i * 0.42 + 0.08 * Math.sin(t * 2 + i * 2);
+    if (line(x, y, sx, -0.78, sx + 0.1 * Math.sin(t * 3 + i), -0.3) < 0.04) return 0.8;
+  }
+  if (box(x, y - 0.02, 0.95, 0.07, 0.06) < 0) return 1;
+  const shell = far(x, (y - 0.02) * 1.55);
+  return shell < 0.98 && y > 0 ? (shell > 0.82 ? 0.9 : 0.55) : 0;
+};
+/** A camera with a blinking record dot. */
+const camera: Art = (x, y, t) => {
+  if (far(x - 0.72, y + 0.42) < 0.09) return fract(t / 1.4) < 0.6 ? LIT : 0.25;
+  if (far(x, y - 0.08) < 0.34) return far(x, y - 0.08) < 0.17 ? LIT : 0.35;
+  if (box(x, y - 0.08, 0.95, 0.62, 0.16) < 0) return box(x, y - 0.08, 0.95, 0.62, 0.16) > -0.09 ? 0.95 : 0.5;
+  return box(x - 0.45, y + 0.78, 0.3, 0.14, 0.06) < 0 ? 0.8 : 0;
+};
+/** Router nodes exchanging packets: MCP. */
+const router: Art = (x, y, t) => {
+  const nodes: [number, number][] = [[-0.85, -0.45], [0.85, -0.45], [0, 0.55], [-0.85, 0.55], [0.85, 0.55]];
+  for (const [nx, ny] of nodes) if (far(x - nx, y - ny) < 0.16) return LIT;
+  const links: [number, number, number, number][] = [[-0.85, -0.45, 0, 0.55], [0.85, -0.45, 0, 0.55], [-0.85, 0.55, 0, 0.55], [0.85, 0.55, 0, 0.55], [-0.85, -0.45, 0.85, -0.45]];
+  for (const [ax, ay, bx, by] of links) {
+    if (line(x, y, ax, ay, bx, by) < 0.035) {
+      const k = fract(t / 2.2 + ax);
+      return far(x - (ax + (bx - ax) * k), y - (ay + (by - ay) * k)) < 0.09 ? LIT : 0.45;
+    }
+  }
+  return 0;
+};
+/** A heartbeat trace: vitals. */
+const pulse: Art = (x, y, t) => {
+  const phase = fract(x / 1.6 - t / 3);
+  const wave = phase < 0.42 ? 0 : phase < 0.5 ? -(phase - 0.42) * 7 : phase < 0.58 ? 0.62 - (phase - 0.5) * 9 : phase < 0.66 ? -0.1 + (phase - 0.58) * 1.4 : 0;
+  return Math.abs(y - wave) < 0.055 && Math.abs(x) < 1.25 ? LIT : 0;
+};
+/** A terminal prompt. */
+const terminal: Art = (x, y, t) => {
+  if (box(x, y, 1.05, 0.72, 0.14) > 0) return 0;
+  if (box(x, y, 1.05, 0.72, 0.14) > -0.08) return 0.9;
+  if (Math.min(line(x, y, -0.72, -0.34, -0.42, -0.08), line(x, y, -0.42, -0.08, -0.72, 0.18)) < 0.06) return LIT;
+  if (box(x - 0.25, y - 0.18, 0.42, 0.045, 0.04) < 0) return fract(t / 1.2) < 0.65 ? 1 : 0.2;
+  return box(x + 0.1, y - 0.48, 0.75, 0.04, 0.04) < 0 ? 0.4 : 0.08;
+};
+/** A phone with the shelf on it. */
+const phone: Art = (x, y, t) => {
+  if (box(x, y, 0.46, 0.86, 0.14) > 0) return 0;
+  if (box(x, y, 0.46, 0.86, 0.14) > -0.07) return 0.95;
+  if (far(x, y - 0.62) < 0.06) return 0.8;
+  const row = Math.floor((y + 0.62) / 0.34);
+  return Math.abs(x) < 0.3 && y > -0.62 && y < 0.42 && fract((y + 0.62) / 0.34) < 0.62
+    ? (row === Math.floor(fract(t / 3.6) * 3) ? LIT : 0.5) : 0.1;
+};
+/** App tiles, one lit: app usage. */
+const apps: Art = (x, y, t) => {
+  const col = Math.floor((x + 0.99) / 0.66), row = Math.floor((y + 0.99) / 0.66);
+  if (col < 0 || col > 2 || row < 0 || row > 2) return 0;
+  const cx = -0.66 + col * 0.66, cy = -0.66 + row * 0.66;
+  if (box(x - cx, y - cy, 0.27, 0.27, 0.1) > 0) return 0;
+  return row * 3 + col === Math.floor(fract(t / 4.5) * 9) ? LIT : 0.45 + 0.08 * ((row + col) % 3);
+};
+
+export const ARTS = {house, record, microphone, sparkle, bell, timer, ticks, calendar, clipboard, tray, headphones, gauge, bars, graph, lock, run, code, weather, prayer, droplet, bowl, camera, router, pulse, terminal, phone, apps};

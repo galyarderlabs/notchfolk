@@ -12,18 +12,20 @@ import {Icon} from '../island/widgets';
 
 /** `ms`: how long its answer takes, with time to read it. */
 const ASKS = [
-  {ask: 'Install VLC', ms: 11500, body: 'It finds the package and shows the exact command. Nothing runs until you press Run.'},
-  {ask: 'Why is my laptop slow?', ms: 9500, body: 'It looks at what is running, the temperatures and the power mode, then says it in plain words.'},
-  {ask: 'Play some jazz', ms: 9000, body: 'It opens the player, starts the music and sets the volume while you keep working.'},
+  {ask: 'Install VLC', ms: 11500, body: 'It checks which Linux this is, finds the package and shows the exact command with its risks. Nothing runs until you press Run.'},
+  {ask: 'Catat minum 250 ml', ms: 9500, body: 'In Indonesian too: water, calories, prayer times and reminders are Notchfolk’s own pages, and the assistant writes to them.'},
+  {ask: 'Split Firefox and VS Code 50/50', ms: 9000, body: 'Two apps side by side, apps opened, files found, music playing: multi-step requests, done step by step, even with the island closed.'},
 ];
 
 const AIS = [
   {name: 'Claude Code', icon: 'notchfolk-claude'},
   {name: 'Codex', icon: 'notchfolk-openai'},
-  {name: 'Antigravity', icon: 'notchfolk-gemini'},
   {name: 'Grok', icon: 'notchfolk-grok'},
+  {name: 'Hermes', icon: 'notchfolk-sparkle-symbolic'},
+  {name: 'Oh My Pi', icon: 'notchfolk-pi'},
   {name: 'opencode', icon: 'notchfolk-opencode'},
-  {name: 'Pi', icon: 'notchfolk-pi'},
+  {name: 'Mistral Vibe', icon: 'notchfolk-terminal-symbolic'},
+  {name: 'Antigravity', icon: 'notchfolk-gemini'},
 ];
 
 /** Asks it on the island; when its answer is a command, `run` presses Run after a moment. Returns how to stop. */
@@ -86,10 +88,10 @@ export function Assistant() {
   return (
     <section id="assistant" className="wrap section">
       <Opening lead="Ask," dim="and it gets it done.">
-        It works with the AI you already use, signed in with your own account.
+        Super+I, speak English or Indonesian, or type. It works with the AI you already use, signed in with your own account; speech is recognised on your computer with local Whisper, or through your own router. Demo answers below are scripted.
       </Opening>
       <Reveal className="mt-12 sm:mt-16">
-        <ul aria-label="The AIs it works with" className="panel grid grid-cols-3 gap-y-5 px-2 py-5 sm:px-4 lg:grid-cols-6">
+        <ul aria-label="The AIs it works with" className="panel grid grid-cols-3 gap-y-5 px-2 py-5 sm:px-4 lg:grid-cols-4">
           {AIS.map(ai => (
             <li key={ai.name} className="flex flex-col items-center justify-center gap-2.5 font-mono text-[11.5px] font-medium tracking-[-0.02em] text-soft sm:flex-row sm:text-[13px]">
               <Icon name={ai.icon} size={20} className="text-foam" /> {ai.name}

@@ -18,6 +18,7 @@ import {NotificationsPage} from './pages/Notifications';
 import {DevicesPage} from './pages/Devices';
 import {UsagePage} from './pages/Usage';
 import {SystemPage} from './pages/System';
+import {AppsPage, CaloriesPage, CameraPage, PhonePage, PrayerPage, RouterPage, TerminalPage, VitalsPage, WaterPage, WeatherPage} from './pages/Life';
 
 /** `fill`: the icon it wears while open. */
 const TABS: {tab: Tab; icon: string; fill?: string; name: string}[] = [
@@ -28,13 +29,23 @@ const TABS: {tab: Tab; icon: string; fill?: string; name: string}[] = [
   {tab: 'focus', icon: 'notchfolk-timer', fill: 'notchfolk-timer-fill', name: 'Timer'},
   {tab: 'reminders', icon: 'notchfolk-tasks', fill: 'notchfolk-tasks-fill', name: 'Reminders'},
   {tab: 'shelf', icon: 'notchfolk-shelf', fill: 'notchfolk-shelf-fill', name: 'Shelf'},
+  {tab: 'terminal', icon: 'notchfolk-terminal-symbolic', name: 'Terminal'},
   {tab: 'calendar', icon: 'notchfolk-calendar', fill: 'notchfolk-calendar-fill', name: 'Calendar'},
-  {tab: 'devices', icon: 'notchfolk-headphones', fill: 'notchfolk-headphones-fill', name: 'Devices'},
+  {tab: 'calories', icon: 'notchfolk-bolt', name: 'Calories'},
+  {tab: 'water', icon: 'notchfolk-coffee-symbolic', name: 'Water'},
+  {tab: 'prayer', icon: 'notchfolk-moon', name: 'Prayer'},
+  {tab: 'weather', icon: 'notchfolk-sun-symbolic', name: 'Weather'},
   {tab: 'usage', icon: 'notchfolk-gauge', fill: 'notchfolk-gauge-fill', name: 'Usage'},
+  {tab: 'router', icon: 'notchfolk-globe', name: 'Router'},
+  {tab: 'apps', icon: 'notchfolk-apps', fill: 'notchfolk-apps-fill', name: 'Apps'},
+  {tab: 'phone', icon: 'notchfolk-smartphone-symbolic', name: 'Phone'},
+  {tab: 'devices', icon: 'notchfolk-headphones', fill: 'notchfolk-headphones-fill', name: 'Devices'},
+  {tab: 'vitals', icon: 'notchfolk-capture', name: 'Vitals'},
+  {tab: 'camera', icon: 'notchfolk-video-symbolic', name: 'Camera'},
   {tab: 'system', icon: 'notchfolk-laptop-symbolic', name: 'System'},
 ];
 /** Left out on a narrow screen, where the rest fill the row. */
-const WIDE_ONLY: Tab[] = ['devices', 'system'];
+const WIDE_ONLY: Tab[] = ['terminal', 'calories', 'water', 'prayer', 'weather', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera', 'system'];
 
 const PAGES: Record<Tab, () => ReactNode> = {
   call: () => <CallPage />,
@@ -45,8 +56,18 @@ const PAGES: Record<Tab, () => ReactNode> = {
   reminders: () => <RemindersPage />,
   shelf: () => <ShelfPage />,
   calendar: () => <CalendarPage />,
+  terminal: () => <TerminalPage />,
+  calories: () => <CaloriesPage />,
+  water: () => <WaterPage />,
+  prayer: () => <PrayerPage />,
+  weather: () => <WeatherPage />,
   devices: () => <DevicesPage />,
   usage: () => <UsagePage />,
+  router: () => <RouterPage />,
+  apps: () => <AppsPage />,
+  phone: () => <PhonePage />,
+  vitals: () => <VitalsPage />,
+  camera: () => <CameraPage />,
   system: () => <SystemPage />,
 };
 
