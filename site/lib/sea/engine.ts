@@ -17,8 +17,10 @@ const SKY = 0.73;
 const MOON = {size: 0.19, room: 22, narrowRoom: 12};
 /** What the page's navigation covers at the top, in CSS pixels. */
 const NAV = 72;
-/** The smallest the isle's letters are drawn; with less sky than that left, there is only sea. */
-const SMALLEST = 0.07;
+/** The smallest the isle's letters are drawn, in CSS pixels tall; with less sky than that left, there is only sea.
+ *  In pixels, not windows: a tall narrow phone fits the whole word across its width at a small share of its
+ *  height, and a share-of-window floor would erase the name there altogether. */
+const SMALLEST = 24;
 /** Where words are, at most, in one window. */
 const QUIETS = 10;
 /** How often it is drawn while nothing scrolls, in ms; a computer too slow for one goes on to the next. */
@@ -191,11 +193,14 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
     const footer = document.querySelector('[data-sea="foot"]');
     foot = [top(footer), footer?.clientHeight ?? 1];
     const tall = canvas.clientHeight, room = canvas.clientWidth / tall;
+    // The clear sky the letters need under the words: a share of the window on a wide one, but only a few
+    // pixels on a narrow phone, where that share is most of the sky the hero leaves and would erase the name.
+    const clear = canvas.clientWidth < NARROW ? 18 / tall : 0.055;
     words = [...document.querySelectorAll('[data-sky]')].map(el => {
-      const below = SKY - (top(el) + el.clientHeight - top(el.closest('section'))) / tall - 0.055;
+      const below = SKY - (top(el) + el.clientHeight - top(el.closest('section'))) / tall - clear;
       // The lamp stands a quarter over the letters, and the bank and its palms reach past them.
       const word = Math.min(0.30, below / 1.32, room / (LONG + 0.9));
-      return word < SMALLEST ? 0 : word;
+      return word * tall < SMALLEST ? 0 : word;
     });
     moon = hangMoon(tall, room / 2);
     quiets = [...document.querySelectorAll('[data-quiet]')].map(el => {
