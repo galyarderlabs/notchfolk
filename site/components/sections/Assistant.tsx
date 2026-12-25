@@ -25,7 +25,7 @@ const AIS = [
   {name: 'Oh My Pi', icon: 'notchfolk-pi'},
   {name: 'opencode', icon: 'notchfolk-opencode'},
   {name: 'Mistral Vibe', icon: 'notchfolk-terminal-symbolic'},
-  {name: 'Antigravity', icon: 'notchfolk-gemini'},
+  {name: 'Antigravity', icon: 'notchfolk-agy'},
 ];
 
 /** Asks it on the island; when its answer is a command, `run` presses Run after a moment. Returns how to stop. */

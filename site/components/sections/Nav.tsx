@@ -39,7 +39,7 @@ function Logo() {
   return (
     <a href={`${HOME}#`} className="flex items-center gap-2.5 text-[18px] font-semibold tracking-[-0.045em] text-foam">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={asset('/icon.svg')} width={24} height={24} alt="" className="rounded-[5px]" />
+      <img src={asset('/logo.png')} width={28} height={28} alt="" />
       Notchfolk
     </a>
   );

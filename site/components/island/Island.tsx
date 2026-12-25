@@ -40,7 +40,7 @@ export function NotchfolkProvider({init, children}: {init?: NotchfolkInit; child
     const t = setInterval(() => store.getState().tickTimer(), 1000);
     // The page's main island, for poking at from the console while developing.
     if (process.env.NODE_ENV !== 'production' && !init)
-      (window as unknown as {__isle: typeof store}).__isle = store;
+      (window as unknown as {__notchfolk: typeof store}).__notchfolk = store;
     return () => clearInterval(t);
   }, [store, init]);
   return (

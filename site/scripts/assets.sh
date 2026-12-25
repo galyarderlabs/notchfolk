@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Copies Isle's icons and typeface from its repository, next to this one, into public/, and cuts the demo's album
+# Copies Notchfolk's icons and typeface from the repository this site lives in into public/, and cuts the demo's album
 # covers and shelf pictures from Ubuntu's wallpapers (see CREDITS.md). The sources are only read.
 # Needs pyftsubset (pip install fonttools brotli), ffmpeg and cwebp.
 set -euo pipefail
 
 SITE="$(cd "$(dirname "$0")/.." && pwd)"
-ISLE="${ISLE:-$SITE/../isle}"
+REPO="${REPO:-$SITE/..}"
 WALLPAPERS="${WALLPAPERS:-/usr/share/backgrounds}"
 
-cp "$ISLE"/gnome-extension/icons/*.svg "$SITE/public/icons/"
-cp "$ISLE/data/fonts/Inter-LICENSE.txt" "$SITE/public/fonts/"
+cp "$REPO"/gnome-extension/icons/*.svg "$SITE/public/icons/"
+cp "$REPO/data/fonts/Inter-LICENSE.txt" "$SITE/public/fonts/"
 # Only the characters the page writes: 64 KB instead of 880.
-pyftsubset "$ISLE/data/fonts/InterVariable.ttf" --flavor=woff2 --output-file="$SITE/public/fonts/Inter.woff2" \
+pyftsubset "$REPO/data/fonts/InterVariable.ttf" --flavor=woff2 --output-file="$SITE/public/fonts/Inter.woff2" \
   --unicodes="U+0020-007E,U+00A0-00FF,U+0130-0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2713" \
   --layout-features='kern,liga,calt,ccmp,locl,mark,mkmk,tnum,case'
 
