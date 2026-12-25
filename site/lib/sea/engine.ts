@@ -12,7 +12,8 @@ const NARROW = 700;
 /** The isle's letters: how long they are for their height, and how thick their strokes. */
 const LONG = 8.6, STROKE = 0.235;
 /** On a narrow window the whole word stands on one line, centred and fitted across the screen: the same
- *  length for its height as on a wide window, but drawn squeezed and heavier in the letters texture. */
+ *  length for its height as on a wide window, drawn at its natural letter proportions, only heavier.
+ *  Squeezing it sideways to fit more width crushed the first letter past reading. */
 const LONG_NARROW = LONG;
 /** The sky over the horizon (HORIZON in SCENE), in windows. */
 const SKY = 0.73;
@@ -78,8 +79,8 @@ function setType(w: number, h: number) {
 }
 
 /** NOTCHFOLK in plain strokes, white on black, after the lighthouse: the wide drawing in the top half,
- *  and under it the narrow one, squeezed sideways and heavier so the whole word fits a phone centred
- *  and still reads clearly. The shader picks the half for the window it is on. */
+ *  and under it the narrow one, heavier but at the same natural proportions, so every letter still
+ *  reads as itself on a phone. The shader picks the half for the window it is on. */
 function drawLetters() {
   const canvas = document.createElement('canvas');
   const tall = 200;
@@ -95,7 +96,6 @@ function drawLetters() {
   cr.fillText('NOTCHFOLK', canvas.width / 2, tall * 0.54);
   cr.save();
   cr.translate(canvas.width / 2, tall * 1.54);
-  cr.scale(0.72, 1);
   cr.font = `800 ${tall * 0.82}px ${mono}`;
   cr.fillText('NOTCHFOLK', 0, 0);
   cr.restore();
@@ -214,10 +214,10 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
     words = [...document.querySelectorAll('[data-sky]')].map(el => {
       const below = SKY - (top(el) + el.clientHeight - top(el.closest('section'))) / tall - clear;
       // The lamp stands a quarter over the letters, and the bank and its palms reach past them. On a narrow
-      // window the whole word is centred at about three fifths of the width, with room left and right for
-      // the lighthouse and the palms to stand whole beside it, as upstream's composition has them: its
-      // squeezed drawing inks about 0.37 of its length, so this fits that ink to that share of the width.
-      const word = canvas.clientWidth < NARROW ? Math.min(0.09, below / 1.32, room * 0.60 / (0.371 * long()))
+      // window the whole word is centred at a little over half the width, with clear room left and right
+      // for the lighthouse and the palms to stand whole beside it, as upstream's composition has them:
+      // at natural proportions its ink is about 0.505 of its length, so this fits that ink to that share.
+      const word = canvas.clientWidth < NARROW ? Math.min(0.075, below / 1.32, room * 0.54 / (0.505 * long()))
         : Math.min(0.30, below / 1.32, room / (long() + 0.9));
       return word * tall < SMALLEST ? 0 : word;
     });

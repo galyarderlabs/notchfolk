@@ -82,12 +82,13 @@ float moon(vec2 m) {
 // All of it is measured in the letters' height, from the middle of their foot.
 uniform float uLong;    // how long the letters are for their height
 uniform float uShift;   // how far right of the middle the isle stands, in windows; the word stays centred
-uniform float uNarrow;  // 1 on a narrow window: the squeezed, heavier drawing of the word, a radial lamp glow
+uniform float uNarrow;  // 1 on a narrow window: the heavier drawing of the word, a radial lamp glow
 const float FOOT = .055;
 vec2 tower() {
-  // On a narrow window the lighthouse stands just left of the centred word, whole, not off the screen
-  // where the wide geometry would put it; the word's ink reaches about 1.6 letter-heights each way.
-  return vec2(uNarrow > .5 ? -1.78 : .24 - .5 * uLong, FOOT);
+  // On a narrow window the lighthouse stands left of the centred word, whole, with clear water between
+  // it and the first letter: at natural proportions the ink reaches about 2.17 letter-heights each way,
+  // so the tower's middle sits half a letter-height clear of that, past its own half-width.
+  return vec2(uNarrow > .5 ? -2.85 : .24 - .5 * uLong, FOOT);
 }
 float ground(float x) {
   float reach = .5 * uLong + .62;
@@ -125,7 +126,9 @@ vec3 isle(vec2 p) {
     float edge = smoothstep(.05, 0., top - p.y);
     return vec3(1., .06 + .10 * fbm(p * vec2(8., 14.)) + .26 * edge + .3 * smoothstep(.035, 0., p.y) * step(.4, noise(vec2(p.x * 22., uTime * .4))), 0.);
   }
-  float palmEnd = uNarrow > .5 ? 1.95 : end;
+  // On a narrow window the palms stand clear of the word's ink (2.17 letter-heights each way) too,
+  // near enough the screen's edges to show whole beside it.
+  float palmEnd = uNarrow > .5 ? 2.90 : end;
   if (max(max(palm(p, vec2(palmEnd + .16, .05), .86, .16, 0.), palm(p, vec2(palmEnd + .30, .04), .56, .16, 2.)), palm(p, vec2(-palmEnd - .20, .05), .60, -.14, 4.)) > .5)
     return vec3(1., .05, 0.);
   vec2 t = p - tower();
@@ -139,12 +142,13 @@ vec3 isle(vec2 p) {
   vec2 l = vec2(p.x / uLong + .5, 1. - (p.y - FOOT));
   float ink = 0.;
   if (l.x > -.05 && l.x < 1.05 && l.y > -.05 && l.y < 1.05) {
-    // The texture holds the wide drawing in its top half, the narrow squeezed one underneath.
+    // The texture holds the wide drawing in its top half, the narrow heavier one underneath.
     l = vec2(l.x, (uNarrow > .5 ? .5 : 0.) + .5 * l.y);
     ink = texture(uLetters, clamp(l, 0., 1.)).r;
     if (uNarrow > .5) {
-      // A little dilation on top of the heavier drawing, so the fill reads solid, not dotted and sparse.
-      vec2 d = vec2(.003, .006);
+      // A touch of dilation on top of the heavier drawing, so the fill reads solid, not dotted and
+      // sparse, but not so much that a letter's counters close up and it stops reading as itself.
+      vec2 d = vec2(.0012, .0025);
       ink = max(ink, texture(uLetters, clamp(l + vec2(d.x, 0.), 0., 1.)).r);
       ink = max(ink, texture(uLetters, clamp(l - vec2(d.x, 0.), 0., 1.)).r);
       ink = max(ink, texture(uLetters, clamp(l + vec2(0., d.y), 0., 1.)).r);
