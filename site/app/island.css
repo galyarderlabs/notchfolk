@@ -301,14 +301,21 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 .notchfolk-narrow .notchfolk-lyric-line { font-size: 16px; }
 .notchfolk-narrow .notchfolk-track-title { font-size: 17px; }
 
-/* In the framed demo the island opens at the frame's width, scaled with it: one header row, the
-   date dropped so clock, tabs and status share the line without squeezing, tighter page padding. */
-.notchfolk-framed .notchfolk-header { padding: 4px 14px 0; gap: 6px; }
+/* In the framed demo the island opens at the product's proportion of its screen, centred with
+   wallpaper either side: one header row, the date dropped so clock, tabs and status share the
+   line, and the pages' rows tightened to the island's smaller height. */
+.notchfolk-framed .notchfolk-header { padding: 4px 12px 0; gap: 4px; }
 .notchfolk-framed .notchfolk-header-date { display: none; }
-.notchfolk-framed .notchfolk-tab { padding: 5px 4.5px; }
-.notchfolk-framed .notchfolk-page { padding: 4px 16px 0; }
-.notchfolk-framed .notchfolk-home-card { padding: 10px; }
-.notchfolk-framed .notchfolk-home-music { flex-basis: 238px; }
+.notchfolk-framed .notchfolk-tab { padding: 5px 2px; }
+.notchfolk-framed .notchfolk-tab svg { width: 14px; height: 14px; }
+.notchfolk-framed .notchfolk-header-status { gap: 6px; }
+.notchfolk-framed .notchfolk-header-bars { display: none; }
+.notchfolk-framed .notchfolk-page { padding: 4px 12px 0; }
+.notchfolk-framed .notchfolk-home { gap: 6px; }
+.notchfolk-framed .notchfolk-home > div { gap: 6px; height: 117px; }
+.notchfolk-framed .notchfolk-home-card { padding: 8px; }
+.notchfolk-framed .notchfolk-home-music { flex-basis: 168px; }
+.notchfolk-framed .notchfolk-home-caption { height: 20px; margin-bottom: 3px; }
 
 /* The screen's own top bar would peek out either side of the island on a phone; the island's
    header carries the date and status there instead. */

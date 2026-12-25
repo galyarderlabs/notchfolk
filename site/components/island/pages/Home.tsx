@@ -49,6 +49,7 @@ function MusicCard() {
 }
 
 function TimerCard() {
+  const framed = useNotchfolk(s => s.framed);
   const api = useNotchfolkApi();
   const t = useNotchfolk(s => s.timer);
   const control = (icon: string, label: string, act: () => void) => (
@@ -59,7 +60,7 @@ function TimerCard() {
   );
   return (
     <Card page="focus" name="Timer" style={{alignItems: 'center', justifyContent: 'center', gap: 8}}>
-      <Ring size={72} width={4} value={timerShare(t)} track={0.16} color="#30d158">
+      <Ring size={framed ? 52 : 72} width={4} value={timerShare(t)} track={0.16} color="#30d158">
         <span className="tnum" style={{fontSize: 17, fontWeight: 600, letterSpacing: -0.2}}>{fmt(t.left)}</span>
       </Ring>
       <div style={{display: 'flex', gap: 20}}>
@@ -114,6 +115,7 @@ function NotificationsCard() {
 }
 
 function VitalsCard() {
+  const framed = useNotchfolk(s => s.framed);
   const row = (name: string, pct: number, color: string) => (
     <div style={{display: 'flex', flexDirection: 'column', gap: 5}}>
       <span style={{display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600}}>
@@ -129,7 +131,7 @@ function VitalsCard() {
       <Caption icon="notchfolk-heartbeat" name="Vitals">
         <span className="tnum" style={{fontSize: 13, fontWeight: 600}}>52°C</span>
       </Caption>
-      <div style={{display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 8}}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: framed ? 8 : 14, paddingTop: framed ? 2 : 8}}>
         {row('CPU', 7, '#ff9f0a')}
         {row('Memory', 39, '#30d158')}
       </div>
@@ -138,6 +140,7 @@ function VitalsCard() {
 }
 
 function CalendarCard() {
+  const framed = useNotchfolk(s => s.framed);
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const events = useNotchfolk(s => s.events);
   const today = new Date(useNow(60000));
@@ -148,7 +151,7 @@ function CalendarCard() {
           <span style={{color: '#ff453a', fontWeight: 700}}>{MONTHS[today.getMonth()].toUpperCase()}</span>
           <span className="notchfolk-dim" style={{fontWeight: 600}}>{today.getFullYear()}</span>
         </span>
-        <Month year={today.getFullYear()} month={today.getMonth()} today={today} events={events} rows={narrow ? 104 : 92} day={narrow ? 20 : 18} />
+        <Month year={today.getFullYear()} month={today.getMonth()} today={today} events={events} rows={narrow ? 104 : framed ? 72 : 92} day={narrow ? 20 : framed ? 14 : 18} />
       </div>
     </Card>
   );

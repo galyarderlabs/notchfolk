@@ -65,7 +65,8 @@ export function VoiceView() {
     api.getState().ask(text.trim());
   };
   const typing = v.typing || (v.phase === 'reply');
-  const width = v.phase === 'listening' && !v.typing ? Math.min(280, room - 16) : narrow ? Math.min(480, room - 16) : 600;
+  const framed = useNotchfolk(s => s.framed);
+  const width = v.phase === 'listening' && !v.typing ? Math.min(280, room - 16) : framed ? room - 108 : narrow ? Math.min(480, room - 16) : 600;
   const form = v.phase === 'listening' ? (v.typing ? 'typing' : 'listening') : v.phase === 'thinking' ? 'thinking'
     : v.phase === 'card' ? (v.cardState === 'running' ? 'running' : v.cardState === 'done' ? 'success' : 'asking') : 'reply';
 
