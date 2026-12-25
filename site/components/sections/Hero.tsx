@@ -35,10 +35,10 @@ export function Hero() {
         <Headline as="h1" lead="The notch your desktop" dim="never had." className="mt-6 text-[clamp(2.7rem,4.9vw,5rem)]" />
         <Reveal delay={420}>
           <p data-quiet className="mt-5 max-w-[34em] text-pretty text-[17px] leading-[1.6] text-soft sm:text-[18px]">
-            A little world in your notch: music, calls, weather, prayer times, water, vitals and your AI agents through a built-in MCP server. Hover to see everything. Ask, and it gets it done.
+            Music, calls, weather, prayer, water, vitals and your AI agents, alive in your notch. Hover to see everything. Ask, and it gets it done.
           </p>
         </Reveal>
-        <Reveal delay={560} className="relative z-10 mt-7 flex flex-wrap items-center justify-center gap-3">
+        <Reveal delay={560} className="relative z-10 mt-7 flex flex-nowrap items-center justify-center gap-2 sm:gap-3 max-sm:[&_.btn]:px-3.5">
           <Download />
           <a href="#demo" className="btn btn-dark">See it live <Icon name="notchfolk-chevron-down-symbolic" size={11} /></a>
         </Reveal>

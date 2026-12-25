@@ -11,6 +11,9 @@ const WIDE = {cell: 3, box: [6, 10]}, FINE = {cell: 2, box: [5, 8]};
 const NARROW = 700;
 /** The isle's letters: how long they are for their height, and how thick their strokes. */
 const LONG = 8.6, STROKE = 0.235;
+/** On a narrow window the nine letters stand condensed, as tall as Isle's four: squeezed to this length for
+ *  their height, so the word is giant there instead of a small line in the sea, lighthouse whole at its left. */
+const LONG_NARROW = 5.4;
 /** The sky over the horizon (HORIZON in SCENE), in windows. */
 const SKY = 0.73;
 /** How large the moon gets, at most, in windows, and the room it leaves around it, in CSS pixels. */
@@ -96,6 +99,10 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
   if (!context)
     return () => {};
   const gl = context;
+  const long = () => canvas.clientWidth < NARROW ? LONG_NARROW : LONG;
+  /** On a narrow window, how far right the isle stands so its lighthouse is whole at the left edge. */
+  const shift = (word: number) => canvas.clientWidth < NARROW && word > 0
+    ? (0.12 * canvas.clientWidth - canvas.clientWidth / 2) / canvas.clientHeight - (0.24 - long() / 2) * word : 0;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let scene: Program, print: Program;
@@ -114,7 +121,7 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
   /** Everything that lives on the graphics card. The programs are made beside the page's own work where the browser
    * can, so nothing waits for them; `then` once they are ready, and not at all where they cannot be made. */
   function set(then: () => void) {
-    const sized = (s: string) => s.replaceAll('QUIETS', String(QUIETS)).replaceAll('TONES', String(NIGHT.length)).replaceAll('FACES', String(FACES.length)).replaceAll('LETTERS_LONG', LONG.toFixed(2));
+    const sized = (s: string) => s.replaceAll('QUIETS', String(QUIETS)).replaceAll('TONES', String(NIGHT.length)).replaceAll('FACES', String(FACES.length));
     const beside = gl.getExtension('KHR_parallel_shader_compile');
     scene = build(gl, sized(SCENE));
     print = build(gl, sized(PRINT));
@@ -198,11 +205,15 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
     const clear = canvas.clientWidth < NARROW ? 18 / tall : 0.055;
     words = [...document.querySelectorAll('[data-sky]')].map(el => {
       const below = SKY - (top(el) + el.clientHeight - top(el.closest('section'))) / tall - clear;
-      // The lamp stands a quarter over the letters, and the bank and its palms reach past them.
-      const word = Math.min(0.30, below / 1.32, room / (LONG + 0.9));
+      // The lamp stands a quarter over the letters, and the bank and its palms reach past them. On a narrow
+      // window the word is not fitted across it: it stands as tall as the sky allows and runs off the edge.
+      const word = canvas.clientWidth < NARROW ? Math.min(0.11, below / 1.32)
+        : Math.min(0.30, below / 1.32, room / (long() + 0.9));
       return word * tall < SMALLEST ? 0 : word;
     });
-    moon = hangMoon(tall, room / 2);
+    // On a narrow window the moon hangs big at the right, between the buttons and the word, as upstream's does;
+    // the search would only find it a small place up by the badge, where the words leave it room.
+    moon = canvas.clientWidth < NARROW ? [room / 2 - 0.085, 0.40, 0.058] : hangMoon(tall, room / 2);
     quiets = [...document.querySelectorAll('[data-quiet]')].map(el => {
       const r = el.getBoundingClientRect();
       return [r.left, r.top + window.scrollY, r.right, r.bottom + window.scrollY];
@@ -217,11 +228,11 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
       const r = el.getBoundingClientRect(), y = r.top + window.scrollY;
       return [r.left / tall - wide, 1 - (y + r.height) / tall, r.right / tall - wide, 1 - y / tall];
     });
-    const word = words[0] ?? 0, half = (LONG / 2 + 0.05) * word;
+    const word = words[0] ?? 0, half = (long() / 2 + 0.05) * word, at = shift(word);
     const around = (wide * 2 * tall < NARROW ? MOON.narrowRoom : MOON.room) / tall;
     // The letters, the lighthouse, which stands taller, and the palms after them.
-    const taken = [...above, [-half, 1 - SKY, half, 1 - SKY + 1.08 * word], [-half, 1 - SKY, -half + 0.6 * word, 1 - SKY + 1.35 * word],
-      [half, 1 - SKY, half + 0.82 * word, 1 - SKY + 1.2 * word]];
+    const taken = [...above, [at - half, 1 - SKY, at + half, 1 - SKY + 1.08 * word], [at - half, 1 - SKY, at - half + 0.6 * word, 1 - SKY + 1.35 * word],
+      [at + half, 1 - SKY, at + half + 0.82 * word, 1 - SKY + 1.2 * word]];
     let best = [0, 0, 0];
     for (let x = 0; x < wide; x += 0.01)
       for (let y = 1 - SKY; y < 1; y += 0.01) {
@@ -264,6 +275,8 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
     const clear = (y + tall - foot[0]) / tall + 0.03 - (1 - SKY);
     gl.uniform1f(scene.at('uDrift'), rise > 0 ? Math.max(0.42 * sink, clear) : lift);
     gl.uniform1f(scene.at('uWord'), words[rise > 0 ? 1 : 0] ?? 0);
+    gl.uniform1f(scene.at('uLong'), long());
+    gl.uniform1f(scene.at('uShift'), shift(words[rise > 0 ? 1 : 0] ?? 0));
     gl.uniform3fv(scene.at('uMoon'), moon);
     const here = quiets.filter(r => r[3] - y > -130 && r[1] - y < tall + 130).slice(0, QUIETS);
     const rects = new Float32Array(QUIETS * 4);
