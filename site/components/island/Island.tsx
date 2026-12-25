@@ -89,7 +89,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   const look = useRef({zoom, glass});
   look.current = {zoom, glass};
   const springs = useRef({
-    w: new Spring(232, ISLAND), h: new Spring(32, ISLAND),
+    w: new Spring(92, ISLAND), h: new Spring(32, ISLAND),
     r: new Spring(10, GENTLE), s: new Spring(7, GENTLE),
     // The zoom, in thousandths, so the springs' own idea of "at rest" fits it.
     z: new Spring(zoom * 1000, GENTLE),
@@ -326,14 +326,10 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
       const s = api.getState();
       if (!hv.inside)
         return;
-      if (s.presentation === 'compact') {
-        // On a phone the compact notch is the assistant alone, so hovering it opens the
-        // assistant; features open from the text buttons below the demo.
-        if (s.framed || s.narrow)
-          s.openVoice();
-        else
-          s.open();
-      }
+      // The compact notch is the assistant alone everywhere, so hovering it opens the
+      // assistant; features open from the text buttons below the demo.
+      if (s.presentation === 'compact')
+        s.openVoice();
     }, HOVER_DELAY);
   };
   const onEnter = (e: React.PointerEvent) => {
@@ -378,12 +374,16 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   };
   const onClick = () => {
     const s = api.getState();
-    if (s.presentation === 'compact') {
-      if (s.framed || s.narrow)
-        s.openVoice();
-      else
-        s.open();
-    }
+    if (s.presentation === 'compact')
+      s.openVoice();
+  };
+  // A tap opens the assistant too; do not rely on the click a touch may or may not synthesise.
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'touch')
+      return;
+    const s = api.getState();
+    if (s.presentation === 'compact')
+      s.openVoice();
   };
 
   // Files held over it: it opens where they can be dropped.
@@ -438,8 +438,8 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
       <div ref={scaleRef} className="notchfolk-scale">
         <canvas ref={canvasRef} aria-hidden
           style={{position: 'absolute', top: 0, left: '50%', width: CANVAS_W, height: areaHeight, transform: 'translateX(-50%)'}} />
-        <div ref={hitRef} onPointerEnter={onEnter} onPointerLeave={onLeave} onPointerMove={onMove} onDragEnter={onDragEnter} onClick={onClick}
-          className="notchfolk-hit" style={{width: 232, height: 32}}>
+        <div ref={hitRef} onPointerEnter={onEnter} onPointerLeave={onLeave} onPointerMove={onMove} onPointerUp={onPointerUp} onDragEnter={onDragEnter} onClick={onClick}
+          className="notchfolk-hit" style={{width: 92, height: 32}}>
           {/* What is behind the open island, blurred like GNOME's glass (radius ~22); the canvas
               above it carries the milky fill, so this only softens the wallpaper showing through. */}
           <div ref={blurRef} aria-hidden className="notchfolk-blur" />
