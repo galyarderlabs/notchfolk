@@ -39,7 +39,7 @@ Expected: the task branch, no modified files, and HEAD containing design commit 
 - [ ] **Step 2: Fetch tags into remote-tracking refs without moving Notchfolk tags.**
 
 ```sh
-git fetch https://github.com/zickrian/isle.git \
+git fetch --no-tags https://github.com/zickrian/isle.git \
   refs/tags/v1.9.1:refs/remotes/isle-upstream/v1.9.1 \
   refs/tags/v1.9.2:refs/remotes/isle-upstream/v1.9.2
 git rev-parse 'isle-upstream/v1.9.1^{}'
