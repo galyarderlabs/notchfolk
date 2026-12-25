@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     description: short,
     images: [preview],
   },
-  icons: {icon: asset('/icon.svg')},
+  icons: {icon: asset('/favicon.png')},
 };
 
 export const viewport: Viewport = {

@@ -15,7 +15,7 @@ const TRY: {icon: string; label: string; act: (s: NotchfolkStore) => void}[] = [
   {icon: 'notchfolk-video-symbolic', label: 'Meeting in 5', act: s => s.showAlert('meeting')},
   {icon: 'notchfolk-sun-symbolic', label: 'Weather in Bogor', act: s => s.open('weather')},
   {icon: 'notchfolk-moon', label: 'Next prayer', act: s => s.open('prayer')},
-  {icon: 'notchfolk-coffee-symbolic', label: 'Log water', act: s => s.open('water')},
+  {icon: 'notchfolk-water-tab', label: 'Log water', act: s => s.open('water')},
   {icon: 'notchfolk-globe', label: 'Router & MCP', act: s => s.open('router')},
   {icon: 'notchfolk-bolt', label: 'Plug in', act: s => s.showAlert('charging')},
 ];
