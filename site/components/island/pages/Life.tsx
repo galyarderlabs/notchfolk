@@ -50,7 +50,8 @@ export function WeatherPage() {
   const today = new Date(useNow(60000));
   const hours: [string, number][] = [['Now', 27.0], ['10', 26.9], ['11', 28.3], ['12', 28.8],
     ['13', 27.7], ['14', 27.7], ['15', 28.6], ['16', 28.6]];
-  const curve = hours.map(([, t], i) => `${i ? 'L' : 'M'}${(i / (hours.length - 1)) * 100} ${44 - (t - 26) * 13}`).join(' ');
+  const shown = framed ? hours.slice(0, 6) : hours;
+  const curve = shown.map(([, t], i) => `${i ? 'L' : 'M'}${(i / (shown.length - 1)) * 100} ${44 - (t - 26) * 13}`).join(' ');
   const days = [29, 28, 30, 28, 30].map((t, i) => ({
     day: DAYS_ID[new Date(today.getFullYear(), today.getMonth(), today.getDate() + i).getDay()], t,
   }));
@@ -94,13 +95,13 @@ export function WeatherPage() {
           <span style={{...small, fontWeight: 600, textAlign: 'center'}}>Hourly forecast</span>
           <svg viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden style={{width: '100%', height: 74, marginTop: 4}}>
             <path d={curve} fill="none" stroke="#5ab0f0" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            {hours.map(([, t], i) => (
-              <circle key={i} cx={(i / (hours.length - 1)) * 100} cy={44 - (t - 26) * 13} r="1.6" fill="#5ab0f0" />
+            {shown.map(([, t], i) => (
+              <circle key={i} cx={(i / (shown.length - 1)) * 100} cy={44 - (t - 26) * 13} r="1.6" fill="#5ab0f0" />
             ))}
           </svg>
           <span style={{display: 'flex', justifyContent: 'space-between'}}>
-            {hours.map(([h, t]) => (
-              <span key={h} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: framed ? 30 : 42}}>
+            {shown.map(([h, t]) => (
+              <span key={h} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: framed ? 27 : 42}}>
                 <span style={small}>{h}</span><Rain size={17} />
                 <span className="tnum" style={{fontSize: framed ? 11 : 12.5, fontWeight: 600, whiteSpace: 'nowrap'}}>{t.toFixed(1)}°</span>
               </span>
@@ -130,6 +131,7 @@ const PRAYERS: [string, string][] = [['Subuh', '04:11'], ['Dzuhur', '11:52'], ['
   ['Maghrib', '18:07'], ['Isya', '19:23']];
 
 export function PrayerPage() {
+  const framed = useNotchfolk(s => s.framed);
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const now = new Date(useNow(30000));
   const mins = now.getHours() * 60 + now.getMinutes();
@@ -153,8 +155,8 @@ export function PrayerPage() {
         <span style={{...heading, flex: 1}}>Prayer</span>
         <span style={{...small, whiteSpace: 'nowrap'}}>Bogor · {dateID(now)}</span><Demo />
       </span>
-      <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 10 : 30, alignItems: narrow ? 'stretch' : 'center', flex: 1, minHeight: 0, paddingTop: narrow ? 10 : 0}}>
-        <div style={{...card, width: narrow ? '100%' : 252, flex: 'none', padding: '14px 16px'}}>
+      <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 10 : framed ? 16 : 30, alignItems: narrow ? 'stretch' : 'center', flex: 1, minHeight: 0, paddingTop: narrow ? 10 : 0}}>
+        <div style={{...card, width: narrow ? '100%' : framed ? 190 : 252, flex: 'none', padding: '14px 16px'}}>
           <span style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700,
             letterSpacing: '.08em', color: '#ffb340'}}>UP NEXT <Icon name="notchfolk-sun-symbolic" size={12} /></span>
           <div style={{fontSize: narrow ? 26 : 32, fontWeight: 700, letterSpacing: '-.02em', padding: '2px 0 4px'}}>{name}</div>
@@ -182,10 +184,10 @@ export function PrayerPage() {
           </svg>
           <span style={{display: 'flex', justifyContent: 'space-between'}}>
             {PRAYERS.map(([n, t], i) => (
-              <span key={n} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minWidth: 40}}>
-                <span style={{fontSize: 12, fontWeight: i === next ? 700 : 500,
+              <span key={n} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minWidth: framed ? 30 : 40}}>
+                <span style={{fontSize: framed ? 10.5 : 12, fontWeight: i === next ? 700 : 500,
                   color: i === next ? '#fff' : 'rgba(255,255,255,.62)'}}>{n}</span>
-                <span className="tnum" style={{fontSize: 12, fontWeight: i === next ? 700 : 500,
+                <span className="tnum" style={{fontSize: framed ? 10.5 : 12, fontWeight: i === next ? 700 : 500,
                   color: i === next ? '#ffb340' : 'rgba(255,255,255,.62)'}}>{t}</span>
               </span>
             ))}
@@ -200,13 +202,14 @@ export function PrayerPage() {
 /* ---------- Water (water.png) ---------- */
 
 export function WaterPage() {
+  const framed = useNotchfolk(s => s.framed);
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [ml, setMl] = useState(500);
   const [goal, setGoal] = useState(2000);
   const pct = Math.round((ml / goal) * 100);
   return (
-    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : 34}}>
-      <div style={{width: narrow ? '100%' : 272, flex: 'none', display: 'flex', flexDirection: 'column'}}>
+    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : framed ? 20 : 34}}>
+      <div style={{width: narrow ? '100%' : framed ? 240 : 272, flex: 'none', display: 'flex', flexDirection: 'column'}}>
         <span style={{display: 'flex', alignItems: 'center', gap: 8}}>
           <Icon name="notchfolk-water-fill" size={16} style={{color: '#5ac8fa'}} />
           <span style={{...heading, flex: 1, whiteSpace: 'nowrap', fontSize: narrow ? 14 : 15}}>Water Reminder</span><Demo />
