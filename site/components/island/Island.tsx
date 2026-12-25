@@ -326,8 +326,14 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
       const s = api.getState();
       if (!hv.inside)
         return;
-      if (s.presentation === 'compact')
-        s.open();
+      if (s.presentation === 'compact') {
+        // On a phone the compact notch is the assistant alone, so hovering it opens the
+        // assistant; features open from the text buttons below the demo.
+        if (s.framed || s.narrow)
+          s.openVoice();
+        else
+          s.open();
+      }
     }, HOVER_DELAY);
   };
   const onEnter = (e: React.PointerEvent) => {
@@ -372,8 +378,12 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   };
   const onClick = () => {
     const s = api.getState();
-    if (s.presentation === 'compact')
-      s.open();
+    if (s.presentation === 'compact') {
+      if (s.framed || s.narrow)
+        s.openVoice();
+      else
+        s.open();
+    }
   };
 
   // Files held over it: it opens where they can be dropped.

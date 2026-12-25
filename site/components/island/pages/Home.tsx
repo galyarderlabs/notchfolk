@@ -26,7 +26,7 @@ function MusicCard() {
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const framed = useNotchfolk(s => s.framed);
   return (
-    <Card page="music" name="Music" className="notchfolk-home-music" style={{backgroundImage: `linear-gradient(180deg, rgba(240,236,226,.25), rgba(240,236,226,0) 40%, rgba(52,46,36,.38)), url(${track.cover})`, backgroundPosition: 'center 30%'}}>
+    <Card page="music" name="Music" className="notchfolk-home-music" style={{backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,0) 42%, rgba(0,0,0,.42)), url(${track.cover})`, backgroundPosition: 'center 72%'}}>
       {!narrow && !framed && <span aria-hidden style={{position: 'absolute', right: 20, top: 26, width: 48, height: 48, borderRadius: 24,
         background: 'repeating-radial-gradient(circle, #10151d 0 3px, #1d2735 3px 5px)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.14), 0 4px 14px rgba(0,0,0,.35)'}}>
         <span style={{position: 'absolute', inset: 17, borderRadius: 7, background: '#2b6cb0'}} />

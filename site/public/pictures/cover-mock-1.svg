@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#173a5e"/>
+      <stop offset="0.55" stop-color="#1d6f77"/>
+      <stop offset="1" stop-color="#f2a65a"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="430" cy="170" r="105" fill="#ffe8c2" opacity="0.9"/>
+  <path d="M0 430 Q 150 360 300 430 T 600 430 V600 H0 Z" fill="#10243e" opacity="0.72"/>
+  <path d="M0 480 Q 150 420 300 480 T 600 480 V600 H0 Z" fill="#0a1830" opacity="0.85"/>
+  <circle cx="150" cy="150" r="10" fill="#ffffff" opacity="0.8"/>
+  <circle cx="230" cy="105" r="7" fill="#ffffff" opacity="0.65"/>
+  <circle cx="90" cy="240" r="6" fill="#ffffff" opacity="0.55"/>
+  <text x="40" y="86" font-family="system-ui, sans-serif" font-size="34" font-weight="700" letter-spacing="8" fill="#ffffff">MOCK</text>
+  <text x="42" y="122" font-family="system-ui, sans-serif" font-size="19" letter-spacing="4" fill="#ffffff" opacity="0.8">DEMO COVER</text>
+</svg>

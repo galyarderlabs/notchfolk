@@ -82,6 +82,7 @@ export function Transport({gap = 20, pad = 6}: {gap?: number; pad?: number}) {
 function Player() {
   const api = useNotchfolkApi();
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
+  const framed = useNotchfolk(s => s.framed);
   const t = TRACKS[useNotchfolk(s => s.track)];
   return (
     <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 20,
@@ -89,7 +90,7 @@ function Player() {
       <div style={{display: 'flex', gap: 14, alignItems: 'center', minWidth: 0}}>
         <div style={{position: 'relative', flex: 'none'}}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={t.cover} width={narrow ? 76 : 118} height={narrow ? 76 : 118} alt={`Cover of ${t.title}`} style={{borderRadius: 14, display: 'block', boxShadow: '0 8px 24px rgba(0,0,0,.35)'}} />
+          <img src={t.cover} width={narrow ? 76 : framed ? 96 : 118} height={narrow ? 76 : framed ? 96 : 118} alt={`Cover of ${t.title}`} style={{borderRadius: 14, display: 'block', boxShadow: '0 8px 24px rgba(0,0,0,.35)'}} />
           <PlayerBadge />
         </div>
         {narrow && (

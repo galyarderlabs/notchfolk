@@ -81,7 +81,7 @@ const HEIGHT: Partial<Record<Tab, number>> = {home: 318, weather: 320, router: 3
 /** In the frame the island keeps the product's proportion of its screen (760 of 1160 on the
  *  desktop), so it opens centred with wallpaper showing either side and below, never wall to
  *  wall; its pages stand shorter to match, rows tightened in island.css. */
-const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {home: 256, weather: 296, router: 318, vitals: 308,
+const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {home: 256, weather: 262, router: 336, vitals: 308,
   water: 202, calendar: 196, music: 150, notifications: 168, devices: 162, reminders: 162,
   shelf: 164, apps: 224, phone: 180, prayer: 174, terminal: 190, camera: 180, call: 182,
   usage: 200, focus: 170, calories: 180, system: 196};
@@ -113,21 +113,70 @@ export function Expanded() {
   const date = new Date(now);
   const height = (narrow && HEIGHT_NARROW[tab]) || (framed && (HEIGHT_FRAMED[tab] || 132)) || HEIGHT[tab] || 156;
   const tabsRef = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{x: number; y: number; done: boolean} | null>(null);
+  const wheelAt = useRef(0);
   // On a phone the header is one row again, as it started: clock, the essential icons with room
   // to breathe, status — and nothing else. Every other feature is a text button below the demo,
   // never a panel inside the notch; desktop keeps the full core bar.
   const mobile = framed || narrow;
   const visibleTabs = TABS.filter(t => (t.tab !== 'call' || call) && (mobile ? t.essential || t.tab === 'call' : t.core || t.tab === tab));
 
+  // Hover-drag or swipe sideways across the island to slide to the next feature, as in the
+  // product: left for the next, right for the one before, through the tabs the header shows.
+  const slideBy = (by: number) => {
+    const order = visibleTabs.map(t => t.tab);
+    if (!order.length)
+      return;
+    const at = order.indexOf(tab);
+    const next = at < 0 ? (by > 0 ? order[0] : order[order.length - 1])
+      : order[(at + by + order.length) % order.length];
+    api.getState().setTab(next);
+  };
+  const swipeDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('input, [role="slider"]'))
+      return;
+    swipe.current = {x: e.clientX, y: e.clientY, done: false};
+  };
+  const swipeMove = (e: React.PointerEvent) => {
+    const sw = swipe.current;
+    if (!sw || sw.done)
+      return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      sw.done = true;
+      slideBy(dx < 0 ? 1 : -1);
+    }
+  };
+  const swipeUp = () => {
+    // A swipe is not a tap on the card under it: swallow the click that follows.
+    if (swipe.current?.done) {
+      const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', stop, {capture: true, once: true});
+      setTimeout(() => window.removeEventListener('click', stop, {capture: true}), 350);
+    }
+    swipe.current = null;
+  };
+  const swipeWheel = (e: React.WheelEvent) => {
+    if (Math.abs(e.deltaX) < 42 || Math.abs(e.deltaX) < Math.abs(e.deltaY))
+      return;
+    const nowMs = performance.now();
+    if (nowMs - wheelAt.current < 550)
+      return;
+    wheelAt.current = nowMs;
+    slideBy(e.deltaX > 0 ? 1 : -1);
+  };
+
   return (
-    <div className={narrow ? 'notchfolk-narrow' : framed ? 'notchfolk-framed' : undefined} style={{width: narrow ? Math.min(480, room - 16) : framed ? room - 108 : 760, height: height + 46, display: 'flex', flexDirection: 'column'}}>
+    <div className={narrow ? 'notchfolk-narrow' : framed ? 'notchfolk-framed' : undefined} style={{width: narrow ? Math.min(400, room - 56) : framed ? room - 168 : 760, height: height + 46, display: 'flex', flexDirection: 'column'}}>
       <div className="notchfolk-header">
-        <span className="notchfolk-header-clock">
-          <Ring size={17} width={2.6} value={timer.started ? timerShare(timer) : 0.82}
-            color={timer.started && timer.phase === 'break' ? '#30d158' : '#30d158'} track={0.22} />
-          <span className="notchfolk-header-date">{dateID(date)}</span>
-          <span className="tnum notchfolk-header-time">{told ?? clock(date)}</span>
-        </span>
+        {!mobile && (
+          <span className="notchfolk-header-clock">
+            <Ring size={17} width={2.6} value={timer.started ? timerShare(timer) : 0.82}
+              color={timer.started && timer.phase === 'break' ? '#30d158' : '#30d158'} track={0.22} />
+            <span className="notchfolk-header-date">{dateID(date)}</span>
+            <span className="tnum notchfolk-header-time">{told ?? clock(date)}</span>
+          </span>
+        )}
         <div ref={tabsRef} className="notchfolk-tabs" role="tablist">
           {visibleTabs.map(t => {
             const on = t.tab === tab;
@@ -161,7 +210,9 @@ export function Expanded() {
           <span className="notchfolk-header-gear" aria-hidden><Icon name="notchfolk-settings" size={15} /></span>
         </div>
       </div>
-      <div style={{position: 'relative', height, overflow: 'hidden'}}>
+      <div style={{position: 'relative', height, overflow: 'hidden', touchAction: 'pan-y', cursor: 'grab'}}
+        onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={swipeUp} onPointerCancel={swipeUp}
+        onWheel={swipeWheel}>
         <AnimatePresence initial={false} custom={dir}>
           <m.div key={tab} custom={dir} className="notchfolk-page" variants={slide}
             initial="enter" animate="center" exit="exit" transition={{duration: 0.26, ease: [0.33, 1, 0.68, 1]}}
