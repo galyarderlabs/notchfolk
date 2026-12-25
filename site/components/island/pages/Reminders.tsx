@@ -28,14 +28,26 @@ export function RemindersPage() {
     setTimeout(() => list.current?.scrollTo({top: list.current.scrollHeight, behavior: 'smooth'}), 230);
   };
 
+  const done = reminders.filter(r => r.done).length;
   return (
-    <div style={{height: '100%', display: 'flex', flexDirection: 'column'}} onClick={e => e.stopPropagation()}>
-      <div className="notchfolk-reminders-title" style={{display: 'flex', alignItems: 'center', gap: 8, height: 24, flex: 'none'}}>
-        <span style={{flex: 1}}>Reminders</span>
-        <span className="tnum" aria-label="Open reminders" style={{paddingRight: 2}}>{reminders.filter(r => !r.done).length}</span>
-        <button type="button" aria-label="New reminder" title="New reminder" className="notchfolk-btn notchfolk-btn-round notchfolk-btn-small notchfolk-under-gear" onClick={() => input.current?.focus()}>
-          <Icon name="notchfolk-plus-symbolic" size={13} />
-        </button>
+    <div style={{height: '100%', display: 'flex', gap: 26}} onClick={e => e.stopPropagation()}>
+      <div style={{width: 172, flex: 'none', display: 'flex', flexDirection: 'column'}}>
+        <span style={{fontSize: 15, fontWeight: 700}}>Reminders</span>
+        <span className="tnum" aria-label="Tasks completed" style={{fontSize: 34, fontWeight: 700, letterSpacing: '-.02em', paddingTop: 4}}>
+          {done}/{reminders.length}
+        </span>
+        <span style={{fontSize: 12, color: 'rgba(255,255,255,.72)'}}>tasks completed</span>
+        <span style={{display: 'flex', gap: 8, marginTop: 'auto', paddingBottom: 6}}>
+          <button type="button" onClick={() => input.current?.focus()}
+            style={{display: 'inline-flex', alignItems: 'center', gap: 6, background: '#ff453a', color: '#fff',
+              fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: '6px 13px', whiteSpace: 'nowrap'}}>
+            <Icon name="notchfolk-plus-symbolic" size={12} />Add task
+          </button>
+          <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(10,10,12,.72)',
+            fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: '6px 13px'}}>
+            <Icon name="notchfolk-edit-symbolic" size={12} />Edit
+          </span>
+        </span>
       </div>
       <Scroller scrollRef={list} label="Reminders" style={{flex: 1}}>
         <ul>
@@ -43,7 +55,7 @@ export function RemindersPage() {
             {reminders.map(r => (
               <m.li key={r.id} initial={FOLD} animate={{opacity: 1, height: 'auto'}} exit={{...FOLD, transition: {duration: 0.26, ease: [0.5, 1, 0.89, 1]}}}
                 transition={{duration: 0.22, ease: [0.5, 1, 0.89, 1]}} style={{overflow: 'hidden'}}>
-                <div className="notchfolk-rem-row">
+                <div className="notchfolk-rem-row" style={{background: 'rgba(255,255,255,.09)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)', borderRadius: 14, padding: '7px 12px', marginBottom: 7}}>
                   <button type="button" role="checkbox" aria-checked={r.done} aria-label={r.text} className={`notchfolk-check ${r.done ? 'on' : ''}`} onClick={() => tick(r.id, !r.done)}>
                     <span className="notchfolk-check-dot" />
                   </button>

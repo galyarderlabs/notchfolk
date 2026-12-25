@@ -32,7 +32,7 @@ function Now({more}: {more: () => void}) {
   const t = useNotchfolk(s => s.timer);
   const now = useNow(1000);
   const onBreak = t.phase === 'break';
-  const color = onBreak ? '#30d158' : 'var(--timer)';
+  const color = onBreak ? '#30d158' : '#fff';
   return (
     <div style={{display: 'flex', alignItems: 'center', height: 144}}>
       <Ring size={104} width={5} value={timerShare(t)} color={color} track={0.14}>

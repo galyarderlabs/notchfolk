@@ -82,6 +82,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   const presentation = useNotchfolk(s => s.presentation);
   const alertId = useNotchfolk(s => s.alert?.id);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const blurRef = useRef<HTMLDivElement>(null);
   const hitRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const scaleRef = useRef<HTMLDivElement>(null);
@@ -126,29 +127,58 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
     const radius = Math.max(0, Math.min(r.value, height - shoulder, width / 2));
     const outline = () => traceNotch(cr, left, width, height, radius, shoulder);
     outline();
-    const {behind, amount} = look.current.glass ?? {behind: null, amount: 0};
-    if (behind && amount > 0) {
+    // The product's own look: closed it is a black notch; open (or talking) it is grey glass over the
+    // wallpaper, blurred, with a milky fill and a lit rim (product-spec: rgba(89,97,115) at 30%, rim
+    // white 38% at the top to 24% at the bottom). The Look slider's amount runs black to that glass;
+    // everywhere else the amount is the glass itself. The mix follows the height, so the morph
+    // black-to-glass rides the springs instead of snapping.
+    const {behind, amount} = look.current.glass ?? {behind: null, amount: 1};
+    const pres = api.getState().presentation;
+    const open = pres === 'expanded' || pres === 'voice';
+    const mix = open ? amount * Math.max(0, Math.min(1, (height - 40) / 90)) : 0;
+    if (blurRef.current) {
+      blurRef.current.style.opacity = String(mix);
+      const r = Math.round(radius);
+      blurRef.current.style.clipPath = `path('M0 0 L${Math.round(width)} 0 L${Math.round(width)} ${Math.round(height - r)} A${r} ${r} 0 0 1 ${Math.round(width - r)} ${Math.round(height)} L${r} ${Math.round(height)} A${r} ${r} 0 0 1 0 ${Math.round(height - r)} Z')`;
+    }
+    if (mix > 0.003) {
+      cr.save();
+      cr.shadowColor = `rgba(0,0,0,${0.38 * mix})`;
+      cr.shadowBlur = 26;
+      cr.shadowOffsetY = 10;
+      cr.fillStyle = 'rgba(0,0,0,0.01)';
+      cr.fill();
+      cr.restore();
+      outline();
+    }
+    if (behind && mix > 0) {
       cr.save();
       cr.clip();
       cr.drawImage(behind, 0, 0, CANVAS_W, cssH);
-      cr.fillStyle = `rgba(0,0,0,${1 - 0.72 * amount})`;
+      cr.fillStyle = `rgba(72,84,100,${1 - 0.58 * mix})`;
       cr.fillRect(0, 0, CANVAS_W, height + 1);
-      // The rim, catching the light down the sides and along the bottom: it grows out of the screen's edge, so none
-      // of it lies along the top. Half of the stroke is inside the clip.
-      const rim = cr.createLinearGradient(0, 0, 0, Math.max(1, height));
-      rim.addColorStop(0, 'rgba(255,255,255,0)');
-      rim.addColorStop(Math.min(0.5, shoulder / Math.max(1, height)), 'rgba(255,255,255,0)');
-      rim.addColorStop(0.6, `rgba(255,255,255,${0.22 * amount})`);
-      rim.addColorStop(1, `rgba(255,255,255,${0.42 * amount})`);
-      traceNotchSides(cr, left, width, height, radius, shoulder);
-      cr.lineWidth = 2;
-      cr.strokeStyle = rim;
-      cr.stroke();
       cr.restore();
       outline();
     } else {
-      cr.fillStyle = '#000';
+      const face = cr.createLinearGradient(0, 0, 0, Math.max(1, height));
+      const a = 1 - 0.4 * mix;
+      face.addColorStop(0, `rgba(${Math.round(96 * mix)},${Math.round(108 * mix)},${Math.round(124 * mix)},${a})`);
+      face.addColorStop(1, `rgba(${Math.round(74 * mix)},${Math.round(86 * mix)},${Math.round(102 * mix)},${Math.min(1, a + 0.07 * mix)})`);
+      cr.fillStyle = face;
       cr.fill();
+    }
+    if (mix > 0.003) {
+      // The lit rim down the sides and along the bottom; none along the top, where it grows out of the edge.
+      const rim = cr.createLinearGradient(0, 0, 0, Math.max(1, height));
+      rim.addColorStop(0, 'rgba(255,255,255,0)');
+      rim.addColorStop(Math.min(0.5, shoulder / Math.max(1, height)), 'rgba(255,255,255,0)');
+      rim.addColorStop(0.55, `rgba(255,255,255,${0.3 * mix})`);
+      rim.addColorStop(1, `rgba(255,255,255,${0.42 * mix})`);
+      traceNotchSides(cr, left, width, height, radius, shoulder);
+      cr.lineWidth = 1.6;
+      cr.strokeStyle = rim;
+      cr.stroke();
+      outline();
     }
     const t = tint.current;
     if (t.wash > 0.002) {
@@ -173,7 +203,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
     }
     if (scaleRef.current)
       scaleRef.current.style.transform = `scale(${z.value / 1000})`;
-  }, []);
+  }, [api]);
 
   const loop = useCallback(() => {
     let last = performance.now();
@@ -251,6 +281,9 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
       });
     if (s.presentation !== prev.presentation || s.musicMode !== prev.musicMode || s.voice !== prev.voice || s.alert !== prev.alert || s.tab !== prev.tab)
       loop();
+    // Opened from outside (a chip below the island): the pending hover-close must not shut it again.
+    if (s.presentation === 'expanded' && (prev.presentation !== 'expanded' || s.tab !== prev.tab))
+      clearTimeout(hover.current.close);
   }), [api, loop]);
 
   useEffect(() => {
@@ -393,12 +426,15 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   };
 
   return (
-    <div ref={rootRef} className={`notchfolk-root ${glass && glass.amount > 0.04 ? 'notchfolk-glass' : ''}`} style={{height: areaHeight}}>
+    <div ref={rootRef} className={`notchfolk-root ${(presentation === 'expanded' || presentation === 'voice') && (!glass || glass.amount > 0.04) ? 'notchfolk-glass' : ''}`} style={{height: areaHeight}}>
       <div ref={scaleRef} className="notchfolk-scale">
         <canvas ref={canvasRef} aria-hidden
           style={{position: 'absolute', top: 0, left: '50%', width: CANVAS_W, height: areaHeight, transform: 'translateX(-50%)'}} />
         <div ref={hitRef} onPointerEnter={onEnter} onPointerLeave={onLeave} onPointerMove={onMove} onDragEnter={onDragEnter} onClick={onClick}
           className="notchfolk-hit" style={{width: 232, height: 32}}>
+          {/* What is behind the open island, blurred like GNOME's glass (radius ~22); the canvas
+              above it carries the milky fill, so this only softens the wallpaper showing through. */}
+          <div ref={blurRef} aria-hidden className="notchfolk-blur" />
           <AnimatePresence initial={false} custom={growing}>
             <ViewFrame key={viewKey} viewKey={viewKey} growing={growing} onSize={onSize}>
               {views[presentation]}

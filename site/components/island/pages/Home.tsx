@@ -7,7 +7,6 @@ import {MONTHS, Month} from '../Month';
 import {AppTile} from '../AppTile';
 import {TRACKS} from '../data';
 import {timerShare, useNotchfolk, useNotchfolkApi, type Tab} from '../store';
-import {useTicking} from '../useTicking';
 import {Icon, Ring, fmt, useNow} from '../widgets';
 import {Progress, Transport} from './Music';
 
@@ -24,18 +23,23 @@ function Card({page, name, className = '', style, children}: {page: Tab; name: s
 
 function MusicCard() {
   const track = TRACKS[useNotchfolk(s => s.track)];
+  const narrow = useNotchfolk(s => s.narrow);
   return (
-    <Card page="music" name="Music" className="notchfolk-home-music" style={{backgroundImage: `linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.2)), url(${track.cover})`}}>
+    <Card page="music" name="Music" className="notchfolk-home-music" style={{backgroundImage: `linear-gradient(180deg, rgba(240,236,226,.25), rgba(240,236,226,0) 40%, rgba(52,46,36,.38)), url(${track.cover})`, backgroundPosition: 'center 30%'}}>
+      {!narrow && <span aria-hidden style={{position: 'absolute', right: 20, top: 26, width: 48, height: 48, borderRadius: 24,
+        background: 'repeating-radial-gradient(circle, #10151d 0 3px, #1d2735 3px 5px)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.14), 0 4px 14px rgba(0,0,0,.35)'}}>
+        <span style={{position: 'absolute', inset: 17, borderRadius: 7, background: '#2b6cb0'}} />
+      </span>}
       <div style={{display: 'flex', alignItems: 'center', gap: 8, height: 28}}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={track.cover} width={28} height={28} alt="" style={{borderRadius: 7}} />
         <span style={{minWidth: 0, lineHeight: 1.2}}>
-          <span className="notchfolk-ellipsis" style={{fontSize: 12, fontWeight: 600}}>{track.artist}</span>
-          <span className="notchfolk-ellipsis" style={{fontSize: 11, color: 'rgba(255,255,255,.86)'}}>{track.album}</span>
+          <span className="notchfolk-ellipsis" style={{fontSize: 12.5, fontWeight: 700, letterSpacing: '.04em', textShadow: '0 1px 6px rgba(40,34,24,.55)'}}>{track.artist}</span>
+          <span className="notchfolk-ellipsis" style={{fontSize: 11, color: 'rgba(255,255,255,.92)', textShadow: '0 1px 6px rgba(40,34,24,.55)'}}>{track.album}</span>
         </span>
       </div>
       <span style={{flex: 1}} />
-      <span className="notchfolk-ellipsis" style={{fontSize: 16, fontWeight: 700, letterSpacing: -0.2}}>{track.title}</span>
+      <span className="notchfolk-ellipsis" style={{fontSize: 16, fontWeight: 700, letterSpacing: -0.2, textShadow: '0 1px 8px rgba(40,34,24,.5)'}}>{track.title}</span>
       <Progress top={2} />
       <span style={{flex: 1}} />
       <Transport gap={16} pad={4} />
@@ -54,7 +58,7 @@ function TimerCard() {
   );
   return (
     <Card page="focus" name="Timer" style={{alignItems: 'center', justifyContent: 'center', gap: 8}}>
-      <Ring size={70} width={4} value={timerShare(t)} track={0.14} color={t.phase === 'break' ? '#30d158' : 'var(--timer)'}>
+      <Ring size={72} width={4} value={timerShare(t)} track={0.16} color="#30d158">
         <span className="tnum" style={{fontSize: 17, fontWeight: 600, letterSpacing: -0.2}}>{fmt(t.left)}</span>
       </Ring>
       <div style={{display: 'flex', gap: 20}}>
@@ -108,28 +112,26 @@ function NotificationsCard() {
   );
 }
 
-function RemindersCard() {
-  const reminders = useNotchfolk(s => s.reminders);
-  const {tick} = useTicking();
-  const open = reminders.filter(r => !r.done).length;
-  // The card holds three, or two and how many more there are.
-  const shown = reminders.slice(0, reminders.length > 3 ? 2 : 3);
+function VitalsCard() {
+  const row = (name: string, pct: number, color: string) => (
+    <div style={{display: 'flex', flexDirection: 'column', gap: 5}}>
+      <span style={{display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600}}>
+        {name}<span className="tnum">{pct}%</span>
+      </span>
+      <span style={{height: 5, borderRadius: 3, background: 'rgba(255,255,255,.2)', overflow: 'hidden', display: 'block'}}>
+        <span style={{display: 'block', height: '100%', width: `${pct}%`, background: color, borderRadius: 3}} />
+      </span>
+    </div>
+  );
   return (
-    <Card page="reminders" name="Reminders">
-      <Caption icon="notchfolk-tasks" name="Reminders">
-        {open > 0 && <span className="notchfolk-reminders-title tnum" style={{fontSize: 12, fontWeight: 700}}>{open}</span>}
+    <Card page="vitals" name="Vitals">
+      <Caption icon="notchfolk-heartbeat" name="Vitals">
+        <span className="tnum" style={{fontSize: 13, fontWeight: 600}}>52°C</span>
       </Caption>
-      {shown.length === 0 && <Quiet icon="notchfolk-tasks">All done</Quiet>}
-      {shown.map(r => (
-        <div key={r.id} className="notchfolk-home-row" style={{paddingBottom: 6}}>
-          <button type="button" role="checkbox" aria-checked={r.done} aria-label={r.text} className={`notchfolk-check ${r.done ? 'on' : ''}`} style={{marginTop: 1}}
-            onClick={e => { e.stopPropagation(); tick(r.id, !r.done); }}>
-            <span className="notchfolk-check-dot" />
-          </button>
-          <span className={`notchfolk-rem-text notchfolk-home-row-title notchfolk-home-lines ${r.done ? 'done' : ''}`}><span>{r.text}</span></span>
-        </div>
-      ))}
-      {reminders.length > shown.length && <span className="notchfolk-home-row-detail">+{reminders.length - shown.length} more</span>}
+      <div style={{display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 8}}>
+        {row('CPU', 7, '#ff9f0a')}
+        {row('Memory', 39, '#30d158')}
+      </div>
     </Card>
   );
 }
@@ -156,7 +158,7 @@ export function HomePage() {
   return (
     <div className="notchfolk-home">
       <div><MusicCard /><NotificationsCard /></div>
-      <div><TimerCard /><RemindersCard />{!narrow && <CalendarCard />}</div>
+      <div><TimerCard />{!narrow && <CalendarCard />}<VitalsCard /></div>
     </div>
   );
 }

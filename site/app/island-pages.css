@@ -98,7 +98,7 @@
 .notchfolk-dnd.on:hover { background-color: #e6e6e6; }
 .notchfolk-glass .notchfolk-dnd.on { color: #fff; background-color: #3584e4; }
 .notchfolk-glass .notchfolk-dnd.on:hover { background-color: #4a90e8; }
-.notchfolk-notification-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--row); transition: background-color 120ms; }
+.notchfolk-notification-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-radius: 14px; background: var(--row); transition: background-color 120ms; }
 .notchfolk-notification-row:hover { background: var(--row-hover); }
 .notchfolk-notification-line { display: flex; gap: 8px; font-size: 13px; line-height: 20px; }
 .notchfolk-notification-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
@@ -146,7 +146,7 @@ button.notchfolk-check:hover { border-color: rgba(255, 255, 255, 0.6); }
 .notchfolk-bluetooth.notchfolk-btn-round { background-color: #0a84ff; }
 .notchfolk-bluetooth.notchfolk-btn-round:hover { background-color: #3b9dff; }
 .notchfolk-bluetooth.off, .notchfolk-bluetooth.off:hover { background-color: var(--button); }
-.notchfolk-device { display: flex; align-items: center; gap: 10px; height: 42px; flex: none; padding: 0 12px 0 7px; border-radius: 12px; background: var(--event); }
+.notchfolk-device { display: flex; align-items: center; gap: 10px; height: 46px; flex: none; padding: 0 12px 0 9px; border-radius: 14px; background: var(--event); }
 .notchfolk-device-tile { width: 28px; height: 28px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: center; flex: none; }
 .notchfolk-device-status { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 14px; color: var(--dim); }
 .notchfolk-device-status::before { content: ''; width: 6px; height: 6px; border-radius: 3px; background: #30d158; }

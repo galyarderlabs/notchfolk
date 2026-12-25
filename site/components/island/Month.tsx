@@ -4,8 +4,8 @@
 
 import {isoDay, type CalEvent} from './data';
 
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+export const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const WEEKDAYS = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
 
 /** `pick`: called with the day chosen; without it the days are only shown. `rows`: the height left for its weeks. */
 export function Month({year, month, today, events, chosen, pick, rows, day = 19}: {

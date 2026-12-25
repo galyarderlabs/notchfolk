@@ -132,6 +132,11 @@ export const fmt = (seconds: number) => {
 
 export const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
+/** The product's own mix: Indonesian day and month names inside English labels ("Rab 23 Des 08:48"). */
+export const DAYS_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+export const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+export const dateID = (d: Date) => `${DAYS_ID[d.getDay()]} ${d.getDate()} ${MONTHS_ID[d.getMonth()]}`;
+
 /** What the page is built with before it knows the time: the island's clock reads 9:41 until it loads. */
 export const BUILD_TIME = new Date(2026, 9, 23, 9, 41, 0).getTime();
 

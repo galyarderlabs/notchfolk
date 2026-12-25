@@ -33,7 +33,7 @@ export function Compact() {
     left = <Icon name="notchfolk-phone-symbolic" size={14} style={{color: '#30d158'}} />;
   else if (primary === 'music')
     // eslint-disable-next-line @next/next/no-img-element
-    left = <img src={TRACKS[s.track].cover} width={18} height={18} alt="Album cover" style={{borderRadius: 5, opacity: s.playing ? 1 : 110 / 255, display: 'block'}} />;
+    left = <img src={TRACKS[s.track].cover} width={21} height={21} alt="Album cover" style={{borderRadius: 6, opacity: s.playing ? 1 : 110 / 255, display: 'block'}} />;
   else if (s.unseen && !s.dnd)
     left = <span style={{width: 6, height: 6, borderRadius: 3, background: '#fff', display: 'block'}} />;
   else if (s.dnd)
@@ -72,7 +72,15 @@ export function Compact() {
     right = <span style={{display: 'inline-flex', gap: 4}}>{dotNodes}</span>;
   const dotsOutside = !dotsInSlot && dots.length > 0;
 
-  let centre: ReactNode = s.clock ?? clock(new Date(now));
+  // Closed, as in the screenshots: cover, the time, the bunny, the date, the bars — a black pill.
+  const today = new Date(now);
+  let centre: ReactNode = (
+    <span style={{display: 'inline-flex', alignItems: 'center', gap: 12}}>
+      <span className="tnum">{s.clock ?? clock(today)}</span>
+      <BotCanvas size={21} shape={s.bot.shape} color={s.bot.color} form="listening" follow={false} />
+      <span className="tnum" style={{color: 'rgba(255,255,255,.92)'}}>{String(today.getDate()).padStart(2, '0')}/{String(today.getMonth() + 1).padStart(2, '0')}</span>
+    </span>
+  );
   if (primary === 'recording')
     centre = fmt((now - s.recording!.startedAt) / 1000);
   else if (primary === 'call')
@@ -85,10 +93,10 @@ export function Compact() {
   });
 
   const outsideW = dotsOutside ? dots.length * 7 + (dots.length - 1) * 4 + 4 : 0;
-  const width = (activities.length ? 232 : 144) + 2 * (slot - SLOT) + (dotsOutside ? 2 * (outsideW + 10) : 0);
+  const width = (activities.length ? 276 : 216) + 2 * (slot - SLOT) + (dotsOutside ? 2 * (outsideW + 10) : 0);
 
   return (
-    <div className="notchfolk-compact-row" style={{width, height: 32}}>
+    <div className="notchfolk-compact-row" style={{width, height: 34}}>
       {dotsOutside && <span style={{width: outsideW, flex: 'none'}} />}
       <span className="notchfolk-compact-slot" style={{width: slot, justifyContent: 'flex-start'}}>
         <span ref={leftRef} style={{display: 'inline-flex', alignItems: 'center'}}>{left}</span>

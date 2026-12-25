@@ -10,11 +10,11 @@ const DEMO_LYRICS: [number, string][] = [[0, ''], [6, 'Demo lyrics, written for 
 
 export const TRACKS: Track[] = [
   {
-    title: 'Kenangan Terindah', artist: 'SAMSONS', album: 'Demo fixture', cover: asset('/pictures/aurora.webp'), length: 354,
+    title: 'Kenangan Terindah', artist: 'SAMSONS', album: 'Naluri Lelaki (Special Edition)', cover: asset('/pictures/cover-kenangan.svg'), length: 247,
     lyrics: DEMO_LYRICS,
   },
   {
-    title: 'Versace on the Floor', artist: 'Bruno Mars', album: 'Demo fixture', cover: asset('/pictures/valley.webp'), length: 214,
+    title: 'Versace on the Floor', artist: 'Bruno Mars', album: '24K Magic', cover: asset('/pictures/valley.webp'), length: 214,
     lyrics: DEMO_LYRICS,
   },
   {

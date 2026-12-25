@@ -87,14 +87,14 @@ export function CalendarPage() {
         <form style={{display: 'flex', gap: 8}} onSubmit={e => { e.preventDefault(); save(); }}>
           <label className="notchfolk-cal-add">
             <Icon name="notchfolk-plus-symbolic" size={13} style={{opacity: 0.5, marginRight: 8}} />
-            <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="New event" aria-label="New event" />
+            <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Add event · e.g. Dinner 20:00" aria-label="New event" />
           </label>
           {time === null
             ? <button type="button" className="notchfolk-cal-action" onClick={() => setTime(clock(today))}><Icon name="notchfolk-clock-symbolic" size={12} /> Time</button>
             : <input type="time" value={time} onChange={e => setTime(e.target.value)} aria-label="Time" className="notchfolk-cal-action tnum" />}
           <button type="submit" disabled={!draft.trim()} className="notchfolk-cal-action primary">{editing === null ? 'Add' : 'Save'}</button>
         </form>
-        <div className="notchfolk-fade-y notchfolk-cal-events">
+        <div className="notchfolk-fade-y notchfolk-cal-events" style={{position: 'relative'}}>
           {list.length === 0 && <span className="notchfolk-dim" style={{fontSize: 13, fontWeight: 600, padding: '6px 2px'}}>No events</span>}
           {list.map((e, i) => {
             const start = e.start ? minutesOf(e.start) : null, end = e.end ? minutesOf(e.end) : null;
@@ -116,6 +116,9 @@ export function CalendarPage() {
             );
           })}
         </div>
+        <span className="tnum" style={{fontSize: 11.5, color: 'rgba(255,255,255,.62)', textAlign: 'center', paddingTop: 2}}>
+          Bogor {clock(today)}
+        </span>
       </div>
     </div>
   );
