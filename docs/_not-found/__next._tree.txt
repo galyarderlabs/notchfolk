@@ -1,4 +1,4 @@
-:HL["/notchfolk/_next/static/chunks/0sw72ds3-qssv.css","style"]
+:HL["/notchfolk/_next/static/chunks/2jann2k88bsm2.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"mnHM5-9hDF4gxim1IYKS0","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"_i6dd-_2dEaryzC3DAU5w","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
