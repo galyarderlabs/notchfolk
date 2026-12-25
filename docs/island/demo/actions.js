@@ -86,12 +86,13 @@ export function assertControlMarkup(html) {
 }
 
 export function actionFromElement(element, {nowMs, reducedMotion = false, inputValue} = {}) {
-  const {action: type, id, page, mode, key, day, field, focusTarget, preset, direction, value} = element.dataset;
+  const {action: type, id, page, mode, key, day, field, focusTarget, preset, direction, value, playing} = element.dataset;
   if (!type) return null;
   const action = {type, nowMs, reducedMotion};
   for (const [name, item] of Object.entries({id, page, mode, key, day, field, focusTarget})) {
     if (item !== undefined) action[name] = item;
   }
+  if (playing !== undefined) action.playing = playing === '1';
   if (preset !== undefined) action.preset = Number(preset);
   if (direction !== undefined) action.direction = Number(direction);
   if (inputValue !== undefined) action.value = String(inputValue);

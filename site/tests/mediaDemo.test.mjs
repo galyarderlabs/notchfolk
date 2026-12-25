@@ -159,6 +159,25 @@ test('media sample and view adapt fixture fields and materialize runtime ticks',
   assert.equal(store.getState().nowMs, atMs);
 });
 
+test('explicit pause intent is idempotent and freezes the position', () => {
+  const store = createIslandStore();
+  const pause = {type: 'media/play-pause', playing: true, nowMs: FIXTURE_NOW_MS + 11_000};
+  store.dispatch(pause);
+  assert.equal(store.getState().media.status, 'Paused');
+  const frozen = mediaView(store.getState(), FIXTURE_NOW_MS + 11_000).positionMs;
+  // A doubled dispatch of the same rendered button must not toggle back.
+  store.dispatch({...pause, nowMs: FIXTURE_NOW_MS + 11_050});
+  assert.equal(store.getState().media.status, 'Paused');
+  store.dispatch({type: 'runtime/tick', nowMs: FIXTURE_NOW_MS + 14_000});
+  assert.equal(mediaView(store.getState(), FIXTURE_NOW_MS + 14_000).positionMs, frozen);
+  const play = {type: 'media/play-pause', playing: false, nowMs: FIXTURE_NOW_MS + 14_000};
+  store.dispatch(play);
+  store.dispatch({...play, nowMs: FIXTURE_NOW_MS + 14_050});
+  assert.equal(store.getState().media.status, 'Playing');
+  store.dispatch({type: 'runtime/tick', nowMs: FIXTURE_NOW_MS + 16_000});
+  assert.equal(mediaView(store.getState(), FIXTURE_NOW_MS + 16_000).positionMs, frozen + 2_000);
+});
+
 test('music uses the source 250 ms refresh and lyric deadline', () => {
   const store = createIslandStore({media: {status: 'Playing'}});
   assert.ok(nextClockDelay(store.getState(), 'music', FIXTURE_NOW_MS) <= 250);

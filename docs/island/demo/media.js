@@ -112,10 +112,18 @@ export function reduceMedia(media, action) {
   switch (action.type) {
     case 'runtime/tick':
       return current;
-    case 'media/play-pause':
-      return current.status === 'Playing'
+    case 'media/play-pause': {
+      // The button carries the state it was rendered with, so the click
+      // is an explicit pause/play intent, not a blind toggle: a doubled
+      // dispatch (double bind, double click) cannot flip it back.
+      const target = typeof action.playing === 'boolean'
+        ? (action.playing ? 'Paused' : 'Playing')
+        : (current.status === 'Playing' ? 'Paused' : 'Playing');
+      if (current.status === target) return current;
+      return target === 'Paused'
         ? {...current, status: 'Paused'}
         : {...current, status: 'Playing', dismissed: false, sampledAtMs: atMs};
+    }
     case 'media/previous':
     case 'media/next': {
       const count = current.tracks.length;
