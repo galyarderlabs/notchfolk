@@ -8,7 +8,7 @@
 
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
-import {useNotchfolkApi} from './island/store';
+import {useNotchfolk, useNotchfolkApi} from './island/store';
 import {Icon} from './island/widgets';
 
 export type Wallpaper = 'night' | 'dawn' | 'deep' | 'moon';
@@ -21,6 +21,7 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
   wallpaper: Wallpaper; width?: number; height?: number; narrowHeight?: number; framed?: boolean; children: ReactNode;
 }) {
   const api = useNotchfolkApi();
+  const presentation = useNotchfolk(s => s.presentation);
   const outer = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({width, height, scale: 1});
 
@@ -39,7 +40,7 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
   }, [api, width, height, narrowHeight, framed]);
 
   return (
-    <div className={framed ? 'screen screen-framed' : 'screen'}>
+    <div className={`${framed ? 'screen screen-framed' : 'screen'}${presentation !== 'compact' ? ' screen-open' : ''}`}>
       <div ref={outer} className="relative overflow-hidden rounded-[clamp(10px,1.4vw,16px)]"
         style={{height: fit.height * fit.scale}}>
         <div className="absolute left-0 top-0 origin-top-left"
@@ -61,7 +62,7 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
 
 function TopBar() {
   return (
-    <div aria-hidden className="screen-topbar absolute inset-x-0 top-0 flex h-8 items-center justify-between bg-gradient-to-b from-black/45 to-transparent px-4 text-white">
+    <div aria-hidden className="screen-topbar pointer-events-none absolute inset-x-0 top-0 z-[1] flex h-8 items-center justify-between bg-gradient-to-b from-black/45 to-transparent px-4 text-white">
       <span className="flex items-center gap-1.5">
         <span className="h-[7px] w-[22px] rounded-full bg-white" />
         <span className="h-[7px] w-[7px] rounded-full bg-white/50" />

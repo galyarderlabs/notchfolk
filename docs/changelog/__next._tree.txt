@@ -1,6 +1,6 @@
-:HL["/notchfolk/_next/static/chunks/1m--wuppi9l52.css","style"]
+:HL["/notchfolk/_next/static/chunks/07r-n4f641nnc.css","style"]
 :HL["/notchfolk/_next/static/media/53897e768d329f66-s.p.3t6q91iet4nsy.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/notchfolk/_next/static/media/Inter-s.p.0b9jge1zexlxa.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"changelog","h":96,"c":"$Q2"}]]
-0:{"b":"wN3cO58OXA_tQIYF45_jn","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"IH186NCV-GxPH3e-VptJ4","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
