@@ -59,11 +59,11 @@ export function WhySection() {
           </div>
           {withNotchfolk ? (
             <>
-              <div className="lp-why-pill">
+              <div className="lp-why-pill lp-notch-crop">
                 <Image
                   src={assetPath('images/notch.png')}
                   alt="Notchfolk at rest: the time, and what is playing, in one slim pill"
-                  width={377}
+                  width={488}
                   height={62}
                 />
               </div>

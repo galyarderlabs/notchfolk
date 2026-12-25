@@ -1260,3 +1260,8 @@
 .nfk-i .nfk-real .notchfolk-weather-details > *{align-self:start !important}
 .nfk-i .nfk-real .notchfolk-weather-details{display:flex !important;flex-direction:row !important;align-items:flex-start !important;gap:24px !important}
 .nfk-i .nfk-real .notchfolk-weather-details > *{flex:1 1 0 !important;align-self:flex-start !important;min-width:0 !important}
+.nfk-i .nfk-real .notchfolk-lyrics-empty-layout{display:flex !important;flex-direction:column !important;justify-content:center !important;gap:6px !important;width:100% !important}
+.nfk-i .nfk-real .notchfolk-lyrics-empty-layout .notchfolk-media{width:100% !important;height:auto !important}
+.nfk-i .nfk-real .notchfolk-lyric-empty{margin:0 !important;text-align:center !important;font-size:12px !important;color:rgba(255,255,255,.55) !important}
+.nfk-i .nfk-real .notchfolk-player-progress .notchfolk-seek{flex:1 1 auto !important;min-width:0 !important;width:auto !important}
+.nfk-i .nfk-real .notchfolk-player-progress .notchfolk-time{flex:none !important}

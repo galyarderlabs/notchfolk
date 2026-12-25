@@ -7,7 +7,7 @@ import {assetPath} from '../../lib/paths';
 import {RELEASE} from '../../lib/release.server';
 import {SectionHeading} from './SectionHeading';
 
-export function LookSection({island, chips}: {island: ReactNode; chips: ReactNode}) {
+export function LookSection({island, caption, chips}: {island: ReactNode; caption: ReactNode; chips: ReactNode}) {
   return (
     <section className="lp-section" id="new">
       <div className="lp-wrap">
@@ -39,9 +39,7 @@ export function LookSection({island, chips}: {island: ReactNode; chips: ReactNod
           </div>
           <div className="lp-island-slot">{island}</div>
         </div>
-        <p className="lp-caption" data-landing-id="L052">
-          <b style={{color: '#fff'}}>At rest.</b> Closed, a slim pill: the time, and what’s playing.
-        </p>
+        <p className="lp-caption" data-landing-id="L052">{caption}</p>
         {chips}
         <div className="lp-mini-grid">
           <article className="lp-card lp-mini">
@@ -53,7 +51,9 @@ export function LookSection({island, chips}: {island: ReactNode; chips: ReactNod
             </p>
           </article>
           <article className="lp-card lp-mini">
-            <Image src={assetPath('images/notch.png')} alt="Notchfolk as a floating pill below the top of the screen" width={377} height={62} />
+            <div className="lp-notch-crop">
+              <Image src={assetPath('images/notch.png')} alt="Notchfolk as a floating pill below the top of the screen" width={488} height={62} />
+            </div>
             <h3>A pill, if you like</h3>
             <p>
               Round all over, floating just below the top. Alerts grow down out
@@ -104,9 +104,14 @@ export function LookSection({island, chips}: {island: ReactNode; chips: ReactNod
               “Fri 6” before the time, if you want it. It steps aside for
               music, a call or the timer.
             </p>
-            <p style={{marginTop: 16, color: '#fff', fontWeight: 600}} aria-hidden="true">
-              Fri 6&nbsp;&nbsp;10:54
-            </p>
+            <div className="lp-date-visual" aria-hidden="true">
+              <span className="lp-date-pill">
+                <span className="lp-date-day">Fri 6</span>
+                <span className="lp-date-clock">10:54</span>
+                <span className="lp-date-bars"><i /><i /><i /><i /></span>
+              </span>
+              <span className="lp-date-note">steps aside for music, a call or the timer</span>
+            </div>
           </article>
           <article className="lp-card lp-mini">
             <Image src={assetPath('shots/desktop-charging.webp')} alt="A charging alert growing out of the island" width={1600} height={900} />

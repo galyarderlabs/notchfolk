@@ -758,3 +758,108 @@ button.lp-page-card:hover { border-color: rgba(255,255,255,0.24); background: #1
   .lp-island-slot { padding: 2px 6px 16px; }
   .landing-main .nfk-i { width: 100%; }
 }
+
+/* Fix3: demo defects — spacing, closing, notch crop, date card, pill */
+/* 9. Rapatkan celah antar-section (sebelumnya padding-top 176px +
+   eyebrow 72px di tiap section = celah hitam sangat besar). */
+.lp-section { padding-top: 104px; }
+@media (min-width: 640px) { .lp-section { padding-top: 112px; } }
+.lp-head-center header > p:first-child,
+.lp-head-split header > p:first-child,
+.lp-faq-side header > p:first-child { margin-bottom: 40px; }
+.lp-faq-side header > p:first-child { margin-bottom: 36px; }
+.lp-works { margin-top: 52px; }
+.lp-demo { margin-top: 56px; }
+.lp-mini-grid { margin-top: 40px; }
+.lp-feature-fixtures { margin-top: 32px; }
+.lp-assistant-grid { margin-top: 48px; }
+.lp-pages-preview { margin-top: 44px; }
+.lp-pages-grid { margin-top: 32px; }
+.lp-make { margin-top: 44px; }
+.lp-stats { margin-top: 44px; }
+.lp-craft-grid { margin-top: 48px; }
+.lp-install-wide { margin-top: 40px; }
+.lp-toggle { margin-top: 36px; }
+@media (max-width: 640px) {
+  .lp-section { padding-top: 44px; }
+  .lp-head-center header > p:first-child,
+  .lp-head-split header > p:first-child,
+  .lp-faq-side header > p:first-child { margin-bottom: 24px; }
+  .lp-demo { margin-top: 36px; }
+  .lp-works { margin-top: 36px; }
+}
+/* 6. Closing: footer.png membawa teks raksasa sendiri yang overlap
+   heading; ganti background gradient polos. */
+.lp-closing {
+  margin-top: 88px;
+  padding: 104px 24px 140px;
+  background:
+    radial-gradient(ellipse 55% 60% at 18% 78%, rgba(32,160,140,0.32), transparent 70%),
+    radial-gradient(ellipse 50% 55% at 82% 70%, rgba(56,130,246,0.30), transparent 70%),
+    linear-gradient(180deg, #000 0%, #06121c 55%, #08090b 100%);
+}
+@media (min-width: 640px) { .lp-closing { margin-top: 112px; } }
+.lp-closing::after {
+  background: linear-gradient(180deg, #000 0%, transparent 30%, transparent 72%, #08090b 100%);
+}
+@media (max-width: 640px) { .lp-closing { padding: 76px 20px 116px; margin-top: 64px; } }
+/* 7. notch.png: pill kecil di tengah bar abu lebar; crop ke pill-nya. */
+.lp-notch-crop {
+  position: relative;
+  width: min(220px, 100%);
+  aspect-ratio: 220 / 31;
+  background: #000;
+  overflow: hidden;
+  border-radius: 0 0 20px 20px;
+  margin: 0 auto 18px;
+}
+.lp-notch-crop img {
+  position: absolute;
+  left: 50%; top: 0;
+  width: 174%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  transform: translateX(-50%);
+  border-radius: 0;
+}
+.lp-why-pill.lp-notch-crop {
+  width: min(300px, 78%);
+  aspect-ratio: 300 / 41;
+  margin-bottom: 0;
+  z-index: 3;
+}
+.lp-notch-crop-wide { width: min(340px, 100%); aspect-ratio: 340 / 45; margin-bottom: 0; }
+.lp-make .lp-notch-crop img { width: 174%; border-radius: 0; }
+/* 8. Kartu tanggal: visual pill jam, bukan kartu hitam kosong. */
+.lp-date-visual {
+  margin-top: 18px;
+  padding: 22px 16px 16px;
+  border-radius: 16px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse 80% 90% at 50% 0%, rgba(70,152,255,0.35), transparent 70%),
+    linear-gradient(180deg, #1a2436, #0c0f16);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.lp-date-pill {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 9px 20px; border-radius: 999px;
+  background: #000; color: #fff; font-weight: 600; font-size: 16px;
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+}
+.lp-date-day { color: #a1a1a6; font-weight: 500; }
+.lp-date-clock { font-variant-numeric: tabular-nums; }
+.lp-date-bars { display: inline-flex; align-items: flex-end; gap: 2.5px; }
+.lp-date-bars i { width: 3px; border-radius: 2px; background: #fff; display: block; }
+.lp-date-bars i:nth-child(1) { height: 5px; }
+.lp-date-bars i:nth-child(2) { height: 9px; }
+.lp-date-bars i:nth-child(3) { height: 6px; }
+.lp-date-bars i:nth-child(4) { height: 11px; }
+.lp-date-note { display: block; margin-top: 14px; color: #86868b; font-size: 12.5px; }
+/* 5. Island tertutup di landing: pill ramping, bukan kotak lebar. */
+.landing-main .nfk-i.nfk-i-closed { width: fit-content; max-width: 100%; }
+@media (max-width: 820px) {
+  .landing-main .nfk-i.nfk-i-closed { width: fit-content; }
+}

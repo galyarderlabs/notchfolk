@@ -49,14 +49,6 @@ export function ClosingFooter() {
   return (
     <>
       <section className="lp-closing">
-        <Image
-          className="lp-closing-bg"
-          src={assetPath('images/footer.png')}
-          alt=""
-          width={2240}
-          height={1120}
-          aria-hidden="true"
-        />
         <h2>Look up.</h2>
         <p className="lp-sub">
           The best seat on your screen has been holding a clock.

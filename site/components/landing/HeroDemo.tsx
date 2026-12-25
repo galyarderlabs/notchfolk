@@ -64,7 +64,7 @@ export function HeroDemo() {
           className="lp-chip"
           data-landing-id="L011"
           aria-pressed={assistantOn}
-          onClick={() => setAssistantOn(value => !value)}
+          onClick={() => { setAssistantOn(true); openIsland(context, FRAME_ID, 'terminal'); }}
         >
           Assistant
         </button>
@@ -182,12 +182,14 @@ export function HeroDemo() {
                 className="lp-chip"
                 data-landing-id="L041"
                 aria-pressed={callActive}
-                onClick={() => context.dispatch({
-                  type: 'call/set-active',
-                  active: !callActive,
-                  nowMs: Date.now(),
-                  openPage: true,
-                })}
+                onClick={() => {
+                  context.dispatch({
+                    type: 'call/set-active',
+                    active: !callActive,
+                    openPage: true,
+                  });
+                  openIsland(context, FRAME_ID);
+                }}
               >
                 {callActive ? 'End the call' : 'Start a call'}
               </button>
@@ -214,7 +216,7 @@ export function HeroDemo() {
                   className="lp-chip"
                   data-landing-id={item.id}
                   aria-pressed={provider === item.label}
-                  onClick={() => setProvider(item.label)}
+                  onClick={() => { setProvider(item.label); openIsland(context, FRAME_ID, 'terminal'); }}
                 >
                   {item.label}
                 </button>

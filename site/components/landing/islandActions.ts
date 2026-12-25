@@ -6,14 +6,21 @@ import type {IslandContext} from '../island/types';
 // Explicit actions for landing chips. Every helper dispatches only to the
 // context it is handed, so a chip can never target a hidden second store.
 
-// Open (or page-select) the island, then scroll its frame into view and
-// focus it. Reduced motion is read at gesture time.
-export function openIsland(context: IslandContext, frameId: string, page?: string) {
-  if (page) context.dispatch({type: 'island/page', page});
-  else context.dispatch({type: 'island/open'});
+// Scroll a demo frame into view and focus it, so a chip click always
+// has a visible effect even when the island is already on the target
+// page. Reduced motion is read at gesture time.
+export function focusFrame(frameId: string) {
   const frame = document.getElementById(frameId);
   frame?.scrollIntoView({block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   frame?.focus({preventScroll: true});
+}
+
+// Open (or page-select) the island, then scroll its frame into view and
+// focus it. Every chip click dispatches its target page, every time.
+export function openIsland(context: IslandContext, frameId: string, page?: string) {
+  if (page) context.dispatch({type: 'island/page', page});
+  else context.dispatch({type: 'island/open'});
+  focusFrame(frameId);
 }
 
 // Lyrics helpers read current state before dispatch because media/mode
