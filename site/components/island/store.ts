@@ -4,7 +4,7 @@
 // Each <Island> makes its own store, so several can live on one page.
 
 import {createContext, useContext} from 'react';
-import {createStore, useStore, type StoreApi} from 'zustand';
+import {create, createStore, useStore, type StoreApi} from 'zustand';
 import {CLIPS, FILES, NOTIFICATIONS, REMINDERS, TRACKS, type CalEvent, type Clip, type FileItem,
   type Notification, type Reminder} from './data';
 import type {ColorName, ShapeName} from '@/lib/bot';
@@ -137,6 +137,13 @@ const DURATIONS: Partial<Record<AlertKind, number>> = {
 let alertSeq = 1;
 
 export type NotchfolkInit = Partial<NotchfolkState>;
+
+/** Whether the closed notch shows the clock and date beside the assistant. A product setting,
+ *  so it is shared by every island on the page; the demo's toggle below the island flips it. */
+export const useClockDate = create<{show: boolean; toggle: () => void}>(set => ({
+  show: false,
+  toggle: () => set(s => ({show: !s.show})),
+}));
 
 const freshVoice = (): Voice => ({phase: 'listening', heard: '', text: '', steps: [], card: null, cardState: 'wait',
   cardShown: 0, startedAt: 0, typing: false, chat: [], showChat: false, first: true});
