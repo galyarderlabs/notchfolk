@@ -80,11 +80,12 @@ float moon(vec2 m) {
 
 // The isle is its own name: a lighthouse for the I, then the letters, on a low bank with palms at its ends.
 // All of it is measured in the letters' height, from the middle of their foot.
-const float LONG = LETTERS_LONG;
+uniform float uLong;    // how long the letters are for their height; less on a narrow window, where they stand condensed
+uniform float uShift;   // how far right of the middle the isle stands, in windows; on a narrow window its lighthouse keeps the left edge and the word runs off the right, as Isle's does
 const float FOOT = .055;
-const vec2 TOWER = vec2(.24 - .5 * LONG, FOOT);
+vec2 tower() { return vec2(.24 - .5 * uLong, FOOT); }
 float ground(float x) {
-  float reach = .5 * LONG + .62;
+  float reach = .5 * uLong + .62;
   float bank = pow(max(0., 1. - pow(abs(x) / reach, 5.)), .8);
   return bank * (.085 + .045 * sin(x * 2.1 + .6) + .05 * (noise(vec2(x * 7., 3.)) - .4)) - .012;
 }
@@ -111,8 +112,8 @@ float palm(vec2 p, vec2 foot, float tall, float lean, float seed) {
 // x: is the isle here, y: how light it is, z: is it set in type.
 vec3 isle(vec2 p) {
   if (uWord == 0.) return vec3(0.);
-  p = vec2(p.x, p.y - HORIZON) / uWord;
-  float end = .5 * LONG;
+  p = vec2(p.x - uShift, p.y - HORIZON) / uWord;
+  float end = .5 * uLong;
   if (abs(p.x) > end + .9 || p.y > 1.5) return vec3(0.);
   float top = ground(p.x);
   if (p.y < top) {
@@ -121,7 +122,7 @@ vec3 isle(vec2 p) {
   }
   if (max(max(palm(p, vec2(end + .16, .05), .86, .16, 0.), palm(p, vec2(end + .30, .04), .56, .16, 2.)), palm(p, vec2(-end - .20, .05), .60, -.14, 4.)) > .5)
     return vec3(1., .05, 0.);
-  vec2 t = p - TOWER;
+  vec2 t = p - tower();
   float half_ = mix(.150, .105, clamp(t.y, 0., 1.));
   if (t.y < 1. && abs(t.x) < half_)
     return vec3(1., (mod(t.y, .4) < .2 ? .94 : .30) * (.62 + .38 * smoothstep(half_, -half_, t.x)), 0.);
@@ -129,7 +130,7 @@ vec3 isle(vec2 p) {
   if (g.y >= 0. && g.y < .035 && abs(g.x) < .155) return vec3(1., .1, 0.);
   if (g.y >= .035 && g.y < .165 && abs(g.x) < .075) return vec3(1., 1., 0.);
   if (g.y >= .165 && g.y < .26 && abs(g.x) < .11 * (1. - (g.y - .165) / .1)) return vec3(1., .12, 0.);
-  vec2 l = vec2(p.x / LONG + .5, 1. - (p.y - FOOT));
+  vec2 l = vec2(p.x / uLong + .5, 1. - (p.y - FOOT));
   if (l.x > 0. && l.x < 1. && l.y > 0. && l.y < 1. && texture(uLetters, l).r > .5) {
     // Light runs along them, as a swell would.
     float swell = sin(p.x * 1.7 - uTime * .9 + sin(p.y * 2. + uTime * .5) * .7);
@@ -140,7 +141,7 @@ vec3 isle(vec2 p) {
 // The lamp's light: two beams turning about the tower, and a flash as one passes the window.
 float lamp(vec2 p) {
   if (uWord == 0.) return 0.;
-  vec2 q = vec2(p.x, p.y - HORIZON) / uWord - TOWER - vec2(0., 1.10);
+  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - tower() - vec2(0., 1.10);
   float turn = uTime * .55, across = cos(turn), towards = sin(turn);
   float along = q.x * sign(across);
   float r = length(q);
@@ -216,11 +217,11 @@ vec4 above(vec2 p) {
   vec2 r = vec2(q.x + (wave - .5) * .030, horizon + d * 1.12 + (chop - .5) * .012);
   vec3 image = isle(r);
   if (image.x > .5) v = mix(v, image.y * mix(.16, .62, image.z) * (1. - .5 * uDawn), .85 * smoothstep(1.3, .1, d / uWord));
-  float shine = uWord == 0. ? 0. : band(q.x - TOWER.x * uWord + (wave - .5) * (.05 + .3 * d), .010 + .06 * d) * smoothstep(.35, .7, wave) * exp(-d * 5.);
+  float shine = uWord == 0. ? 0. : band(q.x - uShift - tower().x * uWord + (wave - .5) * (.05 + .3 * d), .010 + .06 * d) * smoothstep(.35, .7, wave) * exp(-d * 5.);
   c.y = shine * (1. - uDawn) * .9;
   v += shine * .5 * (1. - uDawn);
   // Foam where the sea meets the shore.
-  v += band(d - .004, .006) * smoothstep(.62, .5, abs(q.x) / uWord - .5 * LONG) * step(.35, chop) * .5;
+  v += band(d - .004, .006) * smoothstep(.62, .5, abs(q.x - uShift) / uWord - .5 * uLong) * step(.35, chop) * .5;
   c.x = v;
   return c;
 }
