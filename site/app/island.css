@@ -319,10 +319,8 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 
 /* On a phone the screen's own top bar would peek out either side of a full-width island, so
    only the framed demo keeps it: window marks left, wifi/sound/battery right, the closed pill
-   with its live clock in the middle, as upstream. Open, the island drops below the bar so the
-   icons either side stay visible instead of sliding under the glass. */
+   with its live clock in the middle, as upstream. The island hangs from the top edge at every
+   presentation, merging with the bar; its width leaves the icons either side visible. */
 @media (max-width: 639px) {
   .screen:not(.screen-framed) .screen-topbar { display: none; }
-  .screen-framed .notchfolk-root { transition: transform 450ms cubic-bezier(0.33, 1, 0.68, 1); }
-  .screen-framed.screen-open .notchfolk-root { transform: translateY(36px); }
 }

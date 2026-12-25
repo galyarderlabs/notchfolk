@@ -127,12 +127,10 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
     const radius = Math.max(0, Math.min(r.value, height - shoulder, width / 2));
     const outline = () => traceNotch(cr, left, width, height, radius, shoulder);
     outline();
-    // The product's own look: closed it is a black notch; open (or talking) it is grey glass over the
-    // wallpaper, blurred, with a milky fill and a lit rim (product-spec: rgba(89,97,115) at 30%, rim
-    // white 38% at the top to 24% at the bottom). The Look slider's amount runs black to that glass;
-    // everywhere else the amount is the glass itself. The mix follows the height, so the morph
-    // black-to-glass rides the springs instead of snapping.
-    const {behind, amount} = look.current.glass ?? {behind: null, amount: 1};
+    // The product's own look: the black notch is the default, closed and open alike, hanging from
+    // the top edge. Glass is the option the Look slider demonstrates, so only an explicit amount
+    // mixes the grey glass in; everywhere else the island stays black like the closed notch.
+    const {behind, amount} = look.current.glass ?? {behind: null, amount: 0};
     const pres = api.getState().presentation;
     const open = pres === 'expanded' || pres === 'voice';
     const mix = open ? amount * Math.max(0, Math.min(1, (height - 40) / 90)) : 0;
@@ -426,7 +424,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   };
 
   return (
-    <div ref={rootRef} className={`notchfolk-root ${(presentation === 'expanded' || presentation === 'voice') && (!glass || glass.amount > 0.04) ? 'notchfolk-glass' : ''}`} style={{height: areaHeight}}>
+    <div ref={rootRef} className={`notchfolk-root ${(presentation === 'expanded' || presentation === 'voice') && glass && glass.amount > 0.04 ? 'notchfolk-glass' : ''}`} style={{height: areaHeight}}>
       <div ref={scaleRef} className="notchfolk-scale">
         <canvas ref={canvasRef} aria-hidden
           style={{position: 'absolute', top: 0, left: '50%', width: CANVAS_W, height: areaHeight, transform: 'translateX(-50%)'}} />
