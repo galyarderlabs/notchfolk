@@ -1,0 +1,14 @@
+{
+  "version": "1.9.0",
+  "date": "22 Dec 2026",
+  "tag": "v1.9.0",
+  "linux": {
+    "version": "1.9.0",
+    "date": "22 Dec 2026",
+    "tag": "v1.9.0",
+    "tarball": "https://github.com/galyarderlabs/notchfolk/releases/download/v1.9.0/notchfolk-1.9.0-x86_64-linux.tar.gz",
+    "deb": "https://github.com/galyarderlabs/notchfolk/releases/download/v1.9.0/notchfolk_1.9.0_amd64.deb",
+    "rpm": "https://github.com/galyarderlabs/notchfolk/releases/download/v1.9.0/notchfolk-1.9.0-1.x86_64.rpm"
+  },
+  "stars": 10
+}
