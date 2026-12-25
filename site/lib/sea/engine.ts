@@ -11,9 +11,9 @@ const WIDE = {cell: 3, box: [6, 10]}, FINE = {cell: 2, box: [5, 8]};
 const NARROW = 700;
 /** The isle's letters: how long they are for their height, and how thick their strokes. */
 const LONG = 8.6, STROKE = 0.235;
-/** On a narrow window the nine letters stand condensed, as tall as Isle's four: squeezed to this length for
- *  their height, so the word is giant there instead of a small line in the sea, lighthouse whole at its left. */
-const LONG_NARROW = 7.0;
+/** On a narrow window the whole word stands on one line, centred and fitted across the screen: the same
+ *  length for its height as on a wide window, but drawn squeezed and heavier in the letters texture. */
+const LONG_NARROW = LONG;
 /** The sky over the horizon (HORIZON in SCENE), in windows. */
 const SKY = 0.73;
 /** How large the moon gets, at most, in windows, and the room it leaves around it, in CSS pixels. */
@@ -77,19 +77,28 @@ function setType(w: number, h: number) {
   return canvas;
 }
 
-/** NOTCHFOLK in plain strokes, white on black, after the lighthouse. */
+/** NOTCHFOLK in plain strokes, white on black, after the lighthouse: the wide drawing in the top half,
+ *  and under it the narrow one, squeezed sideways and heavier so the whole word fits a phone centred
+ *  and still reads clearly. The shader picks the half for the window it is on. */
 function drawLetters() {
   const canvas = document.createElement('canvas');
   const tall = 200;
   canvas.width = Math.round(LONG * tall);
-  canvas.height = tall;
+  canvas.height = tall * 2;
   const cr = canvas.getContext('2d')!;
-  cr.fillRect(0, 0, canvas.width, tall);
+  cr.fillRect(0, 0, canvas.width, canvas.height);
   cr.fillStyle = '#fff';
-  cr.font = `700 ${tall * 0.82}px ${getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace'}`;
+  const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace';
+  cr.font = `700 ${tall * 0.82}px ${mono}`;
   cr.textAlign = 'center';
   cr.textBaseline = 'middle';
   cr.fillText('NOTCHFOLK', canvas.width / 2, tall * 0.54);
+  cr.save();
+  cr.translate(canvas.width / 2, tall * 1.54);
+  cr.scale(0.72, 1);
+  cr.font = `800 ${tall * 0.82}px ${mono}`;
+  cr.fillText('NOTCHFOLK', 0, 0);
+  cr.restore();
   return canvas;
 }
 
@@ -100,9 +109,8 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
     return () => {};
   const gl = context;
   const long = () => canvas.clientWidth < NARROW ? LONG_NARROW : LONG;
-  /** On a narrow window, how far right the isle stands so its lighthouse is whole at the left edge. */
-  const shift = (word: number) => canvas.clientWidth < NARROW && word > 0
-    ? (0.12 * canvas.clientWidth - canvas.clientWidth / 2) / canvas.clientHeight - (0.24 - long() / 2) * word : 0;
+  /** The isle stands in the middle of the window, its word centred on the screen at every width. */
+  const shift = (_word: number) => 0;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let scene: Program, print: Program;
@@ -206,14 +214,15 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
     words = [...document.querySelectorAll('[data-sky]')].map(el => {
       const below = SKY - (top(el) + el.clientHeight - top(el.closest('section'))) / tall - clear;
       // The lamp stands a quarter over the letters, and the bank and its palms reach past them. On a narrow
-      // window the word is not fitted across it: it stands as tall as the sky allows and runs off the edge.
-      const word = canvas.clientWidth < NARROW ? Math.min(0.145, below / 1.18)
+      // window the whole word is fitted across the screen and centred: its squeezed drawing inks about
+      // 0.37 of its length, so this fits that ink to most of the width, never taller than the sky allows.
+      const word = canvas.clientWidth < NARROW ? Math.min(0.115, below / 1.32, room * 0.84 / (0.371 * long()))
         : Math.min(0.30, below / 1.32, room / (long() + 0.9));
       return word * tall < SMALLEST ? 0 : word;
     });
     // On a narrow window the moon hangs big at the right, between the buttons and the word, as upstream's does;
     // the search would only find it a small place up by the badge, where the words leave it room.
-    moon = canvas.clientWidth < NARROW ? [room / 2 - 0.055, 0.468, 0.042] : hangMoon(tall, room / 2);
+    moon = canvas.clientWidth < NARROW ? [room / 2 - 0.062, 0.458, 0.046] : hangMoon(tall, room / 2);
     quiets = [...document.querySelectorAll('[data-quiet]')].map(el => {
       const r = el.getBoundingClientRect();
       return [r.left, r.top + window.scrollY, r.right, r.bottom + window.scrollY];
@@ -273,7 +282,7 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
     const lift = under < Infinity ? 0.16 * clamp(y / under) : clamp(y / tall);
     // The waterline never falls behind the foot's words: under a tall one the isle leaves with the page.
     const clear = (y + tall - foot[0]) / tall + 0.03 - (1 - SKY);
-    gl.uniform1f(scene.at('uDrift'), (rise > 0 ? Math.max(0.42 * sink, clear) : lift) - (canvas.clientWidth < NARROW ? 0.07 : 0));
+    gl.uniform1f(scene.at('uDrift'), rise > 0 ? Math.max(0.42 * sink, clear) : lift);
     gl.uniform1f(scene.at('uWord'), words[rise > 0 ? 1 : 0] ?? 0);
     gl.uniform1f(scene.at('uLong'), long());
     gl.uniform1f(scene.at('uShift'), shift(words[rise > 0 ? 1 : 0] ?? 0));
