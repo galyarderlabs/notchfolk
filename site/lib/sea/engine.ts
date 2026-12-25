@@ -214,9 +214,10 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
     words = [...document.querySelectorAll('[data-sky]')].map(el => {
       const below = SKY - (top(el) + el.clientHeight - top(el.closest('section'))) / tall - clear;
       // The lamp stands a quarter over the letters, and the bank and its palms reach past them. On a narrow
-      // window the whole word is fitted across the screen and centred: its squeezed drawing inks about
-      // 0.37 of its length, so this fits that ink to most of the width, never taller than the sky allows.
-      const word = canvas.clientWidth < NARROW ? Math.min(0.115, below / 1.32, room * 0.84 / (0.371 * long()))
+      // window the whole word is centred at about three fifths of the width, with room left and right for
+      // the lighthouse and the palms to stand whole beside it, as upstream's composition has them: its
+      // squeezed drawing inks about 0.37 of its length, so this fits that ink to that share of the width.
+      const word = canvas.clientWidth < NARROW ? Math.min(0.09, below / 1.32, room * 0.60 / (0.371 * long()))
         : Math.min(0.30, below / 1.32, room / (long() + 0.9));
       return word * tall < SMALLEST ? 0 : word;
     });
