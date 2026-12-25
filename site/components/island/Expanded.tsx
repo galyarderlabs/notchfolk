@@ -4,7 +4,7 @@
 
 import {AnimatePresence} from 'motion/react';
 import * as m from 'motion/react-m';
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useRef, type ReactNode} from 'react';
 import {timerShare, useNotchfolk, useNotchfolkApi, type Tab} from './store';
 import {Icon, MusicBars, Ring, clock, dateID, useNow} from './widgets';
 import {MusicPage} from './pages/Music';
@@ -23,8 +23,9 @@ import {AppsPage, CaloriesPage, CameraPage, PhonePage, PrayerPage, RouterPage, T
 /** `fill`: the icon it wears while open. `core`: in the top bar always on desktop, in the product's
  * own order (home, music, bell, timer, reminders, shelf, calendar, water, prayer, weather, router,
  * apps, vitals, camera); the rest join the bar only while their page is open, as in the screenshots.
- * `essential`: the few that stay in the one-row header on a phone, where the full set would crowd;
- * everything else waits behind the more button and appears only when it is tapped. */
+ * `essential`: the few that stay in the one-row header on a phone, where the full set would crowd.
+ * The rest are not hidden inside the notch: their text buttons live below the demo (Controls.tsx),
+ * so nothing is reachable only from inside the island on a phone. */
 const TABS: {tab: Tab; icon: string; fill?: string; name: string; core?: boolean; essential?: boolean}[] = [
   {tab: 'call', icon: 'notchfolk-phone-symbolic', name: 'Call'},
   {tab: 'home', icon: 'notchfolk-home', fill: 'notchfolk-home-fill', name: 'Home', core: true, essential: true},
@@ -113,16 +114,10 @@ export function Expanded() {
   const height = (narrow && HEIGHT_NARROW[tab]) || (framed && (HEIGHT_FRAMED[tab] || 132)) || HEIGHT[tab] || 156;
   const tabsRef = useRef<HTMLDivElement>(null);
   // On a phone the header is one row again, as it started: clock, the essential icons with room
-  // to breathe, status. The rest of the features are not shown at all until the more button is
-  // tapped; desktop keeps the full core bar.
+  // to breathe, status — and nothing else. Every other feature is a text button below the demo,
+  // never a panel inside the notch; desktop keeps the full core bar.
   const mobile = framed || narrow;
-  const [moreOpen, setMoreOpen] = useState(false);
   const visibleTabs = TABS.filter(t => (t.tab !== 'call' || call) && (mobile ? t.essential || t.tab === 'call' : t.core || t.tab === tab));
-  const restTabs = TABS.filter(t => (t.tab !== 'call' || call) && !t.essential);
-  const inRest = restTabs.some(t => t.tab === tab);
-
-  // A page opened from outside (a chip below the demo) replaces the panel, never stacks under it.
-  useEffect(() => { setMoreOpen(false); }, [tab]);
 
   return (
     <div className={narrow ? 'notchfolk-narrow' : framed ? 'notchfolk-framed' : undefined} style={{width: narrow ? Math.min(480, room - 16) : framed ? room - 108 : 760, height: height + 46, display: 'flex', flexDirection: 'column'}}>
@@ -135,10 +130,10 @@ export function Expanded() {
         </span>
         <div ref={tabsRef} className="notchfolk-tabs" role="tablist">
           {visibleTabs.map(t => {
-            const on = t.tab === tab && !moreOpen;
+            const on = t.tab === tab;
             return (
               <button key={t.tab} type="button" role="tab" aria-selected={on} aria-label={t.name} title={t.name}
-                className={`notchfolk-tab ${on ? 'notchfolk-tab-on' : ''}`} onClick={e => { e.stopPropagation(); setMoreOpen(false); api.getState().setTab(t.tab); }}>
+                className={`notchfolk-tab ${on ? 'notchfolk-tab-on' : ''}`} onClick={e => { e.stopPropagation(); api.getState().setTab(t.tab); }}>
                 <span>
                   <Icon name={on && t.fill ? t.fill : t.icon} size={16} style={{color: t.tab === 'call' ? '#30d158' : undefined}} />
                   </span>
@@ -146,13 +141,6 @@ export function Expanded() {
               </button>
             );
           })}
-          {mobile && (
-            <button type="button" aria-label="More features" aria-expanded={moreOpen} title="More features"
-              className={`notchfolk-tab notchfolk-tab-more ${moreOpen || inRest ? 'notchfolk-tab-on' : ''}`}
-              onClick={e => { e.stopPropagation(); setMoreOpen(o => !o); }}>
-              <span className="notchfolk-more-dots" aria-hidden><i /><i /><i /></span>
-            </button>
-          )}
         </div>
         <div className="notchfolk-header-status">
           {recording && (
@@ -181,21 +169,6 @@ export function Expanded() {
             {PAGES[tab]()}
           </m.div>
         </AnimatePresence>
-        {mobile && moreOpen && (
-          <div className="notchfolk-more-panel" role="menu" aria-label="More features"
-            onClick={e => e.stopPropagation()}>
-            {restTabs.map(t => {
-              const on = t.tab === tab;
-              return (
-                <button key={t.tab} type="button" role="menuitem" aria-label={t.name} title={t.name}
-                  className={`notchfolk-more-item ${on ? 'notchfolk-more-item-on' : ''}`}
-                  onClick={e => { e.stopPropagation(); setMoreOpen(false); api.getState().setTab(t.tab); }}>
-                  <Icon name={on && t.fill ? t.fill : t.icon} size={18} style={{color: t.tab === 'call' ? '#30d158' : undefined}} />
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
     </div>
   );
