@@ -5,7 +5,7 @@ import {Controls} from '../Controls';
 import {Reveal} from '../Reveal';
 import {Screen} from '../Screen';
 import {Island} from '../island/Island';
-import {useNotchfolkApi, type NotchfolkStore} from '../island/store';
+import {useClockDate, useNotchfolkApi, type NotchfolkStore} from '../island/store';
 import {Icon} from '../island/widgets';
 
 // The feature buttons live down here as text, never inside the notch: every scenario shows on
@@ -25,6 +25,8 @@ const TRY: {icon: string; label: string; act: (s: NotchfolkStore) => void}[] = [
 /** The island itself, for the visitor to use. */
 export function Demo() {
   const api = useNotchfolkApi();
+  const showClockDate = useClockDate(s => s.show);
+  const toggleClockDate = useClockDate(s => s.toggle);
   const [more, setMore] = useState(false);
   const act = (fn: (s: NotchfolkStore) => void) => {
     if (api.getState().presentation === 'voice')
@@ -49,6 +51,12 @@ export function Demo() {
           <button type="button" aria-expanded={more} onClick={() => setMore(m => !m)} className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
             {more ? 'Less' : 'More'}
             <span className={`inline-flex transition-transform duration-300 ${more ? 'rotate-180' : ''}`}><Icon name="notchfolk-chevron-down-symbolic" size={10} /></span>
+          </button>
+          {/* A product setting, so its control lives down here with the buttons, not in the notch:
+              show or hide the clock and date beside the assistant in the closed island. */}
+          <button type="button" aria-pressed={showClockDate} onClick={toggleClockDate}
+            className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${showClockDate ? 'btn-light' : 'btn-dark'}`}>
+            <Icon name="notchfolk-clock-symbolic" size={14} /> Clock &amp; date
           </button>
         </div>
       </Reveal>
