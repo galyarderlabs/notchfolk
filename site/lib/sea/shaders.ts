@@ -1,0 +1,448 @@
+// The sea behind the page, in two passes. SCENE works out the picture once per cell of a coarse grid: how light the
+// cell is, how much lamplight is on it, how far the day has broken, and, together, how it is drawn and how clear it is
+// of the page's words. PRINT then sets
+// that grid on the screen in a few flat tones: an ordered dither for water and sky, characters for the moon and for
+// everything alive.
+
+export const VERTEX = `#version 300 es
+in vec2 at;
+void main() { gl_Position = vec4(at, 0., 1.); }`;
+
+export const SCENE = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+out vec4 cell;
+uniform vec2 uGrid;    // cells across and up
+uniform float uTime;
+uniform float uLine;   // where the waterline crosses the window: 0 at its foot, 1 at its top
+uniform float uDepth;  // how deep the view is: 0 just under the surface, 1 on the sea bed
+uniform float uDawn;   // 0 night, 1 sunrise
+uniform float uDrift;  // how far the view above water is lifted, in windows
+uniform float uWord;   // how tall the isle's letters are, in windows; 0 for no isle
+uniform vec3 uMoon;    // the moon: its middle, and how far it reaches, in the same measure as above()
+uniform float uCell;   // one cell, in the screen's own pixels
+uniform vec4 uQuiet[QUIETS];   // where words are: left, foot, right, top, in the same, from the foot of the window
+uniform float uFade;   // over what distance the picture calms down around them
+uniform sampler2D uLetters;   // them: S, L and E, with room for the lighthouse before them
+
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0., a = .5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.; a *= .5; }
+  return v;
+}
+float band(float x, float w) { return smoothstep(w, 0., abs(x)); }
+
+// ---- Above water. x runs from the middle of the window, y from its foot; one unit is the window's height.
+const float HORIZON = .27;
+float wide;      // half the window's width
+vec2 moonAt;
+float moonSize;
+
+// The moon's face, as it looks from the ground: its seas (middle, half their width and height), and the craters that
+// show from here (middle, reach, how bright). One unit is the moon's radius.
+const vec4 SEAS[12] = vec4[12](
+  vec4(-.66, .12, .19, .36), vec4(-.31, .50, .28, .25), vec4(.27, .46, .185, .17), vec4(.46, .15, .23, .18),
+  vec4(.80, .32, .075, .12), vec4(.74, -.08, .11, .18), vec4(.54, -.29, .09, .095), vec4(-.24, -.33, .18, .15),
+  vec4(-.62, -.40, .11, .11), vec4(-.42, -.12, .20, .11), vec4(.13, .22, .12, .08), vec4(-.04, .83, .30, .035));
+const vec4 CRATERS[7] = vec4[7](
+  vec4(-.10, -.66, .085, 1.), vec4(-.32, .16, .065, .9), vec4(-.60, .14, .036, .7), vec4(-.66, .42, .034, .8),
+  vec4(.13, -.52, .075, .35), vec4(.36, -.62, .085, .35), vec4(.06, -.24, .070, .35));
+float moon(vec2 m) {
+  float ball = sqrt(max(0., 1. - dot(m, m)));
+  vec2 rough = vec2(noise(m * 7. + 3.), noise(m * 7. + 31.)) - .5 + .5 * (vec2(noise(m * 17.), noise(m * 17. + 9.)) - .5);
+  float seas = 0.;
+  for (int i = 0; i < 12; i++) {
+    vec4 s = SEAS[i];
+    seas = max(seas, smoothstep(1.12, .80, length((m + rough * .10 - s.xy) / s.zw)));
+  }
+  float v = .82 + .16 * (noise(m * 5. + 7.) - .5) - seas * (.40 + .18 * (noise(m * 4.) - .5));
+  for (int i = 0; i < 7; i++) {
+    vec4 k = CRATERS[i];
+    float d = length(m - k.xy) / k.z;
+    v += k.w * (.26 * smoothstep(.55, 0., abs(d - 1.)) - .30 * smoothstep(.75, .35, d));
+    v += k.w * step(.6, k.w) * .16 * exp(-max(d - 1., 0.) * .75);
+  }
+  // Tycho's rays, right across the southern half.
+  vec2 from = m - CRATERS[0].xy;
+  float far = length(from), turn = atan(from.y, from.x);
+  float rays = smoothstep(.55, 1., cos(turn * 7. + 1.2)) + smoothstep(.72, 1., cos(turn * 4. - .6));
+  v += min(rays, 1.) * .30 * smoothstep(.07, .13, far) * smoothstep(1.25, .10, far);
+  // Lit from the upper left; the night side goes without a line.
+  float sun = dot(vec3(m, ball), normalize(vec3(-.44, .32, .84)));
+  return clamp(v, 0., 1.) * smoothstep(-.10, .40, sun);
+}
+
+// The isle is its own name: a lighthouse for the I, then the letters, on a low bank with palms at its ends.
+// All of it is measured in the letters' height, from the middle of their foot.
+const float LONG = LETTERS_LONG;
+const float FOOT = .055;
+const vec2 TOWER = vec2(.24 - .5 * LONG, FOOT);
+float ground(float x) {
+  float reach = .5 * LONG + .62;
+  float bank = pow(max(0., 1. - pow(abs(x) / reach, 5.)), .8);
+  return bank * (.085 + .045 * sin(x * 2.1 + .6) + .05 * (noise(vec2(x * 7., 3.)) - .4)) - .012;
+}
+float palm(vec2 p, vec2 foot, float tall, float lean, float seed) {
+  float sway = .024 * sin(uTime * .8 + seed);
+  vec2 q = p - foot;
+  float up = clamp(q.y / tall, 0., 1.);
+  float trunk = step(0., q.y) * step(q.y, tall) * step(abs(q.x - (lean + sway) * up * up), .016 - .006 * up);
+  vec2 c = q - vec2(lean + sway, tall);
+  float leaves = 0.;
+  for (int i = 0; i < 8; i++) {
+    float side = i < 4 ? 1. : -1.;
+    float k = float(i < 4 ? i : i - 4);
+    float reach = tall * (.62 - .07 * k);
+    float t = c.x * side / reach;
+    if (t < 0. || t > 1.) continue;
+    float slope = 1.05 - .52 * k + .05 * sin(uTime * 1.1 + seed + k);
+    float y = reach * (slope * t - (1.02 + .1 * k) * t * t);
+    float comb = .55 + .45 * step(.35, fract(t * 9.));
+    leaves = max(leaves, step(abs(c.y - y), (.024 * (1. - t) + .008) * comb));
+  }
+  return max(trunk, leaves);
+}
+// x: is the isle here, y: how light it is, z: is it set in type.
+vec3 isle(vec2 p) {
+  if (uWord == 0.) return vec3(0.);
+  p = vec2(p.x, p.y - HORIZON) / uWord;
+  float end = .5 * LONG;
+  if (abs(p.x) > end + .9 || p.y > 1.5) return vec3(0.);
+  float top = ground(p.x);
+  if (p.y < top) {
+    float edge = smoothstep(.05, 0., top - p.y);
+    return vec3(1., .06 + .10 * fbm(p * vec2(8., 14.)) + .26 * edge + .3 * smoothstep(.035, 0., p.y) * step(.4, noise(vec2(p.x * 22., uTime * .4))), 0.);
+  }
+  if (max(max(palm(p, vec2(end + .16, .05), .86, .16, 0.), palm(p, vec2(end + .30, .04), .56, .16, 2.)), palm(p, vec2(-end - .20, .05), .60, -.14, 4.)) > .5)
+    return vec3(1., .05, 0.);
+  vec2 t = p - TOWER;
+  float half_ = mix(.150, .105, clamp(t.y, 0., 1.));
+  if (t.y < 1. && abs(t.x) < half_)
+    return vec3(1., (mod(t.y, .4) < .2 ? .94 : .30) * (.62 + .38 * smoothstep(half_, -half_, t.x)), 0.);
+  vec2 g = t - vec2(0., 1.);
+  if (g.y >= 0. && g.y < .035 && abs(g.x) < .155) return vec3(1., .1, 0.);
+  if (g.y >= .035 && g.y < .165 && abs(g.x) < .075) return vec3(1., 1., 0.);
+  if (g.y >= .165 && g.y < .26 && abs(g.x) < .11 * (1. - (g.y - .165) / .1)) return vec3(1., .12, 0.);
+  vec2 l = vec2(p.x / LONG + .5, 1. - (p.y - FOOT));
+  if (l.x > 0. && l.x < 1. && l.y > 0. && l.y < 1. && texture(uLetters, l).r > .5) {
+    // Light runs along them, as a swell would.
+    float swell = sin(p.x * 1.7 - uTime * .9 + sin(p.y * 2. + uTime * .5) * .7);
+    return vec3(1., clamp(.82 + .10 * p.y + .12 * swell, .2, 1.), .8);
+  }
+  return vec3(0.);
+}
+// The lamp's light: two beams turning about the tower, and a flash as one passes the window.
+float lamp(vec2 p) {
+  if (uWord == 0.) return 0.;
+  vec2 q = vec2(p.x, p.y - HORIZON) / uWord - TOWER - vec2(0., 1.10);
+  float turn = uTime * .55, across = cos(turn), towards = sin(turn);
+  float along = q.x * sign(across);
+  float r = length(q);
+  float reach = 4. * abs(across) + .2;
+  float open = .05 + (.045 + .16 * abs(towards)) * abs(q.x);
+  float lit = 0.;
+  for (int i = 0; i < 2; i++) {
+    float s = i == 0 ? along : -along;
+    float mine = i == 0 ? .5 + .5 * towards : .5 - .5 * towards;
+    // Never exp() of the far side: with the beam end on it overflows, and infinity times nothing is a black patch of sky.
+    lit += step(0., s) * smoothstep(open, open * .25, abs(q.y)) * exp(-max(s, 0.) / reach * 3.2) * mix(.5, 1., mine) * smoothstep(0., .25, abs(across));
+  }
+  float flash = pow(abs(towards), 10.);
+  return lit * .85 + exp(-r * 10.) * 1.1 + flash * exp(-r * 2.4) * .8;
+}
+vec4 above(vec2 p) {
+  vec2 q = vec2(p.x, p.y - uDrift);
+  float t = uTime;
+  float horizon = HORIZON;
+  vec4 c = vec4(0., 0., uDawn, 0.);
+  if (q.y >= horizon) {
+    float h = (q.y - horizon) / (1. - horizon);
+    float night = mix(.30, .045, pow(clamp(h, 0., 1.), .55));
+    float day = mix(.92, .20, pow(clamp(h, 0., 1.), .62));
+    float v = mix(night, day, uDawn);
+    // Long thin clouds, brightest near the moon.
+    float cloud = fbm(vec2(q.x * 1.5 + t * .012, (q.y - horizon) * 7.5 - t * .004));
+    cloud = smoothstep(.50, .82, cloud) * smoothstep(0., .12, h) * smoothstep(1.05, .45, h);
+    float d = distance(q, moonAt);
+    float near = exp(-d * 2.6);
+    v += near * .34 * (1. - .35 * uDawn);
+    v = mix(v, v + .10 + .34 * near, cloud * mix(.9, .5, uDawn));
+    // Stars, each with its own slow flicker.
+    vec2 s = floor(gl_FragCoord.xy - vec2(0., uDrift * uGrid.y));
+    float star = hash(s * .731);
+    float blink = .55 + .45 * sin(t * (.6 + 2. * hash(s + 9.)) + star * 400.);
+    v += step(.9965, star) * blink * (.35 + .65 * hash(s + 3.)) * smoothstep(.10, .5, h) * (1. - cloud) * (1. - uDawn);
+    if (d < moonSize) {
+      float face = moon((q - moonAt) / moonSize);
+      // Its night side is only sky.
+      if (face > .07) { v = mix(face, 1., uDawn); c.a = .8 * (1. - uDawn); }
+      else v = mix(v, 1., uDawn);
+    }
+    float beam = lamp(q) * (1. - uDawn);
+    c.y = beam;
+    v += beam * .34;
+    vec3 land = isle(q);
+    if (land.x > .5) {
+      v = land.y * (1. - .28 * uDawn * step(.5, land.z)) + uDawn * .08 * step(land.z, .5);
+      c.a = land.z;
+      c.y = land.y > .95 && land.z < .5 ? 1. : 0.;
+    }
+    c.x = v;
+    return c;
+  }
+  // The water, in perspective: rows close up towards the horizon.
+  float d = (horizon - q.y);
+  float near = smoothstep(0., .27, d);
+  vec2 w = vec2(q.x * mix(38., 7., pow(near, .45)), -log(d + .010) * 15.);
+  float swell = noise(vec2(w.x * .5 + t * .16, w.y * .55 + t * .42));
+  float chop = noise(vec2(w.x * 1.7 - t * .26, w.y * 1.7 + t * 1.05));
+  float wave = swell * .5 + chop * .5;
+  float v = mix(.23, .055, near) + (wave - .5) * .20;
+  v = mix(v, mix(.74, .24, near) + (wave - .5) * .42, uDawn);
+  // Far below the horizon the water goes dark.
+  v *= 1. - .72 * smoothstep(.16, .50, d);
+  // The moon's road on the water: broken into sparkles, wider as it nears.
+  float off = (q.x - moonAt.x) + (swell - .5) * (.05 + .30 * d);
+  float road = band(off, .050 + .46 * d);
+  v += road * smoothstep(.50, .74, wave + .20 * road) * max(0., 1.05 - 2.2 * d);
+  v += road * .07;
+  // The isle, upside down and shaken.
+  vec2 r = vec2(q.x + (wave - .5) * .030, horizon + d * 1.12 + (chop - .5) * .012);
+  vec3 image = isle(r);
+  if (image.x > .5) v = mix(v, image.y * mix(.16, .62, image.z) * (1. - .5 * uDawn), .85 * smoothstep(1.3, .1, d / uWord));
+  float shine = uWord == 0. ? 0. : band(q.x - TOWER.x * uWord + (wave - .5) * (.05 + .3 * d), .010 + .06 * d) * smoothstep(.35, .7, wave) * exp(-d * 5.);
+  c.y = shine * (1. - uDawn) * .9;
+  v += shine * .5 * (1. - uDawn);
+  // Foam where the sea meets the shore.
+  v += band(d - .004, .006) * smoothstep(.62, .5, abs(q.x) / uWord - .5 * LONG) * step(.35, chop) * .5;
+  c.x = v;
+  return c;
+}
+
+// ---- Below water.
+float fish(vec2 p, float size, float beat) {
+  p /= size;
+  p.y += .10 * sin(p.x * 3. - beat) * smoothstep(.2, -1., p.x);
+  float body = step(length(p * vec2(1., 2.5)), 1.);
+  float tail = step(abs(p.y), (-p.x - .75) * .85) * step(-1.65, p.x) * step(p.x, -.75);
+  return max(body, tail);
+}
+// x: is it here, y: how light, z: is it set in type; the threads under its bell are finer than a character.
+vec3 jelly(vec2 p, float size, float seed) {
+  float t = uTime * .9 + seed;
+  float pulse = .5 + .5 * sin(t);
+  p /= size;
+  p.x += .10 * sin(p.y * 1.4 + t * .5) * smoothstep(0., -3., p.y);
+  float w = 1. + .16 * pulse, h = .92 - .16 * pulse;
+  vec2 q = p / vec2(w, h);
+  float dome = step(length(q), 1.) * step(-.18 - .07 * cos(p.x * 14.), p.y);
+  float light = .42 + .5 * smoothstep(.3, 1., length(q)) + .3 * band(q.x + .35, .22) * step(0., q.y);
+  float frill = 0., arms = 0.;
+  if (p.y < -.1 && p.y > -3.4) {
+    float down = -p.y;
+    float x = p.x / (w * (.86 - .10 * down));
+    float strands = abs(fract(x * 3.5 + .22 * sin(down * 2.6 - t * 1.6)) - .5);
+    frill = step(abs(x), 1.) * step(strands, .20 - .035 * down) * step(fract(down * .9 + x), .93);
+    arms = step(abs(p.x - .16 * sin(down * 3. - t * 1.8)), .15 * (1. - down / 2.3)) * step(down, 2.2);
+    frill = max(frill * (.62 - .14 * down), arms * .85);
+  }
+  return dome > .5 ? vec3(1., light, 1.) : vec3(step(.05, frill), frill, arms);
+}
+// A whale, nose to the right, one unit long; x: is it here, y: how light.
+vec2 whale(vec2 p, float beat) {
+  float s = p.x + .5;                              // 0 at the tail, 1 at the nose
+  p.y -= (.045 * sin(beat - s * 3.2)) * (1. - smoothstep(0., .75, s));
+  if (s > 0. && s < 1.) {
+    float girth = .118 * pow(sin(3.1416 * pow(s, 1.75)), .62) + .010 * (1. - s);
+    float top = girth * .82 + .012 * band(s - .36, .05), foot = -girth * (1.02 + .10 * smoothstep(.6, .9, s));
+    if (p.y < top && p.y > foot) {
+      float mouth = -.022 + .050 * pow(max(0., .97 - s), .5) * step(s, .97) - .05 * smoothstep(.90, .72, s);
+      mouth = mix(foot, mouth, smoothstep(.16, .52, s));
+      float belly = step(p.y, mouth) * step(s, .97);
+      // Lit from above, and pale underneath, with a few long pleats that close towards the tail.
+      float light = .42 + .34 * smoothstep(top - .075, top, p.y);
+      if (belly > .5) light = .92 - .30 * smoothstep(-.2, .5, sin(15. * (p.y - foot) / (mouth - foot))) * smoothstep(.40, .55, s);
+      light -= .26 * step(.72, s) * band(p.y - mouth, .008);
+      light += .6 * step(length(p - vec2(.31, mouth + .020)), .008);
+      return vec2(1., clamp(light, .08, 1.));
+    }
+  }
+  // Its flipper, long and swept back.
+  vec2 a = p - vec2(.17, -.075);
+  float lift = 2.55 + .22 * sin(beat * .8);
+  a = vec2(a.x * cos(lift) + a.y * -sin(lift), a.x * sin(lift) + a.y * cos(lift));
+  if (a.x > 0. && a.x < .27 && abs(a.y + .10 * a.x * (a.x - .27) * 4.) < .026 * sqrt(1. - a.x / .27)) return vec2(1., .62);
+  // Its flukes.
+  vec2 f = p - vec2(-.495, 0.);
+  float span = abs(f.y);
+  if (span < .125 && f.x > -.020 - .62 * span + 2.2 * span * span && f.x < .030 - .42 * span - .55 * span * span) return vec2(1., .66);
+  return vec2(0.);
+}
+vec4 below(vec2 p, float line) {
+  float t = uTime;
+  float under = line - p.y;                       // how far below the waterline, in windows
+  float deep = uDepth * 2.4 + max(under, 0.) * .55;
+  float light = exp(-deep * 1.15);
+  float v = .035 + .44 * light;
+  vec4 c = vec4(0.);
+  // Shafts of light leaning in from the surface, slowly opening and closing.
+  float x = (p.x + .35) / (1.5 + under * .5) + .22 * p.y;
+  float shafts = noise(vec2(x * 11. + t * .05, t * .07)) * .6 + noise(vec2(x * 29. - t * .08, t * .11 + 5.)) * .4;
+  v += smoothstep(.44, .84, shafts) * .40 * exp(-deep * .95);
+  // The net of light just under the surface.
+  float net = noise(vec2(p.x * 11. + t * .3, under * 26. - t * .5)) - noise(vec2(p.x * 13. - t * .35, under * 22. + t * .4));
+  v += band(net, .13) * .34 * exp(-under * 13. - uDepth * 14.);
+  // Cloudiness, so the dark is never flat.
+  v += (fbm(p * 1.9 + vec2(t * .015, -t * .02 - uDepth * 3.)) - .5) * .10;
+
+  // A shoal, turning together.
+  float shoal = smoothstep(0., .12, uDepth) * smoothstep(.46, .32, uDepth);
+  if (shoal > 0.) {
+    float head = mod(t * .045, 1.) * (2. * wide + 1.5) - wide - .75;
+    for (int i = 0; i < 22; i++) {
+      float n = float(i), a = hash(vec2(n, 1.)), b = hash(vec2(n, 2.));
+      vec2 at = vec2(head - .75 * a + .05 * sin(t * .5 + n), .34 + .26 * (b - .5) + .05 * sin(head * 2.4 - a * 2.) + .012 * sin(t * 1.3 + n * 2.) + (1. - shoal) * sign(uDepth - .2) * .8);
+      vec2 q = p - at;
+      if (dot(q, q) > .0015) continue;
+      float size = .012 + .012 * hash(vec2(n, 3.));
+      if (fish(q, size, t * 7. + n * 3.) > .5) v = .40 + .22 * b + .34 * smoothstep(-.2, .35, q.y / size);
+    }
+  }
+  // The whale, once in a while, right across the window.
+  float passing = smoothstep(.24, .36, uDepth) * smoothstep(.78, .64, uDepth);
+  if (passing > 0.) {
+    float size = min(1., wide * 1.15);
+    float at = mod(t * .020 + .30, 1.) * (2. * wide + size * 1.6) - wide - size * .8;
+    vec2 body = whale((p - vec2(at, .54 + .03 * sin(t * .21) + (1. - passing) * sign(uDepth - .5) * 1.2)) / size, t * .85);
+    if (body.x > .5) { v = body.y; c.a = 1.; }
+  }
+  // Jellyfish, lit from inside.
+  float glow = smoothstep(.40, .55, uDepth) * smoothstep(1.02, .90, uDepth);
+  if (glow > 0.) {
+    for (int i = 0; i < 4; i++) {
+      float n = float(i);
+      float size = (.075 - .013 * n) * min(1., .55 + wide * .5);
+      float side = mod(n, 2.) < .5 ? 1. : -1.;
+      vec2 at = vec2(side * (wide * (.80 - .10 * n) ) + .03 * sin(t * .23 + n), fract(.62 + n * .37 + t * (.012 + .003 * n)) * 1.7 - .3 + (1. - glow) * 1.9);
+      vec2 q = p - at;
+      if (length(q) > size * 6.) continue;
+      v += .22 * glow * exp(-length(q) / size * .75);
+      vec3 j = jelly(q, size, n * 1.9);
+      if (j.x > .5) { v = max(v, j.y); c.a = j.z; }
+    }
+  }
+  // What drifts: specks nearer and farther, rising.
+  for (int i = 0; i < 2; i++) {
+    float n = float(i);
+    vec2 g = vec2(p.x + .02 * sin(t * .3 + p.y * 5.), p.y - uDepth * (2.2 + 1.2 * n) - t * (.010 + .008 * n)) * (22. - 8. * n);
+    vec2 id = floor(g);
+    float r = hash(id + n * 31.);
+    vec2 o = fract(g) - .5 - .35 * vec2(hash(id + 5.) - .5, hash(id + 8.) - .5);
+    v += step(.80, r) * step(length(o), .045 + .035 * n) * (.22 + .5 * fract(r * 77.)) * (.6 + .4 * sin(t + r * 60.));
+  }
+  // The sea bed, and weed swaying on it.
+  float bed = smoothstep(.74, 1., uDepth);
+  if (bed > 0.) {
+    float sink = (1. - bed) * .5;
+    float floor_ = .085 + .040 * noise(vec2(p.x * 2.1, 7.)) + .012 * noise(vec2(p.x * 13., 2.)) - sink;
+    for (int i = 0; i < 9; i++) {
+      float n = float(i);
+      float side = n < 5. ? 1. : -1.;
+      float root = side * wide * (1.01 - .075 * mod(n, 5.) - .03 * hash(vec2(n, 9.)));
+      float tall = .20 + .28 * hash(vec2(n, 4.)) - .03 * mod(n, 5.);
+      float up = (p.y - floor_ + .02) / tall;
+      if (up < 0. || up > 1.) continue;
+      float bend = root + .045 * up * sin(t * .55 + n * 1.7 + up * 2.6);
+      float leaf = .004 + .022 * abs(sin(up * 21. + n)) * (1. - up * .6);
+      float s = sin(up * 21. + n) > 0. ? 1. : -1.;
+      if (abs(p.x - bend) < .0035 || ((p.x - bend) * s > 0. && abs(p.x - bend) < leaf)) { v = (.34 + .42 * up) * bed + v * .2; c.a = 1.; }
+    }
+    if (p.y < floor_) { v = .06 + .30 * smoothstep(.05, 0., floor_ - p.y) + .06 * noise(p * vec2(60., 160.)); c.a = 0.; }
+  }
+  c.x = v;
+  c.z = uDawn * .55 * light;
+  return c;
+}
+
+void main() {
+  vec2 p = gl_FragCoord.xy / uGrid.y;
+  wide = .5 * uGrid.x / uGrid.y;
+  p.x -= wide;
+  // By night the moon is wherever the words leave it room; the sun comes up right behind the name.
+  moonAt = mix(uMoon.xy, vec2(0., HORIZON + .13), uDawn);
+  moonSize = mix(uMoon.z, min(.26, wide * .62), uDawn);
+  float roll = .012 * sin(p.x * 7. + uTime * .9) + .007 * sin(p.x * 17. - uTime * 1.3) + .004 * sin(p.x * 41. + uTime * 2.1);
+  float line = mix(-.04, 1.04, uLine) + roll;
+  vec4 c = p.y > line ? above(p) : below(p, line);
+  float skin = line - p.y;
+  if (uLine > 0. && uLine < 1. && skin > -.004 && skin < .008) c = vec4(.95, 0., uDawn, 0.);
+  // Each stretch of words sits in a soft round shade; where two meet they flow together.
+  float clear = 1.;
+  for (int i = 0; i < QUIETS; i++) {
+    vec4 r = uQuiet[i];
+    if (r.z <= r.x) break;
+    vec2 middle = (r.xy + r.zw) * .5, half_ = (r.zw - r.xy) * .5;
+    vec2 far = max(abs(gl_FragCoord.xy * uCell - middle) - half_ * .72, 0.) / (half_ * .28 + uFade);
+    clear *= smoothstep(0., 1., length(far));
+  }
+  // How it is drawn (0 dots, 1 type, 2 type that gives way to words), and in the same byte how clear of them it is.
+  float kind = step(.5, c.a) + step(.9, c.a);
+  cell = vec4(clamp(c.xyz, 0., 1.), (kind * 85. + floor(clear * 84. + .5)) / 255.);
+}`;
+
+export const PRINT = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+out vec4 color;
+uniform sampler2D uCells;
+uniform sampler2D uType;   // the characters side by side, light to heavy
+uniform vec2 uGrid;
+uniform float uCell;       // one cell, in the screen's own pixels
+uniform vec2 uBox;         // one character, in the same
+uniform float uCalm;       // how far the picture calms down behind words
+uniform float uLight;      // the whole picture's, as it arrives
+uniform vec3 uNight[TONES];
+uniform vec3 uDawn[TONES];
+uniform vec3 uLamp;
+
+const int BAYER[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+const float LAST = float(TONES - 1);
+
+vec3 tone(float v, float dawn) {
+  int i = int(clamp(v, 0., LAST));
+  return mix(uNight[i], uDawn[i], dawn);
+}
+vec4 cellAt(vec2 pixel) { return texelFetch(uCells, ivec2(clamp(floor(pixel / uCell), vec2(0.), uGrid - 1.)), 0); }
+void main() {
+  vec2 pixel = gl_FragCoord.xy;
+  vec2 at = floor(pixel / uCell);
+  vec4 c = cellAt(pixel);
+  float threshold = (float(BAYER[(int(at.y) & 3) * 4 + (int(at.x) & 3)]) + .5) / 16.;
+  int how = int(c.a * 255. + .5);
+  float clear = float(how % 85) / 84.;
+  float calm = (1. - uCalm * (1. - clear)) * uLight;
+  // Set in type: the shape keeps its own edge, cell by cell, and its light shows in the paper as well as in the
+  // characters, so it reads as a picture first. Which character it is never changes with what is in front of it.
+  if (how >= 85) {
+    bool gives = how >= 170;
+    vec2 box = floor(pixel / uBox);
+    vec4 m = cellAt((box + .5) * uBox);
+    float v = m.a * 255. > 84.5 ? m.x : c.x;
+    float face = floor(clamp(v * 1.02, 0., .999) * float(FACES));
+    vec2 in_ = (pixel - box * uBox) / uBox;
+    float ink = texture(uType, vec2((face + in_.x) / float(FACES), 1. - in_.y)).r;
+    float shade = mix(gives ? .35 : .85, 1., clear) * uLight;
+    float under = gives ? 4. * v * v : 2. + 3.4 * v * v;
+    vec3 paper = tone(floor(under * shade + threshold), c.z);
+    vec3 type = mix(tone(ceil(1.2 * clear + v * shade * (LAST - 1.2)), c.z), uLamp, smoothstep(.3, .6, c.y));
+    color = vec4(mix(paper, type, ink), 1.);
+    return;
+  }
+  color = vec4(c.y * calm > threshold * .9 + .08 ? uLamp : tone(floor(c.x * calm * LAST + threshold), c.z), 1.);
+}`;

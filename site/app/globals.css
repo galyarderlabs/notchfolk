@@ -1,59 +1,222 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright (C) 2026 Galyarder Labs */
-
-@import "../components/island/island.css";
-@import "../components/landing/landing.css";
 @import "tailwindcss";
+@import "./island.css";
+@import "./island-pages.css";
+@import "./sections.css";
 
-@font-face {
-  font-family: Inter;
-  src: url('/notchfolk/_next/static/media/fonts/InterVariable.ttf') format('truetype');
-  font-weight: 100 900;
-  font-display: swap;
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+  /* The site: the sea's own tones (lib/sea/palette.ts), and words on them. */
+  --color-abyss: #04070d;
+  --color-deep: #081423;
+  --color-tide: #8fcbd8;
+  --color-lamp: #ffc46b;
+  --color-foam: #f1fbf7;
+  --color-soft: #bccfda;
+  --color-faint: #8ca5b4;
+  --color-line: rgba(143, 203, 216, 0.16);
 }
 
 :root {
+  --mono: var(--font-jetbrains), ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
 
-* {
-  box-sizing: border-box;
-}
-
 html {
+  /* The sea reaches both edges. */
+  scrollbar-width: none;
+  background: #04070d;
+  color: #f1fbf7;
   scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  background: #000;
-  color: #f5f5f7;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  scroll-padding-top: 88px;
   -webkit-font-smoothing: antialiased;
 }
-
-main {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0;
+html::-webkit-scrollbar { display: none; }
+::selection { background: rgba(63, 147, 180, 0.55); }
+:focus-visible { outline: 2px solid #ffc46b; outline-offset: 3px; }
+@layer base {
+  button { cursor: pointer; font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+  input { font: inherit; color: inherit; background: none; border: 0; outline: none; }
 }
 
-img {
-  max-width: 100%;
-  height: auto;
+/* ---------- The site ---------- */
+
+/* Between its pages, one melts into the next; no blank window while the sea is set up again. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+
+.wrap { margin-inline: auto; width: 100%; max-width: 1240px; padding-inline: clamp(18px, 4vw, 40px); }
+.section { padding-top: clamp(6.5rem, 19vh, 13rem); }
+
+/* The sea fills the window behind everything. Its canvas is as tall as a phone's window with the address bar gone, so
+   it never changes size while the page scrolls. Where it cannot be drawn, a still of it shows. */
+.sea { position: fixed; inset: 0 0 auto; height: 100lvh; z-index: -1; background: #04070d; }
+.sea canvas { display: block; width: 100%; height: 100%; }
+
+.display { font-weight: 560; letter-spacing: -0.05em; line-height: 0.98; color: #f1fbf7; text-wrap: balance; }
+
+/* What a page opens with (.first) comes in by itself, without waiting for the script that watches for the rest, and its
+   headline as the sea is printed: a few dots of the dither at a time, until it is whole. Everything after it comes in
+   while the page scrolls, so it only moves and fades, which costs the scrolling nothing. */
+.words .w { display: inline-block; opacity: 0; }
+.words.in .w { animation: rise 700ms var(--ease-out) calc(var(--i) * 60ms) both; }
+.first .words .w { mask-size: 12px 12px; padding: 0.06em 0.05em 0.14em; margin: -0.06em -0.05em -0.14em; animation: dots 560ms calc(var(--i) * 70ms + 60ms) both; animation-timing-function: step-end; }
+.rise { opacity: 0; }
+:is(.rise.in, .first .rise) { animation: rise 900ms var(--ease-out) var(--delay, 0ms) both; }
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 22px, 0); } to { opacity: 1; transform: none; } }
+@keyframes dots {
+  from { opacity: 0; }
+  0.01% { opacity: 1; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM2 2h1v1h-1z'/%3E%3C/svg%3E"); }
+  12.51% { opacity: 1; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM2 0h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1z'/%3E%3C/svg%3E"); }
+  25.01% { opacity: 1; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM2 0h1v1h-1zM1 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); }
+  37.51% { opacity: 1; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM2 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); }
+  50.01% { opacity: 1; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); }
+  62.51% { opacity: 1; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); }
+  75.01% { opacity: 1; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); }
+  87.6%, to { opacity: 1; mask-image: none; }
 }
 
-a {
-  color: inherit;
+/* The bar: clear and as wide as the page at its top. As the page moves it gathers to the middle, on a sheet of glass,
+   following the scroll itself; a browser that cannot do so has it on the glass at once. */
+.bar { position: fixed; inset: 0 0 auto; z-index: 40; }
+.bar-glass { position: absolute; inset: 6px clamp(6px, 4vw - 18px, 22px); clip-path: var(--shape); --edge: transparent; --rim: 0px;
+  /* Dark enough for the links to be read over the sun at the foot of the page. */
+  --fill: rgb(8 20 35 / 0.6); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+.bar-glass::before { border: 8px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%238fcbd8' fill-opacity='.24' fill-rule='evenodd' d='M6 0h12v3h3v3h3v12h-3v3h-3v3H6v-3H3v-3H0V6h3V3h3zM7 1v3H4v3H1v10h3v3h3v3h10v-3h3v-3h3V7h-3V4h-3V1z'/%3E%3C/svg%3E") 8 / 8px; }
+@supports (animation-timeline: scroll()) {
+  .bar-row, .bar-glass { animation: gather linear both; animation-timeline: scroll(root); animation-range: 0 160px; }
+  .bar-glass { animation-name: glass; }
 }
+@keyframes gather { from { max-width: min(1240px, 100vw); } to { max-width: min(930px, 100vw); } }
+@keyframes glass { from { opacity: 0; } }
+.bar-mark { position: absolute; left: 0; bottom: -3px; width: 15px; height: 3px; margin-left: -7.5px; background: repeating-linear-gradient(90deg, #ffc46b 0 3px, transparent 0 6px);
+  transform: translateX(var(--x)); transition: transform 420ms var(--ease-out), opacity 200ms; }
 
-pre {
-  white-space: pre-wrap;
+/* The menu on narrow windows. */
+.sheet { position: fixed; inset: 0 0 auto; width: 100%; max-width: none; max-height: 100dvh; overflow: visible; padding: 0 0 26px; color: inherit; background: none;
+  translate: 0 -104%; transition: translate 380ms var(--ease-out), display 380ms allow-discrete, overlay 380ms allow-discrete; }
+.sheet[open] { translate: 0 0; }
+@starting-style { .sheet[open] { translate: 0 -104%; } }
+.sheet::backdrop { background: rgba(4, 7, 13, 0.6); }
+.sheet::after { content: ""; position: absolute; z-index: -1; inset: 0 0 -12px; background: rgb(8 22 38 / 0.72); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  mask: linear-gradient(#000, #000) 0 0 / 100% calc(100% - 18px) no-repeat, conic-gradient(transparent 25%, #000 0) 0 calc(100% - 12px) / 6px 6px repeat-x,
+    conic-gradient(transparent 25%, #000 0 50%, transparent 0 75%, #000 0) 0 calc(100% - 6px) / 6px 6px repeat-x, conic-gradient(transparent 75%, #000 0) 0 100% / 6px 6px repeat-x; }
+html:has(.sheet[open]) { overflow: hidden; }
+
+/* The newest version, held up over the headline: a band of dots drifts across it now and then. */
+.tag { display: inline-flex; align-items: center; gap: 12px; padding: 7px 14px 7px 7px; font: 500 13.5px/20px var(--mono); letter-spacing: -0.02em; color: #f1fbf7;
+  --fill: #081423; --edge: #3f93b4; --hot: #143c5f; }
+.tag > * { position: relative; }
+.tag-version { --fill: #f1fbf7; --edge: #f1fbf7; padding: 3px 10px; font-weight: 700; color: #04070d; }
+.tag-version span { display: inline-block; opacity: 0; mask-size: 8px 8px; animation: dots 420ms calc(var(--i) * 80ms + 500ms) both; animation-timing-function: step-end; }
+.tag > .tag-band { position: absolute; inset: 1px; overflow: hidden; clip-path: var(--shape); }
+.tag-band::before { content: ""; position: absolute; inset: 0 auto 0 -120px; width: 120px; background: #1f6088; animation: band 5.4s 1.6s linear infinite; animation-play-state: paused;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 40 4' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1h-1zM6 0h1v1h-1zM6 2h1v1h-1zM8 0h1v1h-1zM8 2h1v1h-1zM9 1h1v1h-1zM10 0h1v1h-1zM10 2h1v1h-1zM11 1h1v1h-1zM11 3h1v1h-1zM12 0h1v1h-1zM12 2h1v1h-1zM13 0h1v1h-1zM13 1h1v1h-1zM13 3h1v1h-1zM14 0h1v1h-1zM14 2h1v1h-1zM15 0h1v1h-1zM15 1h1v1h-1zM15 2h1v1h-1zM15 3h1v1h-1zM16 0h1v1h-1zM16 2h1v1h-1zM17 0h1v1h-1zM17 1h1v1h-1zM17 2h1v1h-1zM17 3h1v1h-1zM18 0h1v1h-1zM18 2h1v1h-1zM19 0h1v1h-1zM19 1h1v1h-1zM19 2h1v1h-1zM19 3h1v1h-1zM20 0h1v1h-1zM20 1h1v1h-1zM20 2h1v1h-1zM21 0h1v1h-1zM21 1h1v1h-1zM21 2h1v1h-1zM21 3h1v1h-1zM22 0h1v1h-1zM22 2h1v1h-1zM23 0h1v1h-1zM23 1h1v1h-1zM23 2h1v1h-1zM23 3h1v1h-1zM24 0h1v1h-1zM24 2h1v1h-1zM25 0h1v1h-1zM25 1h1v1h-1zM25 3h1v1h-1zM26 0h1v1h-1zM26 2h1v1h-1zM27 1h1v1h-1zM27 3h1v1h-1zM28 0h1v1h-1zM28 2h1v1h-1zM29 1h1v1h-1zM30 0h1v1h-1zM30 2h1v1h-1zM32 0h1v1h-1zM32 2h1v1h-1zM34 2h1v1h-1zM36 0h1v1h-1z'/%3E%3C/svg%3E") 0 0 / 120px 12px repeat-y; }
+.tag.live .tag-band::before { animation-play-state: running; }
+@keyframes band { 0% { transform: none; animation-timing-function: steps(130); } 42%, to { transform: translateX(390px); } }
+.tag-arrow { display: inline-flex; transition: translate 200ms steps(2); }
+.tag:hover .tag-arrow { translate: 6px 0; }
+
+/* Something put in place of something else. */
+.swap { animation: swap 380ms var(--ease-out) both; }
+@keyframes swap { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
+
+@layer components {
+  /* Pixel corners with a line round them. --cell: a step; --fill, --edge, --rim: its fill, line and the line's width;
+     --hot: what a pointer fills it with, a dot at a time; .px-lg: a panel's larger corner. */
+  :is(.px, .btn, .pick, .panel, .screen) { --cell: 3px; --fill: #060b14; --edge: #143c5f; --rim: 1px; --hot: transparent; position: relative; isolation: isolate;
+    --shape: polygon(0 calc(var(--cell) * 2), var(--cell) calc(var(--cell) * 2), var(--cell) var(--cell), calc(var(--cell) * 2) var(--cell), calc(var(--cell) * 2) 0,
+      calc(100% - var(--cell) * 2) 0, calc(100% - var(--cell) * 2) var(--cell), calc(100% - var(--cell)) var(--cell), calc(100% - var(--cell)) calc(var(--cell) * 2), 100% calc(var(--cell) * 2),
+      100% calc(100% - var(--cell) * 2), calc(100% - var(--cell)) calc(100% - var(--cell) * 2), calc(100% - var(--cell)) calc(100% - var(--cell)), calc(100% - var(--cell) * 2) calc(100% - var(--cell)), calc(100% - var(--cell) * 2) 100%,
+      calc(var(--cell) * 2) 100%, calc(var(--cell) * 2) calc(100% - var(--cell)), var(--cell) calc(100% - var(--cell)), var(--cell) calc(100% - var(--cell) * 2), 0 calc(100% - var(--cell) * 2)); }
+  :is(.px-lg, .panel, .screen) { --shape: polygon(0 calc(var(--cell) * 4), var(--cell) calc(var(--cell) * 4), var(--cell) calc(var(--cell) * 2), calc(var(--cell) * 2) calc(var(--cell) * 2), calc(var(--cell) * 2) var(--cell), calc(var(--cell) * 4) var(--cell), calc(var(--cell) * 4) 0,
+      calc(100% - var(--cell) * 4) 0, calc(100% - var(--cell) * 4) var(--cell), calc(100% - var(--cell) * 2) var(--cell), calc(100% - var(--cell) * 2) calc(var(--cell) * 2), calc(100% - var(--cell)) calc(var(--cell) * 2), calc(100% - var(--cell)) calc(var(--cell) * 4), 100% calc(var(--cell) * 4),
+      100% calc(100% - var(--cell) * 4), calc(100% - var(--cell)) calc(100% - var(--cell) * 4), calc(100% - var(--cell)) calc(100% - var(--cell) * 2), calc(100% - var(--cell) * 2) calc(100% - var(--cell) * 2), calc(100% - var(--cell) * 2) calc(100% - var(--cell)), calc(100% - var(--cell) * 4) calc(100% - var(--cell)), calc(100% - var(--cell) * 4) 100%,
+      calc(var(--cell) * 4) 100%, calc(var(--cell) * 4) calc(100% - var(--cell)), calc(var(--cell) * 2) calc(100% - var(--cell)), calc(var(--cell) * 2) calc(100% - var(--cell) * 2), var(--cell) calc(100% - var(--cell) * 2), var(--cell) calc(100% - var(--cell) * 4), 0 calc(100% - var(--cell) * 4)); }
+  :is(.px, .btn, .pick, .panel, .screen)::before, :is(.px, .btn, .pick, .panel, .screen)::after { content: ""; position: absolute; z-index: -1; pointer-events: none; clip-path: var(--shape); }
+  :is(.px, .btn, .pick, .panel, .screen)::before { inset: 0; background: var(--edge); transition: background-color 160ms steps(4); }
+  /* Four cells to a tile; --dots of them are filled with --hot, in the dither's own order. */
+  :is(.px, .btn, .pick, .panel, .screen)::after { inset: var(--rim); transition: --dots 170ms linear;
+    background: conic-gradient(color-mix(in srgb, var(--hot) calc(clamp(0, var(--dots) - 2, 1) * 100%), transparent) 25%, color-mix(in srgb, var(--hot) calc(clamp(0, var(--dots) - 1, 1) * 100%), transparent) 0 50%,
+      color-mix(in srgb, var(--hot) calc(clamp(0, var(--dots) - 3, 1) * 100%), transparent) 0 75%, color-mix(in srgb, var(--hot) calc(clamp(0, var(--dots), 1) * 100%), transparent) 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2) var(--fill); }
+  @media (hover: hover) {
+    :is(.btn, .pick, a.px, button.px):hover::after { --dots: 4; }
+  }
+  :is(.btn, .pick, a.px, button.px):active::after { --dots: 2; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; padding: 14px 22px;
+    font: 600 14px/20px var(--mono); letter-spacing: -0.02em; transition: color 170ms steps(3); }
+  .btn:active { translate: 0 1px; }
+  .btn-light { --fill: #f1fbf7; --edge: #f1fbf7; --hot: #8fcbd8; color: #04070d; }
+  .btn-dark { --edge: #1f6088; --hot: #143c5f; color: #f1fbf7; }
+  .btn-dark:hover { --edge: #8fcbd8; }
+
+  /* .panel is what the page's things stand on, .screen what a desktop shows in. */
+  .screen { --fill: #000; --edge: #1f6088; padding: clamp(6px, 0.8vw, 10px); }
+
+  /* A pick of one in a row. The row may scroll sideways, so its frame is a picture that stays where it is. */
+  .picks { display: inline-flex; gap: 2px; padding: 5px; border: 1px solid transparent;
+    border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%23143c5f' d='M6 0h12v3h3v3h3v12h-3v3h-3v3H6v-3H3v-3H0V6h3V3h3z'/%3E%3Cpath fill='%23060b14' d='M7 1h10v3h3v3h3v10h-3v3h-3v3H7v-3H4v-3H1V7h3V4h3z'/%3E%3C/svg%3E") 8 fill / 8px; }
+  .pick { --fill: transparent; --edge: transparent; --rim: 0px; --hot: #0d2540; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 15px;
+    font: 500 13px/18px var(--mono); letter-spacing: -0.02em; color: #bccfda; white-space: nowrap; }
+  .pick:hover { color: #f1fbf7; }
+  .pick[aria-selected="true"], .pick[aria-checked="true"], .versions .pick[aria-current] { --fill: #143c5f; --hot: #1f6088; color: #f1fbf7; }
 }
+@property --dots { syntax: "<integer>"; inherits: false; initial-value: 0; }
+
+.wallpaper { position: absolute; inset: 0; background: #04070d center / cover; image-rendering: pixelated; opacity: 0; transition: opacity 700ms; }
+.wallpaper.on { opacity: 1; }
+
+/* A slider of blocks, lit up to where it is. */
+.range { --lit: #8fcbd8; --blocks: linear-gradient(90deg, #000 6px, transparent 0) 0 0 / 9px 100%; appearance: none; flex: 1; min-width: 0; height: 30px; background: transparent; cursor: pointer; }
+.range::-webkit-slider-runnable-track { height: 30px; background: linear-gradient(90deg, var(--lit) var(--at), #143c5f var(--at)); mask: var(--blocks); }
+.range::-moz-range-track { height: 12px; background: linear-gradient(90deg, var(--lit) var(--at), #143c5f var(--at)); mask: var(--blocks); }
+.range::-webkit-slider-thumb { appearance: none; width: 18px; height: 30px; background: #f1fbf7; }
+.range::-moz-range-thumb { width: 18px; height: 30px; border: 0; border-radius: 0; background: #f1fbf7; }
+
+.link { color: #f1fbf7; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 2px; text-decoration-color: #3f93b4; text-underline-offset: 5px; transition: text-decoration-color 200ms; }
+.link:hover { text-decoration-color: currentColor; }
+
+.faq { border-top: 1px solid var(--color-line); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 0; cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary > :last-child { transition: transform 300ms var(--ease-out); }
+.faq[open] summary > :last-child { transform: rotate(45deg); }
+.faq::details-content { block-size: 0; overflow: clip; transition: block-size 350ms var(--ease-out), content-visibility 350ms allow-discrete; }
+.faq[open]::details-content { block-size: auto; }
+.faq { interpolate-size: allow-keywords; }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  html { scroll-behavior: auto; }
+  .words .w, .rise { opacity: 1; animation: none !important; }
+  .swap, .tag-version span, .tag-band::before { animation: none; opacity: 1; }
+  .bar-mark, .sheet { transition: none; }
+  .wallpaper, .faq::details-content { transition: none; }
 }
+
+/* ---------- The Changelog page: the repository's text ---------- */
+.changelog { max-width: 46.5rem; color: #bccfda; font-size: 16px; line-height: 1.65; overflow-wrap: break-word; }
+.changelog > * + * { margin-top: 1em; }
+.changelog h3 { margin-top: 2.2em; font-size: 20px; font-weight: 600; letter-spacing: -0.025em; color: #f1fbf7; }
+/* Since 1.8.3 a release is split by system (h3) and then by kind of change (h4). */
+.changelog h4 { margin-top: 1.6em; }
+.changelog .kind { font: 600 14px/1.5 var(--mono); letter-spacing: 0; color: #8fcbd8; }
+.changelog .kind span { display: inline-block; width: 1.8em; }
+.changelog > :first-child { margin-top: 0; }
+.changelog li { position: relative; padding-left: 1.6em; }
+.changelog li::before { content: ""; position: absolute; left: 3px; top: 0.7em; width: 6px; height: 3px; background: #3f93b4; }
+.changelog li + li { margin-top: 0.65em; }
+.changelog strong { color: #f1fbf7; font-weight: 600; }
+.changelog a { color: #f1fbf7; text-decoration: underline dotted 2px #3f93b4; text-underline-offset: 4px; }
+.changelog a:hover { text-decoration-color: currentColor; }
+.changelog code { font-family: var(--mono); font-size: 0.88em; color: #e3eff3; }
+.changelog pre { overflow-x: auto; padding: 12px 14px; background: #04070d; border: 1px solid var(--color-line); }
+.changelog img { max-width: 100%; height: auto; }
+/* A wide table scrolls by itself, never the page. */
+.changelog table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 14px; line-height: 1.5; scrollbar-width: thin; }
+.changelog th, .changelog td { border-bottom: 1px solid var(--color-line); padding: 8px 18px 8px 0; text-align: left; vertical-align: top; }
+.changelog th { font: 600 13px/1.5 var(--mono); color: #f1fbf7; }
+/* Its list of versions scrolls when it is taller than the window, with no scrollbar of its own showing. */
+.versions { scrollbar-width: none; }
+.versions::-webkit-scrollbar { display: none; }

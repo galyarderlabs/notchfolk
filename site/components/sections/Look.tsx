@@ -1,0 +1,113 @@
+'use client';
+
+import {useEffect, useRef, useState, type CSSProperties} from 'react';
+import {asset} from '@/lib/asset';
+import {Reveal} from '../Reveal';
+import {Screen} from '../Screen';
+import {Opening} from '../Type';
+import {Island, NotchfolkProvider, type Glass} from '../island/Island';
+import {useNotchfolk, useNotchfolkApi, type NotchfolkInit} from '../island/store';
+
+const DESK = {width: 1160, height: 580, narrow: 560, narrowHeight: 420};
+/** The island's drawing, and how much smaller what is behind it is drawn, which is what blurs it. */
+const AREA = {width: 820, height: 372}, BLUR = 24;
+
+function shrunk(picture: CanvasImageSource, crop: [number, number, number, number], by: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(AREA.width / by);
+  canvas.height = Math.round(AREA.height / by);
+  canvas.getContext('2d')!.drawImage(picture, ...crop, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/** What the island covers of the wallpaper, blurred: drawn tiny, then smoothly up again. It is halved a step at a time:
+ * at one go some browsers only look at a few of the pixels, and a single star becomes a white smudge. */
+function blurBehind(picture: HTMLImageElement, width: number, height: number, zoom: number) {
+  const scale = Math.max(width / picture.naturalWidth, height / picture.naturalHeight);
+  const w = (AREA.width * zoom) / scale, h = (AREA.height * zoom) / scale;
+  let by = BLUR / 16;
+  let small = shrunk(picture, [(picture.naturalWidth - w) / 2, (picture.naturalHeight - height / scale) / 2, w, h], by);
+  while (by < BLUR)
+    small = shrunk(small, [0, 0, small.width, small.height], by *= 2);
+  return small;
+}
+
+function Try() {
+  const api = useNotchfolkApi();
+  const narrow = useNotchfolk(s => s.narrow);
+  const box = useRef<HTMLDivElement>(null);
+  const [amount, setAmount] = useState(0.75);
+  const [behind, setBehind] = useState<HTMLCanvasElement | null>(null);
+  const zoom = narrow ? 1.05 : 1.3;
+
+  useEffect(() => {
+    const picture = new Image();
+    picture.onload = () => setBehind(blurBehind(picture, narrow ? DESK.narrow : DESK.width, narrow ? DESK.narrowHeight : DESK.height, zoom));
+    picture.src = asset('/sea/moon.png');
+  }, [narrow, zoom]);
+
+  // Its song plays only while it is in the window, so it draws nothing for the rest of the page.
+  useEffect(() => {
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting !== api.getState().playing)
+        api.getState().togglePlay();
+    });
+    io.observe(box.current!);
+    return () => io.disconnect();
+  }, [api]);
+
+  const glass: Glass = {behind, amount};
+  return (
+    <div ref={box}>
+      <Reveal>
+        <Screen wallpaper="moon" height={DESK.height} narrowHeight={DESK.narrowHeight}><Island areaHeight={AREA.height} zoom={zoom} glass={glass} /></Screen>
+      </Reveal>
+      <label data-quiet className="mx-auto mt-7 flex max-w-[440px] items-center gap-5 text-[15px] font-semibold">
+        Black
+        <input type="range" min={0} max={1} step={0.01} value={amount} onChange={e => setAmount(Number(e.target.value))}
+          aria-label="From black to clear glass" className="range" style={{'--at': `${amount * 100}%`} as CSSProperties} />
+        Glass
+      </label>
+    </div>
+  );
+}
+
+const PLAYING: NotchfolkInit = {presentation: 'expanded', tab: 'home', locked: true, playing: false,
+  timer: {phase: 'focus', running: false, started: true, left: 18 * 60 + 30, work: 25, brk: 5, long: 15, round: 1, rounds: 4, autoBreaks: true, autoFocus: false}};
+
+const WAYS = [
+  {title: 'Four looks', body: 'Black, Glass, Clear Glass and Crystal, on GNOME.'},
+  {title: 'A notch or a pill', body: 'Hanging from the edge, or floating just below it, round all over. GNOME.'},
+  {title: 'On every display', body: 'One screen or all of them. Point at one, and the island comes to you.'},
+  {title: 'Your keys, your pace', body: 'A shortcut for any page, and an island that opens as fast as you like.'},
+];
+
+export function Look() {
+  return (
+    <section id="new" data-sea="under" className="wrap section">
+      <Opening lead="Black, or" dim="clear as glass.">
+        Slide it. The island shows what is behind it, softly blurred, and bends the light at its edge. White text stays sharp on any wallpaper.
+      </Opening>
+      <div className="mt-12 sm:mt-16"><NotchfolkProvider init={PLAYING}><Try /></NotchfolkProvider></div>
+      <Points items={WAYS} />
+    </section>
+  );
+}
+
+/** Short points side by side, each under a line of its own. */
+export function Points({items}: {items: {title: string; body: string}[]}) {
+  return (
+    <ul className="mt-14 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((w, i) => (
+        <li key={w.title}>
+          <Reveal delay={i * 80}>
+            <div data-quiet className="border-t border-line pt-5">
+              <h3 className="text-[17px] font-semibold tracking-[-0.02em]">{w.title}</h3>
+              <p className="mt-2 max-w-[30em] text-[15px] leading-relaxed text-soft">{w.body}</p>
+            </div>
+          </Reveal>
+        </li>
+      ))}
+    </ul>
+  );
+}
