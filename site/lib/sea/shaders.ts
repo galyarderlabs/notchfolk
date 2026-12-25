@@ -80,11 +80,15 @@ float moon(vec2 m) {
 
 // The isle is its own name: a lighthouse for the I, then the letters, on a low bank with palms at its ends.
 // All of it is measured in the letters' height, from the middle of their foot.
-uniform float uLong;    // how long the letters are for their height; less on a narrow window, where they stand condensed
-uniform float uShift;
-uniform float uNarrow;   // 1 on a narrow window: bolder letters, a radial lamp glow instead of beams   // how far right of the middle the isle stands, in windows; on a narrow window its lighthouse keeps the left edge and the word runs off the right, as Isle's does
+uniform float uLong;    // how long the letters are for their height
+uniform float uShift;   // how far right of the middle the isle stands, in windows; the word stays centred
+uniform float uNarrow;  // 1 on a narrow window: the squeezed, heavier drawing of the word, a radial lamp glow
 const float FOOT = .055;
-vec2 tower() { return vec2(.24 - .5 * uLong, FOOT); }
+vec2 tower() {
+  // On a narrow window the lighthouse stands just left of the centred word, whole, not off the screen
+  // where the wide geometry would put it; the word's ink reaches about 1.6 letter-heights each way.
+  return vec2(uNarrow > .5 ? -1.78 : .24 - .5 * uLong, FOOT);
+}
 float ground(float x) {
   float reach = .5 * uLong + .62;
   float bank = pow(max(0., 1. - pow(abs(x) / reach, 5.)), .8);
@@ -121,7 +125,8 @@ vec3 isle(vec2 p) {
     float edge = smoothstep(.05, 0., top - p.y);
     return vec3(1., .06 + .10 * fbm(p * vec2(8., 14.)) + .26 * edge + .3 * smoothstep(.035, 0., p.y) * step(.4, noise(vec2(p.x * 22., uTime * .4))), 0.);
   }
-  if (max(max(palm(p, vec2(end + .16, .05), .86, .16, 0.), palm(p, vec2(end + .30, .04), .56, .16, 2.)), palm(p, vec2(-end - .20, .05), .60, -.14, 4.)) > .5)
+  float palmEnd = uNarrow > .5 ? 1.95 : end;
+  if (max(max(palm(p, vec2(palmEnd + .16, .05), .86, .16, 0.), palm(p, vec2(palmEnd + .30, .04), .56, .16, 2.)), palm(p, vec2(-palmEnd - .20, .05), .60, -.14, 4.)) > .5)
     return vec3(1., .05, 0.);
   vec2 t = p - tower();
   float half_ = mix(.150, .105, clamp(t.y, 0., 1.));
@@ -134,10 +139,12 @@ vec3 isle(vec2 p) {
   vec2 l = vec2(p.x / uLong + .5, 1. - (p.y - FOOT));
   float ink = 0.;
   if (l.x > -.05 && l.x < 1.05 && l.y > -.05 && l.y < 1.05) {
+    // The texture holds the wide drawing in its top half, the narrow squeezed one underneath.
+    l = vec2(l.x, (uNarrow > .5 ? .5 : 0.) + .5 * l.y);
     ink = texture(uLetters, clamp(l, 0., 1.)).r;
     if (uNarrow > .5) {
-      // Nine condensed letters read thin beside Isle's four; dilate the strokes until they carry the same mass.
-      vec2 d = vec2(.004, .010);
+      // A little dilation on top of the heavier drawing, so the fill reads solid, not dotted and sparse.
+      vec2 d = vec2(.003, .006);
       ink = max(ink, texture(uLetters, clamp(l + vec2(d.x, 0.), 0., 1.)).r);
       ink = max(ink, texture(uLetters, clamp(l - vec2(d.x, 0.), 0., 1.)).r);
       ink = max(ink, texture(uLetters, clamp(l + vec2(0., d.y), 0., 1.)).r);
@@ -151,7 +158,11 @@ vec3 isle(vec2 p) {
   if (l.x > 0. && l.x < 1. && l.y > 0. && l.y < 1. && ink > .5) {
     // Light runs along them, as a swell would.
     float swell = sin(p.x * 1.7 - uTime * .9 + sin(p.y * 2. + uTime * .5) * .7);
-    return vec3(1., clamp(.82 + .10 * p.y + .12 * swell, .2, 1.), .8);
+    // On a narrow window the letters burn near full bright all the way across, so the whole word
+    // reads clearly at phone size instead of fading into the sea.
+    float light = uNarrow > .5 ? clamp(.97 + .03 * swell, .2, 1.)
+      : clamp(.82 + .10 * p.y + .12 * swell, .2, 1.);
+    return vec3(1., light, .8);
   }
   return vec3(0.);
 }
@@ -175,7 +186,7 @@ float lamp(vec2 p) {
   if (uNarrow > .5)
     // On a phone the turning beams read as one hard yellow line through the word; upstream's lamp
     // is a radial glow around the light, so there the glow is all there is.
-    return exp(-r * 3.4) * 1.15 + exp(-r * 10.) * 1.1;
+    return exp(-r * 2.6) * 1.2 + exp(-r * 10.) * 1.1;
   return lit * .85 + exp(-r * 10.) * 1.1 + flash * exp(-r * 2.4) * .8;
 }
 vec4 above(vec2 p) {

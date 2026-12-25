@@ -2,4 +2,4 @@
 :HL["/notchfolk/_next/static/media/53897e768d329f66-s.p.3t6q91iet4nsy.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/notchfolk/_next/static/media/Inter-s.p.0b9jge1zexlxa.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"rTLHQCcgPwVrBW_1H8Fe8","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"Y4KRNYFph7qz4WIGr-QMp","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
