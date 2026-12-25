@@ -25,8 +25,44 @@ export function Progress({top = 6}: {top?: number}) {
   return (
     <div style={{display: 'flex', alignItems: 'center', gap: 10, paddingTop: top}}>
       <span className="notchfolk-time">{fmt(pos)}</span>
-      <Slider value={pos / length} onChange={v => api.getState().seek(v * length)} label="Position" />
+      <WaveSeek value={pos / length} onChange={v => api.getState().seek(v * length)} />
       <span className="notchfolk-time" style={{textAlign: 'right'}}>{'−'}{fmt(length - pos)}</span>
+    </div>
+  );
+}
+
+/** The seek bar as a tapering waveform: thick and white behind the knob, a hairline ahead of it. */
+function WaveSeek({value, onChange}: {value: number; onChange: (v: number) => void}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState(false);
+  const pick = (clientX: number) => {
+    const box = ref.current!.getBoundingClientRect();
+    onChange(Math.max(0, Math.min(1, (clientX - box.left) / box.width)));
+  };
+  const at = Math.round(value * 100);
+  return (
+    <div ref={ref} role="slider" tabIndex={0} aria-label="Position" aria-valuemin={0} aria-valuemax={100} aria-valuenow={at}
+      style={{position: 'relative', flex: 1, height: 18, cursor: 'pointer', touchAction: 'none'}}
+      onClick={e => e.stopPropagation()}
+      onKeyDown={e => {
+        const by = {ArrowLeft: -0.05, ArrowRight: 0.05}[e.key];
+        if (!by)
+          return;
+        e.preventDefault();
+        onChange(Math.max(0, Math.min(1, value + by)));
+      }}
+      onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setDrag(true); pick(e.clientX); }}
+      onPointerMove={e => drag && pick(e.clientX)}
+      onPointerUp={() => setDrag(false)}
+      onPointerCancel={() => setDrag(false)}>
+      <svg width="100%" height="18" viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden style={{display: 'block'}}>
+        <path d="M0 9 L100 9" stroke="rgba(255,255,255,.32)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        <path d={`M0 9 Q ${Math.max(1, value * 50)} ${9 - 5.5} ${value * 100} 9 Q ${Math.max(1, value * 50)} ${9 + 5.5} 0 9 Z`}
+          fill="rgba(255,255,255,.92)" />
+      </svg>
+      <span aria-hidden style={{position: 'absolute', top: '50%', left: `${value * 100}%`, width: 13, height: 13,
+        marginLeft: -6.5, transform: 'translateY(-50%)', borderRadius: 7, background: '#fff',
+        boxShadow: '0 1px 5px rgba(0,0,0,.4)'}} />
     </div>
   );
 }
@@ -45,12 +81,13 @@ export function Transport({gap = 20, pad = 6}: {gap?: number; pad?: number}) {
 
 function Player() {
   const api = useNotchfolkApi();
+  const narrow = useNotchfolk(s => s.narrow);
   const t = TRACKS[useNotchfolk(s => s.track)];
   return (
-    <div style={{display: 'flex', gap: 20, alignItems: 'center', height: 144}}>
+    <div style={{display: 'flex', gap: 20, alignItems: 'center', height: 148}}>
       <div style={{position: 'relative', flex: 'none'}}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={t.cover} width={104} height={104} alt={`Cover of ${t.title}`} style={{borderRadius: 16, display: 'block'}} />
+        <img src={t.cover} width={narrow ? 88 : 118} height={narrow ? 88 : 118} alt={`Cover of ${t.title}`} style={{borderRadius: 14, display: 'block', boxShadow: '0 8px 24px rgba(0,0,0,.35)'}} />
         <PlayerBadge />
       </div>
       <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4}}>
@@ -59,9 +96,11 @@ function Player() {
             <div className="notchfolk-track-title notchfolk-ellipsis">{t.title}</div>
             <div className="notchfolk-ellipsis notchfolk-dim" style={{fontSize: 13}}>{t.artist} {'—'} {t.album}</div>
           </div>
-          <div style={{display: 'flex', gap: 2, marginRight: -6}}>
-            <IconButton icon="notchfolk-lyrics" size={18} pad={5} label="Lyrics" style={{color: 'rgba(255,255,255,.75)'}} onClick={() => api.getState().set({musicMode: 'lyrics'})} />
-            <IconButton icon="notchfolk-output" size={18} pad={5} label="Sound output" style={{color: 'rgba(255,255,255,.75)'}} onClick={() => api.getState().set({musicMode: 'audio'})} />
+          <div style={{display: 'flex', gap: 2, marginRight: -6, alignItems: 'center'}}>
+            {!narrow && <button type="button" onClick={e => { e.stopPropagation(); api.getState().set({musicMode: 'lyrics'}); }}
+              style={{fontSize: 13.5, fontWeight: 700, color: '#ffb340', padding: '4px 2px'}}>Karaoke</button>}
+            <IconButton icon="notchfolk-lyrics" size={18} pad={5} label="Lyrics" style={{color: 'rgba(255,255,255,.85)'}} onClick={() => api.getState().set({musicMode: 'lyrics'})} />
+            <IconButton icon="notchfolk-headphones-symbolic" size={18} pad={5} label="Sound output" style={{color: 'rgba(255,255,255,.85)'}} onClick={() => api.getState().set({musicMode: 'audio'})} />
           </div>
         </div>
         <Progress />

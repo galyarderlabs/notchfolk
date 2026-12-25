@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2ede4"/>
+      <stop offset="0.55" stop-color="#e3dccf"/>
+      <stop offset="1" stop-color="#c9c0ae"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8d8271" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#5d5546" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <!-- wings -->
+  <path d="M292 210 C 210 130, 130 120, 74 168 C 140 196, 168 252, 176 330 C 196 268, 238 232, 292 226 Z" fill="url(#wing)"/>
+  <path d="M308 210 C 390 130, 470 120, 526 168 C 460 196, 432 252, 424 330 C 404 268, 362 232, 308 226 Z" fill="url(#wing)"/>
+  <path d="M288 250 C 224 220, 168 232, 128 282 C 188 292, 224 330, 240 392 C 248 330, 264 288, 288 268 Z" fill="#6d6353" opacity="0.5"/>
+  <path d="M312 250 C 376 220, 432 232, 472 282 C 412 292, 376 330, 360 392 C 352 330, 336 288, 312 268 Z" fill="#6d6353" opacity="0.5"/>
+  <!-- figure -->
+  <ellipse cx="300" cy="168" rx="21" ry="27" fill="#3a342a"/>
+  <path d="M300 192 C 282 250, 278 330, 286 430 L 292 520 L 300 430 L 308 520 L 314 430 C 322 330, 318 250, 300 192 Z" fill="#453d30"/>
+  <path d="M286 240 C 258 300, 246 360, 250 420 L 268 424 C 268 362, 276 306, 292 262 Z" fill="#554b3b"/>
+  <path d="M314 240 C 342 300, 354 360, 350 420 L 332 424 C 332 362, 324 306, 308 262 Z" fill="#554b3b"/>
+  <text x="36" y="66" font-family="Georgia, 'Times New Roman', serif" font-size="44" letter-spacing="6" fill="#2e2a22">SAMSONS</text>
+  <text x="38" y="556" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="30" fill="#4a4335">Naluri Lelaki</text>
+  <text x="38" y="584" font-family="Georgia, 'Times New Roman', serif" font-size="15" letter-spacing="3" fill="#6d6353">SPECIAL EDITION</text>
+  <circle cx="528" cy="530" r="26" fill="#1d2735"/>
+  <circle cx="528" cy="530" r="17" fill="none" stroke="#2b6cb0" stroke-width="3"/>
+</svg>
