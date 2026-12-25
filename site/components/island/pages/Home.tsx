@@ -35,11 +35,11 @@ function MusicCard() {
         <img src={track.cover} width={28} height={28} alt="" style={{borderRadius: 7}} />
         <span style={{minWidth: 0, lineHeight: 1.2}}>
           <span className="notchfolk-ellipsis" style={{fontSize: 12.5, fontWeight: 700, letterSpacing: '.04em', textShadow: '0 1px 6px rgba(40,34,24,.55)'}}>{track.artist}</span>
-          <span className="notchfolk-ellipsis" style={{fontSize: 11, color: 'rgba(255,255,255,.92)', textShadow: '0 1px 6px rgba(40,34,24,.55)'}}>{track.album}</span>
+          <span style={{fontSize: 11, lineHeight: 1.3, color: 'rgba(255,255,255,.92)', textShadow: '0 1px 6px rgba(40,34,24,.55)', display: 'block'}}>{track.album}</span>
         </span>
       </div>
       <span style={{flex: 1}} />
-      <span className="notchfolk-ellipsis" style={{fontSize: 16, fontWeight: 700, letterSpacing: -0.2, textShadow: '0 1px 8px rgba(40,34,24,.5)'}}>{track.title}</span>
+      <span style={{fontSize: narrow ? 15 : 16, fontWeight: 700, letterSpacing: -0.2, lineHeight: 1.2, textShadow: '0 1px 8px rgba(40,34,24,.5)'}}>{track.title}</span>
       <Progress top={2} />
       <span style={{flex: 1}} />
       <Transport gap={16} pad={4} />
@@ -137,6 +137,7 @@ function VitalsCard() {
 }
 
 function CalendarCard() {
+  const narrow = useNotchfolk(s => s.narrow);
   const events = useNotchfolk(s => s.events);
   const today = new Date(useNow(60000));
   return (
@@ -146,19 +147,21 @@ function CalendarCard() {
           <span style={{color: '#ff453a', fontWeight: 700}}>{MONTHS[today.getMonth()].toUpperCase()}</span>
           <span className="notchfolk-dim" style={{fontWeight: 600}}>{today.getFullYear()}</span>
         </span>
-        <Month year={today.getFullYear()} month={today.getMonth()} today={today} events={events} rows={92} day={18} />
+        <Month year={today.getFullYear()} month={today.getMonth()} today={today} events={events} rows={narrow ? 104 : 92} day={narrow ? 20 : 18} />
       </div>
     </Card>
   );
 }
 
-/** Two rows, as Notchfolk lays out more than three cards (homeRules.js); a narrow screen has no room for the month. */
+/** Two rows, as Notchfolk lays out more than three cards (homeRules.js); on a phone the month
+ * takes its own full-width row under the others instead of being dropped. */
 export function HomePage() {
   const narrow = useNotchfolk(s => s.narrow);
   return (
     <div className="notchfolk-home">
       <div><MusicCard /><NotificationsCard /></div>
       <div><TimerCard />{!narrow && <CalendarCard />}<VitalsCard /></div>
+      {narrow && <div><CalendarCard /></div>}
     </div>
   );
 }

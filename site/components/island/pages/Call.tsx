@@ -8,12 +8,13 @@ import {Icon, fmt, useNow} from '../widgets';
 export function CallPage() {
   const api = useNotchfolkApi();
   const call = useNotchfolk(s => s.call);
+  const narrow = useNotchfolk(s => s.narrow);
   const now = useNow(1000);
   if (!call)
     return null;
   return (
-    <div style={{display: 'flex', gap: 22, alignItems: 'center', height: 148}}>
-      <div className="notchfolk-call-preview group" style={{width: 178, height: 118, background: 'rgba(10,12,16,.55)'}}>
+    <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : 22, alignItems: narrow ? 'stretch' : 'center', height: narrow ? '100%' : 148, paddingTop: narrow ? 6 : 0}}>
+      <div className="notchfolk-call-preview group" style={{width: narrow ? '100%' : 178, height: narrow ? 150 : 118, background: 'rgba(10,12,16,.55)'}}>
         <span style={{position: 'absolute', top: 8, left: 12, letterSpacing: 3, color: 'rgba(255,255,255,.6)', fontSize: 11}}>•••</span>
         <span style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
           <Icon name="notchfolk-phone-symbolic" size={26} />
@@ -25,7 +26,7 @@ export function CallPage() {
           <span className="tnum" style={{fontWeight: 700, color: '#30d158'}}>{fmt((now - call.startedAt) / 1000)}</span>
         </span>
         <span style={{fontSize: 12.5, color: 'rgba(255,255,255,.68)'}}>Voice call</span>
-        <span style={{display: 'flex', alignItems: 'center', gap: 10, paddingTop: 16}}>
+        <span style={{display: 'flex', alignItems: 'center', gap: 10, paddingTop: 16, flexWrap: 'wrap'}}>
           <button type="button" aria-pressed={call.muted}
             onClick={e => { e.stopPropagation(); api.getState().set({call: {...call, muted: !call.muted}}); }}
             style={{display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12.5, fontWeight: 600,

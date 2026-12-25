@@ -11,6 +11,7 @@ const FOLD = {opacity: 0, height: 0};
 
 export function NotificationsPage() {
   const api = useNotchfolkApi();
+  const narrow = useNotchfolk(s => s.narrow);
   const list = useNotchfolk(s => s.notifications);
   const dnd = useNotchfolk(s => s.dnd);
   const remove = (id: number) => api.getState().set({notifications: api.getState().notifications.filter(n => n.id !== id)});
@@ -46,9 +47,9 @@ export function NotificationsPage() {
                   <div className="notchfolk-notification-row" style={{marginBottom: 6}}>
                     <AppTile app={n.app} />
                     <div style={{flex: 1, minWidth: 0}}>
-                      <div className="notchfolk-notification-line">
-                        <span className="notchfolk-ellipsis" style={{fontWeight: 600, flex: 'none', maxWidth: '17em'}}>{n.title}</span>
-                        <span className="notchfolk-ellipsis notchfolk-dim">{n.body}</span>
+                      <div className="notchfolk-notification-line" style={narrow ? {flexDirection: 'column', gap: 1} : undefined}>
+                        <span style={{fontWeight: 600, flex: 'none', maxWidth: narrow ? '100%' : '17em'}}>{n.title}</span>
+                        <span className="notchfolk-dim" style={{lineHeight: 1.4}}>{n.body}</span>
                       </div>
                       {n.actions.length > 0 && (
                         <div className="notchfolk-notification-actions">

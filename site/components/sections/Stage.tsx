@@ -149,7 +149,7 @@ export function Stage() {
           <div onPointerDown={() => setPaused(true)}>
             <NotchfolkProvider init={{locked: true}}>
               <Director slide={slide} active={inView} />
-              <Screen wallpaper={slide.wallpaper} height={520}><Island areaHeight={372} zoom={1.15} /></Screen>
+              <Screen wallpaper={slide.wallpaper} height={520}><Island areaHeight={580} zoom={1.15} /></Screen>
             </NotchfolkProvider>
           </div>
         </Reveal>

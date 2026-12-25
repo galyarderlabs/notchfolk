@@ -179,7 +179,7 @@ export function VoiceView() {
         {action && <span style={{flex: 'none'}}>{action}</span>}
       </div>
       {typing && (
-        <div style={{padding: '0 16px 16px 64px', marginTop: -6}}>
+        <div style={{padding: narrow ? '0 16px 16px' : '0 16px 16px 64px', marginTop: -6}}>
           <label className="notchfolk-voice-entry" onClick={e => e.stopPropagation()}>
             <input ref={inputRef} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => e.key === 'Enter' && send(draft)} placeholder={'Ask anything…'} />
             <button type="button" aria-label={draft ? 'Send' : 'Speak'} className={`notchfolk-voice-send ${draft ? '' : 'mic'}`} onClick={e => { e.stopPropagation(); send(draft); }}>

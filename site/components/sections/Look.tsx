@@ -8,9 +8,9 @@ import {Opening} from '../Type';
 import {Island, NotchfolkProvider, type Glass} from '../island/Island';
 import {useNotchfolk, useNotchfolkApi, type NotchfolkInit} from '../island/store';
 
-const DESK = {width: 1160, height: 580, narrow: 560, narrowHeight: 420};
+const DESK = {width: 1160, height: 580, narrow: 560, narrowHeight: 584};
 /** The island's drawing, and how much smaller what is behind it is drawn, which is what blurs it. */
-const AREA = {width: 820, height: 372}, BLUR = 24;
+const AREA = {width: 820, height: 580}, BLUR = 24;
 
 function shrunk(picture: CanvasImageSource, crop: [number, number, number, number], by: number) {
   const canvas = document.createElement('canvas');

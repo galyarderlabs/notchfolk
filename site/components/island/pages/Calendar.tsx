@@ -66,8 +66,8 @@ export function CalendarPage() {
   );
 
   return (
-    <div style={{display: 'flex', gap: narrow ? 14 : 24, height: 144}} onClick={e => e.stopPropagation()}>
-      <div style={{width: narrow ? 164 : 196, flex: 'none'}}>
+    <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 24, height: narrow ? '100%' : 144}} onClick={e => e.stopPropagation()}>
+      <div style={{width: narrow ? '100%' : 196, maxWidth: narrow ? 308 : undefined, marginInline: narrow ? 'auto' : undefined, flex: 'none'}}>
         <div style={{display: 'flex', alignItems: 'center', height: 20, marginBottom: 2}}>
           <button type="button" className="notchfolk-cal-title" title="Go to today" onClick={goToday}>
             <span style={{color: '#ff453a', fontWeight: 700}}>{MONTHS[view.m].toUpperCase()}</span>
@@ -77,9 +77,9 @@ export function CalendarPage() {
           <button type="button" aria-label="Previous month" className="notchfolk-cal-chev" onClick={() => move(-1)}><Icon name="notchfolk-chevron-left-symbolic" size={11} /></button>
           <button type="button" aria-label="Next month" className="notchfolk-cal-chev" onClick={() => move(1)}><Icon name="notchfolk-chevron-right-symbolic" size={11} /></button>
         </div>
-        <Month year={view.y} month={view.m} today={today} events={events} chosen={chosen} pick={setChosen} rows={106} />
+        <Month year={view.y} month={view.m} today={today} events={events} chosen={chosen} pick={setChosen} rows={narrow ? 118 : 106} day={narrow ? 21 : 19} />
       </div>
-      <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5}}>
+      <div style={{flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 5}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 8, height: 20}}>
           <span className="notchfolk-heading">{isToday ? 'Today, ' : ''}{date.getDate()} {MONTHS[date.getMonth()]}</span>
           {!isToday && <button type="button" className="notchfolk-today-pill" onClick={goToday}>Today</button>}

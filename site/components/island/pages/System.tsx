@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useState, type CSSProperties} from 'react';
+import {useNotchfolk} from '../store';
 
 const POINTS = 40;
 /** Where each value starts, what it drifts around, how far, and its graph's colour on black. */
@@ -30,6 +31,7 @@ function reading(name: string, v: number): [string, string] {
 }
 
 export function SystemPage() {
+  const narrow = useNotchfolk(s => s.narrow);
   const [lines, setLines] = useState(() => CARDS.map(card => {
     const values: number[] = [card.middle];
     while (values.length < POINTS)
@@ -41,7 +43,7 @@ export function SystemPage() {
     return () => clearInterval(timer);
   }, []);
   return (
-    <ul style={{display: 'flex', gap: 8, height: 144}} onClick={e => e.stopPropagation()}>
+    <ul style={narrow ? {display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, height: '100%'} : {display: 'flex', gap: 8, height: 144}} onClick={e => e.stopPropagation()}>
       {CARDS.map((card, i) => {
         const [value, detail] = reading(card.name, lines[i][POINTS - 1]);
         return (

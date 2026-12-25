@@ -108,7 +108,7 @@ export function ShelfPage() {
     hint = `${files.length} of ${CAPACITY} · click to copy${narrow ? '' : ', or drag into any app'}`;
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: 8, height: 144}} onClick={e => e.stopPropagation()}
+    <div style={{display: 'flex', flexDirection: 'column', gap: 8, height: narrow ? '100%' : 144}} onClick={e => e.stopPropagation()}
       onDragOver={e => {
         if (!heldFiles(e))
           return;
@@ -128,7 +128,7 @@ export function ShelfPage() {
         setDrag(null);
         add(Array.from(e.dataTransfer.files));
       }}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 8, height: 29, flex: 'none'}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 8, minHeight: 29, flex: 'none', flexWrap: 'wrap', rowGap: 8}}>
         <div className="notchfolk-segmented" role="group" aria-label="Shelf">
           {(['clipboard', 'files'] as const).map(name => (
             <button key={name} type="button" aria-pressed={half === name} className={`notchfolk-segment ${half === name ? 'on' : ''}`} onClick={() => api.getState().set({shelf: name})}>

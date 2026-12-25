@@ -274,17 +274,33 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 .notchfolk-header-date { font-size: 13.5px; font-weight: 500; color: rgba(255, 255, 255, 0.94); white-space: nowrap; }
 .notchfolk-scale { position: absolute; inset: 0; transform-origin: 50% 0; }
 .notchfolk-hit { position: absolute; top: 0; left: 50%; transform: translateX(-50%); pointer-events: auto; }
+/* Phone width: the island fills the screen at 1:1, so its type stays real size. The header
+   takes two rows of its own — date and status above, the tab strip scrolling full-width below —
+   instead of squeezing all three into one line where they overlap. */
+.notchfolk-narrow .notchfolk-header { height: 88px; display: grid; padding: 6px 14px 0; gap: 2px 10px;
+  grid-template-columns: 1fr auto; grid-template-rows: 36px 42px;
+  grid-template-areas: "clock status" "tabs tabs"; align-items: center; }
+.notchfolk-narrow .notchfolk-header-clock { grid-area: clock; min-width: 0; }
+.notchfolk-narrow .notchfolk-header-status { grid-area: status; gap: 10px; }
+.notchfolk-narrow .notchfolk-tabs { grid-area: tabs; justify-content: flex-start; padding: 2px 0 4px;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+.notchfolk-narrow .notchfolk-tab { padding: 7px 9px; }
+.notchfolk-narrow .notchfolk-header-date, .notchfolk-narrow .notchfolk-header-time { font-size: 13.5px; }
+.notchfolk-narrow .notchfolk-page { padding: 6px 14px 0; }
 .notchfolk-narrow .notchfolk-cal-meta, .notchfolk-narrow .notchfolk-cal-action svg { display: none; }
-.notchfolk-narrow .notchfolk-header { padding: 4px 12px 0; gap: 6px; }
-.notchfolk-narrow .notchfolk-tab { padding: 5px 7px; }
-.notchfolk-narrow .notchfolk-header-gear, .notchfolk-narrow .notchfolk-header-pin, .notchfolk-narrow .notchfolk-header-bars { display: none; }
-.notchfolk-narrow .notchfolk-header-status { gap: 8px; }
 
-/* Phone width: the island fills the screen at 1:1, so its type stays real size. */
-.notchfolk-narrow .notchfolk-page { padding: 4px 14px 0; }
-.notchfolk-narrow .notchfolk-header-date { font-size: 12.5px; }
-.notchfolk-narrow .notchfolk-header-time { font-size: 12.5px; }
-.notchfolk-narrow .notchfolk-home-card { flex-basis: 132px; padding: 9px; }
-.notchfolk-narrow .notchfolk-home-music { flex-basis: 150px; }
+/* Home on a phone: music and notifications, timer and vitals, then the month full-width. */
+.notchfolk-narrow .notchfolk-home > div { height: auto; }
+.notchfolk-narrow .notchfolk-home > div:nth-child(1) { height: 154px; }
+.notchfolk-narrow .notchfolk-home > div:nth-child(2) { height: 132px; }
+.notchfolk-narrow .notchfolk-home > div:nth-child(3) { height: 150px; }
+.notchfolk-narrow .notchfolk-home-card { flex: 1 1 0; padding: 10px; }
+.notchfolk-narrow .notchfolk-home-month { max-width: 308px; }
+.notchfolk-narrow .notchfolk-home-lines { overflow-wrap: break-word; word-break: normal; }
 .notchfolk-narrow .notchfolk-lyric-line { font-size: 16px; }
-.notchfolk-narrow .notchfolk-track-title { font-size: 16px; }
+.notchfolk-narrow .notchfolk-track-title { font-size: 17px; }
+
+/* The screen's own top bar would peek out either side of the island on a phone; the island's
+   header carries the date and status there instead. */
+@media (max-width: 639px) { .screen-topbar { display: none; } }

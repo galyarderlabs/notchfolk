@@ -78,7 +78,9 @@ const HEIGHT: Partial<Record<Tab, number>> = {home: 302, weather: 290, router: 2
   camera: 196, notifications: 178, devices: 170, reminders: 170, calendar: 190, shelf: 172, apps: 192, phone: 172,
   prayer: 170};
 /** On a phone some pages stack, so they stand taller instead of squeezing. */
-const HEIGHT_NARROW: Partial<Record<Tab, number>> = {prayer: 252, water: 198, router: 244, vitals: 330, apps: 196};
+const HEIGHT_NARROW: Partial<Record<Tab, number>> = {home: 452, music: 264, notifications: 232, focus: 212,
+  reminders: 304, shelf: 244, calendar: 384, water: 332, prayer: 312, weather: 336, router: 368, apps: 304,
+  usage: 212, devices: 232, phone: 412, vitals: 428, camera: 244, system: 368, calories: 304, terminal: 234, call: 304};
 
 const slide = {
   enter: (dir: number) => ({opacity: 0, x: dir * 48}),
@@ -112,7 +114,7 @@ export function Expanded() {
   }, [tab]);
 
   return (
-    <div className={narrow ? 'notchfolk-narrow' : undefined} style={{width: narrow ? Math.min(480, room - 16) : 760, height: height + 46, display: 'flex', flexDirection: 'column'}}>
+    <div className={narrow ? 'notchfolk-narrow' : undefined} style={{width: narrow ? Math.min(480, room - 16) : 760, height: height + (narrow ? 88 : 46), display: 'flex', flexDirection: 'column'}}>
       <div className="notchfolk-header">
         <span className="notchfolk-header-clock">
           <Ring size={17} width={2.6} value={timer.started ? timerShare(timer) : 0.82}
