@@ -81,7 +81,8 @@ float moon(vec2 m) {
 // The isle is its own name: a lighthouse for the I, then the letters, on a low bank with palms at its ends.
 // All of it is measured in the letters' height, from the middle of their foot.
 uniform float uLong;    // how long the letters are for their height; less on a narrow window, where they stand condensed
-uniform float uShift;   // how far right of the middle the isle stands, in windows; on a narrow window its lighthouse keeps the left edge and the word runs off the right, as Isle's does
+uniform float uShift;
+uniform float uNarrow;   // 1 on a narrow window: bolder letters, a radial lamp glow instead of beams   // how far right of the middle the isle stands, in windows; on a narrow window its lighthouse keeps the left edge and the word runs off the right, as Isle's does
 const float FOOT = .055;
 vec2 tower() { return vec2(.24 - .5 * uLong, FOOT); }
 float ground(float x) {
@@ -131,7 +132,23 @@ vec3 isle(vec2 p) {
   if (g.y >= .035 && g.y < .165 && abs(g.x) < .075) return vec3(1., 1., 0.);
   if (g.y >= .165 && g.y < .26 && abs(g.x) < .11 * (1. - (g.y - .165) / .1)) return vec3(1., .12, 0.);
   vec2 l = vec2(p.x / uLong + .5, 1. - (p.y - FOOT));
-  if (l.x > 0. && l.x < 1. && l.y > 0. && l.y < 1. && texture(uLetters, l).r > .5) {
+  float ink = 0.;
+  if (l.x > -.05 && l.x < 1.05 && l.y > -.05 && l.y < 1.05) {
+    ink = texture(uLetters, clamp(l, 0., 1.)).r;
+    if (uNarrow > .5) {
+      // Nine condensed letters read thin beside Isle's four; dilate the strokes until they carry the same mass.
+      vec2 d = vec2(.004, .010);
+      ink = max(ink, texture(uLetters, clamp(l + vec2(d.x, 0.), 0., 1.)).r);
+      ink = max(ink, texture(uLetters, clamp(l - vec2(d.x, 0.), 0., 1.)).r);
+      ink = max(ink, texture(uLetters, clamp(l + vec2(0., d.y), 0., 1.)).r);
+      ink = max(ink, texture(uLetters, clamp(l - vec2(0., d.y), 0., 1.)).r);
+      ink = max(ink, texture(uLetters, clamp(l + d, 0., 1.)).r);
+      ink = max(ink, texture(uLetters, clamp(l - d, 0., 1.)).r);
+      ink = max(ink, texture(uLetters, clamp(l + vec2(d.x, -d.y), 0., 1.)).r);
+      ink = max(ink, texture(uLetters, clamp(l + vec2(-d.x, d.y), 0., 1.)).r);
+    }
+  }
+  if (l.x > 0. && l.x < 1. && l.y > 0. && l.y < 1. && ink > .5) {
     // Light runs along them, as a swell would.
     float swell = sin(p.x * 1.7 - uTime * .9 + sin(p.y * 2. + uTime * .5) * .7);
     return vec3(1., clamp(.82 + .10 * p.y + .12 * swell, .2, 1.), .8);
@@ -155,6 +172,10 @@ float lamp(vec2 p) {
     lit += step(0., s) * smoothstep(open, open * .25, abs(q.y)) * exp(-max(s, 0.) / reach * 3.2) * mix(.5, 1., mine) * smoothstep(0., .25, abs(across));
   }
   float flash = pow(abs(towards), 10.);
+  if (uNarrow > .5)
+    // On a phone the turning beams read as one hard yellow line through the word; upstream's lamp
+    // is a radial glow around the light, so there the glow is all there is.
+    return exp(-r * 3.4) * 1.15 + exp(-r * 10.) * 1.1;
   return lit * .85 + exp(-r * 10.) * 1.1 + flash * exp(-r * 2.4) * .8;
 }
 vec4 above(vec2 p) {
