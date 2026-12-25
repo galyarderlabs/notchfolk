@@ -4,17 +4,17 @@ import {Ascii} from '../Ascii';
 import {Reveal} from '../Reveal';
 import {Opening} from '../Type';
 
-/** Measured with Notchfolk 1.8.0 on Linux; see the README's resource usage notes. */
+/** Measured on Ubuntu 24.04, GNOME 46, version 1.0.0; see docs/how-it-works.md. */
 const COSTS = [
-  {value: '0%', label: 'of your CPU while idle, on GNOME'},
-  {value: '11 MB', label: 'of memory, measured with Notchfolk 1.8.0 on Linux'},
-  {value: '0', label: 'frames drawn while closed and idle'},
+  {value: '0%', label: 'CPU while idle: it wakes for real events and deadlines only'},
+  {value: '~10+10 MB', label: 'resident: the notchfolkd service plus the extension inside GNOME Shell'},
+  {value: '0', label: 'frames drawn while closed and idle; the clock wakes once a minute'},
 ];
 
 const PROMISES: {art: keyof typeof ARTS; title: string; body: string}[] = [
-  {art: 'lock', title: 'Private', body: 'No server, no telemetry. Your clipboard, reminders and chats stay on your computer.'},
+  {art: 'lock', title: 'Private', body: 'No server, no telemetry. Clipboard, reminders, water, calories and chats stay in ~/.local/share/notchfolk.'},
   {art: 'run', title: 'In your control', body: 'You see every command in full, and nothing changes until you press Run.'},
-  {art: 'code', title: 'Open source', body: 'GPL-3.0, every line of it on GitHub, for anyone to read, change and share.'},
+  {art: 'router', title: 'Yours to extend', body: 'An MCP server with scoped keys lets your other agents read and write Notchfolk data; GPL-3.0-or-later, every line on GitHub.'},
 ];
 
 /** What Notchfolk costs a computer, and what it keeps to itself. */
@@ -22,7 +22,7 @@ export function Light() {
   return (
     <section id="light" className="wrap section">
       <Opening lead="Light enough" dim="to forget it’s there.">
-        Closed, it is a clock that costs nothing. <a className="link" href={`${REPO}#resource-usage`}>How it is measured</a>.
+        Closed, it is a clock that costs nothing. Measured on Ubuntu 24.04 with GNOME 46 (v1.0.0). <a className="link" href={`${REPO}/blob/main/docs/how-it-works.md#resource-usage`}>How it is measured</a>.
       </Opening>
       <Reveal className="mt-12 sm:mt-16">
         <ul className="facts panel">

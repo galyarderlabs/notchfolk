@@ -13,6 +13,10 @@ const TRY: {icon: string; label: string; act: (s: NotchfolkStore) => void}[] = [
   {icon: 'notchfolk-claude', label: 'Claude Code asks', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
   {icon: 'notchfolk-lyrics', label: 'Sing along', act: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
   {icon: 'notchfolk-video-symbolic', label: 'Meeting in 5', act: s => s.showAlert('meeting')},
+  {icon: 'notchfolk-sun-symbolic', label: 'Weather in Bogor', act: s => s.open('weather')},
+  {icon: 'notchfolk-moon', label: 'Next prayer', act: s => s.open('prayer')},
+  {icon: 'notchfolk-coffee-symbolic', label: 'Log water', act: s => s.open('water')},
+  {icon: 'notchfolk-globe', label: 'Router & MCP', act: s => s.open('router')},
   {icon: 'notchfolk-bolt', label: 'Plug in', act: s => s.showAlert('charging')},
 ];
 
@@ -30,7 +34,7 @@ export function Demo() {
       <Reveal><Screen wallpaper="dawn"><Island areaHeight={372} /></Screen></Reveal>
       <Reveal className="mt-7 flex flex-col items-center gap-5 text-center">
         <p data-quiet className="text-[15px] text-soft">
-          <span className="font-semibold text-foam">This is the real island.</span>{' '}
+          <span className="font-semibold text-foam">This is the real island, with demo data.</span>{' '}
           <span className="[@media(hover:none)]:hidden">Rest your pointer on it.</span><span className="hidden [@media(hover:none)]:inline">Tap it.</span>
         </p>
         <div className="flex flex-wrap justify-center gap-2">

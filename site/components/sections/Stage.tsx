@@ -22,13 +22,13 @@ async function until(done: () => boolean, alive: () => boolean) {
 
 const ALERTS: [AlertKind, Record<string, unknown>?][] = [
   ['meeting'],
-  ['notification', {title: 'Ana', body: 'Lunch at 12? I booked the place by the park.', action: 'Reply', badge: 'mail'}],
+  ['notification', {title: 'Raka · Telegram', body: 'Invoice received, thanks!', action: 'Reply', badge: 'chat'}],
   ['bluetooth'],
   ['charging'],
-  ['reminder', {text: 'Send the launch notes to Ana'}],
+  ['reminder', {text: 'Halfway to your water goal: 1.0 of 2.0 L'}],
   ['caps'],
 ];
-const DAY: Tab[] = ['home', 'focus', 'reminders', 'calendar', 'shelf', 'notifications', 'usage'];
+const DAY: Tab[] = ['home', 'weather', 'prayer', 'water', 'calories', 'focus', 'calendar', 'router', 'vitals', 'usage'];
 
 const SLIDES: Slide[] = [
   {key: 'music', label: 'Music', icon: 'notchfolk-lyrics', wallpaper: 'dawn', ms: 9000,
@@ -54,7 +54,7 @@ const SLIDES: Slide[] = [
         api.getState().open('call');
     }},
   {key: 'agents', label: 'Agents', icon: 'notchfolk-terminal-symbolic', wallpaper: 'deep', ms: 11000,
-    title: 'Your agents ask. You answer here.', body: 'Claude Code and Codex: Deny, Allow or Always, without leaving your work.',
+    title: 'Your agents ask. You answer here.', body: 'Claude Code, Codex and friends ask through approvals; outside agents reach Notchfolk over its MCP server, scope by scope.',
     run: async (api, alive) => {
       for (let i = 0; alive(); i++) {
         api.getState().showAlert('approval', i % 2 ? {project: 'api', agent: 'Codex', command: 'npm run build'} : {project: 'shop', agent: 'Claude Code', command: 'git push origin main'});
@@ -81,7 +81,7 @@ const SLIDES: Slide[] = [
         api.getState().runCard();
     }},
   {key: 'day', label: 'Your day', icon: 'notchfolk-calendar', wallpaper: 'dawn', ms: 18500,
-    title: 'Your whole day, one hover away.', body: 'A timer, reminders, calendar, clipboard, notifications and AI usage. A page each, and Home for all of it.',
+    title: 'Your whole day, one hover away.', body: 'Weather in Bogor, the next prayer, water and calories, focus, calendar, your router and vitals. A page each, Home for all of it. Demo data.',
     run: async (api, alive) => {
       const s = api.getState();
       s.set({timer: {...s.timer, running: true, started: true}});

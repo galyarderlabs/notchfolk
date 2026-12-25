@@ -10,8 +10,8 @@ import {CLIPS, FILES, NOTIFICATIONS, REMINDERS, TRACKS, type CalEvent, type Clip
 import type {ColorName, ShapeName} from '@/lib/bot';
 
 export type Presentation = 'compact' | 'peek' | 'expanded' | 'voice';
-export type Tab = 'call' | 'home' | 'music' | 'notifications' | 'focus' | 'reminders' | 'shelf' | 'calendar' | 'devices' | 'usage' | 'system';
-export const TAB_ORDER: Tab[] = ['call', 'home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'calendar', 'devices', 'usage', 'system'];
+export type Tab = 'call' | 'home' | 'music' | 'notifications' | 'focus' | 'reminders' | 'shelf' | 'terminal' | 'calendar' | 'calories' | 'water' | 'prayer' | 'weather' | 'usage' | 'router' | 'apps' | 'phone' | 'devices' | 'vitals' | 'camera' | 'system';
+export const TAB_ORDER: Tab[] = ['call', 'home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calendar', 'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera', 'system'];
 
 export type AlertKind = 'volume' | 'brightness' | 'caps' | 'charging' | 'unplugged' | 'battery-low' | 'full' | 'bluetooth' |
   'offline' | 'reminder' | 'meeting' | 'notification' | 'approval' | 'agent-done' | 'pomodoro' | 'usage' | 'recording' |
@@ -92,8 +92,8 @@ export type NotchfolkState = {
   engine: Engine;
 };
 
-export type Engine = 'Claude Code' | 'Codex' | 'Grok' | 'Antigravity' | 'Pi';
-export const ENGINES: Engine[] = ['Claude Code', 'Codex', 'Grok', 'Antigravity', 'Pi'];
+export type Engine = 'Claude Code' | 'Codex' | 'Grok' | 'Hermes' | 'Oh My Pi' | 'opencode' | 'Mistral Vibe' | 'Antigravity';
+export const ENGINES: Engine[] = ['Claude Code', 'Codex', 'Grok', 'Hermes', 'Oh My Pi', 'opencode', 'Mistral Vibe', 'Antigravity'];
 
 type Actions = {
   set: (partial: Partial<NotchfolkState> | ((s: NotchfolkState) => Partial<NotchfolkState>)) => void;
@@ -421,7 +421,7 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
 
 type Script = {steps: string[]; reply: string; card?: VoiceCard; onStep?: Record<number, (s: NotchfolkStore) => void>};
 
-export const IDEAS = ['Play some jazz', 'Why is my laptop slow?', 'Install VLC', 'Putar lagu santai'];
+export const IDEAS = ['Catat minum 250 ml', 'Kenapa laptopku lemot?', 'Install VLC', 'Putar lagu santai', 'Split Firefox and VS Code 50/50'];
 
 function scriptFor(text: string, engine: Engine): Script {
   const t = text.toLowerCase();
@@ -457,6 +457,11 @@ function scriptFor(text: string, engine: Engine): Script {
       reply: 'Playing jazz on Spotify, at 30% volume.',
       onStep: {2: s => s.set({playing: true, track: 1, pos0: 0, posAt: Date.now()}), 3: s => s.set({volume: 0.3})},
     };
+  if (/minum|water|dzuhur|prayer|shalat/.test(t))
+    return {steps: ['Mencatat 250 ml air', 'Mengecek jadwal shalat Bogor'], reply: 'Tercatat: 1,0 dari 2,0 L hari ini. Dzuhur berikutnya 11:52, sekitar 2 jam lagi. (Demo data.)',
+      onStep: {0: s => s.open('water')}};
+  if (/split|side by side|50\/50/.test(t))
+    return {steps: ['Finding Firefox and VS Code', 'Putting them side by side'], reply: 'Firefox left, VS Code right, 50/50. (Demo.)'};
   if (/dark|gelap/.test(t))
     return {steps: ['Switching to the dark style'], reply: 'Done. Your desktop is dark now.'};
   if (/cv|file|find|cari/.test(t))
