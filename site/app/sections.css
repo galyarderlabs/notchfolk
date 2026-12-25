@@ -1,0 +1,43 @@
+/* Assistant: the asks beside the screen. The one asked fills in, a dot at a time, and the lamp lights its prompt. */
+.ask { --hot: #0d2540; display: block; width: 100%; padding: 18px 20px 21px; text-align: left; }
+.ask-line { display: flex; gap: 0.7em; font: 600 16px/1.45 var(--mono); letter-spacing: -0.03em; color: #bccfda; transition: color 170ms steps(3); }
+.ask-line > :first-child { color: #3f93b4; }
+.ask:hover .ask-line { color: #f1fbf7; }
+.ask[aria-pressed="true"] { --edge: #8fcbd8; --hot: #0f2f4e; }
+.ask[aria-pressed="true"]::after { --dots: 4; }
+.ask[aria-pressed="true"] .ask-line { color: #f1fbf7; }
+.ask[aria-pressed="true"] .ask-line > :first-child { color: #ffc46b; }
+.ask[aria-pressed="true"] .ask-line > :last-child::after { content: ""; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.3em; vertical-align: -0.18em; background: #ffc46b; animation: caret 1.1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+/* Its desktop is narrow, so it looks at the part of the picture with the isle and the sun, below the open island. */
+.talk .wallpaper { background-position: 100% 0; }
+
+/* Pages: a card's picture stands on its own ground, and the pointer fills the card. */
+.page { --hot: #0a1c30; display: flex; flex-direction: column; width: 100%; height: 100%; padding: clamp(14px, 1.7vw, 24px); text-align: left; }
+.page-name { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 clamp(14px, 1.25vw, 16px)/1.3 var(--mono); letter-spacing: -0.03em; color: #f1fbf7; }
+.page-go { color: #3f93b4; transition: color 170ms steps(3), translate 170ms steps(3); }
+@media (max-width: 359px) { .page-go { display: none; } }
+.page:hover .page-go { color: #f1fbf7; translate: 3px 0; }
+
+/* Numbers in a row, a line between each two. */
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.facts > li { padding: clamp(22px, 3vw, 40px) clamp(10px, 2vw, 28px); text-align: center; border: 0 solid #143c5f; }
+.facts > li:nth-child(even) { border-left-width: 1px; }
+.facts > li:nth-child(n + 3) { border-top-width: 1px; }
+@media (min-width: 1024px) {
+  .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .facts > li:nth-child(n) { border-width: 0 0 0 1px; }
+  .facts > li:first-child { border-width: 0; }
+}
+
+/* The panel round them is the first question's line. */
+.faqs > .faq:first-child { border-top: 0; }
+
+/* A step's number, as a key. */
+.step { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none; font: 600 14px/1 var(--mono); color: #8fcbd8; }
+
+.code { padding: 2px 6px; background: #0d2540; font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; box-decoration-break: clone; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ask[aria-pressed="true"] .ask-line > :last-child::after { animation: none; }
+}

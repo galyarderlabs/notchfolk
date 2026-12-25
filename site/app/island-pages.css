@@ -1,0 +1,180 @@
+/* ---------- The island's list pages (after gnome-extension/stylesheet.css) ---------- */
+
+.notchfolk-btn-small { padding: 6px; }
+/* A page's last button sits right under the header's gear. */
+.notchfolk-under-gear { margin-right: -5px; }
+.notchfolk-icon-empty { color: rgba(255, 255, 255, 0.35); padding-bottom: 4px; box-sizing: content-box; }
+.notchfolk-glass .notchfolk-icon-empty { color: rgba(255, 255, 255, 0.56); }
+.notchfolk-glass .notchfolk-empty-hint { color: rgba(255, 255, 255, 0.7); }
+
+/* A field in the island shows its caret alone. */
+.notchfolk-shelf-field input:focus-visible, .notchfolk-rem-input:focus-visible { outline: none; }
+.notchfolk-shelf-field:focus-within { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+
+/* A list that scrolls without a scrollbar, fading at an end only while there is more past it. */
+.notchfolk-scroll { position: relative; min-height: 0; min-width: 0; scrollbar-width: none; --from: 0px; --to: 0px; }
+.notchfolk-scroll::-webkit-scrollbar { display: none; }
+.notchfolk-scroll-y { overflow-x: hidden; overflow-y: auto; mask-image: linear-gradient(transparent, #000 var(--from), #000 calc(100% - var(--to)), transparent); }
+.notchfolk-scroll-x { overflow-x: auto; overflow-y: hidden; mask-image: linear-gradient(90deg, transparent, #000 var(--from), #000 calc(100% - var(--to)), transparent); }
+.notchfolk-scroll[data-before] { --from: var(--fade); }
+.notchfolk-scroll[data-after] { --to: var(--fade); }
+
+/* Shelf */
+.notchfolk-segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--channel); flex: none; }
+.notchfolk-segment { font-size: 12px; font-weight: 600; line-height: 17px; padding: 3px 10px; border-radius: 999px; color: rgba(255, 255, 255, 0.6);
+  display: inline-flex; align-items: center; transition: background-color 120ms, color 120ms; }
+.notchfolk-segment:hover { color: #fff; background-color: rgba(255, 255, 255, 0.05); }
+.notchfolk-segment.on { color: #fff; background: var(--segment); box-shadow: var(--segment-shade); }
+.notchfolk-segmented-icons .notchfolk-segment { padding: 5px 7px; color: #fff; }
+.notchfolk-segmented-icons .notchfolk-segment > span { transition: opacity 120ms; }
+.notchfolk-segmented-icons.chosen .notchfolk-segment:not(.on):not(:hover) > span { opacity: 0.51; }
+.notchfolk-glass .notchfolk-segment { color: rgba(255, 255, 255, 0.73); }
+.notchfolk-glass .notchfolk-segment.on, .notchfolk-glass .notchfolk-segmented-icons .notchfolk-segment { color: #fff; }
+.notchfolk-shelf-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 29px; font-size: 12px; padding: 0 12px; border-radius: 999px; background: var(--card); }
+.notchfolk-shelf-field input { flex: 1; min-width: 0; }
+.notchfolk-shelf-field input::placeholder { color: rgba(255, 255, 255, 0.45); }
+.notchfolk-glass .notchfolk-shelf-field input::placeholder { color: rgba(255, 255, 255, 0.72); }
+.notchfolk-shelf-hint { flex: 1; min-width: 0; text-align: right; font-size: 12px; color: var(--dim); transition: color 180ms; }
+.notchfolk-shelf-hint.active { color: #fff; font-weight: 600; }
+
+.notchfolk-clips { display: flex; gap: 8px; position: relative; width: max-content; }
+.notchfolk-clip { position: relative; width: 140px; height: 107px; flex: none; border-radius: 12px; background: var(--card); overflow: hidden; transition: background-color 120ms; }
+.notchfolk-clip:hover { background-color: var(--card-hover); }
+.notchfolk-clip.chosen::after { content: ''; position: absolute; inset: 0; border: 2px solid #fff; border-radius: 12px; pointer-events: none; }
+/* The whole card copies; its own buttons lie over that one. */
+.notchfolk-clip-hit { position: absolute; inset: 0; border-radius: 12px; }
+.notchfolk-clip-hit:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.notchfolk-clip-body, .notchfolk-clip-head, .notchfolk-clip-picture, .notchfolk-clip-size, .notchfolk-clip-flash { pointer-events: none; }
+.notchfolk-clip-head { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 5px; padding: 9px 11px; font-size: 12px; line-height: 16px; }
+.notchfolk-clip-app { flex: 1; min-width: 0; color: rgba(255, 255, 255, 0.6); transition: opacity 120ms; }
+.notchfolk-clip-age { flex: none; color: rgba(255, 255, 255, 0.5); transition: opacity 120ms; }
+.notchfolk-glass .notchfolk-clip-app { color: rgba(255, 255, 255, 0.76); }
+.notchfolk-glass .notchfolk-clip-age { color: rgba(255, 255, 255, 0.67); }
+.notchfolk-clip-image .notchfolk-clip-head { inset: 6px auto auto 6px; padding: 3px 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); }
+.notchfolk-clip-image .notchfolk-clip-age { color: #fff; }
+.notchfolk-clip-body { position: absolute; inset: 0; padding: 30px 12px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 15px; overflow-wrap: anywhere; }
+.notchfolk-clip-code { font-family: var(--mono); font-size: 11.5px; }
+.notchfolk-clip-host { font-size: 13px; font-weight: 700; line-height: 17px; }
+.notchfolk-clip-file { font-weight: 600; padding-top: 4px; }
+.notchfolk-clip-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.notchfolk-clip-size { position: absolute; left: 6px; bottom: 6px; padding: 2px 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-size: 11px; line-height: 14px; font-weight: 600; font-feature-settings: "tnum"; }
+.notchfolk-clip-actions { position: absolute; right: 0; top: 0; display: flex; gap: 4px; padding: 7px; opacity: 0; visibility: hidden; transition: opacity 120ms, visibility 120ms; }
+.notchfolk-clip-actions button { padding: 4px; border-radius: 999px; background: #3a3a3c; display: inline-flex; transition: background-color 120ms; }
+.notchfolk-clip-actions button:hover { background: #4a4a4c; }
+.notchfolk-glass .notchfolk-clip-actions button { background: rgba(28, 28, 30, 0.78); }
+.notchfolk-glass .notchfolk-clip-actions button:hover { background: rgba(58, 58, 60, 0.88); }
+.notchfolk-clip:hover .notchfolk-clip-actions, .notchfolk-clip:focus-within .notchfolk-clip-actions { opacity: 1; visibility: visible; }
+/* The name and the age make way for them. */
+.notchfolk-clip:not(.notchfolk-clip-image):is(:hover, :focus-within) :is(.notchfolk-clip-app, .notchfolk-clip-age) { opacity: 0; }
+.notchfolk-clip-flash { position: absolute; inset: 0; background: rgba(28, 28, 30, 0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 700; }
+.notchfolk-glass .notchfolk-clip-flash { background: rgba(20, 20, 26, 0.9); }
+
+.notchfolk-shelf-files { position: relative; height: 100%; border-radius: 16px; }
+.notchfolk-zone { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity 180ms; }
+.notchfolk-zone rect { fill: rgba(255, 255, 255, 0.025); stroke: rgba(255, 255, 255, 0.22); stroke-dasharray: 4 3; transition: fill 180ms, stroke 180ms; }
+.notchfolk-zone.shown { opacity: 1; }
+.notchfolk-zone.near rect { fill: rgba(255, 255, 255, 0.035); stroke: rgba(255, 255, 255, 0.35); }
+.notchfolk-zone.over rect { fill: rgba(255, 255, 255, 0.06); stroke: rgba(255, 255, 255, 0.65); }
+.notchfolk-zone.refused rect { stroke: rgba(255, 92, 92, 0.6); }
+.notchfolk-zone-light { position: absolute; inset: 0; border-radius: 16px; pointer-events: none; opacity: 0; transition: opacity 180ms;
+  background: radial-gradient(55% 130% at 50% 130%, rgba(110, 122, 255, 0.45), rgba(138, 92, 255, 0.12) 55%, transparent); }
+.notchfolk-zone.over:not(.refused) + .notchfolk-zone-light { opacity: 1; }
+.notchfolk-tiles { position: relative; display: flex; gap: 6px; padding: 1.5px 1px 0; }
+.notchfolk-shelf-tile { position: relative; width: 84px; flex: 0 1 auto; border-radius: 14px; transition: background-color 120ms; }
+.notchfolk-shelf-tile:hover { background: #1c1c1e; }
+.notchfolk-glass .notchfolk-shelf-tile:hover { background: rgba(255, 255, 255, 0.1); }
+.notchfolk-tile-copy { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 6px 0; cursor: grab; border-radius: 14px; }
+.notchfolk-tile-copy:active { cursor: grabbing; }
+.notchfolk-tile-copy:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.notchfolk-tile-frame { position: relative; width: 52px; height: 52px; margin-top: 6px; display: flex; align-items: center; justify-content: center; }
+.notchfolk-tile-frame img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: #2c2c2e; }
+.notchfolk-tile-name { font-size: 12px; line-height: 15px; width: 76px; height: 30px; display: flex; align-items: center; justify-content: center; text-align: center; overflow-wrap: anywhere; }
+.notchfolk-tile-remove { position: absolute; right: 10px; top: 6px; width: 18px; height: 18px; border-radius: 9px; background: #3a3a3c; display: flex; align-items: center; justify-content: center; transition: background-color 120ms; }
+.notchfolk-tile-remove:hover { background: #5a5a5e; }
+.notchfolk-tile-copied { position: absolute; inset: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; }
+
+/* Notifications */
+.notchfolk-dnd.on { color: #000; background-color: #fff; }
+.notchfolk-dnd.on:hover { background-color: #e6e6e6; }
+.notchfolk-glass .notchfolk-dnd.on { color: #fff; background-color: #3584e4; }
+.notchfolk-glass .notchfolk-dnd.on:hover { background-color: #4a90e8; }
+.notchfolk-notification-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--row); transition: background-color 120ms; }
+.notchfolk-notification-row:hover { background: var(--row-hover); }
+.notchfolk-notification-line { display: flex; gap: 8px; font-size: 13px; line-height: 20px; }
+.notchfolk-notification-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+.notchfolk-notification-actions .notchfolk-pill-small { font-size: 11px; line-height: 14px; padding: 3px 10px; }
+.notchfolk-notification-corner { position: relative; flex: none; min-width: 26px; padding-left: 8px; font-size: 12px; line-height: 20px; text-align: right; color: rgba(255, 255, 255, 0.46); }
+.notchfolk-glass .notchfolk-notification-corner { color: rgba(255, 255, 255, 0.64); }
+.notchfolk-notification-corner > * { transition: opacity 120ms; }
+/* Above the time: fading, that one makes its own layer and would take the click. */
+.notchfolk-dismiss { position: absolute; z-index: 1; right: 0; top: 1px; padding: 4px; border-radius: 999px; background: #3a3a3c; color: rgba(255, 255, 255, 0.7); display: inline-flex; opacity: 0; }
+.notchfolk-glass .notchfolk-dismiss { background: rgba(255, 255, 255, 0.2); color: rgba(255, 255, 255, 0.8); }
+.notchfolk-notification-row:hover .notchfolk-dismiss, .notchfolk-dismiss:focus-visible { opacity: 1; }
+.notchfolk-notification-row:hover .notchfolk-dismiss + span, .notchfolk-dismiss:focus-visible + span { opacity: 0; }
+
+/* Reminders */
+.notchfolk-reminders-title { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; color: #ff9f0a; }
+.notchfolk-glass .notchfolk-reminders-title { color: #fff; }
+.notchfolk-rem-row { display: flex; align-items: flex-start; gap: 10px; min-height: 24px; }
+.notchfolk-check { width: 18px; height: 18px; border-radius: 9px; border: 1.5px solid rgba(255, 255, 255, 0.32); margin-top: 3px; flex: none; display: flex; align-items: center; justify-content: center; transition: border-color 160ms; }
+button.notchfolk-check:hover { border-color: rgba(255, 255, 255, 0.6); }
+.notchfolk-check.faint { border-color: rgba(255, 255, 255, 0.14); }
+.notchfolk-check.on, button.notchfolk-check.on:hover { border-color: #ff9f0a; }
+.notchfolk-check-dot { width: 10px; height: 10px; border-radius: 5px; background: #ff9f0a; transform: scale(0); transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.notchfolk-check.on .notchfolk-check-dot { transform: scale(1); }
+.notchfolk-glass .notchfolk-check { border-color: rgba(255, 255, 255, 0.46); }
+.notchfolk-glass .notchfolk-check.faint { border-color: rgba(255, 255, 255, 0.22); }
+.notchfolk-glass .notchfolk-check.on, .notchfolk-glass button.notchfolk-check.on:hover { border-color: #fff; }
+.notchfolk-glass .notchfolk-check-dot { background: #fff; }
+.notchfolk-rem-line { flex: 1; min-width: 0; min-height: 24px; display: flex; align-items: center; gap: 6px; padding-right: 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.notchfolk-glass .notchfolk-rem-line { border-color: rgba(255, 255, 255, 0.16); }
+.notchfolk-rem-line.new { border-color: transparent; }
+.notchfolk-rem-text { flex: 1; min-width: 0; font-size: 13px; line-height: 17px; padding: 3px 0; overflow-wrap: anywhere; transition: color 200ms; }
+/* The strike runs through every line of a long one, from its start. */
+.notchfolk-rem-text > span { background: linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) 0 55% / 0 1.5px no-repeat; transition: background-size 180ms ease-out; }
+.notchfolk-rem-text.done { color: rgba(255, 255, 255, 0.38); }
+.notchfolk-glass .notchfolk-rem-text.done { color: rgba(255, 255, 255, 0.58); }
+.notchfolk-rem-text.done > span { background-size: 100% 1.5px; }
+.notchfolk-rem-remove { padding: 3px; border-radius: 999px; color: rgba(255, 255, 255, 0.5); display: inline-flex; opacity: 0; transition: opacity 120ms, color 120ms, background-color 120ms; }
+.notchfolk-rem-row:hover .notchfolk-rem-remove, .notchfolk-rem-remove:focus-visible { opacity: 1; }
+.notchfolk-rem-remove:hover { color: #fff; background-color: rgba(255, 255, 255, 0.1); }
+.notchfolk-rem-input { font-size: 13px; line-height: 17px; flex: 1; min-width: 0; }
+.notchfolk-rem-input::placeholder { color: rgba(255, 255, 255, 0.45); }
+.notchfolk-glass .notchfolk-rem-input::placeholder { color: rgba(255, 255, 255, 0.72); }
+
+/* Devices */
+.notchfolk-bluetooth.notchfolk-btn-round { background-color: #0a84ff; }
+.notchfolk-bluetooth.notchfolk-btn-round:hover { background-color: #3b9dff; }
+.notchfolk-bluetooth.off, .notchfolk-bluetooth.off:hover { background-color: var(--button); }
+.notchfolk-device { display: flex; align-items: center; gap: 10px; height: 42px; flex: none; padding: 0 12px 0 7px; border-radius: 12px; background: var(--event); }
+.notchfolk-device-tile { width: 28px; height: 28px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: center; flex: none; }
+.notchfolk-device-status { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 14px; color: var(--dim); }
+.notchfolk-device-status::before { content: ''; width: 6px; height: 6px; border-radius: 3px; background: #30d158; }
+.notchfolk-device.low .notchfolk-device-status { color: #ff453a; }
+.notchfolk-device.low .notchfolk-device-status::before { background: #ff453a; }
+.notchfolk-glass .notchfolk-device.low .notchfolk-device-status { color: #ff968d; }
+
+/* Usage */
+.notchfolk-usage-plan { font-size: 11px; line-height: 14px; font-weight: 600; padding: 1px 7px; border-radius: 99px; color: rgba(255, 255, 255, 0.7); background: rgba(255, 255, 255, 0.1); }
+.notchfolk-glass .notchfolk-usage-plan { color: rgba(255, 255, 255, 0.8); background: rgba(255, 255, 255, 0.14); }
+.notchfolk-usage-track { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.notchfolk-glass .notchfolk-usage-track { background: rgba(255, 255, 255, 0.16); }
+.notchfolk-usage-fill { height: 100%; border-radius: 3px; transform-origin: 0 50%; animation: notchfolk-fill 500ms cubic-bezier(0.33, 1, 0.68, 1) both; }
+@keyframes notchfolk-fill { from { transform: scaleX(0); } }
+.notchfolk-usage-dot { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); transition: height 200ms, background-color 200ms; position: relative; }
+.notchfolk-usage-dot::after { content: ''; position: absolute; inset: -3px -8px; }
+.notchfolk-usage-dot:hover { background: rgba(255, 255, 255, 0.45); }
+.notchfolk-usage-dot.on { height: 16px; background: #fff; }
+
+/* System */
+.notchfolk-system-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px 10px 7px; line-height: 15px; }
+.notchfolk-system-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
+.notchfolk-system-value { font-size: 16px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.notchfolk-system-detail { font-size: 11px; font-weight: 500; line-height: 14px; min-height: 14px; color: var(--dim); }
+.notchfolk-glass .notchfolk-system-name, .notchfolk-glass .notchfolk-system-detail { color: rgba(255, 255, 255, 0.72); }
+.notchfolk-system-graph { flex: 1; min-height: 0; width: 100%; margin-top: 4px; overflow: hidden; color: var(--line); }
+.notchfolk-glass .notchfolk-system-graph { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .notchfolk-usage-fill { animation: none; }
+}

@@ -1,53 +1,58 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Galyarder Labs
+import {Sea} from '@/components/Sea';
+import {NotchfolkProvider} from '@/components/island/Island';
+import {Nav} from '@/components/sections/Nav';
+import {Hero} from '@/components/sections/Hero';
+import {Demo} from '@/components/sections/Demo';
+import {Look} from '@/components/sections/Look';
+import {Stage} from '@/components/sections/Stage';
+import {Assistant} from '@/components/sections/Assistant';
+import {Pages} from '@/components/sections/Pages';
+import {Light} from '@/components/sections/Light';
+import {Install} from '@/components/sections/Install';
+import {Faq} from '@/components/sections/Faq';
+import {Closing} from '@/components/sections/Closing';
+import {Footer} from '@/components/sections/Footer';
+import {RELEASE, REPO, SITE} from '@/lib/site';
 
-import {assetPath} from '../lib/paths';
-import {RELEASE} from '../lib/release.server';
-import {SiteHeader} from '../components/landing/SiteHeader';
-import {HeroSection} from '../components/landing/HeroSection';
-import {HeroDemo} from '../components/landing/HeroDemo';
-import {LookFeaturesDemo} from '../components/landing/LookFeaturesDemo';
-import {AssistantSection} from '../components/landing/AssistantSection';
-import {PagesSection} from '../components/landing/PagesSection';
-import {PagesDemo} from '../components/landing/PagesDemo';
-import {CraftSection} from '../components/landing/CraftSection';
-import {InstallSection} from '../components/landing/InstallSection';
-import {InstallActions} from '../components/landing/InstallActions';
-import {FaqSection} from '../components/landing/FaqSection';
-import {ClosingFooter} from '../components/landing/ClosingFooter';
-
-const JSON_LD = {
+/** What Notchfolk is, for search engines: a free app for GNOME on Linux . No ratings or reviews, as there are none to give. */
+const SOFTWARE = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Notchfolk',
+  alternateName: ['Notchfolk for GNOME'],
+  description: 'Free, open-source dynamic island for the top of your screen, on Linux with GNOME Shell 46 to 51: music with synced lyrics, calls, notifications, a focus timer, a clipboard and an AI assistant.',
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Linux (GNOME Shell 46–51)',
   softwareVersion: RELEASE.version,
-  datePublished: RELEASE.published,
-  downloadUrl: RELEASE.url,
-  image: `https://galyarderlabs.github.io${assetPath('images/banner.png')}`,
   offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
   license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+  url: SITE,
+  downloadUrl: RELEASE.download,
+  image: `${SITE}og.png`,
+  screenshot: `${SITE}og.png`,
+  author: {'@type': 'Organization', name: 'Galyarder Labs', url: 'https://github.com/galyarderlabs'},
+  sameAs: [REPO],
 };
 
-export default function Home() {
+export default function Page() {
   return (
-    <>
-      <SiteHeader />
-      <main className="landing-main">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{__html: JSON.stringify(JSON_LD)}}
-        />
-        <HeroSection demo={<HeroDemo />} />
-        <LookFeaturesDemo />
-        <AssistantSection />
-        <PagesSection demo={<PagesDemo />} />
-        <CraftSection />
-        <InstallSection actions={<InstallActions />} />
-        <FaqSection />
-        <ClosingFooter />
+    <NotchfolkProvider>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(SOFTWARE).replace(/</g, '\\u003c')}} />
+      <Sea />
+      <Nav />
+      <main className="overflow-x-clip">
+        <Hero />
+        <Demo />
+        <Look />
+        <Stage />
+        <Assistant />
+        <Pages />
+        <Light />
+        <Install />
+        <Faq />
+        <Closing />
       </main>
-    </>
+      <Footer />
+    </NotchfolkProvider>
   );
 }

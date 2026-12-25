@@ -1,58 +1,73 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Galyarder Labs
-
 import type {Metadata, Viewport} from 'next';
-import type {ReactNode} from 'react';
-import {assetPath} from '../lib/paths';
-import {RELEASE} from '../lib/release.server';
+import localFont from 'next/font/local';
+import {JetBrains_Mono} from 'next/font/google';
 import './globals.css';
+import {asset} from '@/lib/asset';
+import {SITE} from '@/lib/site';
 
-const TITLE = 'Notchfolk: the notch your desktop never had';
-const DESCRIPTION =
-  `Notchfolk ${RELEASE.version} for Linux with GNOME Shell 46–51. Your music, ` +
-  'calls and AI agents, alive at the top of your screen. Free and open source.';
+const inter = localFont({
+  src: '../public/fonts/Inter.woff2',
+  variable: '--font-inter',
+  display: 'swap',
+  weight: '100 900',
+});
+
+// Commands, and everything set in type; downloaded at build time and served with the site.
+const mono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+});
+
+// The picture link previews show (Threads, X, Reddit, Discord, WhatsApp, ...): 1200×630, a JPEG small enough for WhatsApp.
+const preview = {
+  url: `${SITE}og.png`, width: 2240, height: 1010,
+  alt: 'Notchfolk: the notch your desktop never had. Free and open source, for Linux with GNOME',
+};
+// Says GNOME up front, so search engines tell this Notchfolk from other apps of the same name.
+const title = 'Notchfolk: a dynamic island for GNOME · The notch your desktop never had';
+const description = 'Free, open-source dynamic island for the top of your screen, on Linux with GNOME Shell 46 to 51: music with synced lyrics, calls, notifications, a focus timer, a clipboard and an AI assistant.';
+const short = 'Your music, your day, your coding agents and an assistant that does things, one hover away. Free and open source.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://galyarderlabs.github.io/notchfolk/'),
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: {canonical: '/notchfolk/'},
-  icons: {icon: assetPath('icon.svg')},
+  metadataBase: new URL(SITE),
+  title,
+  description,
+  // The page itself, ahead of copies of the repository in search results.
+  alternates: {canonical: SITE},
   openGraph: {
-    type: 'website',
+    title,
+    description: short,
+    url: SITE,
     siteName: 'Notchfolk',
-    title: TITLE,
-    description: DESCRIPTION,
-    url: '/notchfolk/',
-    images: [
-      {
-        url: assetPath('images/banner.png'),
-        width: 2240,
-        height: 1120,
-        alt: 'Notchfolk — the notch your desktop never had',
-      },
-    ],
+    type: 'website',
+    images: [preview],
   },
   twitter: {
     card: 'summary_large_image',
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [assetPath('images/banner.png')],
+    title,
+    description: short,
+    images: [preview],
   },
+  icons: {icon: asset('/icon.svg')},
 };
 
 export const viewport: Viewport = {
-  themeColor: '#08090b',
-  colorScheme: 'dark',
+  themeColor: '#04070d',
+  width: 'device-width',
+  initialScale: 1,
 };
 
-export default function RootLayout({children}: Readonly<{children: ReactNode}>) {
+export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="stylesheet" href={assetPath('island/real-scoped.css')} />
-      </head>
-      <body>{children}</body>
+    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
+      <body className="font-sans antialiased">
+        {/* Without script nothing would ever arrive into view: show it all as it is. */}
+        <noscript>
+          <style>{'.words .w,.rise{opacity:1!important}'}</style>
+        </noscript>
+        {children}
+      </body>
     </html>
   );
 }
