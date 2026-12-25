@@ -302,8 +302,8 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 /* In the framed demo the island opens at the product's proportion of its screen, centred with
    wallpaper either side, black and hanging from the top edge. Its header is one row in its
    original position — clock, the essential icons with room to breathe, status — not a strip
-   under the clock: on a phone the full feature set is too much to show, so the rest appears
-   only when the more button is tapped (Expanded.tsx). Desktop keeps the full core bar. */
+   under the clock: on a phone the full feature set is too much to show, so only the essentials
+   stay and every other feature is a text button below the demo. Desktop keeps the full core bar. */
 .notchfolk-framed .notchfolk-header { height: 46px; padding: 4px 14px 0; gap: 8px; }
 .notchfolk-framed .notchfolk-tabs { justify-content: center; gap: 8px; padding: 2px; overflow: visible; }
 .notchfolk-framed .notchfolk-tab { padding: 7px 9px; }
@@ -312,20 +312,6 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 .notchfolk-framed .notchfolk-header-gear, .notchfolk-framed .notchfolk-header-bars { display: none; }
 .notchfolk-framed .notchfolk-header-status { gap: 8px; }
 
-/* The more button and the panel it opens on a phone: icon-only, like the tabs. */
-.notchfolk-more-dots { display: inline-flex; align-items: center; gap: 3px; height: 15px; }
-.notchfolk-more-dots i { width: 4px; height: 4px; border-radius: 2px; background: currentColor; display: block; }
-.notchfolk-more-panel { position: absolute; inset: 0; z-index: 2; display: grid;
-  grid-template-columns: repeat(6, 1fr); gap: 6px; align-content: center;
-  padding: 10px 18px 14px; background: #000; border-radius: 0 0 28px 28px;
-  animation: notchfolk-rise 220ms cubic-bezier(0.33, 1, 0.68, 1) both; }
-.notchfolk-more-item { padding: 10px 0; border-radius: 14px; background: var(--row); color: #fff;
-  display: flex; align-items: center; justify-content: center; transition: background-color 150ms; }
-.notchfolk-more-item svg { opacity: 0.8; }
-.notchfolk-more-item:hover { background: var(--row-hover); }
-.notchfolk-more-item:hover svg { opacity: 1; }
-.notchfolk-more-item-on, .notchfolk-more-item-on:hover { background: var(--tab); }
-.notchfolk-more-item-on svg { opacity: 1; }
 .notchfolk-framed .notchfolk-page { padding: 4px 12px 0; }
 .notchfolk-framed .notchfolk-home { gap: 6px; }
 .notchfolk-framed .notchfolk-home > div { gap: 6px; height: 117px; }

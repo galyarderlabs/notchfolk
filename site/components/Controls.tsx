@@ -3,7 +3,7 @@
 // Buttons that make things happen on the demo island: alerts, a call, a recording, the assistant.
 
 import type {ReactNode} from 'react';
-import {ENGINES, useNotchfolk, useNotchfolkApi} from './island/store';
+import {ENGINES, useNotchfolk, useNotchfolkApi, type Tab} from './island/store';
 import {Icon} from './island/widgets';
 
 function Chip({icon, children, onClick, on}: {icon?: ReactNode; children: ReactNode; onClick: () => void; on?: boolean}) {
@@ -23,11 +23,45 @@ export function Controls() {
   const dnd = useNotchfolk(s => s.dnd);
   const timer = useNotchfolk(s => s.timer.running);
   const engine = useNotchfolk(s => s.engine);
+  const tab = useNotchfolk(s => s.tab);
+  const expanded = useNotchfolk(s => s.presentation === 'expanded');
   const s = () => api.getState();
   const alert = (kind: Parameters<ReturnType<typeof s>['showAlert']>[0], data?: Record<string, unknown>) => () => s().showAlert(kind, data);
+  // Every page is a text button down here, so on a phone nothing is reachable only from
+  // inside the notch, whose header keeps just the essential icons.
+  const page = (label: string, icon: string, to: Tab) => (
+    <Chip key={to} on={expanded && tab === to} icon={<Icon name={icon} size={14} />}
+      onClick={() => { s().closeVoice(); s().open(to); }}>{label}</Chip>
+  );
 
   return (
     <div className="flex flex-col gap-4">
+      <Group label="Pages">
+        {page('Home', 'notchfolk-home', 'home')}
+        {page('Music', 'notchfolk-music', 'music')}
+        {page('Notifications', 'notchfolk-bell', 'notifications')}
+        {page('Timer', 'notchfolk-timer', 'focus')}
+        {page('Reminders', 'notchfolk-tasks', 'reminders')}
+        {page('Shelf', 'notchfolk-shelf', 'shelf')}
+        {page('Calendar', 'notchfolk-calendar', 'calendar')}
+        {page('Terminal', 'notchfolk-terminal', 'terminal')}
+      </Group>
+      <Group label="Life">
+        {page('Calories', 'notchfolk-flame', 'calories')}
+        {page('Water', 'notchfolk-water-tab', 'water')}
+        {page('Prayer', 'notchfolk-prayer', 'prayer')}
+        {page('Weather', 'notchfolk-weather', 'weather')}
+        {page('Phone', 'notchfolk-smartphone-symbolic', 'phone')}
+      </Group>
+      <Group label="System">
+        {page('Router & MCP', 'notchfolk-router', 'router')}
+        {page('Apps', 'notchfolk-apps', 'apps')}
+        {page('Usage', 'notchfolk-gauge', 'usage')}
+        {page('Devices', 'notchfolk-devices', 'devices')}
+        {page('Vitals', 'notchfolk-heartbeat', 'vitals')}
+        {page('Camera', 'notchfolk-camera', 'camera')}
+        {page('System', 'notchfolk-laptop-symbolic', 'system')}
+      </Group>
       <Group label="Alerts">
         <Chip icon={<Icon name="notchfolk-speaker-2-symbolic" size={14} />} onClick={() => s().setVolume(Math.round((0.2 + Math.random() * 0.75) * 100) / 100, true)}>Volume</Chip>
         <Chip icon={<Icon name="notchfolk-sun-symbolic" size={14} />} onClick={alert('brightness', {level: 0.7})}>Brightness</Chip>

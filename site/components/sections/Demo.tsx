@@ -8,17 +8,17 @@ import {Island} from '../island/Island';
 import {useNotchfolkApi, type NotchfolkStore} from '../island/store';
 import {Icon} from '../island/widgets';
 
-// The four Notchfolk-only scenarios wait behind More on a phone, so the chips rest in two tidy columns
-// like upstream; on a wide window every chip shows.
-const TRY: {icon: string; label: string; extra?: boolean; act: (s: NotchfolkStore) => void}[] = [
+// The feature buttons live down here as text, never inside the notch: every scenario shows on
+// every screen, and More opens the grouped panel (pages, alerts, your day, going on, AI).
+const TRY: {icon: string; label: string; act: (s: NotchfolkStore) => void}[] = [
   {icon: 'notchfolk-sparkle-symbolic', label: 'Ask the assistant', act: s => { s.openVoice(); setTimeout(() => s.ask('Install VLC'), 1200); }},
   {icon: 'notchfolk-claude', label: 'Claude Code asks', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
   {icon: 'notchfolk-lyrics', label: 'Sing along', act: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
   {icon: 'notchfolk-video-symbolic', label: 'Meeting in 5', act: s => s.showAlert('meeting')},
-  {icon: 'notchfolk-sun-symbolic', label: 'Weather in Bogor', extra: true, act: s => s.open('weather')},
-  {icon: 'notchfolk-moon', label: 'Next prayer', extra: true, act: s => s.open('prayer')},
-  {icon: 'notchfolk-water-tab', label: 'Log water', extra: true, act: s => s.open('water')},
-  {icon: 'notchfolk-globe', label: 'Router & MCP', extra: true, act: s => s.open('router')},
+  {icon: 'notchfolk-sun-symbolic', label: 'Weather in Bogor', act: s => s.open('weather')},
+  {icon: 'notchfolk-moon', label: 'Next prayer', act: s => s.open('prayer')},
+  {icon: 'notchfolk-water-tab', label: 'Log water', act: s => s.open('water')},
+  {icon: 'notchfolk-globe', label: 'Router & MCP', act: s => s.open('router')},
   {icon: 'notchfolk-bolt', label: 'Plug in', act: s => s.showAlert('charging')},
 ];
 
@@ -42,7 +42,7 @@ export function Demo() {
         <div className="flex flex-wrap justify-center gap-2">
           {TRY.map(q => (
             <button key={q.label} type="button" onClick={() => act(q.act)}
-              className={`btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px] ${q.extra && !more ? 'max-sm:hidden' : ''}`}>
+              className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
               <Icon name={q.icon} size={14} /> {q.label}
             </button>
           ))}
