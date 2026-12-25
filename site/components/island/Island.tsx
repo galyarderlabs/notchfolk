@@ -89,7 +89,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   const look = useRef({zoom, glass});
   look.current = {zoom, glass};
   const springs = useRef({
-    w: new Spring(92, ISLAND), h: new Spring(32, ISLAND),
+    w: new Spring(140, ISLAND), h: new Spring(32, ISLAND),
     r: new Spring(10, GENTLE), s: new Spring(7, GENTLE),
     // The zoom, in thousandths, so the springs' own idea of "at rest" fits it.
     z: new Spring(zoom * 1000, GENTLE),
@@ -326,7 +326,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
       const s = api.getState();
       if (!hv.inside)
         return;
-      // The compact notch is the assistant alone everywhere, so hovering it opens the
+      // Hovering the compact notch opens the
       // assistant; features open from the text buttons below the demo.
       if (s.presentation === 'compact')
         s.openVoice();
@@ -439,7 +439,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
         <canvas ref={canvasRef} aria-hidden
           style={{position: 'absolute', top: 0, left: '50%', width: CANVAS_W, height: areaHeight, transform: 'translateX(-50%)'}} />
         <div ref={hitRef} onPointerEnter={onEnter} onPointerLeave={onLeave} onPointerMove={onMove} onPointerUp={onPointerUp} onDragEnter={onDragEnter} onClick={onClick}
-          className="notchfolk-hit" style={{width: 92, height: 32}}>
+          className="notchfolk-hit" style={{width: 140, height: 32}}>
           {/* What is behind the open island, blurred like GNOME's glass (radius ~22); the canvas
               above it carries the milky fill, so this only softens the wallpaper showing through. */}
           <div ref={blurRef} aria-hidden className="notchfolk-blur" />
