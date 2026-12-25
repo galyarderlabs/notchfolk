@@ -29,7 +29,7 @@ export function TimerPage() {
 
 function Now({more}: {more: () => void}) {
   const api = useNotchfolkApi();
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const t = useNotchfolk(s => s.timer);
   const now = useNow(1000);
   const onBreak = t.phase === 'break';
@@ -70,7 +70,7 @@ function Now({more}: {more: () => void}) {
 
 function More({done}: {done: () => void}) {
   const api = useNotchfolkApi();
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const t = useNotchfolk(s => s.timer);
   const set = (patch: Partial<Timer>) => {
     const next = {...t, ...patch};

@@ -31,7 +31,7 @@ function reading(name: string, v: number): [string, string] {
 }
 
 export function SystemPage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [lines, setLines] = useState(() => CARDS.map(card => {
     const values: number[] = [card.middle];
     while (values.length < POINTS)

@@ -45,7 +45,8 @@ const Rain = ({size = 18}: {size?: number}) => <Icon name="notchfolk-weather-fil
 /* ---------- Weather (weather.png) ---------- */
 
 export function WeatherPage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
+  const framed = useNotchfolk(s => s.framed);
   const today = new Date(useNow(60000));
   const hours: [string, number][] = [['Now', 27.0], ['10', 26.9], ['11', 28.3], ['12', 28.8],
     ['13', 27.7], ['14', 27.7], ['15', 28.6], ['16', 28.6]];
@@ -54,27 +55,27 @@ export function WeatherPage() {
     day: DAYS_ID[new Date(today.getFullYear(), today.getMonth(), today.getDate() + i).getDay()], t,
   }));
   const stat = (icon: ReactNode, name: string, value: string) => (
-    <span style={{display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'center', textAlign: 'center'}}>
-      <span style={{...small, display: 'inline-flex', gap: 5, alignItems: 'center'}}>{icon}{name}</span>
-      <b className="tnum" style={{fontSize: 13}}>{value}</b>
+    <span style={{display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'center', textAlign: 'center', minWidth: 0}}>
+      <span style={{...small, fontSize: framed ? 10.5 : 12.5, display: 'inline-flex', gap: 4, alignItems: 'center', whiteSpace: 'nowrap'}}>{icon}{name}</span>
+      <b className="tnum" style={{fontSize: framed ? 11 : 13, whiteSpace: 'nowrap'}}>{value}</b>
     </span>
   );
   return (
-    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 8 : 26}}>
-      <div style={{width: narrow ? '100%' : '41%', flex: 'none', display: 'flex', flexDirection: 'column'}}>
+    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 8 : framed ? 18 : 26}}>
+      <div style={{width: narrow ? '100%' : framed ? '45%' : '41%', flex: 'none', display: 'flex', flexDirection: 'column'}}>
         <span style={{display: 'flex', alignItems: 'center', gap: 8}}>
           <span style={{...small, fontSize: 13.5, fontWeight: 600, flex: 1}}>Bogor, Indonesia</span><Demo />
         </span>
         <span style={{display: 'flex', alignItems: 'center', gap: 14, paddingTop: 8}}>
-          <span style={{width: 56, height: 56, borderRadius: 28, flex: 'none', display: 'flex', alignItems: 'center',
+          <span style={{width: framed ? 44 : 56, height: framed ? 44 : 56, borderRadius: 28, flex: 'none', display: 'flex', alignItems: 'center',
             justifyContent: 'center', background: 'radial-gradient(circle at 35% 30%, #4a90d9, #1d4e79)'}}>
-            <Rain size={30} />
+            <Rain size={framed ? 24 : 30} />
           </span>
-          <span className="tnum" style={{fontSize: narrow ? 42 : 54, fontWeight: 300, letterSpacing: '-.02em', lineHeight: 1}}>27.0 °C</span>
+          <span className="tnum" style={{fontSize: narrow ? 42 : framed ? 38 : 54, fontWeight: 300, letterSpacing: '-.02em', lineHeight: 1}}>27.0 °C</span>
         </span>
-        <span style={{fontSize: 15, padding: '8px 0 12px 70px'}}>Bogor: Light rain</span>
+        <span style={{fontSize: 15, padding: framed ? '8px 0 12px 58px' : '8px 0 12px 70px'}}>Bogor: Light rain</span>
         <span style={{display: 'flex', justifyContent: 'space-between', padding: '0 6px'}}>
-          {stat(<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M3 8h9a3 3 0 1 0-3-3M2 12h13a3 3 0 1 1-3 3M4 16h6" /></svg>, 'Wind', 'W 22,2 km/h')}
+          {stat(<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M3 8h9a3 3 0 1 0-3-3M2 12h13a3 3 0 1 1-3 3M4 16h6" /></svg>, 'Wind', framed ? '22,2 km/h' : 'W 22,2 km/h')}
           {stat(<Icon name="notchfolk-sun-symbolic" size={13} />, 'Daylight', '05:34–18:03')}
           {stat(<Icon name="notchfolk-water-tab" size={13} />, 'Humidity', '94%')}
         </span>
@@ -99,9 +100,9 @@ export function WeatherPage() {
           </svg>
           <span style={{display: 'flex', justifyContent: 'space-between'}}>
             {hours.map(([h, t]) => (
-              <span key={h} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: 42}}>
+              <span key={h} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: framed ? 30 : 42}}>
                 <span style={small}>{h}</span><Rain size={17} />
-                <span className="tnum" style={{fontSize: 12.5, fontWeight: 600}}>{t.toFixed(1)} °C</span>
+                <span className="tnum" style={{fontSize: framed ? 11 : 12.5, fontWeight: 600, whiteSpace: 'nowrap'}}>{t.toFixed(1)}°</span>
               </span>
             ))}
           </span>
@@ -129,7 +130,7 @@ const PRAYERS: [string, string][] = [['Subuh', '04:11'], ['Dzuhur', '11:52'], ['
   ['Maghrib', '18:07'], ['Isya', '19:23']];
 
 export function PrayerPage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const now = new Date(useNow(30000));
   const mins = now.getHours() * 60 + now.getMinutes();
   const at = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3));
@@ -199,7 +200,7 @@ export function PrayerPage() {
 /* ---------- Water (water.png) ---------- */
 
 export function WaterPage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [ml, setMl] = useState(500);
   const [goal, setGoal] = useState(2000);
   const pct = Math.round((ml / goal) * 100);
@@ -254,7 +255,7 @@ export function WaterPage() {
 /* ---------- Router (router.png) ---------- */
 
 export function RouterPage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [range, setRange] = useState<'Today' | '24h' | '7d'>('24h');
   const [scope, setScope] = useState<'read' | 'write'>('read');
   const stats = {
@@ -295,7 +296,7 @@ export function RouterPage() {
             <path d="M0 8 L100 8" stroke="#3ddc74" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             <circle cx="18" cy="8" r="2" fill="#3ddc74" />
           </svg>
-          <span className="tnum" style={{fontSize: 11.5, paddingTop: 5, lineHeight: 1.45}}>
+          <span className="tnum notchfolk-ellipsis" style={{fontSize: 11.5, paddingTop: 5, lineHeight: 1.45}}>
             <b style={{color: '#3ddc74'}}>TOP</b> <span style={dim}>deepseek-v4.1-flash (codebuddy-intl) · 1.7M</span>
           </span>
           <span style={{display: 'flex', alignItems: 'center', gap: 6, paddingTop: 5}}>
@@ -316,7 +317,7 @@ export function RouterPage() {
             </span>
             {rows.map(([tok, ok, when], i) => (
               <span key={i} className="tnum" style={{display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, paddingTop: 5}}>
-                <span style={{flex: 1, ...dim}}>deepseek-v4.1-flash</span>
+                <span className="notchfolk-ellipsis" style={{flex: 1, minWidth: 0, ...dim}}>deepseek-v4.1-flash</span>
                 <span style={dim}>{tok}</span>
                 <span style={{width: 4, height: 13, borderRadius: 2, background: '#30d158'}} />
                 <b style={{color: '#3ddc74', fontSize: 11.5}}>{ok}</b>
@@ -333,7 +334,8 @@ export function RouterPage() {
 /* ---------- Vitals (vitals.png) ---------- */
 
 export function VitalsPage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
+  const framed = useNotchfolk(s => s.framed);
   const spark = (pts: string) => (
     <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden style={{width: '100%', height: 26, marginTop: 'auto'}}>
       <polyline points={pts} fill="none" stroke="rgba(255,255,255,.75)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
@@ -342,7 +344,7 @@ export function VitalsPage() {
   const tile = (name: string, value: string, detail: string, pts: string) => (
     <span style={{...card, display: 'flex', flexDirection: 'column', minHeight: 92}}>
       <span style={small}>{name}</span>
-      <b className="tnum" style={{fontSize: 19, paddingTop: 1}}>{value}</b>
+      <b className="tnum" style={{fontSize: framed ? 16 : 19, paddingTop: 1, whiteSpace: 'nowrap'}}>{value}</b>
       <span className="tnum" style={{...small, fontSize: 11.5}}>{detail}</span>
       {spark(pts)}
     </span>
@@ -380,7 +382,7 @@ export function VitalsPage() {
 /* ---------- Calories (calories.png) ---------- */
 
 export function CaloriesPage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [meals, setMeals] = useState<[string, number][]>([['nasi goreng with eggs', 1359]]);
   const [draft, setDraft] = useState('');
   const total = meals.reduce((a, [, k]) => a + k, 0);
@@ -465,7 +467,7 @@ export function CameraPage() {
 /* ---------- Apps (apps.png / glass.png) ---------- */
 
 export function AppsPage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [range, setRange] = useState<'Today' | '7 days' | '30 days'>('7 days');
   const rows: [string, string, string, number][] = [
     ['Brave Origin (nightly)', 'notchfolk-globe', '25h 7m', 1],
@@ -538,7 +540,7 @@ export function TerminalPage() {
 /* ---------- Phone (phone.png) ---------- */
 
 export function PhonePage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [on, setOn] = useState(true);
   return (
     <Page>

@@ -23,7 +23,7 @@ const span = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.flo
 
 export function CalendarPage() {
   const api = useNotchfolkApi();
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const events = useNotchfolk(s => s.events);
   const today = new Date(useNow(1000));
   const [view, setView] = useState({y: today.getFullYear(), m: today.getMonth()});

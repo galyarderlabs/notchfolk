@@ -84,6 +84,9 @@ export type NotchfolkState = {
   narrow: boolean;
   /** The screen's design width, so a narrow island can fill the phone instead of shrinking. */
   room: number;
+  /** In the framed demo on a phone: the island opens inside its landscape frame, scaled, never
+   *  growing to the phone's own size; its pages lay out compact rows, not the stacked phone rows. */
+  framed: boolean;
   /** Held open (story demos): hovering away does not close it. */
   locked: boolean;
   /** The pointer is on the island: an alert stays, and a story waits, until it leaves. */
@@ -181,6 +184,7 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
     quiet: false,
     narrow: false,
     room: 1160,
+    framed: false,
     locked: false,
     hold: false,
     engine: 'Claude Code',

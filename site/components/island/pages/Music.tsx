@@ -81,7 +81,7 @@ export function Transport({gap = 20, pad = 6}: {gap?: number; pad?: number}) {
 
 function Player() {
   const api = useNotchfolkApi();
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const t = TRACKS[useNotchfolk(s => s.track)];
   return (
     <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 20,
@@ -135,7 +135,7 @@ function Lyrics() {
   const api = useNotchfolkApi();
   const s = {track: useNotchfolk(st => st.track), playing: useNotchfolk(st => st.playing)};
   const t = TRACKS[s.track];
-  const narrow = useNotchfolk(st => st.narrow);
+  const narrow = useNotchfolk(st => st.narrow && !st.framed);
   const {pos} = useProgress();
   const loopAt = t.lyrics[t.lyrics.length - 1][0] + 4;
   const p = pos % loopAt;
