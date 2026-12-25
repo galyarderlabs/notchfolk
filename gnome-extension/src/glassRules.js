@@ -58,3 +58,13 @@ export function shrunkFrame({x, y, width, height}, shrink) {
 export function overlaps(a, b) {
     return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
+
+export function seenPlace(actor, frame, buffer) {
+    return {
+        actor,
+        x: actor.x + frame.x - buffer.x,
+        y: actor.y + frame.y - buffer.y,
+        width: frame.width,
+        height: frame.height,
+    };
+}

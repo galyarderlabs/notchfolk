@@ -15,7 +15,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {uiScale} from './compat.js';
-import {blurShrink, overlaps, shrunkFrame} from './glassRules.js';
+import {blurShrink, overlaps, seenPlace, shrunkFrame} from './glassRules.js';
 import {effectPoint, shaderEffect} from './shader.js';
 
 // The texture is `width` × `height`; the shape in it reaches down to `bottom`. With Split pills, `split` is the
@@ -559,10 +559,15 @@ class GlassBackdrop extends St.Widget {
                 actor.connectObject(signal, () => this._reaches(actor) && this._unprune(), this);
         }
         const place = actor => ({actor, x: actor.x, y: actor.y, width: actor.width, height: actor.height});
+        const seen = actor => {
+            const frame = actor.meta_window.get_frame_rect();
+            const buffer = actor.meta_window.get_buffer_rect();
+            return seenPlace(actor, frame, buffer);
+        };
         const shown = actors.filter(actor => actor.visible);
         // NotchFolk: the fitted terminal's window is never copied (see `excludedWindow`).
-        this._places = shown.filter(actor => actor !== this._excludedWindow && !actor.meta_window?.is_override_redirect())
-            .map(place);
+        this._places = shown.filter(actor => actor !== this._excludedWindow && actor.meta_window &&
+            !actor.meta_window.is_override_redirect()).map(seen);
         this._overrides = shown.filter(actor => actor.meta_window?.is_override_redirect()).map(place);
         return this._places;
     }

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {backdropFrame} from '../../gnome-extension/src/glassRules.js';
+import {backdropFrame, seenPlace} from '../../gnome-extension/src/glassRules.js';
 
 const closed = {x: 563, y: 0, width: 154, height: 30};
 const open = {x: 318, y: 0, width: 644, height: 204};
@@ -93,4 +93,13 @@ test('passing where it rests on the way to its overshoot keeps the room; slowing
     const settling = backdropFrame({rest, now: {x: 317, y: 0, width: 646, height: 205}, reach: rest, kept: past, moving: true, slow: true});
     assert.deepEqual(settling, {x: 317, y: 0, width: 646, height: 205});
     assert.equal(backdropFrame({rest, now: rest, kept: settling, moving: false}), settling);
+});
+
+test('Glass uses the visible frame rather than the transparent buffer margin', () => {
+    const actor = {x: 100, y: 200, width: 900, height: 700};
+    const frame = {x: 112, y: 218, width: 820, height: 630};
+    const buffer = {x: 100, y: 200, width: 900, height: 700};
+    assert.deepEqual(seenPlace(actor, frame, buffer), {
+        actor, x: 112, y: 218, width: 820, height: 630,
+    });
 });
