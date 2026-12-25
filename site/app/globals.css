@@ -29,7 +29,7 @@ html {
   background: #04070d;
   color: #f1fbf7;
   scroll-behavior: smooth;
-  scroll-padding-top: 88px;
+  scroll-padding-top: 84px;
   -webkit-font-smoothing: antialiased;
 }
 html::-webkit-scrollbar { display: none; }
@@ -47,6 +47,14 @@ html::-webkit-scrollbar { display: none; }
 
 .wrap { margin-inline: auto; width: 100%; max-width: 1240px; padding-inline: clamp(18px, 4vw, 40px); }
 .section { padding-top: clamp(6.5rem, 19vh, 13rem); }
+/* An anchor lands the section's headline just under the fixed bar, not a screen of padding below it:
+   the margin cancels the section's own top padding down to the bar's clearance. */
+section[id] { scroll-margin-top: calc(12px - clamp(6.5rem, 19vh, 13rem)); }
+section#demo { scroll-margin-top: 84px; }
+@media (max-width: 639px) {
+  /* The demo desktop runs edge to edge on a phone, so the island gets the whole width at 1:1. */
+  .screen { margin-inline: -18px; padding: 0; }
+}
 
 /* The sea fills the window behind everything. Its canvas is as tall as a phone's window with the address bar gone, so
    it never changes size while the page scrolls. Where it cannot be drawn, a still of it shows. */

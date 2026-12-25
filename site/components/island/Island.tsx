@@ -217,7 +217,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
     if (!rootRef.current)
       return;
     const sp = springs.current;
-    const room = (rootRef.current.clientWidth - 12) / (sp.w.target + 2 * sp.s.target);
+    const room = (rootRef.current.clientWidth - 8) / (sp.w.target + sp.s.target);
     sp.z.setTarget(1000 * Math.min(look.current.zoom, room));
     loop();
   }, [loop]);

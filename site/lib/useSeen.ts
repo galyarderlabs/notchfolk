@@ -10,8 +10,12 @@ export function useSeen<T extends Element = HTMLDivElement>({margin = '0px 0px -
     const el = ref.current;
     if (!el)
       return;
+    if (el.getBoundingClientRect().top < window.innerHeight) {
+      setSeen(true);
+      return;
+    }
     const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
+      if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
         setSeen(true);
         io.disconnect();
       }

@@ -38,7 +38,7 @@ function Try() {
   const box = useRef<HTMLDivElement>(null);
   const [amount, setAmount] = useState(0.75);
   const [behind, setBehind] = useState<HTMLCanvasElement | null>(null);
-  const zoom = narrow ? 1.05 : 1.3;
+  const zoom = narrow ? 1 : 1.3;
 
   useEffect(() => {
     const picture = new Image();

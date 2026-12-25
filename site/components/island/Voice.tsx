@@ -39,6 +39,7 @@ export function VoiceView() {
   const v = useNotchfolk(s => s.voice);
   const bot = useNotchfolk(s => s.bot);
   const narrow = useNotchfolk(s => s.narrow);
+  const room = useNotchfolk(s => s.room);
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const now = useNow(500);
@@ -64,7 +65,7 @@ export function VoiceView() {
     api.getState().ask(text.trim());
   };
   const typing = v.typing || (v.phase === 'reply');
-  const width = v.phase === 'listening' && !v.typing ? 280 : narrow ? 480 : 600;
+  const width = v.phase === 'listening' && !v.typing ? Math.min(280, room - 16) : narrow ? Math.min(480, room - 16) : 600;
   const form = v.phase === 'listening' ? (v.typing ? 'typing' : 'listening') : v.phase === 'thinking' ? 'thinking'
     : v.phase === 'card' ? (v.cardState === 'running' ? 'running' : v.cardState === 'done' ? 'success' : 'asking') : 'reply';
 

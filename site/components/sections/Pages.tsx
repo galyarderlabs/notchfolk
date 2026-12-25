@@ -31,7 +31,7 @@ const PAGES: Page[] = [
   {art: 'ticks', title: 'Water & calories', body: 'Intake logged in the notch, with the day\'s chart. Only in Notchfolk.'},
   {art: 'record', title: 'Camera', body: 'A live preview in the island, photo and record, last shot kept. Only in Notchfolk.'},
   {art: 'gauge', title: 'Router & MCP', body: 'Your AI agents through a built-in MCP server, with approvals and token cost. Only in Notchfolk.'},
-  {art: 'bars', title: 'Vitals', body: 'CPU, memory, GPU, network, disk and uptime, live. Only in Notchfolk.'},
+  {art: 'bars', title: 'Vitals', body: 'CPU, memory, GPU, network, disk and uptime, live. Only in Notchfolk.', wide: 'lg:col-span-2'},
   {art: 'graph', title: 'System', body: 'Processor, memory, graphics and network over the last minute.', wide: 'lg:col-span-2', open: s => s.open('system')},
 ];
 
