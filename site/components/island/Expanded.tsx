@@ -46,8 +46,6 @@ const TABS: {tab: Tab; icon: string; fill?: string; name: string; core?: boolean
   {tab: 'camera', icon: 'notchfolk-camera', fill: 'notchfolk-camera-fill', name: 'Camera', core: true},
   {tab: 'system', icon: 'notchfolk-laptop-symbolic', name: 'System'},
 ];
-/** Pages whose open tab carries its name in the bar, as Apps/Devices/Usage do in the screenshots. */
-const LABELLED: Tab[] = ['apps', 'usage', 'devices', 'phone', 'terminal', 'calories', 'system'];
 
 const PAGES: Record<Tab, () => ReactNode> = {
   call: () => <CallPage />,
@@ -74,15 +72,16 @@ const PAGES: Record<Tab, () => ReactNode> = {
 };
 
 /** A page's height where it is more than the usual: Home has two rows of cards, the others are lists. */
-const HEIGHT: Partial<Record<Tab, number>> = {home: 302, weather: 290, router: 244, vitals: 288, terminal: 204,
-  camera: 196, notifications: 178, devices: 170, reminders: 170, calendar: 190, shelf: 172, apps: 192, phone: 172,
-  prayer: 170};
+const HEIGHT: Partial<Record<Tab, number>> = {home: 318, weather: 320, router: 300, vitals: 344, terminal: 220,
+  camera: 212, notifications: 194, devices: 186, reminders: 186, calendar: 206, shelf: 188, apps: 240, phone: 188,
+  prayer: 186, usage: 216, focus: 188, water: 216, calories: 196, system: 216, music: 176, call: 196};
 /** In the frame the island keeps the product's proportion of its screen (760 of 1160 on the
  *  desktop), so it opens centred with wallpaper showing either side and below, never wall to
  *  wall; its pages stand shorter to match, rows tightened in island.css. */
-const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {home: 244, weather: 254, router: 262, vitals: 252,
-  water: 162, calendar: 184, music: 138, notifications: 152, devices: 146, reminders: 146,
-  shelf: 148, apps: 164, phone: 148, prayer: 158, terminal: 176, camera: 168, call: 170};
+const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {home: 256, weather: 278, router: 318, vitals: 308,
+  water: 202, calendar: 196, music: 150, notifications: 168, devices: 162, reminders: 162,
+  shelf: 164, apps: 224, phone: 180, prayer: 174, terminal: 190, camera: 180, call: 182,
+  usage: 200, focus: 170, calories: 180, system: 196};
 /** On a phone some pages stack, so they stand taller instead of squeezing. */
 const HEIGHT_NARROW: Partial<Record<Tab, number>> = {home: 452, music: 264, notifications: 232, focus: 212,
   reminders: 304, shelf: 244, calendar: 384, water: 332, prayer: 312, weather: 336, router: 368, apps: 304,
@@ -121,7 +120,7 @@ export function Expanded() {
   }, [tab]);
 
   return (
-    <div className={narrow ? 'notchfolk-narrow' : framed ? 'notchfolk-framed' : undefined} style={{width: narrow ? Math.min(480, room - 16) : framed ? room - 108 : 760, height: height + (narrow ? 88 : 46), display: 'flex', flexDirection: 'column'}}>
+    <div className={narrow ? 'notchfolk-narrow' : framed ? 'notchfolk-framed' : undefined} style={{width: narrow ? Math.min(480, room - 16) : framed ? room - 108 : 760, height: height + (narrow ? 88 : framed ? 80 : 46), display: 'flex', flexDirection: 'column'}}>
       <div className="notchfolk-header">
         <span className="notchfolk-header-clock">
           <Ring size={17} width={2.6} value={timer.started ? timerShare(timer) : 0.82}
@@ -139,7 +138,6 @@ export function Expanded() {
                   <Icon name={on && t.fill ? t.fill : t.icon} size={16} style={{color: t.tab === 'call' ? '#30d158' : undefined}} />
                   </span>
                 {t.tab === 'notifications' && unseen && <span className="notchfolk-tab-badge" />}
-                {on && LABELLED.includes(t.tab) && <span className="notchfolk-tab-label">{t.name}</span>}
               </button>
             );
           })}
