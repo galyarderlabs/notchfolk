@@ -84,13 +84,23 @@ export function IslandFrame({context, label, frameId}: {context: IslandContext; 
   };
 
   if (!state.open) {
-    return <section id={id} ref={frameRef} tabIndex={-1} data-demo-island={frameId} className="nfk-i" aria-label={label}>
+    // At rest the island is a slim pill: the time, and what's playing.
+    const clock = new Date(state.nowMs);
+    const time = `${String(clock.getHours()).padStart(2, '0')}:${String(clock.getMinutes()).padStart(2, '0')}`;
+    const track = state.media.available && !state.media.dismissed
+      ? state.media.tracks[state.media.trackIndex]
+      : null;
+    return <section id={id} ref={frameRef} tabIndex={-1} data-demo-island={frameId} className="nfk-i nfk-i-closed" aria-label={label}>
       <div className="nfk-shell nfk-real" data-frame={label}>
         <button type="button" className="nfk-compact" aria-label={`Open ${label}`}
+          title={`Open ${label}`}
           onClick={() => context.dispatch({type: 'island/open'})}>
-          <Image src={context.assetUrl('icons/notchfolk-home.svg')} alt="" width={18} height={18} />
-          <span>Open</span>
-          <span className="nfk-compact-title">Notchfolk</span>
+          <Image src={context.assetUrl('icons/notchfolk-home.svg')} alt="" width={16} height={16} />
+          <span className="nfk-compact-clock">{time}</span>
+          {track ? <>
+            <Image src={context.assetUrl('icons/notchfolk-music.svg')} alt="" width={14} height={14} />
+            <span className="nfk-compact-title">{track.title}</span>
+          </> : null}
         </button>
       </div>
     </section>;
@@ -108,6 +118,7 @@ export function IslandFrame({context, label, frameId}: {context: IslandContext; 
             const selected = state.page === page;
             return <button type="button" id={tabId(page)} key={page} data-tab-page={page}
               className="notchfolk-tab nfk-tab" role="tab" aria-selected={selected}
+              title={detail.label} aria-label={detail.label}
               aria-controls={panelId(page)} tabIndex={selected ? 0 : -1}
               onClick={() => selectPage(page)}>
               <Image src={context.assetUrl(`icons/${detail.icon}.svg`)} alt="" width={14} height={14} />

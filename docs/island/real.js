@@ -1323,6 +1323,14 @@ function mediaPlayer(view, mode) {
 }
 
 function mediaLyrics(view, mode) {
+  // No timed lyrics: fall back to the full-width player instead of
+  // squeezing every control into the narrow lyrics side column.
+  if (!view.lines.length) {
+    return `<div class="notchfolk-page notchfolk-lyrics-empty-layout st-box-v" style="width:100%;height:100%">
+      ${mediaPlayer(view, mode)}
+      <p class="notchfolk-lyric-empty">No timed lyrics in this fixture</p>
+    </div>`;
+  }
   const bars = [5, 9, 6, 11].map(height => `<div class="notchfolk-bar" style="height:${height}px"></div>`).join('');
   return `<div class="notchfolk-page notchfolk-lyrics-layout st-box" style="width:100%;height:100%">
     <div class="notchfolk-lyrics-side st-box-v">
@@ -1882,7 +1890,11 @@ function agents() {
   </div>` };
 }
 
-const mediaLayout = state => state.media.mode + ':' + state.media.dismissed;
+const mediaLayout = state => {
+  const track = state.media.tracks[state.media.trackIndex];
+  const hasLyrics = track?.lyrics?.length ? 'lyrics' : 'no-lyrics';
+  return state.media.mode + ':' + state.media.dismissed + ':' + hasLyrics;
+};
 
 export const PAGES = {
   home: { w: 983, h: 184, page: home },

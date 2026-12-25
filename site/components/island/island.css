@@ -86,6 +86,43 @@
 
 .nfk-compact-title {
   color: rgba(255, 255, 255, 0.6);
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Closed island: a slim pill (time + what's playing), not a big box. */
+.nfk-i.nfk-i-closed {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  overflow: visible;
+}
+.nfk-i-closed .nfk-shell {
+  width: fit-content;
+  min-width: 0;
+  padding: 0;
+}
+.nfk-i-closed .nfk-compact {
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(10, 10, 12, 0.92);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.nfk-i-closed .nfk-compact:hover {
+  background: rgba(28, 28, 32, 0.95);
+}
+.nfk-compact-clock {
+  font-variant-numeric: tabular-nums;
 }
 
 .nfk-page {

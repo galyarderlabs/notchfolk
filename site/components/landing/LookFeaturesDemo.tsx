@@ -3,12 +3,13 @@
 'use client';
 
 import Image from 'next/image';
-import {useState} from 'react';
+import {useSyncExternalStore} from 'react';
 import {IslandFrame} from '../island/IslandFrame';
 import {assetPath} from '../../lib/paths';
 import {DEMO_ISLANDS} from './demoConfig';
 import {useDemoContexts} from './useDemoContexts';
-import {openIsland, showLyrics} from './islandActions';
+import {focusFrame, openIsland, showLyrics} from './islandActions';
+import {captionFor} from './demoCaptions';
 import {LookSection} from './LookSection';
 import {WhySection} from './WhySection';
 import {FeaturesSection} from './FeaturesSection';
@@ -21,7 +22,8 @@ export function LookFeaturesDemo() {
   const featuresConfigs = DEMO_ISLANDS.filter(config => config.section === 'features');
   const [look] = useDemoContexts(lookConfigs);
   const [features] = useDemoContexts(featuresConfigs);
-  const [atRest, setAtRest] = useState(true);
+  const lookState = useSyncExternalStore(look.subscribe, look.getState, look.getState);
+  const lookCaption = captionFor(lookState);
 
   const lookChips = (
     <div className="lp-chip-row" style={{justifyContent: 'center', marginTop: 22}}>
@@ -29,28 +31,28 @@ export function LookFeaturesDemo() {
         type="button"
         className="lp-chip"
         data-landing-id="L054"
-        aria-pressed={atRest}
+        aria-pressed={!lookState.open}
         onClick={() => {
-          setAtRest(true);
           look.dispatch({type: 'island/close'});
+          focusFrame(LOOK_FRAME);
         }}
       >
         At rest
       </button>
       <button type="button" className="lp-chip" data-landing-id="L053"
-        onClick={() => { setAtRest(false); showLyrics(look, LOOK_FRAME); }}>
+        onClick={() => showLyrics(look, LOOK_FRAME)}>
         Lyrics
       </button>
       <button type="button" className="lp-chip" data-landing-id="L055"
-        onClick={() => { setAtRest(false); showLyrics(look, LOOK_FRAME, true); }}>
+        onClick={() => showLyrics(look, LOOK_FRAME, true)}>
         Sing along
       </button>
       <button type="button" className="lp-chip" data-landing-id="L057"
-        onClick={() => { setAtRest(false); openIsland(look, LOOK_FRAME, 'terminal'); }}>
+        onClick={() => openIsland(look, LOOK_FRAME, 'terminal')}>
         Assistant
       </button>
       <button type="button" className="lp-chip" data-landing-id="L058"
-        onClick={() => { setAtRest(false); openIsland(look, LOOK_FRAME, 'devices'); }}>
+        onClick={() => openIsland(look, LOOK_FRAME, 'devices')}>
         Devices
       </button>
     </div>
@@ -98,15 +100,15 @@ export function LookFeaturesDemo() {
           Music
         </button>
         <button type="button" className="lp-chip" data-landing-id="L063" aria-label="Previous track"
-          onClick={() => features.dispatch({type: 'media/previous'})}>
+          onClick={() => { features.dispatch({type: 'media/previous'}); openIsland(features, FEATURES_FRAME, 'music'); }}>
           ⏮
         </button>
         <button type="button" className="lp-chip" data-landing-id="L065" aria-label="Play or pause"
-          onClick={() => features.dispatch({type: 'media/play-pause'})}>
+          onClick={() => { features.dispatch({type: 'media/play-pause'}); openIsland(features, FEATURES_FRAME, 'music'); }}>
           ⏯
         </button>
         <button type="button" className="lp-chip" data-landing-id="L064" aria-label="Next track"
-          onClick={() => features.dispatch({type: 'media/next'})}>
+          onClick={() => { features.dispatch({type: 'media/next'}); openIsland(features, FEATURES_FRAME, 'music'); }}>
           ⏭
         </button>
         <button type="button" className="lp-chip" data-landing-id="L066"
@@ -136,6 +138,7 @@ export function LookFeaturesDemo() {
     <>
       <LookSection
         island={<IslandFrame context={look} label="Look island demo" frameId={LOOK_FRAME} />}
+        caption={<><b style={{color: '#fff'}}>{lookCaption.title}</b> {lookCaption.text}</>}
         chips={lookChips}
       />
       <WhySection />

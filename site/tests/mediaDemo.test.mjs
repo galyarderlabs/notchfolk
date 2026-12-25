@@ -182,7 +182,7 @@ test('lyric deadlines can precede the 250 ms refresh and ended tracks stop', () 
 test('Music, legacy Lyrics, and Audio markup pass guards with local actions only', () => {
   const player = createInitialState();
   const playerView = PAGES.music.page(player, context);
-  assert.equal(PAGES.music.layout(player), 'player:false');
+  assert.equal(PAGES.music.layout(player), 'player:false:lyrics');
   assert.match(playerView.html, /data-action="media\/play-pause"/);
   assert.match(playerView.html, /aria-label="Pause"/);
   assert.match(playerView.html, /data-action="media\/choose"/);
@@ -197,6 +197,17 @@ test('Music, legacy Lyrics, and Audio markup pass guards with local actions only
   assert.doesNotThrow(() => assertControlMarkup(resolveAssetReferences(lyricsView.html, context.assetUrl)));
   const legacy = PAGES.lyrics.page(lyrics, context);
   assert.match(legacy.html, /data-action="media\/activate-line"/);
+
+  // A track without timed lyrics falls back to the full-width player,
+  // and the layout key flips so switching tracks re-renders.
+  const noLyrics = createInitialState({media: {mode: 'lyrics', trackIndex: 1}});
+  assert.equal(PAGES.music.layout(noLyrics), 'lyrics:false:no-lyrics');
+  const noLyricsView = PAGES.music.page(noLyrics, context);
+  assert.match(noLyricsView.html, /notchfolk-lyrics-empty-layout/);
+  assert.match(noLyricsView.html, /No timed lyrics in this fixture/);
+  assert.match(noLyricsView.html, /notchfolk-player-progress/);
+  assert.doesNotMatch(noLyricsView.html, /notchfolk-lyrics-side/);
+  assert.doesNotThrow(() => assertControlMarkup(resolveAssetReferences(noLyricsView.html, context.assetUrl)));
 
   const audio = createInitialState({media: {mode: 'audio'}});
   const audioView = PAGES.music.page(audio, context);

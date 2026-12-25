@@ -3,11 +3,13 @@
 'use client';
 
 import Image from 'next/image';
+import {useSyncExternalStore} from 'react';
 import {IslandFrame} from '../island/IslandFrame';
 import {assetPath} from '../../lib/paths';
 import {DEMO_ISLANDS} from './demoConfig';
 import {useDemoContexts} from './useDemoContexts';
 import {openIsland, showLyrics} from './islandActions';
+import {captionFor} from './demoCaptions';
 import {STATIC_PAGE_CARDS} from './PagesSection';
 
 const FRAME_ID = 'demo-pages';
@@ -15,6 +17,8 @@ const FRAME_ID = 'demo-pages';
 export function PagesDemo() {
   const configs = DEMO_ISLANDS.filter(config => config.section === 'pages');
   const [context] = useDemoContexts(configs);
+  const state = useSyncExternalStore(context.subscribe, context.getState, context.getState);
+  const caption = captionFor(state);
 
   return (
     <div className="lp-pages-preview">
@@ -37,7 +41,7 @@ export function PagesDemo() {
         </div>
       </div>
       <div className="lp-pages-caption">
-        <p><b>Music.</b> Any player, with cover art, controls and output.</p>
+        <p><b>{caption.title}</b> {caption.text}</p>
         <button
           type="button"
           className="lp-chip"

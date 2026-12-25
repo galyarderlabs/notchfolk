@@ -74,12 +74,14 @@ export function PagesSection({demo}: {demo: ReactNode}) {
               set it once in Settings, and the island keeps your shape.
             </p>
           </div>
-          <Image
-            src={assetPath('images/notch.png')}
-            alt="The Notchfolk pill in its own colours"
-            width={377}
-            height={62}
-          />
+          <div className="lp-notch-crop lp-notch-crop-wide">
+            <Image
+              src={assetPath('images/notch.png')}
+              alt="The Notchfolk pill in its own colours"
+              width={488}
+              height={62}
+            />
+          </div>
         </div>
       </div>
     </section>
