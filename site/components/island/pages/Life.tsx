@@ -62,8 +62,8 @@ export function WeatherPage() {
     </span>
   );
   return (
-    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 8 : framed ? 18 : 26}}>
-      <div style={{width: narrow ? '100%' : framed ? '45%' : '41%', flex: 'none', display: 'flex', flexDirection: 'column'}}>
+    <Page style={{flexDirection: narrow || framed ? 'column' : 'row', gap: narrow ? 8 : framed ? 18 : 26}}>
+      <div style={{width: narrow || framed ? '100%' : '41%', flex: 'none', display: 'flex', flexDirection: 'column'}}>
         <span style={{display: 'flex', alignItems: 'center', gap: 8}}>
           <span style={{...small, fontSize: 13.5, fontWeight: 600, flex: 1}}>Bogor, Indonesia</span><Demo />
         </span>
@@ -90,7 +90,7 @@ export function WeatherPage() {
           ))}
         </span>
       </div>
-      {!narrow && (
+      {!narrow && !framed && (
         <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column'}}>
           <span style={{...small, fontWeight: 600, textAlign: 'center'}}>Hourly forecast</span>
           <svg viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden style={{width: '100%', height: 74, marginTop: 4}}>

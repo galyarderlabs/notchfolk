@@ -66,7 +66,7 @@ export function VoiceView() {
   };
   const typing = v.typing || (v.phase === 'reply');
   const framed = useNotchfolk(s => s.framed);
-  const width = v.phase === 'listening' && !v.typing ? Math.min(280, room - 16) : framed ? room - 108 : narrow ? Math.min(480, room - 16) : 600;
+  const width = v.phase === 'listening' && !v.typing ? Math.min(280, room - 16) : framed ? room - 168 : narrow ? Math.min(400, room - 56) : 600;
   const form = v.phase === 'listening' ? (v.typing ? 'typing' : 'listening') : v.phase === 'thinking' ? 'thinking'
     : v.phase === 'card' ? (v.cardState === 'running' ? 'running' : v.cardState === 'done' ? 'success' : 'asking') : 'reply';
 

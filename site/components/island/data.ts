@@ -8,17 +8,18 @@ const DEMO_LYRICS: [number, string][] = [[0, ''], [6, 'Demo lyrics, written for 
   [18, 'Hover, and the words light up'], [24, ''], [30, 'Demo lyrics, written for this page'],
   [36, 'Notchfolk keeps the beat up top'], [42, '']];
 
+// Mock songs only, with mock covers drawn for this page: no real track, artist or album art.
 export const TRACKS: Track[] = [
   {
-    title: 'Kenangan Terindah', artist: 'SAMSONS', album: 'Naluri Lelaki (Special Edition)', cover: asset('/pictures/cover-kenangan.svg'), length: 247,
+    title: 'Lagu Mock Satu', artist: 'Notchfolk Mock', album: 'Demo Fixture', cover: asset('/pictures/cover-mock-1.svg'), length: 247,
     lyrics: DEMO_LYRICS,
   },
   {
-    title: 'Versace on the Floor', artist: 'Bruno Mars', album: '24K Magic', cover: asset('/pictures/valley.webp'), length: 214,
+    title: 'Lagu Mock Dua', artist: 'Notchfolk Mock', album: 'Demo Fixture', cover: asset('/pictures/cover-mock-2.svg'), length: 214,
     lyrics: DEMO_LYRICS,
   },
   {
-    title: 'Lagu Santai', artist: 'Notchfolk Demo', album: 'Fixture', cover: asset('/pictures/clouds.webp'), length: 241,
+    title: 'Lagu Mock Tiga', artist: 'Notchfolk Mock', album: 'Demo Fixture', cover: asset('/pictures/cover-mock-3.svg'), length: 241,
     lyrics: DEMO_LYRICS,
   },
 ];

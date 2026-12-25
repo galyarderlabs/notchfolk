@@ -16,7 +16,20 @@ export function Compact() {
   const rightRef = useRef<HTMLSpanElement>(null);
   const leftRef = useRef<HTMLSpanElement>(null);
   const [slot, setSlot] = useState(SLOT);
-
+  useLayoutEffect(() => {
+    const w = Math.max(SLOT, rightRef.current?.offsetWidth ?? 0, leftRef.current?.offsetWidth ?? 0);
+    if (w !== slot)
+      setSlot(w);
+  });
+  // On a phone the closed notch is compact only: the assistant alone in the middle — no timer
+  // on the right, no clock and date in the centre. Hovering or tapping it opens the assistant
+  // (Island.tsx), as in the product; the features live on the text buttons below the demo.
+  if (s.framed || s.narrow)
+    return (
+      <div className="notchfolk-compact-row" style={{width: 92, height: 34, justifyContent: 'center', padding: 0}} aria-label="Assistant">
+        <BotCanvas size={22} shape={s.bot.shape} color={s.bot.color} form="listening" follow={false} />
+      </div>
+    );
   const timerOn = s.timer.started;
   const activities = [s.recording && 'recording', s.call && 'call', !s.quiet && 'music', timerOn && 'timer'].filter(Boolean) as string[];
   const primary = activities[0];
@@ -85,12 +98,6 @@ export function Compact() {
     centre = fmt((now - s.recording!.startedAt) / 1000);
   else if (primary === 'call')
     centre = <span style={{color: '#30d158'}}>{fmt((now - s.call!.startedAt) / 1000)}</span>;
-
-  useLayoutEffect(() => {
-    const w = Math.max(SLOT, rightRef.current?.offsetWidth ?? 0, leftRef.current?.offsetWidth ?? 0);
-    if (w !== slot)
-      setSlot(w);
-  });
 
   const outsideW = dotsOutside ? dots.length * 7 + (dots.length - 1) * 4 + 4 : 0;
   const width = (activities.length ? 276 : 216) + 2 * (slot - SLOT) + (dotsOutside ? 2 * (outsideW + 10) : 0);

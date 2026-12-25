@@ -313,6 +313,7 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 .notchfolk-framed .notchfolk-header-status { gap: 8px; }
 
 .notchfolk-framed .notchfolk-page { padding: 4px 12px 0; }
+.notchfolk-framed .notchfolk-track-title { font-size: 16px; }
 .notchfolk-framed .notchfolk-home { gap: 6px; }
 .notchfolk-framed .notchfolk-home > div { gap: 6px; height: 117px; }
 .notchfolk-framed .notchfolk-home-card { padding: 8px; }
