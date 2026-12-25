@@ -3,4 +3,4 @@
 :HL["/notchfolk/_next/static/media/Inter-s.p.0b9jge1zexlxa.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"changelog","h":96,"c":"$Q2"}]]
-0:{"b":"flWj6KMftc-9tzLU9NpSC","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"rTLHQCcgPwVrBW_1H8Fe8","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
