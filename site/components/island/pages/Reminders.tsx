@@ -12,7 +12,7 @@ const FOLD = {opacity: 0, height: 0};
 
 export function RemindersPage() {
   const api = useNotchfolkApi();
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const reminders = useNotchfolk(s => s.reminders);
   const {tick, drop} = useTicking();
   const [draft, setDraft] = useState('');

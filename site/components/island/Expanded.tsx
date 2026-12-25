@@ -77,6 +77,9 @@ const PAGES: Record<Tab, () => ReactNode> = {
 const HEIGHT: Partial<Record<Tab, number>> = {home: 302, weather: 290, router: 244, vitals: 288, terminal: 204,
   camera: 196, notifications: 178, devices: 170, reminders: 170, calendar: 190, shelf: 172, apps: 192, phone: 172,
   prayer: 170};
+/** In the frame the rows are the desktop's at the frame's width, so a few pages stand a little
+ *  taller than on the desktop instead of clipping their last row. */
+const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {router: 290, vitals: 314, water: 178, calendar: 218};
 /** On a phone some pages stack, so they stand taller instead of squeezing. */
 const HEIGHT_NARROW: Partial<Record<Tab, number>> = {home: 452, music: 264, notifications: 232, focus: 212,
   reminders: 304, shelf: 244, calendar: 384, water: 332, prayer: 312, weather: 336, router: 368, apps: 304,
@@ -98,11 +101,12 @@ export function Expanded() {
   const unseen = useNotchfolk(s => s.unseen);
   const recording = useNotchfolk(s => s.recording);
   const told = useNotchfolk(s => s.clock);
-  const narrow = useNotchfolk(s => s.narrow);
+  const framed = useNotchfolk(s => s.framed);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const room = useNotchfolk(s => s.room);
   const now = useNow(1000);
   const date = new Date(now);
-  const height = (narrow && HEIGHT_NARROW[tab]) || HEIGHT[tab] || 156;
+  const height = (narrow && HEIGHT_NARROW[tab]) || (framed && HEIGHT_FRAMED[tab]) || HEIGHT[tab] || 156;
   const tabsRef = useRef<HTMLDivElement>(null);
 
   // On a phone the bar scrolls; the open tab stays in sight.
@@ -114,7 +118,7 @@ export function Expanded() {
   }, [tab]);
 
   return (
-    <div className={narrow ? 'notchfolk-narrow' : undefined} style={{width: narrow ? Math.min(480, room - 16) : 760, height: height + (narrow ? 88 : 46), display: 'flex', flexDirection: 'column'}}>
+    <div className={narrow ? 'notchfolk-narrow' : framed ? 'notchfolk-framed' : undefined} style={{width: narrow ? Math.min(480, room - 16) : framed ? room - 24 : 760, height: height + (narrow ? 88 : 46), display: 'flex', flexDirection: 'column'}}>
       <div className="notchfolk-header">
         <span className="notchfolk-header-clock">
           <Ring size={17} width={2.6} value={timer.started ? timerShare(timer) : 0.82}

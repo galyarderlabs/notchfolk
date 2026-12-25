@@ -51,7 +51,7 @@ export function ShelfPage() {
   const api = useNotchfolkApi();
   const half = useNotchfolk(s => s.shelf);
   const files = useNotchfolk(s => s.files);
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [filter, setFilter] = useState<Kind | null>(null);
   const [search, setSearch] = useState<string | null>(null);
   const [chosen, setChosen] = useState(0);

@@ -23,10 +23,11 @@ function Card({page, name, className = '', style, children}: {page: Tab; name: s
 
 function MusicCard() {
   const track = TRACKS[useNotchfolk(s => s.track)];
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
+  const framed = useNotchfolk(s => s.framed);
   return (
     <Card page="music" name="Music" className="notchfolk-home-music" style={{backgroundImage: `linear-gradient(180deg, rgba(240,236,226,.25), rgba(240,236,226,0) 40%, rgba(52,46,36,.38)), url(${track.cover})`, backgroundPosition: 'center 30%'}}>
-      {!narrow && <span aria-hidden style={{position: 'absolute', right: 20, top: 26, width: 48, height: 48, borderRadius: 24,
+      {!narrow && !framed && <span aria-hidden style={{position: 'absolute', right: 20, top: 26, width: 48, height: 48, borderRadius: 24,
         background: 'repeating-radial-gradient(circle, #10151d 0 3px, #1d2735 3px 5px)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.14), 0 4px 14px rgba(0,0,0,.35)'}}>
         <span style={{position: 'absolute', inset: 17, borderRadius: 7, background: '#2b6cb0'}} />
       </span>}
@@ -35,11 +36,11 @@ function MusicCard() {
         <img src={track.cover} width={28} height={28} alt="" style={{borderRadius: 7}} />
         <span style={{minWidth: 0, lineHeight: 1.2}}>
           <span className="notchfolk-ellipsis" style={{fontSize: 12.5, fontWeight: 700, letterSpacing: '.04em', textShadow: '0 1px 6px rgba(40,34,24,.55)'}}>{track.artist}</span>
-          <span style={{fontSize: 11, lineHeight: 1.3, color: 'rgba(255,255,255,.92)', textShadow: '0 1px 6px rgba(40,34,24,.55)', display: 'block'}}>{track.album}</span>
+          <span className="notchfolk-ellipsis" style={{fontSize: 11, lineHeight: 1.3, color: 'rgba(255,255,255,.92)', textShadow: '0 1px 6px rgba(40,34,24,.55)'}}>{track.album}</span>
         </span>
       </div>
       <span style={{flex: 1}} />
-      <span style={{fontSize: narrow ? 15 : 16, fontWeight: 700, letterSpacing: -0.2, lineHeight: 1.2, textShadow: '0 1px 8px rgba(40,34,24,.5)'}}>{track.title}</span>
+      <span className="notchfolk-ellipsis" style={{fontSize: narrow ? 15 : 16, fontWeight: 700, letterSpacing: -0.2, lineHeight: 1.2, textShadow: '0 1px 8px rgba(40,34,24,.5)'}}>{track.title}</span>
       <Progress top={2} />
       <span style={{flex: 1}} />
       <Transport gap={16} pad={4} />
@@ -137,7 +138,7 @@ function VitalsCard() {
 }
 
 function CalendarCard() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const events = useNotchfolk(s => s.events);
   const today = new Date(useNow(60000));
   return (
@@ -156,7 +157,7 @@ function CalendarCard() {
 /** Two rows, as Notchfolk lays out more than three cards (homeRules.js); on a phone the month
  * takes its own full-width row under the others instead of being dropped. */
 export function HomePage() {
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   return (
     <div className="notchfolk-home">
       <div><MusicCard /><NotificationsCard /></div>

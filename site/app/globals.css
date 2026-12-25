@@ -54,10 +54,9 @@ section#demo { scroll-margin-top: 84px; }
 @media (max-width: 639px) {
   /* The demo desktop runs edge to edge on a phone, so the island gets the whole width at 1:1. */
   .screen { margin-inline: -18px; padding: 0; }
-  /* The framed demo rests inside the page's margins, a landscape desktop like upstream, not edge to edge. */
-  .screen.screen-framed { margin-inline: 0; padding: 6px; transition: margin-inline 480ms cubic-bezier(.33,1,.68,1), padding 480ms cubic-bezier(.33,1,.68,1); }
-  /* Open, the framed demo grows to the phone's edges so its pages keep the width they were laid out for. */
-  .screen.screen-framed.screen-open { margin-inline: -18px; padding: 0; }
+  /* The framed demo sits inside the page's margins, a landscape desktop like upstream, not edge to
+     edge — closed or open; the island expands inside the frame, never to the phone's own size. */
+  .screen.screen-framed { margin-inline: 0; padding: 6px; }
 }
 
 /* The sea fills the window behind everything. Its canvas is as tall as a phone's window with the address bar gone, so

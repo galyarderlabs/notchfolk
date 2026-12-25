@@ -8,7 +8,7 @@ import {Icon, fmt, useNow} from '../widgets';
 export function CallPage() {
   const api = useNotchfolkApi();
   const call = useNotchfolk(s => s.call);
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const now = useNow(1000);
   if (!call)
     return null;

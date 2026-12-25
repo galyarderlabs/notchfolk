@@ -11,7 +11,7 @@ const FOLD = {opacity: 0, height: 0};
 
 export function NotificationsPage() {
   const api = useNotchfolkApi();
-  const narrow = useNotchfolk(s => s.narrow);
+  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const list = useNotchfolk(s => s.notifications);
   const dnd = useNotchfolk(s => s.dnd);
   const remove = (id: number) => api.getState().set({notifications: api.getState().notifications.filter(n => n.id !== id)});
