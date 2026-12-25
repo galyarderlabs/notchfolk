@@ -1259,7 +1259,7 @@ function mediaTransport(view) {
   const icon = view.playing ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic';
   return `<div class="notchfolk-transport st-box" style="align-self:center">
     <button class="notchfolk-button notchfolk-button-flat st-button" data-action="media/previous" aria-label="Previous">${img('notchfolk-backward-symbolic', 18)}</button>
-    <button class="notchfolk-button notchfolk-button-round st-button" data-action="media/play-pause" data-media-play aria-label="${label}">${img(icon, 18)}</button>
+    <button class="notchfolk-button notchfolk-button-round st-button" data-action="media/play-pause" data-media-play data-playing="${view.playing ? 1 : 0}" aria-label="${label}">${img(icon, 18)}</button>
     <button class="notchfolk-button notchfolk-button-flat st-button" data-action="media/next" aria-label="Next">${img('notchfolk-forward-symbolic', 18)}</button>
   </div>`;
 }
@@ -1410,6 +1410,7 @@ function updateMedia(el, state, context, rendered) {
   const play = el.querySelector('[data-media-play]');
   if (play) {
     play.setAttribute('aria-label', view.playing ? 'Pause' : 'Play');
+    play.dataset.playing = view.playing ? '1' : '0';
     setMediaFragment(play, img(view.playing ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic', 18), context);
   }
   const dismiss = el.querySelector('[data-media-dismiss]');
