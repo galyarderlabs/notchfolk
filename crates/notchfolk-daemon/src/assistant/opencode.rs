@@ -310,6 +310,19 @@ fn std_command_with_auth(program: &Path, auth_content: String) -> std::process::
     command_with_auth(program, auth_content)
 }
 
+const DESKTOP_ENV: &[&str] = &[
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "DBUS_SESSION_BUS_ADDRESS",
+    "XDG_RUNTIME_DIR",
+];
+
+pub fn without_desktop(command: &mut std::process::Command) {
+    for name in DESKTOP_ENV {
+        command.env_remove(name);
+    }
+}
+
 /// `opencode auth` in the user's own folder (`sandbox` false) or Notchfolk's. The former inherits the
 /// user's natural environment so it reads the user's own database; the latter gets only `KEPT_ENV` and the
 /// sandbox folders. Both lead a process group so a timeout can kill everything they started.
@@ -331,7 +344,9 @@ fn auth_command_with_auth(
             None => std_command(program),
         }
     } else {
-        std::process::Command::new(program)
+        let mut command = std::process::Command::new(program);
+        without_desktop(&mut command);
+        command
     };
     command.env("XDG_DATA_HOME", data_home);
     command.process_group(0);
@@ -2005,6 +2020,27 @@ mod tests {
             || name == "HOME"
             || name.starts_with("OPENCODE_")));
         assert!(!passed.iter().any(|name| name == "OPENCODE_CONFIG"));
+    }
+
+    #[test]
+    fn user_auth_command_removes_desktop_environment() {
+        let command = auth_command(Path::new("/bin/true"), Path::new("/tmp/data"), false);
+        let removed: Vec<String> = command
+            .get_envs()
+            .filter(|(_, value)| value.is_none())
+            .map(|(name, _)| name.to_string_lossy().into_owned())
+            .collect();
+        for name in [
+            "DISPLAY",
+            "WAYLAND_DISPLAY",
+            "DBUS_SESSION_BUS_ADDRESS",
+            "XDG_RUNTIME_DIR",
+        ] {
+            assert!(
+                removed.iter().any(|removed| removed == name),
+                "user auth must remove {name}"
+            );
+        }
     }
 
     #[test]
