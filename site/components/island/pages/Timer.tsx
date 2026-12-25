@@ -29,19 +29,20 @@ export function TimerPage() {
 
 function Now({more}: {more: () => void}) {
   const api = useNotchfolkApi();
+  const narrow = useNotchfolk(s => s.narrow);
   const t = useNotchfolk(s => s.timer);
   const now = useNow(1000);
   const onBreak = t.phase === 'break';
   const color = onBreak ? '#30d158' : '#fff';
   return (
-    <div style={{display: 'flex', alignItems: 'center', height: 144}}>
-      <Ring size={104} width={5} value={timerShare(t)} color={color} track={0.14}>
+    <div style={{display: 'flex', alignItems: 'center', height: narrow ? '100%' : 144, gap: narrow ? 16 : 0}}>
+      <Ring size={narrow ? 92 : 104} width={5} value={timerShare(t)} color={color} track={0.14}>
         <span style={{display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
           <span className="tnum" style={{fontSize: 24, fontWeight: 600, letterSpacing: -0.5, lineHeight: 1.2}}>{fmt(t.left)}</span>
           <span className="notchfolk-dim" style={{fontSize: 12, fontWeight: 500}}>{onBreak ? 'Break' : 'Focus'}</span>
         </span>
       </Ring>
-      <div style={{flex: 1, minWidth: 0, paddingLeft: 22}}>
+      <div style={{flex: 1, minWidth: 0, paddingLeft: narrow ? 0 : 22}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
           <span className="notchfolk-track-title">Round {t.round} of {t.rounds}</span>
           <span aria-hidden style={{display: 'flex', gap: 5}}>
@@ -69,6 +70,7 @@ function Now({more}: {more: () => void}) {
 
 function More({done}: {done: () => void}) {
   const api = useNotchfolkApi();
+  const narrow = useNotchfolk(s => s.narrow);
   const t = useNotchfolk(s => s.timer);
   const set = (patch: Partial<Timer>) => {
     const next = {...t, ...patch};
@@ -89,7 +91,7 @@ function More({done}: {done: () => void}) {
         ))}
         <span className={`notchfolk-pill ${preset < 0 ? 'notchfolk-pill-white' : 'notchfolk-pill-small'}`}>Custom</span>
       </div>
-      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px'}}>
+      <div style={{display: 'grid', gridTemplateColumns: narrow ? '1fr' : '1fr 1fr', gap: '4px 8px'}}>
         {LENGTHS.map(l => (
           <div key={l.key} className="notchfolk-stepper">
             <span className="notchfolk-dim" style={{flex: 1}}>{l.label}</span>

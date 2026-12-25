@@ -53,7 +53,7 @@ export function UsagePage() {
   }, [api]);
 
   return (
-    <div ref={box} style={{display: 'flex', height: 144, alignItems: 'center'}} onClick={e => e.stopPropagation()}>
+    <div ref={box} style={{display: 'flex', height: '100%', minHeight: 144, alignItems: 'center'}} onClick={e => e.stopPropagation()}>
       <div style={{flex: 1, minWidth: 0, position: 'relative', height: '100%', overflow: 'hidden'}}>
         <AnimatePresence initial={false} custom={dir}>
           <m.div key={plan.name} custom={dir} variants={slide} initial="enter" animate="center" exit="exit" transition={{duration: 0.22, ease: [0.5, 1, 0.89, 1]}}

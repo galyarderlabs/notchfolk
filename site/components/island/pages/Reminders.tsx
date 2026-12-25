@@ -12,6 +12,7 @@ const FOLD = {opacity: 0, height: 0};
 
 export function RemindersPage() {
   const api = useNotchfolkApi();
+  const narrow = useNotchfolk(s => s.narrow);
   const reminders = useNotchfolk(s => s.reminders);
   const {tick, drop} = useTicking();
   const [draft, setDraft] = useState('');
@@ -30,14 +31,15 @@ export function RemindersPage() {
 
   const done = reminders.filter(r => r.done).length;
   return (
-    <div style={{height: '100%', display: 'flex', gap: 26}} onClick={e => e.stopPropagation()}>
-      <div style={{width: 172, flex: 'none', display: 'flex', flexDirection: 'column'}}>
+    <div style={{height: '100%', display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 26}} onClick={e => e.stopPropagation()}>
+      <div style={{width: narrow ? '100%' : 172, flex: 'none', display: 'flex', flexDirection: narrow ? 'row' : 'column',
+        alignItems: narrow ? 'center' : undefined, gap: narrow ? 10 : 0, flexWrap: narrow ? 'wrap' : undefined, rowGap: narrow ? 8 : undefined}}>
         <span style={{fontSize: 15, fontWeight: 700}}>Reminders</span>
-        <span className="tnum" aria-label="Tasks completed" style={{fontSize: 34, fontWeight: 700, letterSpacing: '-.02em', paddingTop: 4}}>
+        <span className="tnum" aria-label="Tasks completed" style={{fontSize: narrow ? 22 : 34, fontWeight: 700, letterSpacing: '-.02em', paddingTop: narrow ? 0 : 4}}>
           {done}/{reminders.length}
         </span>
-        <span style={{fontSize: 12, color: 'rgba(255,255,255,.72)'}}>tasks completed</span>
-        <span style={{display: 'flex', gap: 8, marginTop: 'auto', paddingBottom: 6}}>
+        <span style={{fontSize: 12, color: 'rgba(255,255,255,.72)', whiteSpace: 'nowrap'}}>tasks completed</span>
+        <span style={{display: 'flex', gap: 8, marginTop: narrow ? 0 : 'auto', marginLeft: narrow ? 'auto' : undefined, paddingBottom: narrow ? 0 : 6}}>
           <button type="button" onClick={() => input.current?.focus()}
             style={{display: 'inline-flex', alignItems: 'center', gap: 6, background: '#ff453a', color: '#fff',
               fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: '6px 13px', whiteSpace: 'nowrap'}}>

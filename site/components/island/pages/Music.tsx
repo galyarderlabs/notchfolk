@@ -84,21 +84,32 @@ function Player() {
   const narrow = useNotchfolk(s => s.narrow);
   const t = TRACKS[useNotchfolk(s => s.track)];
   return (
-    <div style={{display: 'flex', gap: 20, alignItems: 'center', height: 148}}>
-      <div style={{position: 'relative', flex: 'none'}}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={t.cover} width={narrow ? 88 : 118} height={narrow ? 88 : 118} alt={`Cover of ${t.title}`} style={{borderRadius: 14, display: 'block', boxShadow: '0 8px 24px rgba(0,0,0,.35)'}} />
-        <PlayerBadge />
+    <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 20,
+      alignItems: narrow ? 'stretch' : 'center', height: narrow ? '100%' : 148, paddingTop: narrow ? 6 : 0}}>
+      <div style={{display: 'flex', gap: 14, alignItems: 'center', minWidth: 0}}>
+        <div style={{position: 'relative', flex: 'none'}}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={t.cover} width={narrow ? 76 : 118} height={narrow ? 76 : 118} alt={`Cover of ${t.title}`} style={{borderRadius: 14, display: 'block', boxShadow: '0 8px 24px rgba(0,0,0,.35)'}} />
+          <PlayerBadge />
+        </div>
+        {narrow && (
+          <div style={{flex: 1, minWidth: 0}}>
+            <div className="notchfolk-track-title">{t.title}</div>
+            <div className="notchfolk-dim" style={{fontSize: 13, lineHeight: 1.35}}>{t.artist} {'—'} {t.album}</div>
+          </div>
+        )}
       </div>
       <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4}}>
         <div style={{display: 'flex', gap: 8, alignItems: 'flex-start'}}>
-          <div style={{flex: 1, minWidth: 0}}>
-            <div className="notchfolk-track-title notchfolk-ellipsis">{t.title}</div>
-            <div className="notchfolk-ellipsis notchfolk-dim" style={{fontSize: 13}}>{t.artist} {'—'} {t.album}</div>
-          </div>
-          <div style={{display: 'flex', gap: 2, marginRight: -6, alignItems: 'center'}}>
-            {!narrow && <button type="button" onClick={e => { e.stopPropagation(); api.getState().set({musicMode: 'lyrics'}); }}
-              style={{fontSize: 13.5, fontWeight: 700, color: '#ffb340', padding: '4px 2px'}}>Karaoke</button>}
+          {!narrow && (
+            <div style={{flex: 1, minWidth: 0}}>
+              <div className="notchfolk-track-title notchfolk-ellipsis">{t.title}</div>
+              <div className="notchfolk-ellipsis notchfolk-dim" style={{fontSize: 13}}>{t.artist} {'—'} {t.album}</div>
+            </div>
+          )}
+          <div style={{display: 'flex', gap: 2, marginRight: -6, marginLeft: narrow ? 'auto' : undefined, alignItems: 'center'}}>
+            <button type="button" onClick={e => { e.stopPropagation(); api.getState().set({musicMode: 'lyrics'}); }}
+              style={{fontSize: 13.5, fontWeight: 700, color: '#ffb340', padding: '4px 2px'}}>Karaoke</button>
             <IconButton icon="notchfolk-lyrics" size={18} pad={5} label="Lyrics" style={{color: 'rgba(255,255,255,.85)'}} onClick={() => api.getState().set({musicMode: 'lyrics'})} />
             <IconButton icon="notchfolk-headphones-symbolic" size={18} pad={5} label="Sound output" style={{color: 'rgba(255,255,255,.85)'}} onClick={() => api.getState().set({musicMode: 'audio'})} />
           </div>
@@ -145,14 +156,14 @@ function Lyrics() {
   }, [current, s.track]);
 
   return (
-    <div style={{display: 'flex', gap: narrow ? 12 : 26, height: 144}}>
-      <div style={{width: narrow ? 176 : 248, flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6}}>
+    <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 10 : 26, height: narrow ? '100%' : 144}}>
+      <div style={{width: narrow ? '100%' : 248, flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6}}>
         <div style={{display: 'flex', gap: 12, alignItems: 'center'}}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t.cover} width={64} height={64} alt={`Cover of ${t.title}`} style={{borderRadius: 12, flex: 'none'}} />
           <div style={{minWidth: 0}}>
             <div className="notchfolk-ellipsis" style={{fontSize: 15, fontWeight: 700, letterSpacing: -0.2}}>{t.title}</div>
-            <div className="notchfolk-ellipsis" style={{fontSize: 12, color: 'rgba(255,255,255,.6)'}}>{t.artist}</div>
+            <div style={{fontSize: 12, color: 'rgba(255,255,255,.6)'}}>{t.artist} — {t.album}</div>
             <div style={{paddingTop: 5}}><MusicBars playing={s.playing} height={11} /></div>
           </div>
         </div>

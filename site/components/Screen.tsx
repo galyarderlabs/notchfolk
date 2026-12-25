@@ -14,7 +14,7 @@ const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon'];
 
 const NARROW = {below: 640};
 
-export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 420, children}: {
+export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 584, children}: {
   wallpaper: Wallpaper; width?: number; height?: number; narrowHeight?: number; children: ReactNode;
 }) {
   const api = useNotchfolkApi();
@@ -54,7 +54,7 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 42
 
 function TopBar() {
   return (
-    <div aria-hidden className="absolute inset-x-0 top-0 flex h-8 items-center justify-between bg-gradient-to-b from-black/45 to-transparent px-4 text-white">
+    <div aria-hidden className="screen-topbar absolute inset-x-0 top-0 flex h-8 items-center justify-between bg-gradient-to-b from-black/45 to-transparent px-4 text-white">
       <span className="flex items-center gap-1.5">
         <span className="h-[7px] w-[22px] rounded-full bg-white" />
         <span className="h-[7px] w-[7px] rounded-full bg-white/50" />

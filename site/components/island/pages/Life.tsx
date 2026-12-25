@@ -33,7 +33,7 @@ function Segmented<T extends string>({options, value, onPick}: {options: T[]; va
     <span style={{display: 'inline-flex', gap: 2, padding: 3, borderRadius: 999, background: 'rgba(255,255,255,.1)'}}>
       {options.map(o => (
         <button key={o} type="button" aria-pressed={o === value} onClick={() => onPick(o)}
-          style={{fontSize: 12.5, fontWeight: 600, padding: '4px 13px', borderRadius: 999,
+          style={{fontSize: 12.5, fontWeight: 600, padding: '4px 13px', borderRadius: 999, whiteSpace: 'nowrap',
             background: o === value ? 'rgba(255,255,255,.28)' : 'transparent',
             color: o === value ? '#fff' : 'rgba(255,255,255,.72)'}}>{o}</button>
       ))}
@@ -147,10 +147,10 @@ export function PrayerPage() {
   const dotY = (1 - f) * (1 - f) * 88 + 2 * (1 - f) * f * -6 + f * f * 88;
   return (
     <Page>
-      <span style={{display: 'flex', alignItems: 'center', gap: 8}}>
+      <span style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
         <Icon name="notchfolk-prayer-fill" size={16} />
         <span style={{...heading, flex: 1}}>Prayer</span>
-        <span style={small}>Bogor · {dateID(now)}</span><Demo />
+        <span style={{...small, whiteSpace: 'nowrap'}}>Bogor · {dateID(now)}</span><Demo />
       </span>
       <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 10 : 30, alignItems: narrow ? 'stretch' : 'center', flex: 1, minHeight: 0, paddingTop: narrow ? 10 : 0}}>
         <div style={{...card, width: narrow ? '100%' : 252, flex: 'none', padding: '14px 16px'}}>
@@ -181,7 +181,7 @@ export function PrayerPage() {
           </svg>
           <span style={{display: 'flex', justifyContent: 'space-between'}}>
             {PRAYERS.map(([n, t], i) => (
-              <span key={n} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minWidth: 44}}>
+              <span key={n} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minWidth: 40}}>
                 <span style={{fontSize: 12, fontWeight: i === next ? 700 : 500,
                   color: i === next ? '#fff' : 'rgba(255,255,255,.62)'}}>{n}</span>
                 <span className="tnum" style={{fontSize: 12, fontWeight: i === next ? 700 : 500,
@@ -204,8 +204,8 @@ export function WaterPage() {
   const [goal, setGoal] = useState(2000);
   const pct = Math.round((ml / goal) * 100);
   return (
-    <Page style={{flexDirection: 'row', gap: narrow ? 16 : 34}}>
-      <div style={{width: narrow ? 212 : 272, flex: 'none', display: 'flex', flexDirection: 'column'}}>
+    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : 34}}>
+      <div style={{width: narrow ? '100%' : 272, flex: 'none', display: 'flex', flexDirection: 'column'}}>
         <span style={{display: 'flex', alignItems: 'center', gap: 8}}>
           <Icon name="notchfolk-water-fill" size={16} style={{color: '#5ac8fa'}} />
           <span style={{...heading, flex: 1, whiteSpace: 'nowrap', fontSize: narrow ? 14 : 15}}>Water Reminder</span><Demo />
@@ -218,20 +218,20 @@ export function WaterPage() {
           Today · {pct}% · {Math.max(0, (goal - ml) / 1000).toFixed(1)} L left
         </span>
         <Bar share={ml / goal} color="#0a84ff" height={6} />
-        <span style={{display: 'flex', gap: 8, marginTop: 'auto', paddingBottom: 6}}>
+        <span style={{display: 'flex', gap: 8, marginTop: narrow ? 14 : 'auto', paddingBottom: 6, flexWrap: 'wrap'}}>
           <button type="button" onClick={() => setMl(m => Math.min(goal, m + 250))}
             style={{display: 'inline-flex', alignItems: 'center', gap: 7, background: '#0a84ff', color: '#fff',
-              fontSize: 13.5, fontWeight: 700, borderRadius: 999, padding: '8px 16px'}}>
+              fontSize: 13.5, fontWeight: 700, borderRadius: 999, padding: '8px 16px', whiteSpace: 'nowrap'}}>
             <Icon name="notchfolk-water-fill" size={14} />Drink · 250 ml
           </button>
           <button type="button" aria-label="Water goal" onClick={() => setGoal(g => (g === 2000 ? 2500 : 2000))}
             style={{display: 'inline-flex', alignItems: 'center', gap: 7, background: 'rgba(10,10,12,.72)', color: '#fff',
-              fontSize: 13.5, fontWeight: 700, borderRadius: 999, padding: '8px 16px'}}>
+              fontSize: 13.5, fontWeight: 700, borderRadius: 999, padding: '8px 16px', whiteSpace: 'nowrap'}}>
             <Icon name="notchfolk-settings" size={14} />Settings
           </button>
         </span>
       </div>
-      <div style={{flex: 1, minWidth: 0, position: 'relative', marginBottom: 22}}>
+      <div style={{flex: 1, minWidth: 0, minHeight: narrow ? 104 : undefined, position: 'relative', marginBottom: 22}}>
         {[600, 300, 0].map(v => (
           <span key={v} style={{position: 'absolute', left: 0, right: 34, bottom: `${(v / 650) * 100}%`,
             borderTop: '1px solid rgba(255,255,255,.16)'}}>
@@ -266,21 +266,21 @@ export function RouterPage() {
     ['3K → 10', 'OK', '3h ago'], ['3K → 9', 'OK', '3h ago'], ['3K → 10', 'OK', '3h ago'], ['3K → 6', 'OK', '4h ago']];
   return (
     <Page>
-      <span style={{display: 'flex', alignItems: 'center', gap: 10}}>
+      <span style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', rowGap: 8}}>
         <Icon name="notchfolk-router-fill" size={17} />
         <span style={heading}>Router</span>
         <span style={{display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 600,
           background: 'rgba(255,255,255,.1)', borderRadius: 999, padding: '4px 12px 4px 9px'}}>
           <span style={{width: 4, height: 14, borderRadius: 2, background: '#30d158'}} />Connected
         </span>
-        <span style={{flex: 1}} />{!narrow && <Demo />}
+        <span style={{flex: 1}} /><Demo />
         <Segmented options={['Today', '24h', '7d']} value={range} onPick={setRange} />
       </span>
       <span style={{display: 'grid', gridTemplateColumns: '1fr 1.5fr 1fr', gap: 8, paddingTop: 10}}>
         {[['Requests', stats[0]], ['Tokens in / out', stats[1]], ['Est. cost', stats[2]]].map(([n, v]) => (
           <span key={n} style={{...card, padding: '8px 13px', display: 'block'}}>
             <span style={{...small, display: 'block'}}>{n}</span>
-            <b className="tnum" style={{fontSize: 17}}>{v}</b>
+            <b className="tnum" style={{fontSize: narrow ? 15 : 17, whiteSpace: 'nowrap'}}>{v}</b>
           </span>
         ))}
       </span>
@@ -295,7 +295,7 @@ export function RouterPage() {
             <path d="M0 8 L100 8" stroke="#3ddc74" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             <circle cx="18" cy="8" r="2" fill="#3ddc74" />
           </svg>
-          <span className="tnum" style={{fontSize: 11.5, paddingTop: 5}}>
+          <span className="tnum" style={{fontSize: 11.5, paddingTop: 5, lineHeight: 1.45}}>
             <b style={{color: '#3ddc74'}}>TOP</b> <span style={dim}>deepseek-v4.1-flash (codebuddy-intl) · 1.7M</span>
           </span>
           <span style={{display: 'flex', alignItems: 'center', gap: 6, paddingTop: 5}}>
@@ -348,10 +348,10 @@ export function VitalsPage() {
     </span>
   );
   const more = (name: string, share: number, color: string, right: string) => (
-    <span style={{display: 'grid', gridTemplateColumns: '92px 1fr auto', gap: 12, alignItems: 'center', paddingTop: 7}}>
+    <span style={{display: 'grid', gridTemplateColumns: narrow ? '56px 1fr auto' : '92px 1fr auto', gap: narrow ? 9 : 12, alignItems: 'center', paddingTop: 7}}>
       <span style={small}>{name}</span>
       <Bar share={share} color={color} height={5} />
-      <span className="tnum" style={{fontSize: 12, ...dim}}>{right}</span>
+      <span className="tnum" style={{fontSize: 12, whiteSpace: 'nowrap', ...dim}}>{right}</span>
     </span>
   );
   return (
@@ -380,6 +380,7 @@ export function VitalsPage() {
 /* ---------- Calories (calories.png) ---------- */
 
 export function CaloriesPage() {
+  const narrow = useNotchfolk(s => s.narrow);
   const [meals, setMeals] = useState<[string, number][]>([['nasi goreng with eggs', 1359]]);
   const [draft, setDraft] = useState('');
   const total = meals.reduce((a, [, k]) => a + k, 0);
@@ -388,8 +389,8 @@ export function CaloriesPage() {
     setDraft('');
   };
   return (
-    <Page style={{flexDirection: 'row', gap: 22}}>
-      <div style={{width: 128, flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6}}>
+    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 22}}>
+      <div style={{width: narrow ? '100%' : 128, flex: 'none', display: 'flex', flexDirection: narrow ? 'row' : 'column', alignItems: 'center', justifyContent: narrow ? 'center' : undefined, gap: narrow ? 18 : 6}}>
         <Ring size={104} width={6} value={total / 2000} color="#ff453a" track={0.16}>
           <span style={{display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
             <Icon name="notchfolk-flame-fill" size={13} style={{color: '#ff6961'}} />
@@ -403,19 +404,19 @@ export function CaloriesPage() {
         </span>
       </div>
       <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column'}}>
-        <span style={{display: 'flex', alignItems: 'center', gap: 8}}>
-          <span style={{...heading, fontSize: 13.5, flex: 1}}>Today&rsquo;s Intake</span>
+        <span style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
+          <span style={{...heading, fontSize: 13.5, flex: 1, whiteSpace: 'nowrap'}}>Today&rsquo;s Intake</span>
           <Demo />
           <span className="tnum" style={{fontSize: 11, fontWeight: 600, background: 'rgba(255,255,255,.14)',
             borderRadius: 999, padding: '2px 9px'}}>{meals.length} meal{meals.length > 1 ? 's' : ''}</span>
         </span>
         {meals.map(([n, k], i) => (
           <span key={i} style={{...card, display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, padding: '9px 13px'}}>
-            <span className="notchfolk-ellipsis" style={{flex: 1, fontSize: 13}}>{n}</span>
+            <span style={{flex: 1, fontSize: 13, lineHeight: 1.35}}>{n}</span>
             <b className="tnum" style={{fontSize: 12.5, color: '#ff6961'}}>+{k} kcal</b>
           </span>
         ))}
-        <span style={{display: 'flex', gap: 8, marginTop: 'auto', paddingBottom: 4}}>
+        <span style={{display: 'flex', gap: 8, marginTop: narrow ? 12 : 'auto', paddingBottom: 4}}>
           <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Food item..."
             aria-label="Food item" onKeyDown={e => e.key === 'Enter' && add()}
             style={{flex: 1, minWidth: 0, background: 'rgba(255,255,255,.09)', borderRadius: 999,
@@ -464,6 +465,7 @@ export function CameraPage() {
 /* ---------- Apps (apps.png / glass.png) ---------- */
 
 export function AppsPage() {
+  const narrow = useNotchfolk(s => s.narrow);
   const [range, setRange] = useState<'Today' | '7 days' | '30 days'>('7 days');
   const rows: [string, string, string, number][] = [
     ['Brave Origin (nightly)', 'notchfolk-globe', '25h 7m', 1],
@@ -474,14 +476,14 @@ export function AppsPage() {
   const total = {'Today': '6h 32m today', '7 days': '40h 40m in 7 days', '30 days': '151h 9m in 30 days'}[range];
   return (
     <Page>
-      <span style={{display: 'flex', alignItems: 'center', gap: 10}}>
-        <span style={{...heading, flex: 1}}>App Usage</span>
-        <span className="tnum" style={small}>{total}</span><Demo />
+      <span style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', rowGap: 8}}>
+        <span style={{...heading, flex: 1, whiteSpace: 'nowrap'}}>App Usage</span>
+        <span className="tnum" style={{...small, whiteSpace: 'nowrap'}}>{total}</span><Demo />
         <Segmented options={['Today', '7 days', '30 days']} value={range} onPick={setRange} />
       </span>
       <span style={{display: 'flex', flexDirection: 'column', gap: 13, paddingTop: 14}}>
         {rows.map(([n, icon, t, share]) => (
-          <span key={n} style={{display: 'grid', gridTemplateColumns: 'minmax(120px,190px) 1fr 58px', gap: 14, alignItems: 'center'}}>
+          <span key={n} style={{display: 'grid', gridTemplateColumns: narrow ? '1fr 58px' : 'minmax(120px,190px) 1fr 58px', gap: narrow ? '5px 12px' : 14, alignItems: 'center'}}>
             <span style={{display: 'inline-flex', alignItems: 'center', gap: 9, fontSize: 13.5, minWidth: 0}}>
               <span style={{width: 22, height: 22, borderRadius: 6, flex: 'none', display: 'inline-flex',
                 alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.16)'}}>
@@ -489,8 +491,8 @@ export function AppsPage() {
               </span>
               <span className="notchfolk-ellipsis">{n}</span>
             </span>
-            <Bar share={share} color="#fff" height={4} />
-            <span className="tnum" style={{fontSize: 12.5, textAlign: 'right'}}>{t}</span>
+            <span className="tnum" style={{fontSize: 12.5, textAlign: 'right', order: narrow ? 2 : 3}}>{t}</span>
+            <span style={{order: narrow ? 3 : 2, gridColumn: narrow ? '1 / -1' : undefined}}><Bar share={share} color="#fff" height={4} /></span>
           </span>
         ))}
       </span>
@@ -536,17 +538,18 @@ export function TerminalPage() {
 /* ---------- Phone (phone.png) ---------- */
 
 export function PhonePage() {
+  const narrow = useNotchfolk(s => s.narrow);
   const [on, setOn] = useState(true);
   return (
     <Page>
-      <span style={{display: 'flex', alignItems: 'center', gap: 10}}>
+      <span style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', rowGap: 8}}>
         <Segmented options={['Clipboard', 'Files', 'Phone']} value="Phone" onPick={() => {}} />
         <span style={{flex: 1}} /><Demo />
         <button type="button" onClick={() => setOn(o => !o)}
           style={{fontSize: 12.5, fontWeight: 600, background: 'rgba(255,255,255,.16)',
             borderRadius: 999, padding: '5px 15px'}}>{on ? 'Stop' : 'Start sharing'}</button>
       </span>
-      <div style={{display: 'flex', gap: 24, flex: 1, minHeight: 0, paddingTop: 12}}>
+      <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : 24, flex: 1, minHeight: 0, paddingTop: 12}}>
         <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5}}>
           <span style={heading}>Scan with your phone</span>
           <span style={small}><b>1</b>&nbsp; <span style={{color: '#ffb340'}}>Open Wi-Fi: others nearby could see the files · try a hotspot</span></span>
@@ -554,7 +557,7 @@ export function PhonePage() {
           <span style={small}><b>3</b>&nbsp; Allow it here with the code it shows</span>
           <span style={{...small, marginTop: 'auto'}}>Can&rsquo;t scan? Send the link another way</span>
         </div>
-        <div style={{flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8}}>
+        <div style={{flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingBottom: narrow ? 4 : 0}}>
           {on
             ? <svg viewBox="0 0 10 10" style={{width: 104, height: 104, background: '#fff', borderRadius: 10, padding: 6}} aria-label="Demo QR code">
                 {Array.from({length: 100}, (_, i) => (i * 37 + Math.floor(i / 10) * 11) % 3 === 0
