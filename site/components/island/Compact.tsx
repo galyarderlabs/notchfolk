@@ -4,8 +4,8 @@
 // banner on the left, the assistant in the middle, the music wave on the right. The clock and
 // date beside the assistant are a setting (the toggle below the demo): off by default, and
 // when shown the notch widens to fit them, clock left of the assistant, date right of it.
-// Hovering or tapping it opens the assistant (Island.tsx), never the expanded island, as in
-// the product; the features open from the text buttons below the demo and the tabs once open.
+// Hovering or tapping it enters the notch (Island.tsx): the expanded island. The assistant
+// opens from its sparkle once inside, or the Ask the assistant button below the demo.
 
 import {TRACKS} from './data';
 import {useClockDate, useNotchfolk} from './store';

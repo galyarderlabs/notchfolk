@@ -326,10 +326,10 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
       const s = api.getState();
       if (!hv.inside)
         return;
-      // Hovering the compact notch opens the
-      // assistant; features open from the text buttons below the demo.
+      // Hovering the compact notch enters the notch itself: the expanded island.
+      // The assistant opens from its sparkle once inside, or the button below the demo.
       if (s.presentation === 'compact')
-        s.openVoice();
+        s.open();
     }, HOVER_DELAY);
   };
   const onEnter = (e: React.PointerEvent) => {
@@ -375,15 +375,15 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   const onClick = () => {
     const s = api.getState();
     if (s.presentation === 'compact')
-      s.openVoice();
+      s.open();
   };
-  // A tap opens the assistant too; do not rely on the click a touch may or may not synthesise.
+  // A tap enters the notch too; do not rely on the click a touch may or may not synthesise.
   const onPointerUp = (e: React.PointerEvent) => {
     if (e.pointerType !== 'touch')
       return;
     const s = api.getState();
     if (s.presentation === 'compact')
-      s.openVoice();
+      s.open();
   };
 
   // Files held over it: it opens where they can be dropped.
