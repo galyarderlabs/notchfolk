@@ -82,6 +82,8 @@ export type NotchfolkState = {
   quiet: boolean;
   /** On a narrow screen: the open pages are laid out narrower, so they need less shrinking. */
   narrow: boolean;
+  /** The screen's design width, so a narrow island can fill the phone instead of shrinking. */
+  room: number;
   /** Held open (story demos): hovering away does not close it. */
   locked: boolean;
   /** The pointer is on the island: an alert stays, and a story waits, until it leaves. */
@@ -177,6 +179,7 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
     clock: null,
     quiet: false,
     narrow: false,
+    room: 1160,
     locked: false,
     hold: false,
     engine: 'Claude Code',

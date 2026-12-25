@@ -275,3 +275,13 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 .notchfolk-narrow .notchfolk-tab { padding: 5px 8px; }
 .notchfolk-narrow .notchfolk-header-date, .notchfolk-narrow .notchfolk-header-gear, .notchfolk-narrow .notchfolk-header-mic,
 .notchfolk-narrow .notchfolk-header-status > :not(.notchfolk-header-clock) { display: none; }
+
+/* Phone width: the island fills the screen at 1:1, so its type stays real size. */
+.notchfolk-narrow .notchfolk-page { padding: 6px 14px 0; }
+.notchfolk-narrow .notchfolk-header { padding: 0 14px 0 10px; }
+.notchfolk-narrow .notchfolk-tab { padding: 6px 7px; }
+.notchfolk-narrow .notchfolk-tab-label { display: none; }
+.notchfolk-narrow .notchfolk-home-card { flex-basis: 132px; padding: 9px; }
+.notchfolk-narrow .notchfolk-home-music { flex-basis: 150px; }
+.notchfolk-narrow .notchfolk-lyric-line { font-size: 16px; }
+.notchfolk-narrow .notchfolk-track-title { font-size: 16px; }

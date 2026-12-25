@@ -23,6 +23,7 @@ const span = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.flo
 
 export function CalendarPage() {
   const api = useNotchfolkApi();
+  const narrow = useNotchfolk(s => s.narrow);
   const events = useNotchfolk(s => s.events);
   const today = new Date(useNow(1000));
   const [view, setView] = useState({y: today.getFullYear(), m: today.getMonth()});
@@ -65,8 +66,8 @@ export function CalendarPage() {
   );
 
   return (
-    <div style={{display: 'flex', gap: 24, height: 144}} onClick={e => e.stopPropagation()}>
-      <div style={{width: 196, flex: 'none'}}>
+    <div style={{display: 'flex', gap: narrow ? 14 : 24, height: 144}} onClick={e => e.stopPropagation()}>
+      <div style={{width: narrow ? 164 : 196, flex: 'none'}}>
         <div style={{display: 'flex', alignItems: 'center', height: 20, marginBottom: 2}}>
           <button type="button" className="notchfolk-cal-title" title="Go to today" onClick={goToday}>
             <span style={{color: '#ff453a', fontWeight: 700}}>{MONTHS[view.m].toUpperCase()}</span>

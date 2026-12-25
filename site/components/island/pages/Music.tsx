@@ -106,8 +106,8 @@ function Lyrics() {
   }, [current, s.track]);
 
   return (
-    <div style={{display: 'flex', gap: narrow ? 16 : 26, height: 144}}>
-      <div style={{width: narrow ? 200 : 248, flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6}}>
+    <div style={{display: 'flex', gap: narrow ? 12 : 26, height: 144}}>
+      <div style={{width: narrow ? 176 : 248, flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6}}>
         <div style={{display: 'flex', gap: 12, alignItems: 'center'}}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t.cover} width={64} height={64} alt={`Cover of ${t.title}`} style={{borderRadius: 12, flex: 'none'}} />

@@ -73,12 +73,13 @@ export function Expanded() {
   const recording = useNotchfolk(s => s.recording);
   const told = useNotchfolk(s => s.clock);
   const narrow = useNotchfolk(s => s.narrow);
+  const room = useNotchfolk(s => s.room);
   const now = useNow(1000);
   const date = new Date(now);
   const height = HEIGHT[tab] ?? 150;
 
   return (
-    <div className={narrow ? 'notchfolk-narrow' : undefined} style={{width: narrow ? 480 : 760, height: height + 52, display: 'flex', flexDirection: 'column'}}>
+    <div className={narrow ? 'notchfolk-narrow' : undefined} style={{width: narrow ? Math.min(480, room - 16) : 760, height: height + 52, display: 'flex', flexDirection: 'column'}}>
       <div className="notchfolk-header">
         <div className="notchfolk-tabs" role="tablist">
           {TABS.filter(t => (t.tab !== 'call' || call) && !(narrow && WIDE_ONLY.includes(t.tab) && t.tab !== tab)).map(t => {

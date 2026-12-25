@@ -1,7 +1,7 @@
 'use client';
 
 // A screen with Notchfolk on it. Its desktop is drawn at a fixed size and scaled to fit, so the island keeps its real
-// proportions; a narrow window gets a narrower desktop, and Notchfolk's narrower pages.
+// proportions; a narrow window gets a desktop its own width at 1:1, so the island reflows readable instead of shrinking.
 
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
@@ -12,7 +12,7 @@ export type Wallpaper = 'night' | 'dawn' | 'deep' | 'moon';
 
 const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon'];
 
-const NARROW = {below: 640, width: 560};
+const NARROW = {below: 640};
 
 export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 420, children}: {
   wallpaper: Wallpaper; width?: number; height?: number; narrowHeight?: number; children: ReactNode;
@@ -25,8 +25,8 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 42
     const el = outer.current!;
     const measure = () => {
       const room = el.clientWidth, narrow = room < NARROW.below;
-      const design = narrow ? NARROW.width : width;
-      api.getState().set({narrow});
+      const design = narrow ? room : width;
+      api.getState().set({narrow, room: design});
       setFit({width: design, height: narrow ? narrowHeight : height, scale: room / design});
     };
     measure();
