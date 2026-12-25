@@ -251,6 +251,7 @@
 .nfk-i .nfk-real .notchfolk-slider-fill{border-radius: 2px !important;background-color: #ffffff !important;}
 .nfk-i .nfk-real .notchfolk-slider-knob{border-radius: 6px !important;background-color: #ffffff !important;}
 .nfk-i .nfk-real .notchfolk-transport{gap: 20px !important;}
+.nfk-i .nfk-real .notchfolk-transport .st-button{min-width: 40px !important;min-height: 40px !important;padding: 10px !important;}
 .nfk-i .nfk-real .notchfolk-play{padding: 6px !important;}
 .nfk-i .nfk-real .notchfolk-mode-toggle.on{background-color: rgba(255, 255, 255, 0.16) !important;}
 .nfk-i .nfk-real .notchfolk-audio-layout{gap: 8px !important;padding-top: 2px !important;}
