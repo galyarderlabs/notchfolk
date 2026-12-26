@@ -5,7 +5,7 @@
 //! opencode (`opencode run`) with the user's own providers: one run per turn, resumed, every tool but web
 //! search denied, in folders of its own so its chats never mix with the user's. Its words come as each step ends.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -84,6 +84,8 @@ static USER_SIGN_INS: Mutex<Option<(PathBuf, std::time::Instant, Option<Vec<Valu
     Mutex::new(None);
 /// opencode's version as last asked, with the program and its change time it is good for.
 static VERSION: Mutex<Option<(PathBuf, std::time::SystemTime, [u32; 3])>> = Mutex::new(None);
+static DESKTOP_APPS: Mutex<BTreeMap<PathBuf, (std::time::SystemTime, bool)>> =
+    Mutex::new(BTreeMap::new());
 /// The sandbox's sign-ins as last synced, so a pre-turn or pre-listing sync need not start opencode.
 static SANDBOX_SIGN_INS: Mutex<Option<(PathBuf, Vec<Value>)>> = Mutex::new(None);
 /// All opencode gets of notchfolkd's environment (and `LC_*`): no OPENCODE_* settings, no provider keys.
@@ -313,6 +315,7 @@ fn std_command_with_auth(program: &Path, auth_content: String) -> std::process::
 const DESKTOP_ENV: &[&str] = &[
     "DISPLAY",
     "WAYLAND_DISPLAY",
+    "WAYLAND_SOCKET",
     "DBUS_SESSION_BUS_ADDRESS",
     "XDG_RUNTIME_DIR",
 ];
@@ -1365,6 +1368,56 @@ fn known_version(program: &Path) -> Option<[u32; 3]> {
         .map(|(_, _, found)| *found)
 }
 
+pub fn is_desktop_app(program: &Path) -> bool {
+    desktop_app_installed() && says_it_is_the_desktop_app(program)
+}
+
+fn desktop_app_installed() -> bool {
+    super::apps::app_dirs(&dirs::home_dir().unwrap_or_default())
+        .iter()
+        .any(|folder| folder.join("ai.opencode.desktop.desktop").is_file())
+}
+
+fn says_it_is_the_desktop_app(program: &Path) -> bool {
+    let Some((path, changed)) = version_key(program) else {
+        return false;
+    };
+    let mut known = DESKTOP_APPS.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((_, desktop)) = known.get(&path).filter(|(time, _)| *time == changed) {
+        return *desktop;
+    }
+    let desktop = says_version(program).is_some_and(|said| said.starts_with("opencode-rune"));
+    known.insert(path, (changed, desktop));
+    desktop
+}
+
+fn says_version(program: &Path) -> Option<String> {
+    let mut command = std::process::Command::new(program);
+    without_desktop(&mut command);
+    command
+        .arg("--version")
+        .current_dir("/")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    command.process_group(0);
+    let mut child = command.spawn().ok()?;
+    let started = std::time::Instant::now();
+    let mut stdout = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut stdout, &mut bytes).map(|_| bytes)
+    });
+    let status = wait_auth(&mut child, AUTH_TIMEOUT);
+    let bytes = join_auth(reader, &mut child, started, AUTH_TIMEOUT)
+        .ok()?
+        .ok()?;
+    let status = status.ok()?;
+    status
+        .success()
+        .then(|| String::from_utf8_lossy(&bytes).into_owned())
+}
+
 /// Asks opencode its version now, for `notchfolkd --doctor`, which lists or runs nothing first.
 pub async fn learn_version(program: &Path) {
     let _ = check_version(program).await;
@@ -2033,6 +2086,7 @@ mod tests {
         for name in [
             "DISPLAY",
             "WAYLAND_DISPLAY",
+            "WAYLAND_SOCKET",
             "DBUS_SESSION_BUS_ADDRESS",
             "XDG_RUNTIME_DIR",
         ] {
@@ -2041,6 +2095,28 @@ mod tests {
                 "user auth must remove {name}"
             );
         }
+    }
+
+    #[test]
+    fn tells_the_desktop_app_from_the_cli() {
+        let dir = auth_test_dir("app");
+        let program = |name: &str, script: &str| {
+            use std::os::unix::fs::PermissionsExt;
+            let path = dir.join(name).join("opencode");
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            path
+        };
+        let app = program("app", "echo 'opencode-rune 2.6.7 (stable)'");
+        let cli = program("cli", "echo 'opencode v2.6.7'");
+        let old = program("old", "echo 1.18.30");
+        let broken = program("broken", "exit 1");
+        assert!(says_it_is_the_desktop_app(&app));
+        for path in [&cli, &old, &broken, &dir.join("none/opencode")] {
+            assert!(!says_it_is_the_desktop_app(path), "{}", path.display());
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
