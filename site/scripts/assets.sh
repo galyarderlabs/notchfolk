@@ -9,6 +9,8 @@ REPO="${REPO:-$SITE/..}"
 WALLPAPERS="${WALLPAPERS:-/usr/share/backgrounds}"
 
 cp "$REPO"/gnome-extension/icons/*.svg "$SITE/public/icons/"
+mkdir -p "$SITE/public/sounds"
+cp "$REPO"/gnome-extension/sounds/{open,close,tab}.wav "$SITE/public/sounds/"
 cp "$REPO/data/fonts/Inter-LICENSE.txt" "$SITE/public/fonts/"
 # Only the characters the page writes: 64 KB instead of 880.
 pyftsubset "$REPO/data/fonts/InterVariable.ttf" --flavor=woff2 --output-file="$SITE/public/fonts/Inter.woff2" \

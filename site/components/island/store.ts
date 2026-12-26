@@ -8,6 +8,7 @@ import {create, createStore, useStore, type StoreApi} from 'zustand';
 import {CLIPS, FILES, NOTIFICATIONS, REMINDERS, TRACKS, type CalEvent, type Clip, type FileItem,
   type Notification, type Reminder} from './data';
 import type {ColorName, ShapeName} from '@/lib/bot';
+import {islandSound} from './sounds';
 
 export type Presentation = 'hello' | 'compact' | 'peek' | 'expanded' | 'voice';
 export type Tab = 'call' | 'home' | 'music' | 'notifications' | 'focus' | 'reminders' | 'shelf' | 'terminal' | 'calendar' | 'calories' | 'water' | 'prayer' | 'weather' | 'usage' | 'router' | 'apps' | 'phone' | 'devices' | 'vitals' | 'camera';
@@ -89,6 +90,9 @@ export type NotchfolkState = {
   framed: boolean;
   /** Held open (story demos): hovering away does not close it. */
   locked: boolean;
+  /** Answers in audio as it moves, like the product. Only the main demo island does;
+   *  the story islands further down the page move on their own and stay silent. */
+  sounds: boolean;
   /** The pointer is on the island: an alert stays, and a story waits, until it leaves. */
   hold: boolean;
   /** The AI the assistant works with. */
@@ -193,6 +197,7 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
     room: 1160,
     framed: false,
     locked: false,
+    sounds: false,
     hold: false,
     engine: 'Claude Code',
     ...init,
@@ -204,6 +209,12 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
       if (s.presentation === 'voice')
         return;
       const next = tab ?? s.tab;
+      // Opening answers with the open swell; a page picked while already open is a tab turn,
+      // as in the product, where opening itself never ticks.
+      if (s.sounds && s.presentation !== 'expanded')
+        islandSound('open');
+      else if (s.sounds && next !== s.tab)
+        islandSound('tab');
       set({presentation: 'expanded', tab: next, tabDir: 0, unseen: next === 'notifications' ? false : s.unseen});
     },
 
@@ -211,14 +222,19 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
       const s = get();
       if (s.locked)
         return;
-      if (s.presentation === 'expanded')
+      if (s.presentation === 'expanded') {
+        if (s.sounds)
+          islandSound('close');
         set({presentation: s.alert ? 'peek' : 'compact', musicMode: s.musicMode === 'audio' ? 'player' : s.musicMode});
+      }
     },
 
     setTab: tab => {
       const s = get();
       if (tab === s.tab)
         return;
+      if (s.sounds)
+        islandSound('tab');
       const dir = Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(s.tab));
       set({tab, tabDir: dir, unseen: tab === 'notifications' ? false : s.unseen});
     },
