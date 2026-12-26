@@ -71,6 +71,21 @@ export function urgencyRank(urgency) {
     return urgency === 3 ? 0 : urgency === 0 ? 2 : 1;
 }
 
+/** Plain text of a notification body that may contain Pango markup. */
+export function plainBody(notification) {
+    const body = notification.body ?? '';
+    if (!notification.useBodyMarkup)
+        return body;
+    // Only <b>, <i> and <u> are tags, as GNOME reads them: "Ann <ann@example.com>" keeps its address.
+    return body
+        .replace(/<\/?[biu]>/g, '')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'")
+        .replace(/&amp;/g, '&');
+}
+
 /** `notifications` (newest first) as the list shows them: by `urgencyRank`, newest first within each. */
 export function listOrder(notifications) {
     return notifications

@@ -22,7 +22,7 @@ on the default key and its sharp tools behind their own scope:
 | **Office** | The world makes documents | 1 | `office:write` |
 | **Composio** | The world reaches your accounts: mail and drive | 8 | `composio:read` / `composio:write` |
 
-**150 tools in all** (55 island + 95 world). A domain whose backend is absent is not
+**152 tools in all** (57 island + 95 world). A domain whose backend is absent is not
 offered at all; a restricted tool is not even visible to a key without its scope. The
 domains' own configuration lives in `mcp.env` (Settings → MCP → The world): the
 browser backend and its CDP port, the Hindsight endpoint, the skill trees' roots, and
@@ -38,10 +38,9 @@ not in Notchfolk's Assistant Settings.
 
 The current service exposes tasks, Notchfolk calendar events, reminders, calorie
 entries, water entries, prayer schedule/location, current media controls,
-focus timer state and controls, and HTTP(S) URL opening. It does not yet cover
-every Notchfolk page or action. For example, the clipboard or shelf contents,
-notifications, calls, and other desktop actions are not in this service's tool
-list.
+focus timer state and controls, shelf and clipboard tools, notification reads,
+and HTTP(S) URL opening. Calls and notification dismissal are examples of
+Notchfolk actions outside the current tool list.
 
 The target is an external MCP tool surface that covers all Notchfolk data and
 actions. It must support useful reads as well as writes: for example, an
@@ -173,7 +172,7 @@ adding or revoking a client.
 
 Read scopes are `tasks:read`, `calendar:read`, `reminders:read`,
 `calories:read`, `water:read`, `prayer:read`, `media:read`, `focus:read`,
-`apps:read`, `system:read`, `shelf:read`, `clipboard:read`, `router:read`,
+`apps:read`, `system:read`, `shelf:read`, `clipboard:read`, `notifications:read`, `router:read`,
 and `usage:read`. The `*:read`
 scope grants all read-only tools. Write scopes use the same category followed
 by `:write`; a key with a write scope can use the matching write tools without
@@ -192,6 +191,14 @@ one call. `get_app_usage`, `search_clipboard`, and `get_clipboard_text` are answ
 the GNOME Shell extension (`io.galyarderlabs.notchfolk.Shell1` on `org.gnome.Shell`), which
 relays them in Shell's name — notchfolkd answers only GNOME Shell for app usage and the
 clipboard's full texts — so those three tools need the extension enabled.
+
+`list_notifications(limit=15, unread_only=false)` lists current GNOME notifications
+newest first (limit 1–50), with app, title, a plain-text body preview, timestamp,
+unread state, and urgency. `get_notification_summary` gives counts by app, total
+unread and critical unread counts, and Do Not Disturb state without message text.
+Both use `notifications:read` and require the GNOME Shell extension. Reading
+leaves acknowledged state and notification history alone.
+
 Write tools require the matching `:write` scope on the caller's key;
 keyless loopback callers are refused unless the tool is named in
 `NOTCHFOLK_MCP_WRITE_TOOLS`. Available write names are `add_task`,
@@ -233,7 +240,7 @@ record exact versions and results in
    refused).
 2. **Tools/list**: with an external MCP client (Claude Code: `claude mcp add
    --transport http notchfolk http://127.0.0.1:8765/mcp`), `tools/list` returns all
-   55 tools with their scopes in the descriptions.
+   57 Island tools with their scopes in the descriptions.
 3. **Reads**: `list_tasks`, `list_calendar_events`, `list_reminders`,
    `get_water_entries`, `prayer_schedule`, `now_playing`, `focus_state`,
    `get_app_usage`, `get_system_state`, `get_router_stats`, `get_usage_quota`,

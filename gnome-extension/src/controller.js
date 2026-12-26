@@ -249,7 +249,7 @@ export class Controller {
         // This extension's own version, for a page that has to tell a daemon it can work with from one left
         // running since before an update (see `_noFrameReason` in the camera page).
         this._daemon.version = extension.metadata['version-name'] ?? '';
-        this._shellProxy = new ShellProxy(this._daemon);
+        this._shellProxy = new ShellProxy(this._daemon, () => this._notifications);
         // Heard once everything listening is built (see `_connectAll`).
         this._daemon.hold();
         this._timeouts = new Map();

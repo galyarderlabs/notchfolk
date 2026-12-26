@@ -416,6 +416,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ['calories:read', 'Calories'], ['water:read', 'Water'], ['prayer:read', 'Prayer'],
             ['media:read', 'Music and media'], ['focus:read', 'Focus timer'], ['apps:read', 'App usage'],
             ['system:read', 'System status'], ['shelf:read', 'Shelf'], ['clipboard:read', 'Clipboard'],
+            ['notifications:read', 'Notifications'],
             ['router:read', 'Router usage'], ['usage:read', 'AI usage'],
             ['browser:read', 'Browser'], ['memory:read', 'Memory (Hindsight)'],
             ['notes:read', 'Notes (Obsidian)'], ['skills:read', 'Skills'],
