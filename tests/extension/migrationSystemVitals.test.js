@@ -12,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const script = resolve(root, 'scripts/notchfolk-migrate-from-isle.sh');
 
-function migrate(oldLines, newLines, currentLines, defaultLines, {bothSchemas = true, dconfLines = '', targetDconfLines = '', targetDconfFails = false, oldRange = '', newRange = '', oldList = '', dryRun = true} = {}) {
+function migrate(oldLines, newLines, currentLines, defaultLines, {bothSchemas = true, dconfLines = '', targetDconfLines = '', targetDconfFails = false, oldRange = '', newRange = '', oldList = '', schemaDelay = null, dryRun = true} = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'notchfolk-vitals-migration-'));
     const bin = join(dir, 'bin');
     mkdirSync(bin);
@@ -27,9 +27,19 @@ function migrate(oldLines, newLines, currentLines, defaultLines, {bothSchemas = 
     writeFileSync(join(dir, 'target-dconf'), targetDconfLines ? `[/]\n${targetDconfLines}` : '');
     if (targetDconfFails)
         writeFileSync(join(dir, 'target-dconf-fails'), '1');
+    if (schemaDelay !== null)
+        writeFileSync(join(dir, 'schema-delay'), schemaDelay);
     const gsettings = `#!/usr/bin/env bash
 case "$1" in
-    list-schemas) printf '%s\\n' ${bothSchemas ? 'org.gnome.shell.extensions.isle ' : ''}org.gnome.shell.extensions.notchfolk ;;
+    list-schemas)
+        if [ "${bothSchemas}" = true ]; then
+            printf '%s\\n' org.gnome.shell.extensions.isle
+            if [ -f "$FAKE_ROOT/schema-delay" ]; then
+                sleep "$(cat "$FAKE_ROOT/schema-delay")"
+            fi
+        fi
+        printf '%s\\n' org.gnome.shell.extensions.notchfolk
+        ;;
     list-keys) awk '{print $1}' "$FAKE_ROOT/new" ;;
     list-recursively)
         case "$2" in
@@ -165,6 +175,12 @@ test('System migration maps matching defaults and preserves chosen, missing, or 
     assert.doesNotMatch(output, /would: gsettings set .*vitals-gpu/);
     assert.doesNotMatch(output, /would: gsettings set .*vitals-memory/);
     assert.equal(sets, '');
+});
+
+test('schema detection consumes slow producers without SIGPIPE false negatives', () => {
+    const {output} = migrate('system-enabled b true', '', '', '', {schemaDelay: '0.05'});
+    assert.match(output, /system-enabled has no Notchfolk master-key equivalent/);
+    assert.doesNotMatch(output, /trying dconf instead/);
 });
 
 test('raw dconf fallback maps System keys and guards generic keys', () => {

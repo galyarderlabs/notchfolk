@@ -171,7 +171,7 @@ BACKUP="$STATE_HOME/$NEW_APP-migration-backup-$(date +%Y%m%d-%H%M%S)"
 # The rebranded build must already be there: migrating without it only breaks the
 # running Isle. Its compiled settings schema is the clearest sign of it.
 if ! $DRY_RUN; then
-    if ! gsettings list-schemas 2>/dev/null | grep -Fxq "$NEW_SCHEMA" && ! command -v "$NEW_DAEMON" >/dev/null; then
+    if ! gsettings list-schemas 2>/dev/null | grep -Fx "$NEW_SCHEMA" >/dev/null && ! command -v "$NEW_DAEMON" >/dev/null; then
         say "The Notchfolk build is not installed yet (no $NEW_SCHEMA schema, no $NEW_DAEMON)."
         say "Install it first, then run this again; --dry-run reports without that check."
         exit 1
@@ -196,7 +196,7 @@ schema_type() {
 declare -A TARGET_KEYS=() TARGET_TYPES=() TARGET_USER_KEYS=()
 TARGET_USER_VALUES_READ=false
 TARGET_GUARD_MESSAGE=
-if gsettings list-schemas 2>/dev/null | grep -Fxq "$NEW_SCHEMA"; then
+if gsettings list-schemas 2>/dev/null | grep -Fx "$NEW_SCHEMA" >/dev/null; then
     while IFS= read -r key; do
         [ -n "$key" ] && TARGET_KEYS["$key"]=1
     done < <(gsettings list-keys "$NEW_SCHEMA")
@@ -311,8 +311,8 @@ migrate_generic_value() {
 }
 
 # Settings: every key's value and type, read before write, never touching keys Notchfolk dropped.
-if gsettings list-schemas 2>/dev/null | grep -Fxq "$NEW_SCHEMA" \
-    && gsettings list-schemas 2>/dev/null | grep -Fxq "$OLD_SCHEMA"; then
+if gsettings list-schemas 2>/dev/null | grep -Fx "$NEW_SCHEMA" >/dev/null \
+    && gsettings list-schemas 2>/dev/null | grep -Fx "$OLD_SCHEMA" >/dev/null; then
     while IFS=' ' read -r _ key value; do
         [ -n "$key" ] || continue
         type=$(schema_type "$OLD_SCHEMA" "$key") || type=
