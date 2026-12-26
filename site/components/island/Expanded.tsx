@@ -7,6 +7,7 @@ import * as m from 'motion/react-m';
 import {useRef, type ReactNode} from 'react';
 import {timerShare, useNotchfolk, useNotchfolkApi, type Tab} from './store';
 import {Icon, MusicBars, Ring, clock, dateID, useNow} from './widgets';
+import {BotCanvas} from './BotCanvas';
 import {MusicPage} from './pages/Music';
 import {CallPage} from './pages/Call';
 import {HomePage} from './pages/Home';
@@ -106,6 +107,7 @@ export function Expanded() {
   const unseen = useNotchfolk(s => s.unseen);
   const recording = useNotchfolk(s => s.recording);
   const told = useNotchfolk(s => s.clock);
+  const bot = useNotchfolk(s => s.bot);
   const framed = useNotchfolk(s => s.framed);
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const room = useNotchfolk(s => s.room);
@@ -205,7 +207,7 @@ export function Expanded() {
           </button>
           <button type="button" className="notchfolk-header-mic" aria-label="Ask the assistant" title="Ask (Super+I)"
             onClick={e => { e.stopPropagation(); api.getState().openVoice(); }}>
-            <Icon name="notchfolk-sparkle-symbolic" size={15} />
+            <BotCanvas size={30} shape={bot.shape} color={bot.color} form="listening" />
           </button>
           <span className="notchfolk-header-gear" aria-hidden><Icon name="notchfolk-settings" size={15} /></span>
         </div>

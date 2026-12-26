@@ -30,7 +30,7 @@ export function Compact() {
         <img src={TRACKS[track].cover} width={21} height={21} alt="Mock album cover" style={{borderRadius: 6, opacity: playing ? 1 : 110 / 255, display: 'block'}} />
         {showClockDate && <span className="tnum" style={text}>{told ?? clock(date)}</span>}
       </span>
-      <BotCanvas size={22} shape={shape} color={color} form="listening" follow={false} />
+      <BotCanvas size={30} shape={shape} color={color} form="listening" />
       <span style={{...side, justifyContent: 'flex-end'}}>
         {showClockDate && (
           <span className="tnum" style={text}>

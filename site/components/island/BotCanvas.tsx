@@ -60,10 +60,11 @@ export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'list
     const onMove = (e: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
       const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-      pointer = {x: Math.max(-1, Math.min(1, (e.clientX - cx) / 400)), y: Math.max(-1, Math.min(1, (e.clientY - cy) / 300))};
+      pointer = {x: Math.max(-1, Math.min(1, (e.clientX - cx) / 220)), y: Math.max(-1, Math.min(1, (e.clientY - cy) / 180))};
       pointerAt = performance.now();
     };
     window.addEventListener('pointermove', onMove, {passive: true});
+    window.addEventListener('pointerdown', onMove, {passive: true});
     const start = performance.now();
     const paint = (now: number) => {
       const b = bot.current!;
@@ -83,8 +84,9 @@ export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'list
       remove?.();
       io.disconnect();
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onMove);
     };
   }, [size]);
 
-  return <canvas ref={ref} style={{width: size, height: size, display: 'block', flex: 'none'}} aria-hidden />;
+  return <canvas ref={ref} style={{width: size, height: size, display: 'block', flex: 'none', pointerEvents: 'none'}} aria-hidden />;
 }
