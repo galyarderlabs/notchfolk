@@ -14,12 +14,14 @@ import {coverColor} from '@/lib/colors';
 import {TRACKS, initialEvents} from './data';
 import {NotchfolkContext, createNotchfolkStore, useNotchfolk, useNotchfolkApi, type NotchfolkInit, type NotchfolkStore, type Presentation} from './store';
 import {Compact} from './Compact';
+import {Hello} from './Hello';
 import {Peek} from './Peek';
 import {Expanded} from './Expanded';
 import {VoiceView} from './Voice';
 
 const CANVAS_W = 820;
 const SHAPES: Record<Presentation, {radius: number; shoulder: number}> = {
+  hello: {radius: 28, shoulder: 18},
   compact: {radius: 10, shoulder: 7},
   peek: {radius: 22, shoulder: 13},
   expanded: {radius: 32, shoulder: 22},
@@ -308,7 +310,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   const prevKey = useRef(viewKey);
   if (prevKey.current !== viewKey) {
     prevKey.current = viewKey;
-    const rank = {compact: 0, peek: 1, voice: 2, expanded: 3}[presentation];
+    const rank = {hello: 0, compact: 0, peek: 1, voice: 2, expanded: 3}[presentation];
     const grow = rank >= lastRank.current;
     lastRank.current = rank;
     if (grow !== growing)
@@ -328,7 +330,8 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
         return;
       // Hovering the compact notch enters the notch itself: the expanded island.
       // The assistant opens from its sparkle once inside, or the button below the demo.
-      if (s.presentation === 'compact')
+      // The greeting opens the same way, instead of waiting out its three seconds.
+      if (s.presentation === 'compact' || s.presentation === 'hello')
         s.open();
     }, HOVER_DELAY);
   };
@@ -350,7 +353,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
     // It was already here when the page came alive.
     if (!hv.inside)
       onEnter(e);
-    if (Math.hypot(e.clientX - hv.x, e.clientY - hv.y) > HOVER_SLOP && api.getState().presentation === 'compact')
+    if (Math.hypot(e.clientX - hv.x, e.clientY - hv.y) > HOVER_SLOP && ['compact', 'hello'].includes(api.getState().presentation))
       armOpen(e.clientX, e.clientY);
   };
   const onLeave = (e: React.PointerEvent) => {
@@ -374,7 +377,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   };
   const onClick = () => {
     const s = api.getState();
-    if (s.presentation === 'compact')
+    if (s.presentation === 'compact' || s.presentation === 'hello')
       s.open();
   };
   // A tap enters the notch too; do not rely on the click a touch may or may not synthesise.
@@ -382,9 +385,28 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
     if (e.pointerType !== 'touch')
       return;
     const s = api.getState();
-    if (s.presentation === 'compact')
+    if (s.presentation === 'compact' || s.presentation === 'hello')
       s.open();
   };
+
+  // The greeting says hello once, for three seconds, then rests as the compact notch
+  // (controller.js HELLO_MS). Its time starts when it is on screen, not when the page
+  // loaded above it, so a visitor who scrolls down to the demo still gets greeted.
+  useEffect(() => {
+    if (presentation !== 'hello' || !rootRef.current)
+      return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || timer)
+        return;
+      timer = setTimeout(() => {
+        if (api.getState().presentation === 'hello')
+          api.getState().set({presentation: 'compact'});
+      }, 3000);
+    }, {threshold: 0.4});
+    io.observe(rootRef.current);
+    return () => { io.disconnect(); clearTimeout(timer); };
+  }, [presentation, api]);
 
   // Files held over it: it opens where they can be dropped.
   const onDragEnter = (e: React.DragEvent) => {
@@ -427,6 +449,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   }, [api]);
 
   const views: Record<Presentation, ReactNode> = {
+    hello: <Hello />,
     compact: <Compact />,
     peek: <Peek />,
     expanded: <Expanded />,

@@ -21,7 +21,7 @@ import {UsagePage} from './pages/Usage';
 import {AppsPage, CaloriesPage, CameraPage, PhonePage, PrayerPage, RouterPage, TerminalPage, VitalsPage, WaterPage, WeatherPage} from './pages/Life';
 
 /** `fill`: the icon it wears while open. `core`: in the top bar always on desktop, in the product's
- * own order (home, music, bell, timer, reminders, shelf, calendar, water, prayer, weather, router,
+ * own order (home, music, bell, timer, reminders, shelf, calendar, calories, water, prayer, weather, router,
  * apps, vitals, camera); the rest join the bar only while their page is open, as in the screenshots.
  * `essential`: the few that stay in the one-row header on a phone, where the full set would crowd.
  * The rest are not hidden inside the notch: their text buttons live below the demo (Controls.tsx),
@@ -36,7 +36,7 @@ const TABS: {tab: Tab; icon: string; fill?: string; name: string; core?: boolean
   {tab: 'shelf', icon: 'notchfolk-shelf', fill: 'notchfolk-shelf-fill', name: 'Shelf', core: true},
   {tab: 'terminal', icon: 'notchfolk-terminal', fill: 'notchfolk-terminal-fill', name: 'Terminal'},
   {tab: 'calendar', icon: 'notchfolk-calendar', fill: 'notchfolk-calendar-fill', name: 'Calendar', core: true, essential: true},
-  {tab: 'calories', icon: 'notchfolk-flame', fill: 'notchfolk-flame-fill', name: 'Calories'},
+  {tab: 'calories', icon: 'notchfolk-flame', fill: 'notchfolk-flame-fill', name: 'Calories', core: true},
   {tab: 'water', icon: 'notchfolk-water-tab', fill: 'notchfolk-water-tab-fill', name: 'Water', core: true},
   {tab: 'prayer', icon: 'notchfolk-prayer', fill: 'notchfolk-prayer-fill', name: 'Prayer', core: true},
   {tab: 'weather', icon: 'notchfolk-weather', fill: 'notchfolk-weather-fill', name: 'Weather', core: true},
@@ -105,6 +105,7 @@ export function Expanded() {
   const recording = useNotchfolk(s => s.recording);
   const told = useNotchfolk(s => s.clock);
   const bot = useNotchfolk(s => s.bot);
+  const locked = useNotchfolk(s => s.locked);
   const framed = useNotchfolk(s => s.framed);
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const room = useNotchfolk(s => s.room);
@@ -118,12 +119,16 @@ export function Expanded() {
   // to breathe, status — and nothing else. Every other feature is a text button below the demo,
   // never a panel inside the notch; desktop keeps the full core bar.
   const mobile = framed || narrow;
-  const visibleTabs = TABS.filter(t => (t.tab !== 'call' || call) && (mobile ? t.essential || t.tab === 'call' : t.core || t.tab === tab));
+  // The page that is open always shows its own tab in the notch, phone included:
+  // Calories opened from its button below is in the header, not only in the button.
+  const visibleTabs = TABS.filter(t => (t.tab !== 'call' || call) && (mobile ? t.essential || t.tab === tab : t.core || t.tab === tab));
 
   // Hover-drag or swipe sideways across the island to slide to the next feature, as in the
   // product: left for the next, right for the one before, through the tabs the header shows.
   const slideBy = (by: number) => {
-    const order = visibleTabs.map(t => t.tab);
+    // Swiping walks the core pages in the product's order, Calories among them, even
+    // where the phone's header only has room for the essentials plus the open page.
+    const order = TABS.filter(t => (t.tab !== 'call' || call) && (t.core || t.tab === tab)).map(t => t.tab);
     if (!order.length)
       return;
     const at = order.indexOf(tab);
@@ -198,9 +203,11 @@ export function Expanded() {
           )}
           <span aria-hidden className="notchfolk-privacy-dot" style={{background: '#ff9f0a'}} />
           <span className="notchfolk-header-bars"><MusicBars playing={playing} height={14} /></span>
-          <button type="button" className="notchfolk-header-mic notchfolk-header-pin" aria-label="Pin the island open" title="Pin"
+          <button type="button" className="notchfolk-header-mic notchfolk-header-pin" aria-pressed={locked}
+            aria-label={locked ? 'Unpin the island' : 'Pin the island open'} title={locked ? 'Unpin' : 'Pin'}
+            style={locked ? {color: '#fff', background: 'var(--tab)'} : undefined}
             onClick={e => { e.stopPropagation(); api.getState().set({locked: !api.getState().locked}); }}>
-            <Icon name="notchfolk-pin" size={15} />
+            <Icon name={locked ? 'notchfolk-pin-fill' : 'notchfolk-pin'} size={15} />
           </button>
           <button type="button" className="notchfolk-header-mic" aria-label="Ask the assistant" title="Ask (Super+I)"
             onClick={e => { e.stopPropagation(); api.getState().openVoice(); }}>
