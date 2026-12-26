@@ -206,14 +206,14 @@ class VitalsPage extends Page {
         this._swap = this._storageRow('Swap', column);
         this._load = this._infoRow('Load', column);
         this._frequency = this._infoRow('CPU frequency', column);
+        this._fan = new FanSection();
+        column.add_child(this._fan);
         const footer = new St.BoxLayout({style_class: 'notchfolk-vitals-footer', x_expand: true});
         this._battery = label('', 'notchfolk-vitals-footer-value');
         this._uptime = label('', 'notchfolk-vitals-footer-value');
         footer.add_child(this._battery);
         footer.add_child(this._uptime);
         column.add_child(footer);
-        this._fan = new FanSection();
-        column.add_child(this._fan);
     }
 
     _storageRow(name, parent) {
@@ -271,7 +271,7 @@ class VitalsPage extends Page {
     }
 
     get extraHeight() {
-        return EXTRA_HEIGHT + (this._fan.visible ? 170 : 0);
+        return EXTRA_HEIGHT + this._fan.extraHeight;
     }
 
     onActivate() {

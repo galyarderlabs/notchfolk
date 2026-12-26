@@ -18,14 +18,14 @@ function method(source, signature, from = 0) {
     return source.slice(start, end + 6);
 }
 
-test('Fan section is a full-width scroller with shared graph painting and no timer', () => {
+test('Fan section is a compact More row with inline shared graph and no timer', () => {
     const fan = read('src/pages/fan.js');
     const graph = read('src/pages/vitalsGraph.js');
     const page = read('src/pages/vitals.js');
     assert.ok(fan.includes('export const FanSection = GObject.registerClass('));
-    assert.ok(fan.includes('height: px(170)'));
-    assert.ok(fan.includes('height: px(132)'));
-    assert.ok(fan.includes('height: px(58)'));
+    assert.ok(fan.includes('const FAN_ROW_HEIGHT = 24;'));
+    assert.ok(fan.includes('const MAX_VISIBLE_FANS = 3;'));
+    assert.ok(fan.includes('this._scroll.height = px(height);'));
     assert.ok(fan.includes('new VitalsGraph([0.19, 0.82, 0.35])'));
     assert.ok(!fan.includes("from './vitals.js'"));
     assert.doesNotMatch(fan, /setTimeout|setInterval/);
@@ -38,7 +38,7 @@ test('Fan section is a full-width scroller with shared graph painting and no tim
     const css = read('stylesheet.css');
     assert.ok(css.includes('.notchfolk-vitals-fans {'));
     assert.ok(css.includes('.notchfolk-vitals-fans-scroll {'));
-    assert.ok(css.includes('.notchfolk-vitals-fan .notchfolk-vitals-card-graph { height: 24px; }'));
+    assert.ok(css.includes('.notchfolk-vitals-fan .notchfolk-vitals-card-graph { width: 72px; height: 14px; margin-top: 0; }'));
     assert.ok(css.includes('.notchfolk-page.notchfolk-large .notchfolk-vitals-fan-label'));
     assert.ok(css.includes('#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-fan'));
 });
@@ -46,8 +46,9 @@ test('Fan section is a full-width scroller with shared graph painting and no tim
 test('Vitals page and controller wire fan freshness, height, Settings, and visible-only recording', () => {
     const page = read('src/pages/vitals.js');
     assert.ok(page.includes('this._fan = new FanSection();'));
-    assert.ok(page.indexOf('column.add_child(footer);') < page.indexOf('this._fan = new FanSection();'));
-    assert.ok(page.includes('return EXTRA_HEIGHT + (this._fan.visible ? 170 : 0);'));
+    assert.ok(page.indexOf('this._frequency =') < page.indexOf('this._fan = new FanSection();'));
+    assert.ok(page.indexOf('this._fan = new FanSection();') < page.indexOf('column.add_child(footer);'));
+    assert.ok(page.includes('return EXTRA_HEIGHT + this._fan.extraHeight;'));
     assert.ok(page.includes('this.pageHeight = height + this.extraHeight;'));
     assert.ok(!page.includes('onPageHeight(height)'));
     assert.ok(page.includes('fanReadings(current)'));
@@ -130,13 +131,15 @@ test('Fan section keeps independent stable IDs, reorders rows, and hides absent 
         }
     }
     const start = source.indexOf('class FanSection');
-    const context = {FanRow: FakeRow};
+    const context = {FanRow: FakeRow, FAN_ROW_HEIGHT: 24, FAN_ROW_GAP: 4, MAX_VISIBLE_FANS: 3, px: n => n};
     const update = runInNewContext(`({${method(source,
         'update(fans, {fresh, record, interval, at, graphs}) {', start)}}).update`, context);
     const clearHistory = runInNewContext(`({${method(source, 'clearHistory() {', start)}}).clearHistory`, context);
     const order = [];
     const section = {
         _rows: new Map(),
+        _scroll: {height: 0},
+        extraHeight: 0,
         _list: {
             add_child(row) {
                 if (!order.includes(row.id))
@@ -158,6 +161,8 @@ test('Fan section keeps independent stable IDs, reorders rows, and hides absent 
     ], options);
     assert.equal(changed, true);
     assert.equal(section.visible, true, 'a known null-RPM fan still has a row');
+    assert.equal(section._scroll.height, 52);
+    assert.equal(section.extraHeight, 56);
     assert.deepEqual([...section._rows.keys()], ['hwmon1-fan1', 'hwmon0-fan1']);
     assert.deepEqual(section._rows.get('hwmon0-fan1').history, [0]);
     assert.deepEqual(section._rows.get('hwmon1-fan1').history, []);
@@ -186,5 +191,18 @@ test('Fan section keeps independent stable IDs, reorders rows, and hides absent 
     assert.equal(section._rows.size, 0);
     assert.equal(cpu.destroyed, true);
     assert.equal(gpu.destroyed, true);
+    assert.equal(section.extraHeight, 0);
+    assert.equal(section._scroll.height, 0);
     assert.equal(update.call(section, null, {...options, record: false}), false);
+
+    const many = Array.from({length: 5}, (_, index) => ({id: `fan-${index}`, rpm: 1200}));
+    assert.equal(update.call(section, many.slice(0, 1), options), true);
+    assert.equal(section._scroll.height, 24);
+    assert.equal(section.extraHeight, 28);
+    assert.equal(update.call(section, many, options), true);
+    assert.equal(section._rows.size, 5, 'overflow fans remain accessible in the scroller');
+    assert.equal(section._scroll.height, 80);
+    assert.equal(section.extraHeight, 84);
+    assert.equal(update.call(section, many.slice(0, 1), options), true);
+    assert.equal(section.extraHeight, 28, 'height shrinks when fans disappear');
 });
