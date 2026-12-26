@@ -30,7 +30,7 @@ const SOFTWARE = {
   downloadUrl: RELEASE.download,
   image: `${SITE}og.png`,
   screenshot: `${SITE}og.png`,
-  author: {'@type': 'Organization', name: 'Galyarder Labs', url: 'https://github.com/galyarderlabs'},
+  author: {'@type': 'Organization', name: 'GalyarderLabs', url: 'https://github.com/galyarderlabs'},
   sameAs: [REPO],
 };
 

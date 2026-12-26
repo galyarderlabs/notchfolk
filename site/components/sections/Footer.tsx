@@ -42,10 +42,10 @@ export function Footer() {
         ))}
       </nav>
       <p data-quiet className="mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 text-center font-mono text-[13px] text-[#d9c8d0]">
-        <span>© 2026 galyarderlabs · GPL-3.0-or-later</span>
+        <span>© 2026 GalyarderLabs · GPL-3.0-or-later</span>
         <a href={RELEASE.href} className="transition-colors hover:text-white">v{RELEASE.version}, {RELEASE.date}</a>
         {/* Who made the typeface, the logos and the bot. */}
-        <a href="https://github.com/galyarderlabs/notchfolk-site/blob/main/CREDITS.md" className="transition-colors hover:text-white">Credits</a>
+        <a href={`${REPO}/blob/main/site/CREDITS.md`} className="transition-colors hover:text-white">Credits</a>
       </p>
     </footer>
   );
