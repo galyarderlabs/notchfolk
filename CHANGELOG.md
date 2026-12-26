@@ -8,12 +8,19 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-27
+
 ### Added
 
 - AI Usage shows Mistral Vibe's monthly allowance and weekly limit when available, with reset times and threshold alerts.
 
+### Changed
+
+- Vitals displays per-fan RPM and compact history sparklines alongside the More metrics, with no oversized standalone Fans card. The section fits up to three fans before scrolling and shrinks when fans are absent.
+
 ### Fixed
 
+- Resolve a Clippy lint in the Mistral Vibe dotenv parser.
 - Split Pills keeps the focus timer ring centered in its capsule as karaoke lines change width.
 
 ## [1.10.0] - 2026-12-26
