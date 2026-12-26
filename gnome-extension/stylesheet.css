@@ -1000,7 +1000,7 @@
 .notchfolk-reminder-done { background-color: rgba(48, 209, 88, 0.18); }
 .notchfolk-reminder-done:hover { background-color: rgba(48, 209, 88, 0.25); }
 /* The ring by the first line; a wrapped title gets a little air above and below. */
-.notchfolk-reminder .notchfolk-reminder-check { margin-top: 3px; }
+.notchfolk-reminder .notchfolk-reminder-check { margin-top: 2px; }
 .notchfolk-reminder-new .notchfolk-reminder-check { margin-top: 0; }
 .notchfolk-reminder-title-box { padding: 3px 0; }
 
@@ -1427,7 +1427,7 @@
 .notchfolk-cal-world-chip { spacing: 5px; }
 .notchfolk-cal-world-chip-city { font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
 .notchfolk-cal-world-chip-time { font-size: 11px; font-weight: 600; font-feature-settings: "tnum"; }
-.notchfolk-cal-empty { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
+.notchfolk-cal-empty { font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
 .notchfolk-cal-accounts { font-size: 12px; color: rgba(10, 132, 255, 1); padding: 4px 8px; border-radius: 8px; }
 .notchfolk-cal-accounts:hover { background-color: rgba(255, 255, 255, 0.08); }
 .notchfolk-cal-accounts:focus { color: #ffffff; }
@@ -3003,7 +3003,6 @@
 }
 
 .notchfolk-home-reminder { min-height: 20px; spacing: 6px; }
-.notchfolk-home-reminder .notchfolk-reminder-check { margin-top: 1px; }
 .notchfolk-home-news { spacing: 6px; }
 .notchfolk-home-news-rows { spacing: 2px; }
 .notchfolk-home-usage { spacing: 8px; }

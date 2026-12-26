@@ -10,6 +10,7 @@ import {test} from 'node:test';
 import {EVENTS_AT_ONCE, REMINDER_LATE_MS, addDays, agendaMarks, busyDays, dayKey, durationText, hiddenRows, hiddenText,
     homeCalendarRange, nextWholeHour, occurrenceKey, parseReminderId, spanOf, startOfDay, standsInFor, suggestedTimes,
     untilText} from '../../gnome-extension/src/calendarRules.js';
+import * as calendarRules from '../../gnome-extension/src/calendarRules.js';
 
 const MINUTE = 60 * 1000;
 const NOW = new Date(2026, 9, 28, 8, 45).getTime();
@@ -230,4 +231,10 @@ test('rows out of sight are counted under the list: those below, at its end thos
     assert.equal(hiddenText({above: 1, below: 1}), '1 more · scroll');
     assert.equal(hiddenText({above: 2, below: 0}), '2 earlier · scroll up');
     assert.equal(hiddenText({above: 0, below: 0}), '');
+});
+
+test('an empty day says nothing for today or for the other selected day', () => {
+    const today = new Date(2026, 9, 28);
+    assert.equal(calendarRules.emptyText?.(today, today), 'Nothing for today');
+    assert.equal(calendarRules.emptyText?.(new Date(2026, 9, 29), today), 'Nothing for this day');
 });

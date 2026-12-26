@@ -549,7 +549,7 @@ export const HomePage = GObject.registerClass({
     }
 
     _remindersCard() {
-        const count = label('', 'notchfolk-home-count notchfolk-home-count-reminders');
+        const count = label('', 'notchfolk-home-count notchfolk-home-count-reminders', {y_align: Clutter.ActorAlign.START});
         const rows = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-home-rows'});
         const more = label('', 'notchfolk-home-more');
         const none = this._quiet('reminders');
@@ -630,6 +630,7 @@ export const HomePage = GObject.registerClass({
                     dot.set_pivot_point(0.5, 0.5);
                     const check = new St.Button({style_class: 'notchfolk-reminder-check', child: dot,
                         accessible_name: `Mark “${task.title}” as done`, can_focus: true, y_align: Clutter.ActorAlign.START});
+                    check.translation_y = px(-2);
                     const row = new St.BoxLayout({style_class: 'notchfolk-home-reminder'});
                     row.add_child(check);
                     // On up to two lines, as many reminders as the card holds whole; the strike lies over them.
@@ -665,7 +666,7 @@ export const HomePage = GObject.registerClass({
     }
 
     _notificationsCard() {
-        const count = label('', 'notchfolk-home-count notchfolk-home-count-news');
+        const count = label('', 'notchfolk-home-count notchfolk-home-count-news', {y_align: Clutter.ActorAlign.START});
         const rows = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-home-rows notchfolk-home-news-rows'});
         const none = this._quiet('notifications', 'No notifications');
         const body = new St.BoxLayout({...VERTICAL});

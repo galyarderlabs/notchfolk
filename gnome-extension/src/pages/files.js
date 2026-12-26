@@ -47,8 +47,8 @@ const FILES_TYPE = 'x-special/gnome-copied-files';
 /** Pango's line separator: a line break that keeps the name one paragraph, centred line by line. */
 const LINE_BREAK = '\u2028';
 
-/** `name` for `label`, `width` wide: one too long for a line whose name before the extension fits breaks after the
- * dot ("MuriSugi12." over "txt"), not inside the word ("MuriSugi12.t-" over "xt"); any other as it is. */
+/** `name` for `label`, `width` wide: one whose last word is too long for a line, but not without its extension, breaks
+ * after the dot ("MuriSugi12." over "txt"), not inside the word ("MuriSugi12.t-" over "xt"); any other as it is. */
 function splitAtExtension(label, name, width) {
     const dot = name.lastIndexOf('.');
     if (dot <= 0 || dot === name.length - 1)
@@ -57,9 +57,9 @@ function splitAtExtension(label, name, width) {
     layout.set_width(-1);
     const widthOf = text => {
         layout.set_text(text, -1);
-        return layout.get_pixel_size()[0];
+        return layout.get_pixel_size()[0] / label.get_resource_scale();
     };
-    if (widthOf(name) <= width || widthOf(name.slice(0, dot + 1)) > width)
+    if (widthOf(name.slice(name.lastIndexOf(' ') + 1)) <= width || widthOf(name.slice(0, dot + 1)) > width)
         return name;
     return `${name.slice(0, dot + 1)}${LINE_BREAK}${name.slice(dot + 1)}`;
 }

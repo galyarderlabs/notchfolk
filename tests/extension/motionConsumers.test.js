@@ -467,3 +467,44 @@ test('new Voice work resets both clocks even when its step text is unchanged', (
     assert.ok(source.includes('const STILL_WORKING_S = 8;'));
     assert.ok(source.includes('now - this._stepAt > STILL_WORKING_S'));
 });
+
+test('file names measure their last word in CSS pixels at the label’s resource scale', () => {
+    const files = read('src/pages/files.js');
+    const split = runInNewContext(`(${functionSource(files, 'splitAtExtension')})`, {LINE_BREAK: '\u2028'});
+    const label = scale => {
+        let text = '';
+        const layout = {
+            set_width() {},
+            set_text(value) { text = value; },
+            get_pixel_size: () => [text.length * scale, 0],
+        };
+        return {
+            clutter_text: {get_layout: () => ({copy: () => layout})},
+            get_resource_scale: () => scale,
+        };
+    };
+    assert.equal(split(label(1), 'abc def.txt', 8), 'abc def.txt');
+    assert.equal(split(label(2), 'abcdefg.txt', 8), 'abcdefg.\u2028txt');
+    assert.equal(split(label(2), 'abc.txt', 8), 'abc.txt');
+});
+
+test('Calendar controls gain press feedback without replacing Notchfolk sounds and account wording', () => {
+    const calendar = read('src/pages/calendar.js');
+    assert.equal([...calendar.matchAll(/pressable\(new St\.Button\(/g)].length, 7);
+    assert.ok(calendar.includes('this._worldStrip = pressable(new St.Button({'));
+    assert.ok(calendar.includes('soundOnClick(titleButton, () => this._goToToday());'));
+    assert.ok(calendar.includes("label: 'Add calendars in Online Accounts'"));
+    assert.ok(calendar.includes('soundOnClick(this._noAccounts'));
+});
+
+test('Shelf icons use bag geometry and keep no download-arrow path or upstream identifier', () => {
+    const shelf = read('icons/notchfolk-shelf.svg');
+    const fill = read('icons/notchfolk-shelf-fill.svg');
+    for (const svg of [shelf, fill]) {
+        assert.ok(svg.includes('M1.75 8.5L4.05 3.85'));
+        assert.ok(!svg.includes('M8 1.8v5.6'));
+        assert.ok(!svg.includes('M5.6 5.2'));
+        assert.ok(!svg.includes('isle-'));
+    }
+    assert.ok(fill.includes('M1.75 8.8H4.35'));
+});
