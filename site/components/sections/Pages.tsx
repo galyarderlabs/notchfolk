@@ -32,10 +32,9 @@ const PAGES: Page[] = [
   {art: 'router', title: 'Router & MCP', body: 'Token cost at a glance, and 150 MCP tools for outside agents, scope by scope. Only in Notchfolk.', open: s => s.open('router')},
   {art: 'apps', title: 'App usage', body: 'Where your day goes, app by app. It stays on your computer.', open: s => s.open('apps')},
   {art: 'phone', title: 'Shelf on your phone', body: 'Scan a QR code, take the shelf with you on your own Wi-Fi.', open: s => s.open('phone')},
-  {art: 'headphones', title: 'Devices', body: 'Bluetooth and GSConnect: battery, ring my phone, send clipboard.', open: s => s.open('devices')},
-  {art: 'pulse', title: 'Vitals', body: 'CPU, memory, GPU, network, disk, swap, load and uptime, live. Only in Notchfolk.', open: s => s.open('vitals')},
+  {art: 'headphones', title: 'Devices', body: 'Bluetooth and your phone: battery, ring my phone, send clipboard.', open: s => s.open('devices')},
+  {art: 'pulse', title: 'Vitals', body: 'CPU, memory, GPU, network, disk, swap, load and uptime, live. Only in Notchfolk.', wide: 'lg:col-span-2', open: s => s.open('vitals')},
   {art: 'camera', title: 'Camera', body: 'A live preview in the island, photo and record, last shot kept. Only in Notchfolk.', open: s => s.open('camera')},
-  {art: 'graph', title: 'System', body: 'Processor, memory, graphics and network over the last minute.', wide: 'lg:col-span-2', open: s => s.open('system')},
 ];
 
 function Card({page}: {page: Page}) {

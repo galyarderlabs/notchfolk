@@ -238,7 +238,7 @@ export function Peek() {
     body = <Row badge={<Badge icon="notchfolk-bell" tone="warn" motion="ring" />} title={<span className="notchfolk-clamp-2">{d.text ?? 'Send the launch notes to Ana'}</span>} subtitle="Reminder" />;
     break;
   case 'meeting':
-    body = <Row badge={<Badge icon="notchfolk-video-symbolic" tone="calendar" motion="bounce" />} title="Weekly sync in 5 min" subtitle={'09:30 – 10:00 · Google Meet'}
+    body = <Row badge={<Badge icon="notchfolk-video-symbolic" tone="calendar" motion="bounce" />} title="Weekly sync in 5 min" subtitle={'09:30 – 10:00 · Mock Meet'}
       accessory={<Pill kind="accent" onClick={() => {
         api.getState().dismissAlert();
         api.getState().startCall();

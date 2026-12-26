@@ -301,7 +301,7 @@ export function RouterPage() {
             <circle cx="18" cy="8" r="2" fill="#3ddc74" />
           </svg>
           <span className="tnum notchfolk-ellipsis" style={{fontSize: 11.5, paddingTop: 5, lineHeight: 1.45}}>
-            <b style={{color: '#3ddc74'}}>TOP</b> <span style={dim}>deepseek-v4.1-flash (codebuddy-intl) · 1.7M</span>
+            <b style={{color: '#3ddc74'}}>TOP</b> <span style={dim}>mock-model-1 (mock-provider) · 1.7M</span>
           </span>
           <span style={{display: 'flex', alignItems: 'center', gap: 6, paddingTop: 5}}>
             <span style={{fontSize: 11.5, ...dim}}>MCP · 150 tools ·</span>
@@ -321,7 +321,7 @@ export function RouterPage() {
             </span>
             {rows.map(([tok, ok, when], i) => (
               <span key={i} className="tnum" style={{display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, paddingTop: 5}}>
-                <span className="notchfolk-ellipsis" style={{flex: 1, minWidth: 0, ...dim}}>deepseek-v4.1-flash</span>
+                <span className="notchfolk-ellipsis" style={{flex: 1, minWidth: 0, ...dim}}>mock-model-1</span>
                 <span style={dim}>{tok}</span>
                 <span style={{width: 4, height: 13, borderRadius: 2, background: '#30d158'}} />
                 <b style={{color: '#3ddc74', fontSize: 11.5}}>{ok}</b>
@@ -474,10 +474,10 @@ export function AppsPage() {
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const [range, setRange] = useState<'Today' | '7 days' | '30 days'>('7 days');
   const rows: [string, string, string, number][] = [
-    ['Brave Origin (nightly)', 'notchfolk-globe', '25h 7m', 1],
-    ['Ghostty', 'notchfolk-terminal-fill', '6h 31m', 0.26],
-    ['OpenBot', 'notchfolk-sparkle-symbolic', '2h 53m', 0.12],
-    ['Extensions', 'notchfolk-settings', '2h 22m', 0.1],
+    ['Mock Browser', 'notchfolk-globe', '25h 7m', 1],
+    ['Mock Terminal', 'notchfolk-terminal-fill', '6h 31m', 0.26],
+    ['Mock Assistant', 'notchfolk-sparkle-symbolic', '2h 53m', 0.12],
+    ['Mock Extensions', 'notchfolk-settings', '2h 22m', 0.1],
   ];
   const total = {'Today': '6h 32m today', '7 days': '40h 40m in 7 days', '30 days': '151h 9m in 30 days'}[range];
   return (

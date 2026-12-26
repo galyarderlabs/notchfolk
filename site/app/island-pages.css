@@ -37,8 +37,8 @@
 .notchfolk-shelf-hint { flex: 1; min-width: 0; text-align: right; font-size: 12px; color: var(--dim); transition: color 180ms; }
 .notchfolk-shelf-hint.active { color: #fff; font-weight: 600; }
 
-.notchfolk-clips { display: flex; gap: 8px; position: relative; width: max-content; }
-.notchfolk-clip { position: relative; width: 140px; height: 107px; flex: none; border-radius: 12px; background: var(--card); overflow: hidden; transition: background-color 120ms; }
+.notchfolk-clips { display: flex; gap: 8px; position: relative; width: max-content; height: 100%; }
+.notchfolk-clip { position: relative; width: 140px; height: 100%; min-height: 107px; flex: none; border-radius: 12px; background: var(--card); overflow: hidden; transition: background-color 120ms; }
 .notchfolk-clip:hover { background-color: var(--card-hover); }
 .notchfolk-clip.chosen::after { content: ''; position: absolute; inset: 0; border: 2px solid #fff; border-radius: 12px; pointer-events: none; }
 /* The whole card copies; its own buttons lie over that one. */
@@ -178,3 +178,9 @@ button.notchfolk-check:hover { border-color: rgba(255, 255, 255, 0.6); }
 @media (prefers-reduced-motion: reduce) {
   .notchfolk-usage-fill { animation: none; }
 }
+
+/* In the phone frame the island is narrower, so notification rows wrap taller; tighten them
+   there so all four sit whole inside the island instead of the last one half-cut. */
+.notchfolk-framed .notchfolk-notification-row { padding: 7px 10px; }
+.notchfolk-framed .notchfolk-notification-line { font-size: 12.5px; line-height: 18px; }
+.notchfolk-framed .notchfolk-notification-actions { padding-top: 4px; }

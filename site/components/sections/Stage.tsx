@@ -22,7 +22,7 @@ async function until(done: () => boolean, alive: () => boolean) {
 
 const ALERTS: [AlertKind, Record<string, unknown>?][] = [
   ['meeting'],
-  ['notification', {title: 'Raka · Telegram', body: 'Invoice received, thanks!', action: 'Reply', badge: 'chat'}],
+  ['notification', {title: 'Raka · Mock Chat', body: 'Invoice received, thanks!', action: 'Reply', badge: 'chat'}],
   ['bluetooth'],
   ['charging'],
   ['reminder', {text: 'Halfway to your water goal: 1.0 of 2.0 L'}],
@@ -46,7 +46,7 @@ const SLIDES: Slide[] = [
       }
     }},
   {key: 'calls', label: 'Calls', icon: 'notchfolk-phone-symbolic', wallpaper: 'deep', ms: 8000,
-    title: 'Calls, from any app.', body: 'Meet, WhatsApp, Telegram. Watch the call while you work, and mute in a click.',
+    title: 'Calls, from any app.', body: 'Meetings, chats, voice calls. Watch the call while you work, and mute in a click.',
     run: async (api, alive) => {
       api.getState().startCall();
       await sleep(900);
@@ -74,7 +74,7 @@ const SLIDES: Slide[] = [
       await sleep(1200);
       if (!alive())
         return;
-      api.getState().ask('Install VLC');
+      api.getState().ask('Install Mock Player');
       await until(() => api.getState().voice.phase === 'card', alive);
       await sleep(2200);
       if (alive())

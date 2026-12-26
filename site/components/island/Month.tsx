@@ -14,7 +14,7 @@ export function Month({year, month, today, events, chosen, pick, rows, day = 19}
   const lead = new Date(year, month, 1).getDay();
   const count = new Date(year, month + 1, 0).getDate();
   const weeks = Math.ceil((lead + count) / 7);
-  const row = Math.min(21, Math.floor(rows / weeks));
+  const row = Math.min(30, Math.floor(rows / weeks));
   const size = Math.min(day, row - 1);
   const now = isoDay(today);
   return (

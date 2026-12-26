@@ -18,7 +18,6 @@ import {CalendarPage} from './pages/Calendar';
 import {NotificationsPage} from './pages/Notifications';
 import {DevicesPage} from './pages/Devices';
 import {UsagePage} from './pages/Usage';
-import {SystemPage} from './pages/System';
 import {AppsPage, CaloriesPage, CameraPage, PhonePage, PrayerPage, RouterPage, TerminalPage, VitalsPage, WaterPage, WeatherPage} from './pages/Life';
 
 /** `fill`: the icon it wears while open. `core`: in the top bar always on desktop, in the product's
@@ -48,7 +47,6 @@ const TABS: {tab: Tab; icon: string; fill?: string; name: string; core?: boolean
   {tab: 'phone', icon: 'notchfolk-smartphone-symbolic', name: 'Phone'},
   {tab: 'vitals', icon: 'notchfolk-heartbeat', fill: 'notchfolk-heartbeat-fill', name: 'Vitals', core: true},
   {tab: 'camera', icon: 'notchfolk-camera', fill: 'notchfolk-camera-fill', name: 'Camera', core: true},
-  {tab: 'system', icon: 'notchfolk-laptop-symbolic', name: 'System'},
 ];
 
 const PAGES: Record<Tab, () => ReactNode> = {
@@ -72,24 +70,23 @@ const PAGES: Record<Tab, () => ReactNode> = {
   phone: () => <PhonePage />,
   vitals: () => <VitalsPage />,
   camera: () => <CameraPage />,
-  system: () => <SystemPage />,
 };
 
 /** A page's height where it is more than the usual: Home has two rows of cards, the others are lists. */
 const HEIGHT: Partial<Record<Tab, number>> = {home: 334, weather: 336, router: 316, vitals: 360, terminal: 236,
-  camera: 228, notifications: 308, devices: 228, reminders: 218, calendar: 222, shelf: 204, apps: 256, phone: 220,
-  prayer: 202, usage: 232, focus: 204, water: 232, calories: 212, system: 232, music: 192, call: 212};
+  camera: 228, notifications: 322, devices: 228, reminders: 218, calendar: 222, shelf: 204, apps: 256, phone: 220,
+  prayer: 202, usage: 232, focus: 204, water: 232, calories: 212, music: 192, call: 212};
 /** In the frame the island keeps the product's proportion of its screen (760 of 1160 on the
  *  desktop), so it opens centred with wallpaper showing either side and below, never wall to
  *  wall; its pages stand shorter to match, rows tightened in island.css. */
 const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {home: 272, weather: 278, router: 286, vitals: 324,
-  water: 288, calendar: 212, music: 166, notifications: 352, devices: 212, reminders: 256,
+  water: 288, calendar: 212, music: 166, notifications: 320, devices: 212, reminders: 256,
   shelf: 180, apps: 240, phone: 248, prayer: 296, terminal: 206, camera: 196, call: 198,
-  usage: 216, focus: 186, calories: 212, system: 212};
+  usage: 216, focus: 186, calories: 212};
 /** On a phone some pages stack, so they stand taller instead of squeezing. */
 const HEIGHT_NARROW: Partial<Record<Tab, number>> = {home: 452, music: 264, notifications: 232, focus: 212,
   reminders: 304, shelf: 244, calendar: 384, water: 332, prayer: 312, weather: 336, router: 368, apps: 304,
-  usage: 212, devices: 232, phone: 412, vitals: 428, camera: 244, system: 368, calories: 304, terminal: 234, call: 304};
+  usage: 212, devices: 232, phone: 412, vitals: 428, camera: 244, calories: 304, terminal: 234, call: 304};
 
 const slide = {
   enter: (dir: number) => ({opacity: 0, x: dir * 48}),
