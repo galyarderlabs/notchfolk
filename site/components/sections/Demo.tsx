@@ -6,6 +6,7 @@ import {Reveal} from '../Reveal';
 import {Screen} from '../Screen';
 import {Island} from '../island/Island';
 import {useClockDate, useNotchfolkApi, type NotchfolkStore} from '../island/store';
+import {useIslandSounds} from '../island/sounds';
 import {Icon} from '../island/widgets';
 
 // The feature buttons live down here as text, never inside the notch: every scenario shows on
@@ -28,6 +29,8 @@ export function Demo() {
   const api = useNotchfolkApi();
   const showClockDate = useClockDate(s => s.show);
   const toggleClockDate = useClockDate(s => s.toggle);
+  const soundOn = useIslandSounds(s => s.on);
+  const toggleSound = useIslandSounds(s => s.toggle);
   const [more, setMore] = useState(false);
   const act = (fn: (s: NotchfolkStore) => void) => {
     if (api.getState().presentation === 'voice')
@@ -62,6 +65,12 @@ export function Demo() {
           <button type="button" onClick={() => act(s => s.set({presentation: 'hello'}))}
             className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
             <Icon name="notchfolk-hello" size={14} /> Hello
+          </button>
+          {/* The product's Island sounds switch: the soft open, close and tab sounds as the
+              island moves. A browser keeps them silent until the first click or tap. */}
+          <button type="button" aria-pressed={soundOn} onClick={toggleSound}
+            className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${soundOn ? 'btn-light' : 'btn-dark'}`}>
+            <Icon name={soundOn ? 'notchfolk-speaker-2-symbolic' : 'notchfolk-speaker-off-symbolic'} size={14} /> Sound
           </button>
         </div>
       </Reveal>
