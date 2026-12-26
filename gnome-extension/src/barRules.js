@@ -20,7 +20,7 @@ export function isTopBar({x, y, width, height}, monitor) {
 }
 
 export function clockUnderIsland({centre, monitor, island}) {
-    return Math.abs(centre - monitor.x - monitor.width / 2) < island;
+    return Math.abs(centre - monitor.x - monitor.width / 2) < island / 2;
 }
 
 export function blendsWithBar({theme, colors, light = false, opacity = 0, background = null}) {
