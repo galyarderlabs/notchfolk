@@ -783,8 +783,8 @@ while only the island's shape grows or shrinks round it.
 Timer): a 104 px ring on the left, lit for the time left and running down
 as the phase runs, sharing the closed island's progress and phase colours
 (orange while focusing on Black, white on translucent looks, green on a break).
-The open ring is a plain arc, without the closed dial's hand; the time left is
-inside and the phase under it ("Focus", "Break", "Long break"). Beside it:
+Closed and open rings are plain arcs without a centre hand. On the open ring,
+the time left is inside and the phase under it ("Focus", "Break", "Long break"). Beside it:
 **Round 2 of 4** with a dot a session (lit for one finished, a ring for the one
 under way, grey for those to come, in the ring's colour); a line with the lengths
 before a session, then what comes and when the phase ends ("5 min break next ·

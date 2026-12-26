@@ -6,17 +6,15 @@ import {test} from 'node:test';
 
 const read = path => readFileSync(new URL(`../../gnome-extension/${path}`, import.meta.url), 'utf8');
 
-test('Ring can draw a timer hand and gives its track the dial contrast', () => {
+test('Ring draws a plain track and progress arc without a centre hand', () => {
     const widgets = read('src/widgets.js');
-    assert.ok(widgets.includes('child = null, hand = false'));
-    assert.ok(widgets.includes('this._hand = hand;'));
-    assert.ok(widgets.includes('this._hand ? 0.34 : this._trackOpacity'));
-    assert.ok(widgets.includes('const angle = -Math.PI / 2 + this._progress * 2 * Math.PI;'));
-    assert.ok(widgets.includes('cr.moveTo(width / 2 + Math.cos(angle) * inner * 0.12'));
-    assert.ok(widgets.includes('cr.lineTo(width / 2 + Math.cos(angle) * inner * 0.72'));
+    assert.ok(widgets.includes('this._trackOpacity * (Theme.translucent() ? 1.5 : 1)'));
+    assert.ok(widgets.includes('cr.arc(width / 2, height / 2, radius, start, start + this._progress * 2 * Math.PI);'));
+    assert.ok(!widgets.includes('this._hand'));
+    assert.ok(!widgets.includes('cr.moveTo(width / 2 + Math.cos(angle)'));
 });
 
-test('all closed timer rings are hands and drain by the shared rule, with theme refresh', () => {
+test('all closed timer rings are plain arcs and drain by the shared rule, with theme refresh', () => {
     const compact = read('src/compact.js');
     assert.ok(compact.includes("import {leftOf, timerColor as phaseColor} from './timerRules.js';"));
     assert.ok(compact.includes('ring.progress = leftOf(pomodoro, now);'));
@@ -27,7 +25,9 @@ test('all closed timer rings are hands and drain by the shared rule, with theme 
     for (const name of ['_ring', '_secondRing', '_thirdRing']) {
         const start = compact.indexOf(`this.${name} = new Ring(`);
         assert.ok(start >= 0, `${name} exists`);
-        assert.ok(compact.slice(start, compact.indexOf(');', start)).includes('hand: true'), `${name} has a hand`);
+        const ring = compact.slice(start, compact.indexOf(');', start));
+        assert.ok(!ring.includes('hand: true'), `${name} has no centre hand`);
+        assert.ok(ring.includes('trackOpacity: 0.34'), `${name} keeps its track contrast`);
     }
 });
 
