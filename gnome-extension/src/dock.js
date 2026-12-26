@@ -556,8 +556,7 @@ export class Dock {
     }
 
     /** While it hides only under windows, it follows them all: one moved, resized, opened or closed, in front or not. */
-    _followWindows() {
-        const on = this._settings.get_string('dock-auto-hide') === 'overlap';
+    _followWindows(on = this._settings.get_string('dock-auto-hide') === 'overlap') {
         if (on === Boolean(this._windows))
             return;
         const later = () => this._lookLater();
@@ -1035,6 +1034,7 @@ export class Dock {
             global.compositor.get_laters().remove(later);
         this._later = this._placing = this._looking = 0;
         this._followPointer(false);
+        this._followWindows(false);
         this._lookAt(null);
         this._slide.destroy();
         this._timeline?.stop();

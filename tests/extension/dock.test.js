@@ -268,6 +268,36 @@ test('timed dock reveal keeps Notchfolk icon sizing and overview and other-dock 
     assert.ok(prefs.includes("choiceRow(settings, 'dock-auto-hide'"));
 });
 
+test('dock teardown explicitly disconnects window followers while overlap remains selected', () => {
+    const source = read('src/dock.js');
+    const disconnected = [];
+    const actor = {};
+    const window = {disconnectObject: owner => disconnected.push(['window', owner])};
+    const display = {disconnectObject: owner => disconnected.push(['display', owner])};
+    const workspaceManager = {disconnectObject: owner => disconnected.push(['workspace', owner])};
+    const followWindows = runInNewContext(`({${method(source, '_followWindows')}})._followWindows`, {
+        global: {display, workspace_manager: workspaceManager},
+    });
+    const dock = {
+        _actor: actor,
+        _windows: new Set([window]),
+        _settings: {get_string: () => 'overlap'},
+        _findGap: () => disconnected.push(['gap']),
+    };
+
+    followWindows.call(dock, false);
+
+    assert.equal(dock._windows, null);
+    assert.deepEqual(disconnected, [
+        ['display', actor],
+        ['workspace', actor],
+        ['window', actor],
+        ['gap'],
+    ]);
+    assert.ok(method(source, '_take() {').includes('this._followWindows(false);'),
+        'teardown explicitly disconnects followers before destroying the actor');
+});
+
 test('all Settings requests use one helper that activates an existing window or opens Preferences once', () => {
     assert.equal([...controller.matchAll(/this\._extension\.openPreferences\(\)/g)].length, 1,
         'only the helper fallback calls openPreferences directly');
