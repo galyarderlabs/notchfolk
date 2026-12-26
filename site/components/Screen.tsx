@@ -1,10 +1,10 @@
 'use client';
 
 // A screen with Notchfolk on it. Its desktop is drawn at a fixed size and scaled to fit, so the island keeps its real
-// proportions; a narrow window gets a desktop its own width at 1:1, so the island reflows readable instead of shrinking.
-// A framed screen (the demo) instead is a landscape desktop in the page on a phone, like upstream, at every
-// presentation: closed, open, or talking, the island stays inside that frame, scaled with it, and its pages
-// lay out in compact rows to fit. The frame never grows to the phone's own size.
+// proportions at every window width: on a phone it is the same desktop island, only smaller — same tabs, same
+// header, same pages, no phone layout of its own. A framed screen (the demo) sits inside the page's margins;
+// the rest run edge to edge on a phone. `narrowHeight` is the design height on a narrow window, taller than
+// the desktop's so the scaled frame keeps a landscape shape instead of flattening.
 
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
@@ -15,7 +15,7 @@ export type Wallpaper = 'night' | 'dawn' | 'deep' | 'moon';
 
 const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon'];
 
-const NARROW = {below: 640, framedWidth: 560, framedHeight: 420};
+const NARROW_BELOW = 640;
 
 export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 584, framed = false, children}: {
   wallpaper: Wallpaper; width?: number; height?: number; narrowHeight?: number; framed?: boolean; children: ReactNode;
@@ -28,10 +28,9 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
   useLayoutEffect(() => {
     const el = outer.current!;
     const measure = () => {
-      const room = el.clientWidth, narrow = room < NARROW.below;
-      const design = narrow && framed ? NARROW.framedWidth : narrow ? room : width;
-      api.getState().set({narrow, framed: framed && narrow, room: design});
-      setFit({width: design, height: narrow ? (framed ? NARROW.framedHeight : narrowHeight) : height, scale: room / design});
+      const room = el.clientWidth, narrow = room < NARROW_BELOW;
+      api.getState().set({narrow: false, framed: false, room: width});
+      setFit({width, height: narrow ? narrowHeight : height, scale: room / width});
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -45,12 +44,10 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
         style={{height: fit.height * fit.scale}}>
         <div className="absolute left-0 top-0 origin-top-left"
           style={{width: fit.width, height: fit.height, transform: `scale(${fit.scale})`}}>
-          {/* Every wallpaper stays loaded, so changing one is a dissolve and never a flash. In its
-              landscape frame, the picture is anchored right, where its sun, lighthouse and palms are. */}
+          {/* Every wallpaper stays loaded, so changing one is a dissolve and never a flash. */}
           {WALLPAPERS.map(name => (
             <span key={name} aria-hidden className={`wallpaper ${name === wallpaper ? 'on' : ''}`}
-              style={{backgroundImage: `url(${asset(`/sea/${name}.png`)})`,
-                backgroundPosition: framed && fit.width === NARROW.framedWidth ? '100% 50%' : undefined}} />
+              style={{backgroundImage: `url(${asset(`/sea/${name}.png`)})`}} />
           ))}
           <TopBar />
           <div className="absolute inset-x-0 top-0">{children}</div>

@@ -6,9 +6,9 @@ import {Reveal} from '../Reveal';
 import {Screen} from '../Screen';
 import {Opening} from '../Type';
 import {Island, NotchfolkProvider, type Glass} from '../island/Island';
-import {useNotchfolk, useNotchfolkApi, type NotchfolkInit} from '../island/store';
+import {useNotchfolkApi, type NotchfolkInit} from '../island/store';
 
-const DESK = {width: 1160, height: 580, narrow: 560, narrowHeight: 584};
+const DESK = {width: 1160, height: 580, narrowHeight: 860};
 /** The island's drawing, and how much smaller what is behind it is drawn, which is what blurs it. */
 const AREA = {width: 820, height: 580}, BLUR = 24;
 
@@ -34,17 +34,16 @@ function blurBehind(picture: HTMLImageElement, width: number, height: number, zo
 
 function Try() {
   const api = useNotchfolkApi();
-  const narrow = useNotchfolk(s => s.narrow);
   const box = useRef<HTMLDivElement>(null);
   const [amount, setAmount] = useState(0.75);
   const [behind, setBehind] = useState<HTMLCanvasElement | null>(null);
-  const zoom = narrow ? 1 : 1.3;
+  const zoom = 1.3;
 
   useEffect(() => {
     const picture = new Image();
-    picture.onload = () => setBehind(blurBehind(picture, narrow ? DESK.narrow : DESK.width, narrow ? DESK.narrowHeight : DESK.height, zoom));
+    picture.onload = () => setBehind(blurBehind(picture, DESK.width, DESK.height, zoom));
     picture.src = asset('/sea/moon.png');
-  }, [narrow, zoom]);
+  }, [zoom]);
 
   // Its song plays only while it is in the window, so it draws nothing for the rest of the page.
   useEffect(() => {

@@ -320,10 +320,3 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 .notchfolk-framed .notchfolk-home-music { flex-basis: 168px; }
 .notchfolk-framed .notchfolk-home-caption { height: 20px; margin-bottom: 3px; }
 
-/* On a phone the screen's own top bar would peek out either side of a full-width island, so
-   only the framed demo keeps it: window marks left, wifi/sound/battery right, the closed pill
-   with its live clock in the middle, as upstream. The island hangs from the top edge at every
-   presentation, merging with the bar; its width leaves the icons either side visible. */
-@media (max-width: 639px) {
-  .screen:not(.screen-framed) .screen-topbar { display: none; }
-}

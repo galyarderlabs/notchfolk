@@ -381,12 +381,18 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
       s.open();
   };
   // A tap enters the notch too; do not rely on the click a touch may or may not synthesise.
+  // The click it does synthesise lands where the finger was, which by then is a tab in the
+  // open header, so swallow it: the tap opened the notch, it did not pick a page.
   const onPointerUp = (e: React.PointerEvent) => {
     if (e.pointerType !== 'touch')
       return;
     const s = api.getState();
-    if (s.presentation === 'compact' || s.presentation === 'hello')
+    if (s.presentation === 'compact' || s.presentation === 'hello') {
       s.open();
+      const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', stop, {capture: true, once: true});
+      setTimeout(() => window.removeEventListener('click', stop, {capture: true}), 350);
+    }
   };
 
   // The greeting says hello once, for three seconds, then rests as the compact notch

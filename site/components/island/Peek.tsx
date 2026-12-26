@@ -154,7 +154,7 @@ function Decision({alert}: {alert: Alert}) {
   if (alert.kind === 'approval') {
     const answered = alert.answered;
     return (
-      <div className="notchfolk-peek-row-asks" style={{width: 'min(440px, calc(100vw - 56px))'}}>
+      <div className="notchfolk-peek-row-asks" style={{width: 440}}>
         <BotBadge mark={!answered ? '!' : answered === 'deny' ? 'cross' : 'check'} shape={bot.shape} color={bot.color} />
         <div className={answered === 'deny' ? 'm-shake' : undefined} style={{display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1}}>
           <span className="notchfolk-peek-title">{d.project ?? 'shop'} needs permission</span>
@@ -179,7 +179,7 @@ function Decision({alert}: {alert: Alert}) {
   // Done: what it did, and a way back to it.
   const text = alert.kind === 'voice-done' ? d.text : 'Pushed main to origin. The 3 new commits are on GitHub now.';
   return (
-    <div className="notchfolk-peek-row-asks" style={{width: 'min(440px, calc(100vw - 56px))'}}>
+    <div className="notchfolk-peek-row-asks" style={{width: 440}}>
       <BotBadge mark="check" shape={bot.shape} color={bot.color} />
       <div style={{display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1}}>
         <span className="notchfolk-peek-title notchfolk-clamp-2">{text}</span>
