@@ -274,12 +274,11 @@ export const CompactView = GObject.registerClass({
         row.add_child(this._karaokeButton);
         row.add_child(this._right);
         row.add_child(this._rowEndPad);
-        // Split pills' capsules after the row's end: one container as wide as the capsules take, each sign held at
-        // its round capsule's middle by hand (see `_placeCapsules`). The capsules themselves are drawn by the
-        // island's shape shader (island.js `outlineBody`), not by any widget here.
-        this._splitCapsules = new St.Widget({visible: false, x_expand: false, y_align: Clutter.ActorAlign.CENTER,
-            layout_manager: new Clutter.FixedLayout()});
-        row.add_child(this._splitCapsules);
+        // The shader draws the capsules from the pill's right edge. Anchor their signs to that same edge so
+        // unused width in the row (for example, between karaoke lines) cannot shift them.
+        this._splitCapsules = new St.Widget({visible: false, x_expand: true, x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.CENTER, layout_manager: new Clutter.FixedLayout()});
+        this.add_child(this._splitCapsules);
         this._secondary = new St.Widget({visible: false, layout_manager: new Clutter.BinLayout()});
         this._splitCapsules.add_child(this._secondary);
         this._tertiary = new St.Widget({visible: false, layout_manager: new Clutter.BinLayout()});
@@ -431,8 +430,9 @@ export const CompactView = GObject.registerClass({
         // No row padding anymore: the cover and the bars sit at the notch's ends, and only the pads
         // that balance the sides sit between them and the edge. The row's four gaps: pad, side,
         // centre, side, pad.
-        // Split pills: the capsules' container after the row's end takes its width and one more of the row's gaps.
+        // Keep the row clear of the right-aligned capsules and leave a gap after the row.
         const extra = this.splitWidth ? this.splitWidth + px(12) : 0;
+        this._row.margin_right = extra;
         return Math.ceil(4 * outerGap + leftWidth + rightWidth +
             this._rowPad.width + this._rowEndPad.width + centre) + extra;
     }
@@ -1005,9 +1005,8 @@ export const CompactView = GObject.registerClass({
         sign.ease({opacity: 255, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
     }
 
-    /** Places the split capsules' holders by hand at their round capsules' middles, in the container after the
-     * row's end: each holder as wide as the pill is tall, 4 px apart, so the signs sit where the island's shape
-     * shader draws the capsules (see island.js `outlineBody`). The container takes exactly `splitWidth`. */
+    /** Places the holders in the right-aligned container: each as wide as the pill is tall, 4 px apart, matching
+     * the island shader's capsules (see island.js `outlineBody`). The container takes exactly `splitWidth`. */
     _placeCapsules() {
         const capsules = [this._secondary, this._tertiary].filter(capsule => capsule.visible);
         this._splitCapsules.visible = capsules.length > 0;

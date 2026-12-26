@@ -15,7 +15,8 @@ function method(source, signature) {
     return source.slice(start, end + 6);
 }
 const scale = {value: 1};
-const api = runInNewContext('({' + method(read('src/compact.js'), 'get preferredWidth() {') + '})', {
+const compact = read('src/compact.js');
+const api = runInNewContext('({' + method(compact, 'get preferredWidth() {') + '})', {
     px: value => value * scale.value,
     KARAOKE_SHRINK_SLACK: 48,
 });
@@ -96,6 +97,22 @@ test('split, song-title, and karaoke layouts keep the normal outer gap', () => {
     const karaoke = view({karaoke: true});
     assert.equal(widthOf(karaoke), 232);
     assert.equal(karaoke._row.classes.has('notchfolk-compact-clock-only'), false);
+});
+
+test('karaoke reserves the capsule strip even while holding width for a shorter line', () => {
+    assert.match(compact, /this\._splitCapsules = new St\.Widget\(\{[^}]*x_expand: true, x_align: Clutter\.ActorAlign\.END/);
+    assert.match(compact, /this\.add_child\(this\._splitCapsules\)/);
+    const split = view({karaoke: true, splitWidth: 68});
+    assert.equal(widthOf(split), 312);
+    assert.equal(split._row.margin_right, 80);
+
+    split._karaokeButton = item(70);
+    assert.equal(split.preferredWidth, 312);
+    assert.equal(split._row.margin_right, 80);
+
+    split.splitWidth = 0;
+    assert.equal(split.preferredWidth, 232);
+    assert.equal(split._row.margin_right, 0);
 });
 
 test('call duration, cover, bars, and a third timer sign all contribute their exact width', () => {

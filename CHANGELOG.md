@@ -8,6 +8,10 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Fixed
+
+- Split Pills keeps the focus timer ring centered in its capsule as karaoke lines change width.
+
 ## [1.10.0] - 2026-12-26
 
 ### Added
