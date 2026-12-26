@@ -88,7 +88,7 @@ fn dotenv_key(text: &str) -> Option<&str> {
                 };
             nonempty(value).filter(|value| !value.starts_with('#'))
         })
-        .last()
+        .next_back()
 }
 
 fn keyring_credential() -> Result<Option<Credential>, &'static str> {
