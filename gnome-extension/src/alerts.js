@@ -395,7 +395,7 @@ export function usage(provider, window, percent, resetsAt, critical) {
     // Within the next 20 hours (later today or tomorrow morning), the time alone; later, with the day.
     const when = resetsAt - Date.now() < 20 * 3600e3 ? Format.timeOfDay(at) : `${at.format('%a')} ${Format.timeOfDay(at)}`;
     const id = usageProvider(provider);
-    const icons = {agy: 'notchfolk-agy', opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen',
+    const icons = {agy: 'notchfolk-agy', opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen', vibe: 'notchfolk-sparkle-symbolic',
         claude: 'notchfolk-claude', grok: 'notchfolk-grok', codex: 'notchfolk-openai'};
     return {
         key: `usage:${provider}:${window}`,

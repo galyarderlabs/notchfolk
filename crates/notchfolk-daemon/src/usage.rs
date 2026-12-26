@@ -3,11 +3,12 @@
 // Copyright (C) 2026 Galyarder Labs
 
 //! AI plan usage for the island: Claude's, ChatGPT's and Grok's limits, read where each CLI's /usage or
-//! /status reads them (Codex's session logs fill in), Antigravity's, OpenCode Go's and the Qwen Code plans'.
+//! /status reads them (Codex's session logs fill in), and Antigravity, OpenCode Go, Qwen Code and Mistral Vibe.
 //! Warns once as a limit nears.
 
 mod opencode;
 mod qwen;
+mod vibe;
 
 use std::collections::BTreeMap;
 use std::io;
@@ -121,6 +122,7 @@ struct Config {
     agy: bool,
     opencode: bool,
     qwen: bool,
+    vibe: bool,
     /// The AI assistant turned on: off, a plan seen here starts no AI to list its models.
     #[serde(default = "on")]
     assistant: bool,
@@ -145,6 +147,7 @@ impl Default for Config {
             agy: false,
             opencode: false,
             qwen: false,
+            vibe: false,
             assistant: true,
             warn: 80.0,
             critical: 95.0,
@@ -179,7 +182,7 @@ impl UsageService {
 
 #[interface(name = "io.galyarderlabs.notchfolk.Usage1")]
 impl UsageService {
-    /// JSON `{enabled, claude, codex, grok, agy, opencode, qwen, assistant, warn, critical}`, from Settings.
+    /// JSON `{enabled, claude, codex, grok, agy, opencode, qwen, vibe, assistant, warn, critical}`, from Settings.
     fn set_config(&mut self, config: &str) -> fdo::Result<()> {
         self.config =
             serde_json::from_str(config).map_err(|err| fdo::Error::InvalidArgs(err.to_string()))?;
@@ -284,7 +287,7 @@ impl QuotaReader {
     }
 }
 
-/// Invoked from a blocking quota worker. Bound the wait and output of both read-only CLIs.
+/// Invoked from a blocking quota worker. Bound the wait and output of a read-only CLI.
 fn run_quota_cli(command: &mut Command) -> io::Result<Output> {
     const MAX_OUTPUT: u64 = 64 * 1024;
     const TIMEOUT: Duration = Duration::from_secs(12);
@@ -354,6 +357,7 @@ pub async fn run(iface: InterfaceRef<UsageService>, refresh: Arc<Notify>) {
     let mut agy_retry: Option<Instant> = None;
     let mut opencode = QuotaReader::default();
     let mut qwen = QuotaReader::default();
+    let mut vibe = QuotaReader::default();
     // Unlocking wakes the loop, to ask Claude if it came due meanwhile.
     let mut locked = crate::system::locked();
     // Until Settings sends its config, and while usage is off, no timer at all: `None`.
@@ -382,6 +386,7 @@ pub async fn run(iface: InterfaceRef<UsageService>, refresh: Arc<Notify>) {
             next = None;
             opencode = QuotaReader::default();
             qwen = QuotaReader::default();
+            vibe = QuotaReader::default();
             publish(&iface, Usage::default()).await;
             continue;
         }
@@ -579,9 +584,11 @@ pub async fn run(iface: InterfaceRef<UsageService>, refresh: Arc<Notify>) {
                 opencode::shell
             ),
             qwen.refresh(config.qwen, paused, forced, qwen::read, qwen::shell),
+            vibe.refresh(config.vibe, paused, forced, vibe::read, vibe::shell),
         );
         providers.extend(opencode.provider.clone());
         providers.extend(qwen.provider.clone());
+        providers.extend(vibe.provider.clone());
 
         // A switch may have changed while a provider was answering. Use the new settings before
         // publishing or warning; SetConfig has already queued a wake-up for this loop.
@@ -624,6 +631,7 @@ pub async fn run(iface: InterfaceRef<UsageService>, refresh: Arc<Notify>) {
             agy_due_in,
             (config.opencode && !paused).then(|| opencode.due_in()),
             (config.qwen && !paused).then(|| qwen.due_in()),
+            (config.vibe && !paused).then(|| vibe.due_in()),
         ]
         .into_iter()
         .flatten()

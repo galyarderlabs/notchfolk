@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Galyarder Labs
 
 // Usage: how much of each AI plan's limits is used (Claude, ChatGPT as Codex saw it, Grok, Antigravity, OpenCode,
-// Qwen Code), a bar per limit. One provider at a time, scrolled through like a widget stack, or all on the page at
+// Qwen Code, Mistral Vibe), a bar per limit. One provider at a time, scrolled through like a widget stack, or all on the page at
 // once (Settings), in the order Settings gives; no tab without any.
 
 import Clutter from 'gi://Clutter';
@@ -23,7 +23,7 @@ import {Page} from './page.js';
 const MARKS = {warn: 80, critical: 95};
 /** Each provider's colour, for its bars. */
 const ACCENTS = {claude: Palette.AI.claude, codex: Palette.AI.codex, grok: Palette.AI.grok,
-    agy: Palette.AI.agy, opencode: Palette.AI.opencode, qwen: Palette.AI.qwen};
+    agy: Palette.AI.agy, opencode: Palette.AI.opencode, qwen: Palette.AI.qwen, vibe: Palette.AI.vibe};
 const FALLBACK = Palette.BLUE;
 /** With every provider on the page: its width for a provider's name in a row (px), the most limits each shows, and
  * the page height from which three providers still have room for when each limit resets. */
@@ -43,7 +43,7 @@ const css = ([r, g, b], alpha = 1) => `rgba(${Math.round(r * 255)}, ${Math.round
 
 /** Each provider's logo (icons/), shown by its name. */
 const LOGOS = {claude: 'notchfolk-claude', codex: 'notchfolk-openai', grok: 'notchfolk-grok', agy: 'notchfolk-agy',
-    opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen'};
+    opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen', vibe: 'notchfolk-sparkle-symbolic'};
 
 /** The provider's logo, or a dot of its colour for one without. */
 export function mark(id, size = 18) {

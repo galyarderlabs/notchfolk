@@ -1030,7 +1030,7 @@ export class Controller {
         for (const key of ['bot-shape', 'bot-color', 'bot-glow'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncBotLook()));
         for (const key of ['usage-enabled', 'usage-claude', 'usage-codex', 'usage-grok', 'usage-agy', 'usage-opencode',
-            'usage-qwen', 'usage-warn', 'usage-critical', 'usage-order', 'usage-layout'])
+            'usage-qwen', 'usage-vibe', 'usage-warn', 'usage-critical', 'usage-order', 'usage-layout'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncUsage()));
         for (const key of ['router-enabled', 'router-connection', 'router-auth', 'router-base-url', 'router-period', 'router-notch'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncRouter()));
@@ -3776,6 +3776,7 @@ export class Controller {
             agy: this._settings.get_boolean('usage-agy'),
             opencode: this._settings.get_boolean('usage-opencode'),
             qwen: this._settings.get_boolean('usage-qwen'),
+            vibe: this._settings.get_boolean('usage-vibe'),
             // Off, a plan seen there starts no AI to list its models.
             assistant: this._settings.get_boolean('voice-assistant'),
             warn: this._settings.get_int('usage-warn'),

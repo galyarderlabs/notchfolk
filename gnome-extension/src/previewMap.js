@@ -64,6 +64,7 @@ export const PREVIEWS = {
         'usage-agy',
         'usage-opencode',
         'usage-qwen',
+        'usage-vibe',
         'usage-order',
         'usage-layout',
         'usage-warn',

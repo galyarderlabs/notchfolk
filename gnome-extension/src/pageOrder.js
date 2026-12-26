@@ -14,10 +14,10 @@ export const DEFAULT_ORDER = ['home', 'music', 'notifications', 'focus', 'remind
 
 /** The AI plans on the Usage page, in Notchfolk's own order (notchfolkd reports Claude, then Grok, then ChatGPT as
  * Codex saw it), then the assistant's own providers (Settings → Assistant), for a usage backend that reports them,
- * then the quota backends (OpenCode, Antigravity, Qwen Code). Antigravity's pools (agy-claude-gpt, agy-argon) follow
+ * then the quota backends (OpenCode, Antigravity, Qwen Code, Mistral Vibe). Antigravity's pools (agy-claude-gpt, agy-argon) follow
  * agy. Settings → AI Usage → Order may give another. */
 export const PROVIDER_ORDER = ['claude', 'grok', 'codex', 'hermes', 'openai-compatible', 'oh-my-pi', 'opencode', 'agy',
-    'qwen'];
+    'qwen', 'vibe'];
 
 /** A provider's own id: only Antigravity's pools share their parent's colour, logo, switch and place. */
 export function providerOwn(id) {
@@ -33,6 +33,8 @@ export function usageProvider(name) {
         return 'opencode';
     if (normalized.includes('qwen'))
         return 'qwen';
+    if (normalized === 'mistral vibe')
+        return 'vibe';
     if (normalized.includes('claude'))
         return 'claude';
     if (normalized.includes('grok'))
@@ -43,7 +45,7 @@ export function usageProvider(name) {
 }
 
 /** The plans with their own switch, off until turned on. */
-export const USAGE_SWITCHES = {agy: 'usage-agy', opencode: 'usage-opencode', qwen: 'usage-qwen'};
+export const USAGE_SWITCHES = {agy: 'usage-agy', opencode: 'usage-opencode', qwen: 'usage-qwen', vibe: 'usage-vibe'};
 
 /** The Settings switch for a Usage alert's display name, or null for a provider without its own switch. */
 export function usageSwitch(provider) {

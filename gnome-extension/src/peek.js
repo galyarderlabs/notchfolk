@@ -68,6 +68,7 @@ const TONE_COLORS = {
     agy: Palette.AI.agy,
     opencode: Palette.AI.opencode,
     qwen: Palette.AI.qwen,
+    vibe: Palette.AI.vibe,
     warn: Palette.ORANGE,
     break: Palette.BLUE,
     calendar: Palette.BLUE,

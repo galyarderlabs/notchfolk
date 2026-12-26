@@ -33,7 +33,7 @@ const GENERATED_ROW_KEYS = new Set([
     ...schemaKeys.filter(key => /^shortcut-/.test(key) && key !== 'voice-shortcut'),
     'compact-timer', 'compact-calls', 'compact-notifications', 'compact-phone', 'compact-privacy', 'compact-router',
     'agent-alerts-claude', 'agent-alerts-codex',
-    'usage-claude', 'usage-codex', 'usage-grok', 'usage-agy', 'usage-opencode', 'usage-qwen',
+    'usage-claude', 'usage-codex', 'usage-grok', 'usage-agy', 'usage-opencode', 'usage-qwen', 'usage-vibe',
 ]);
 
 const CUSTOM_ROW_KEYS = new Set([

@@ -142,7 +142,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             description: found.length
                 ? 'How much of your plans\' limits is used, on a Usage page in the open island, with a warning ' +
                   'as one nears its end. Turn the Usage tab on under Pages. Found from the apps you are signed in to.'
-                : 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code and your plan shows up here.',
+                : 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode, Qwen Code or Mistral Vibe to see your plan.',
         });
         const rows = found.map(({key, title, subtitle}) => switchRow(settings, key, title, subtitle));
         const warn = spinRow(settings, 'usage-warn', 'Warn at', 'Share of a limit, in %', 50, 99);
@@ -2822,7 +2822,7 @@ function pagesGroup(settings, window) {
     // Only its switch goes grey: its tab can still be moved meanwhile.
     if (!usageProviders(settings).length) {
         lockSwitch(usage, true);
-        usage.subtitle = 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code to see your plan';
+        usage.subtitle = 'Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode, Qwen Code or Mistral Vibe to see your plan';
     }
     const router = switchRow(settings, 'router-enabled', 'Router',
         'Gateway usage; configure the connection on the Integrations page');
@@ -3438,7 +3438,7 @@ function nvmBins(home) {
 }
 
 /** The AI providers signed in here, as rows to switch: Claude Code's sign-in, Codex's (or its logs), Grok's,
- * Antigravity's, OpenCode's and Qwen Code's; and one turned on that is signed out now, saying so. */
+ * Antigravity's, OpenCode's, Qwen Code's and Mistral Vibe's; and one turned on that is signed out now, saying so. */
 // Where notchfolkd reads them (usage.rs, usage/opencode.rs, usage/qwen.rs): Claude Code's config dir, the user's
 // Codex home and Notchfolk's own, agy's keyring item or file, OpenCode's data dir, Qwen Code's home.
 function usageProviders(settings) {
@@ -3482,6 +3482,12 @@ function usageProviders(settings) {
             subtitle: 'Shows once Qwen Code uses an Alibaba Cloud Token or Coding Plan, read with the Bailian CLI (bl)'});
     else
         signedOut('usage-qwen', 'Qwen Code', 'Qwen Code');
+    const vibeHome = GLib.getenv('VIBE_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.vibe']);
+    if (findProgram('vibe') || findProgram('vibe-acp') || GLib.getenv('MISTRAL_API_KEY') ||
+        GLib.file_test(vibeHome, GLib.FileTest.IS_DIR) || settings.get_boolean('usage-vibe')) {
+        providers.push({key: 'usage-vibe', title: 'Mistral Vibe',
+            subtitle: 'Monthly Vibe Code usage, plus weekly quota where available. Uses your existing Vibe sign-in.'});
+    }
     return providers;
 }
 

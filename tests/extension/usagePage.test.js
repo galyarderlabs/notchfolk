@@ -38,7 +38,7 @@ function mapKeys(source, declaration) {
 }
 
 // The providers the backends report (usage.rs): Antigravity is a card per pool, each under its own id.
-const NEW_PROVIDERS = ['agy', 'agy-claude-gpt', 'agy-argon', 'opencode', 'qwen'];
+const NEW_PROVIDERS = ['agy', 'agy-claude-gpt', 'agy-argon', 'opencode', 'qwen', 'vibe'];
 
 test('every provider logo the Usage page names is a shipped icon', () => {
     const logos = [...objectBody(usage, 'LOGOS').matchAll(/:\s*'([\w-]+)'/g)].map(match => match[1]);
@@ -66,7 +66,7 @@ test('Usage alerts have a shipped icon and a defined colour for every new provid
     const body = alerts.slice(start, end);
     const iconBody = objectBody(body, 'icons');
     const tones = mapKeys(peek, 'TONE_COLORS');
-    for (const id of ['agy', 'opencode', 'qwen']) {
+    for (const id of ['agy', 'opencode', 'qwen', 'vibe']) {
         assert.ok(iconBody.includes(`${id}:`), `Usage alert has no icon for ${id}`);
         assert.ok(tones.includes(id), `Peek has no colour for ${id}`);
     }
@@ -76,7 +76,7 @@ test('Usage alerts have a shipped icon and a defined colour for every new provid
 });
 
 test('the new providers have their own switch, off until turned on, and there is an order key', () => {
-    for (const key of ['usage-agy', 'usage-opencode', 'usage-qwen']) {
+    for (const key of ['usage-agy', 'usage-opencode', 'usage-qwen', 'usage-vibe']) {
         const match = schema.match(new RegExp(`<key name="${key}" type="b">\\s*<default>(\\w+)</default>`));
         assert.ok(match, `${key} is not a boolean key in the schema`);
         assert.equal(match[1], 'false', `${key} should be off until turned on`);
@@ -87,7 +87,7 @@ test('the new providers have their own switch, off until turned on, and there is
 
 test('the controller sends the new providers to notchfolkd and watches their switches', () => {
     const sync = controller.slice(controller.indexOf('_syncUsage() {'));
-    for (const id of ['agy', 'opencode', 'qwen'])
+    for (const id of ['agy', 'opencode', 'qwen', 'vibe'])
         assert.ok(sync.includes(`${id}: this._settings.get_boolean('usage-${id}')`),
             `_syncUsage does not send ${id}`);
     assert.ok(sync.includes("get_strv('usage-order')"), '_syncUsage does not pass the plan order to the page');
@@ -95,6 +95,6 @@ test('the controller sends the new providers to notchfolkd and watches their swi
         'Usage alerts do not use the shared provider-switch mapping');
     // Each new switch and the order key re-sync on change.
     const watched = controller.slice(controller.indexOf("for (const key of ['usage-enabled'"));
-    for (const key of ['usage-agy', 'usage-opencode', 'usage-qwen', 'usage-order'])
+    for (const key of ['usage-agy', 'usage-opencode', 'usage-qwen', 'usage-vibe', 'usage-order'])
         assert.ok(watched.includes(`'${key}'`), `controller.js does not watch ${key}`);
 });

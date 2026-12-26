@@ -8,6 +8,10 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Added
+
+- AI Usage shows Mistral Vibe's monthly allowance and weekly limit when available, with reset times and threshold alerts.
+
 ### Fixed
 
 - Split Pills keeps the focus timer ring centered in its capsule as karaoke lines change width.

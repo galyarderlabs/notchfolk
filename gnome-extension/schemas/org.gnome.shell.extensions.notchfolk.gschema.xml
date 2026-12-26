@@ -1132,10 +1132,15 @@
       <summary>Show Qwen Code's usage</summary>
       <description>Qwen Code's Alibaba Cloud Token and Coding Plan quotas, read with the Bailian CLI (bl) from its Console sign-in. Off until turned on.</description>
     </key>
+    <key name="usage-vibe" type="b">
+      <default>false</default>
+      <summary>Show Mistral Vibe's usage</summary>
+      <description>Vibe Code's monthly allowance and weekly limit when available, read from Mistral Billing using the existing Vibe sign-in. Off until turned on.</description>
+    </key>
     <key name="usage-order" type="as">
       <default>[]</default>
       <summary>The order of the AI plans on the Usage page</summary>
-      <description>Provider ids, first to last: claude, grok, codex, hermes, openai-compatible, oh-my-pi, opencode, agy, qwen. Empty for Notchfolk’s own order (as listed); one left out goes after the one it follows there. Antigravity’s pools (agy-claude-gpt, agy-argon) follow agy.</description>
+      <description>Provider ids, first to last: claude, grok, codex, hermes, openai-compatible, oh-my-pi, opencode, agy, qwen, vibe. Empty for Notchfolk’s own order (as listed); one left out goes after the one it follows there. Antigravity’s pools (agy-claude-gpt, agy-argon) follow agy.</description>
     </key>
     <key name="usage-layout" type="s">
       <choices>
