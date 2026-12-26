@@ -9,7 +9,7 @@ const COSTS = [
   {value: '0%', label: 'CPU while idle: it wakes for real events and deadlines only'},
   {value: '~10+10 MB', label: 'resident: the notchfolkd service plus the extension inside GNOME Shell'},
   {value: '0', label: 'frames drawn while closed and idle; the clock wakes once a minute'},
-  {value: '150', label: 'MCP tools for your other agents, under scoped keys you control'},
+  {value: '0 MB', label: 'for the MCP server until you turn it on: a separate service, off by default'},
 ];
 
 const PROMISES: {art: keyof typeof ARTS; title: string; body: string}[] = [

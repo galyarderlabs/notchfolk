@@ -42,7 +42,7 @@ export function Footer() {
         ))}
       </nav>
       <p data-quiet className="mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 text-center font-mono text-[13px] text-[#d9c8d0]">
-        <span>© 2026 galyarderlabs · GPL-3.0-or-later · Forked from <a className="link" href="https://github.com/zickrian/isle">Isle</a> by zickrian</span>
+        <span>© 2026 galyarderlabs · GPL-3.0-or-later</span>
         <a href={RELEASE.href} className="transition-colors hover:text-white">v{RELEASE.version}, {RELEASE.date}</a>
         {/* Who made the typeface, the logos and the bot. */}
         <a href="https://github.com/galyarderlabs/notchfolk-site/blob/main/CREDITS.md" className="transition-colors hover:text-white">Credits</a>
