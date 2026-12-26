@@ -8,6 +8,8 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-26
+
 ### Added
 
 - **Selective Vitals and optional Home tiles.** `Vitals1.SetConfig` accepts the twelve metric IDs `cpu`, `memory`, `swap`, `temperature`, `network`, `disk`, `uptime`, `load`, `processes`, `cpu_frequency`, `gpu` and `fan`. An absent `metrics` member preserves the eleven legacy pre-fan metrics, while each snapshot's `sampled_metrics` prevents stale readings from appearing fresh. Visible consumers request only their union and sampling stops when none is visible. Home keeps Bars as the default and gains opt-in Tiles in CPU, GPU, Memory, Disk order through `vitals-card-look`.
