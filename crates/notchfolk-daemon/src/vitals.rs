@@ -6,12 +6,12 @@
 //! `docs/vitals-spec.md`.
 
 use notchfolk_core::vitals::{
-    CpuTimes, InterfaceCounters, Memory, NetworkRate, cpu_usage as core_cpu_usage,
+    CpuTimes, InterfaceCounters, Memory, Metric, NetworkRate, cpu_usage as core_cpu_usage,
     network_rate_between, parse_cpu_line, parse_meminfo, parse_net_dev, parse_temperature,
     pick_cpu_sensor,
 };
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
@@ -20,11 +20,12 @@ use tokio::time::MissedTickBehavior;
 use zbus::object_server::InterfaceRef;
 use zbus::{fdo, interface};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct SamplingConfig {
     pub enabled: bool,
     pub interval_seconds: u64,
+    pub metrics: Option<BTreeSet<Metric>>,
 }
 
 impl Default for SamplingConfig {
@@ -32,6 +33,7 @@ impl Default for SamplingConfig {
         Self {
             enabled: false,
             interval_seconds: 2,
+            metrics: None,
         }
     }
 }
@@ -42,11 +44,18 @@ impl SamplingConfig {
         if ![1, 2, 5, 10].contains(&config.interval_seconds) {
             return Err("interval_seconds must be one of 1, 2, 5 or 10".into());
         }
+        if config.enabled && config.metrics.as_ref().is_some_and(BTreeSet::is_empty) {
+            return Err("metrics must not be empty when sampling is enabled".into());
+        }
         Ok(config)
     }
 
-    fn interval(self) -> Duration {
+    fn interval(&self) -> Duration {
         Duration::from_secs(self.interval_seconds)
+    }
+
+    fn selected(&self) -> BTreeSet<Metric> {
+        self.metrics.clone().unwrap_or_else(Metric::legacy_set)
     }
 }
 
@@ -686,7 +695,7 @@ pub async fn run(iface: InterfaceRef<VitalsService>) {
         net_before = None;
         temperature = Temperature::default();
         gpu = Gpu::default();
-        let config = iface.get().await.config;
+        let config = iface.get().await.config.clone();
         if !config.enabled {
             wake.notified().await;
             continue;
@@ -772,7 +781,8 @@ mod tests {
             SamplingConfig::default(),
             SamplingConfig {
                 enabled: false,
-                interval_seconds: 2
+                interval_seconds: 2,
+                metrics: None,
             }
         );
         for interval in [1, 2, 5, 10] {
@@ -798,6 +808,79 @@ mod tests {
             } else {
                 assert!(SamplingConfig::parse(text).is_err(), "{text}");
             }
+        }
+    }
+
+    #[test]
+    fn sampling_config_selects_only_known_legacy_metrics() {
+        let absent = SamplingConfig::parse(r#"{"enabled":true,"interval_seconds":2}"#).unwrap();
+        assert_eq!(absent.metrics, None);
+        assert_eq!(absent.selected(), Metric::legacy_set());
+        assert!(
+            !serde_json::to_string(&absent.selected())
+                .unwrap()
+                .contains("fan")
+        );
+
+        for name in [
+            "cpu",
+            "memory",
+            "swap",
+            "temperature",
+            "network",
+            "disk",
+            "uptime",
+            "load",
+            "processes",
+            "cpu_frequency",
+            "gpu",
+        ] {
+            let config = SamplingConfig::parse(&format!(
+                r#"{{"enabled":true,"interval_seconds":2,"metrics":["{name}"]}}"#
+            ))
+            .unwrap();
+            assert_eq!(
+                serde_json::to_string(&config.selected()).unwrap(),
+                format!("[\"{name}\"]")
+            );
+        }
+        let all = SamplingConfig::parse(
+            r#"{"enabled":true,"interval_seconds":2,"metrics":["cpu","memory","swap","temperature","network","disk","uptime","load","processes","cpu_frequency","gpu"]}"#,
+        )
+        .unwrap();
+        assert_eq!(all.metrics, Some(Metric::legacy_set()));
+
+        let disabled =
+            SamplingConfig::parse(r#"{"enabled":false,"interval_seconds":2,"metrics":[]}"#)
+                .unwrap();
+        assert!(disabled.metrics.as_ref().unwrap().is_empty());
+        assert!(disabled.selected().is_empty());
+        for text in [
+            r#"{"enabled":true,"interval_seconds":2,"metrics":[]}"#,
+            r#"{"enabled":true,"interval_seconds":2,"metrics":["unknown"]}"#,
+            "not json",
+        ] {
+            assert!(SamplingConfig::parse(text).is_err(), "{text}");
+        }
+    }
+
+    #[tokio::test]
+    async fn rejected_config_keeps_the_previously_accepted_selection() {
+        let mut service = VitalsService::default();
+        service
+            .set_config(r#"{"enabled":true,"interval_seconds":5,"metrics":["cpu","memory"]}"#)
+            .await
+            .unwrap();
+        let accepted = service.config.clone();
+        assert_eq!(accepted.metrics.as_ref().unwrap().len(), 2);
+        for text in [
+            "not json",
+            r#"{"enabled":true,"interval_seconds":2,"metrics":["unknown"]}"#,
+            r#"{"enabled":true,"interval_seconds":2,"metrics":[]}"#,
+        ] {
+            let error = service.set_config(text).await.unwrap_err();
+            assert!(matches!(error, fdo::Error::InvalidArgs(_)));
+            assert_eq!(service.config, accepted);
         }
     }
 

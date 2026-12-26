@@ -2,6 +2,45 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Metric {
+    Cpu,
+    Memory,
+    Swap,
+    Temperature,
+    Network,
+    Disk,
+    Uptime,
+    Load,
+    Processes,
+    CpuFrequency,
+    Gpu,
+}
+
+impl Metric {
+    pub const LEGACY: [Self; 11] = [
+        Self::Cpu,
+        Self::Memory,
+        Self::Swap,
+        Self::Temperature,
+        Self::Network,
+        Self::Disk,
+        Self::Uptime,
+        Self::Load,
+        Self::Processes,
+        Self::CpuFrequency,
+        Self::Gpu,
+    ];
+
+    pub fn legacy_set() -> BTreeSet<Self> {
+        Self::LEGACY.into_iter().collect()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CpuTimes {
     pub idle: u64,
@@ -276,6 +315,16 @@ pub fn pick_cpu_sensor(names: &[Option<&str>]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_metrics_have_stable_snake_case_ids() {
+        assert_eq!(
+            serde_json::to_string(&Metric::LEGACY).unwrap(),
+            r#"["cpu","memory","swap","temperature","network","disk","uptime","load","processes","cpu_frequency","gpu"]"#
+        );
+        assert_eq!(Metric::legacy_set().len(), 11);
+        assert_eq!(Metric::legacy_set(), Metric::LEGACY.into_iter().collect());
+    }
 
     fn cpu(line: &str) -> CpuTimes {
         parse_cpu_line(line).unwrap()
