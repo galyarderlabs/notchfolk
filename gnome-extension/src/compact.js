@@ -22,6 +22,7 @@ import * as Format from './format.js';
 import * as Playback from './playback.js';
 import * as Theme from './theme.js';
 import {leftOf, timerColor as phaseColor} from './timerRules.js';
+import {metricFresh} from './vitalsConfig.js';
 import {metricAvailable} from './vitalsScale.js';
 import {watchClock} from './wallClock.js';
 import {Art, Bars, PrivacyDots, RecordingDot, Ring, icon, restsAt, label, soundOnClick} from './widgets.js';
@@ -844,8 +845,8 @@ export const CompactView = GObject.registerClass({
         const vitals = this._daemon.state?.vitals;
         const temperature = vitals?.temperature_c;
         const available = vitalWanted === 'temperature'
-            ? Number.isFinite(temperature) && temperature > 0
-            : vitals && metricAvailable(vitals.cpu_available, vitals.cpu_percent);
+            ? vitals && metricFresh(vitals, 'temperature') && Number.isFinite(temperature) && temperature > 0
+            : vitals && metricFresh(vitals, 'cpu') && metricAvailable(vitals.cpu_available, vitals.cpu_percent);
         if (vitalWanted === 'none' || !vitals || !available) {
             this._vitalLabel.visible = false;
         } else {

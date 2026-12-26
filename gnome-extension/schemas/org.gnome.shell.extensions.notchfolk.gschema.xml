@@ -568,6 +568,20 @@
       <summary>Show Vitals graphs</summary>
       <description>Each selected card's last sixty seconds of readings.</description>
     </key>
+    <key name="vitals-card-look" type="s">
+      <choices>
+        <choice value="bars"/>
+        <choice value="tiles"/>
+      </choices>
+      <default>'bars'</default>
+      <summary>How the Home Vitals card presents its readings</summary>
+      <description>bars keeps the existing meters; tiles uses the optional compact tile layout.</description>
+    </key>
+    <key name="vitals-fan" type="b">
+      <default>true</default>
+      <summary>Show fan speeds on the Vitals page</summary>
+      <description>Reads fan RPM channels without controlling them.</description>
+    </key>
     <key name="compact-karaoke" type="b">
       <default>false</default>
       <summary>The karaoke line in the closed island</summary>

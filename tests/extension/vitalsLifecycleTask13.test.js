@@ -19,19 +19,24 @@ test('Vitals1 exposes SetConfig and the daemon starts disabled', () => {
     assert.match(rust, /\[1, 2, 5, 10\]\.contains\(&config\.interval_seconds\)/);
 });
 
-test('controller sampling is the OR of visible page, Home card, and closed island consumers', () => {
-    assert.match(controller, /_syncVitals\(force = false\)/);
+test('controller sampling unions visible page, Home look, and closed island consumers', () => {
+    assert.match(controller, /_vitalsConsumers\(\)/);
+    assert.doesNotMatch(controller, /_vitalsSamplingNeeded/);
     assert.match(controller, /page\?\.active && page\?\.visible && page\?\.mapped/);
     assert.match(controller, /home\?\.showsCard\('vitals'\)/);
-    assert.match(controller, /get_string\('vitals-closed-island'\) !== 'none'/);
+    assert.match(controller, /get_string\('vitals-closed-island'\)/);
+    assert.match(controller, /get_string\('vitals-card-look'\)/);
     assert.match(controller, /this\._mirrors/);
-    assert.match(controller, /pageNeeded \|\| homeNeeded \|\|/);
+    assert.match(controller, /requiredMetrics\(\{/);
+    assert.match(controller, /vitalsConfig\(\{/);
     assert.match(controller, /attemptQuietly\('vitals', 'SetConfig', config\)/);
 });
 
 test('visibility, settings, daemon restart, and destruction all resync sampling', () => {
     assert.match(controller, /name === 'vitals'\)\s*this\._syncVitals\(true\)/);
-    assert.match(controller, /\['home-cards', 'vitals-closed-island', 'vitals-sample-seconds'\]/);
+    assert.match(controller, /\['home-cards', 'vitals-closed-island', 'vitals-sample-seconds', 'vitals-card-look', 'vitals-fan',/);
+    for (const key of ['vitals-cpu', 'vitals-gpu', 'vitals-memory', 'vitals-network'])
+        assert.ok(controller.includes(`'${key}'`), key);
     assert.match(controller, /notify::mapped', \(\) => this\._syncVitals\(\)/);
     assert.match(controller, /for \(const name of \['vitals', 'home'\]\)/);
     assert.match(controller, /_stopVitalsSampling\(\)/);

@@ -59,6 +59,7 @@ import {isShelfCopy, saveToDownloads, showInFiles} from './downloads.js';
 import * as Theme from './theme.js';
 import {GREETING, InstalledApps, UNDO_MS, VoiceView, stopUnit, actionTypes, aiSettings, openSetUp, openSignIn, runActions, signInHint, stopPending, voiceContext} from './voice.js';
 import {autoHide, blendsIntoBar, fullscreenTakes, revealBand, restsAsTab} from './visibilityRules.js';
+import {requiredMetrics, vitalsConfig} from './vitalsConfig.js';
 import {TextWriter} from './writer.js';
 import {setCoversShown} from './widgets.js';
 
@@ -1037,7 +1038,8 @@ export class Controller {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncEventAlerts()));
         for (const key of ['hidden-pages', 'world-clocks', 'app-usage', 'devices-page', 'phone-page', 'weather-enabled', 'open-size'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncPages()));
-        for (const key of ['home-cards', 'vitals-closed-island', 'vitals-sample-seconds'])
+        for (const key of ['home-cards', 'vitals-closed-island', 'vitals-sample-seconds', 'vitals-card-look', 'vitals-fan',
+            'vitals-cpu', 'vitals-gpu', 'vitals-memory', 'vitals-network'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncVitals()));
         this._settingsChanged.push(this._settings.connect('changed::page-order', () => {
             this._expanded.order = this._tabOrder();
@@ -2010,7 +2012,7 @@ export class Controller {
         this._shelfHelper.dragDistance = this._settings.get_int('shelf-drag-distance');
     }
 
-    _vitalsSamplingNeeded() {
+    _vitalsConsumers() {
         const expandedShown = this._presentation === 'expanded' && this._island?.visible && this._island?.mapped;
         const page = this._expanded?.pageNamed('vitals');
         const home = this._expanded?.pageNamed('home');
@@ -2021,16 +2023,32 @@ export class Controller {
             this._compact?.visible && this._compact?.mapped;
         const mirrorClosed = this._mirrors.some(mirror => mirror.shown && !this._mirrorShowsAlert(mirror) &&
             mirror.island.visible && mirror.island.mapped && mirror.compact.visible && mirror.compact.mapped);
-        return Boolean(pageNeeded || homeNeeded || (closedWanted && (primaryClosed || mirrorClosed)));
+        let homeLook = null;
+        if (homeNeeded)
+            homeLook = this._settings.get_string('vitals-card-look') === 'tiles' ? 'tiles' : 'bars';
+        let closed = 'none';
+        if (closedWanted && (primaryClosed || mirrorClosed))
+            closed = this._settings.get_string('vitals-closed-island');
+        return {page: Boolean(pageNeeded), home: homeLook, closed};
     }
 
     _syncVitals(force = false) {
         if (this._destroying || !this._settings || !this._expanded || !this._daemon)
             return;
-        const enabled = this._vitalsSamplingNeeded();
-        const chosen = this._settings.get_int('vitals-sample-seconds');
-        const interval = [1, 2, 5, 10].includes(chosen) ? chosen : 2;
-        const config = JSON.stringify({enabled, interval_seconds: interval});
+        const flags = {
+            cpu: this._settings.get_boolean('vitals-cpu'),
+            gpu: this._settings.get_boolean('vitals-gpu'),
+            memory: this._settings.get_boolean('vitals-memory'),
+            network: this._settings.get_boolean('vitals-network'),
+        };
+        const fan = false;
+        const metrics = requiredMetrics({...this._vitalsConsumers(), flags, fan});
+        const enabled = metrics.length > 0;
+        const config = vitalsConfig({
+            enabled,
+            intervalSeconds: this._settings.get_int('vitals-sample-seconds'),
+            metrics,
+        });
         if (!force && config === this._vitalsConfig)
             return;
         this._vitalsConfig = config;
@@ -2040,7 +2058,7 @@ export class Controller {
     _stopVitalsSampling() {
         this._vitalsConfig = null;
         this._daemon?.attemptQuietly('vitals', 'SetConfig',
-            JSON.stringify({enabled: false, interval_seconds: 2}));
+            vitalsConfig({enabled: false, intervalSeconds: 2, metrics: []}));
     }
 
     /** Times the app in front while the Apps page's switch is on; clears when asked. */

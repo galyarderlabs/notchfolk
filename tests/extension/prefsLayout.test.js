@@ -27,6 +27,8 @@ const INTERNAL_KEYS = new Map([
     ['prayer-alerted', 'prayer reminders already delivered'],
     ['dock-blocked', 'read-only reason written by the extension when another panel blocks the dock'],
     ['dock-hidden-docks', 'other dock UUIDs the user approved hiding, written only after confirmation'],
+    ['vitals-card-look', 'controller default until the Home tile Settings row arrives'],
+    ['vitals-fan', 'controller default until the fan section Settings row arrives'],
 ]);
 
 const GENERATED_ROW_KEYS = new Set([

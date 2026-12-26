@@ -10,6 +10,7 @@ import St from 'gi://St';
 import {VERTICAL, px} from '../compat.js';
 import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT} from '../expanded.js';
 import * as Theme from '../theme.js';
+import {metricFresh} from '../vitalsConfig.js';
 import {label} from '../widgets.js';
 import {
     cpuTemperatureLevel,
@@ -390,12 +391,12 @@ class VitalsPage extends Page {
             return;
         const current = this._latest;
         const celsius = current.temperature_c;
-        const temperature = Number.isFinite(celsius) && celsius > 0 ? celsius : null;
+        const temperature = metricFresh(current, 'temperature') && Number.isFinite(celsius) && celsius > 0 ? celsius : null;
         const shownTemperature = temperature === null ? null
             : this._unit === 'F' ? temperature * 9 / 5 + 32 : temperature;
         const heat = `${GLib.get_num_processors()} cores${temperature === null ? '' : ` · ${Math.round(shownTemperature)}°${this._unit}`}`;
         const heatLevel = temperature === null ? null : cpuTemperatureLevel(temperature);
-        const cpuOK = metricAvailable(current.cpu_available, current.cpu_percent);
+        const cpuOK = metricFresh(current, 'cpu') && metricAvailable(current.cpu_available, current.cpu_percent);
         this._rows.cpu.setLevel(cpuOK ? current.cpu_percent / 100 : 0,
             cpuOK ? `${Math.round(current.cpu_percent)}%` : '—', {
                 detail: cpuOK || temperature !== null ? heat : 'Not available',
@@ -406,7 +407,7 @@ class VitalsPage extends Page {
 
         const memoryTotal = current.memory_total_bytes;
         const memoryUsed = current.memory_used_bytes;
-        const memoryOK = Number.isFinite(memoryTotal) && memoryTotal > 0 &&
+        const memoryOK = metricFresh(current, 'memory') && Number.isFinite(memoryTotal) && memoryTotal > 0 &&
             Number.isFinite(memoryUsed) && memoryUsed >= 0;
         const memoryShare = memoryOK ? memoryUsed / memoryTotal : 0;
         this._rows.memory.setLevel(memoryShare, memoryOK ? `${Math.round(memoryShare * 100)}%` : '—', {
@@ -417,8 +418,8 @@ class VitalsPage extends Page {
 
         const gpuPercent = current.gpu_percent;
         const gpuMHz = current.gpu_frequency_mhz;
-        const gpuOK = Number.isFinite(gpuPercent);
-        const gpuFrequency = Number.isFinite(gpuMHz) && gpuMHz > 0;
+        const gpuOK = metricFresh(current, 'gpu') && Number.isFinite(gpuPercent);
+        const gpuFrequency = metricFresh(current, 'gpu') && Number.isFinite(gpuMHz) && gpuMHz > 0;
         this._rows.gpu.setLevel(gpuOK ? gpuPercent / 100 : 0, gpuOK ? `${Math.round(gpuPercent)}%` : '—', {
             detail: gpuFrequency ? `${(gpuMHz / 1000).toFixed(2)} GHz` : gpuOK ? '' : 'Not available',
             unavailable: !gpuOK,
@@ -427,34 +428,39 @@ class VitalsPage extends Page {
 
         const down = current.network_down_bytes_per_s;
         const up = current.network_up_bytes_per_s;
-        const networkOK = metricAvailable(current.network_available, down) && metricAvailable(current.network_available, up);
+        const networkOK = metricFresh(current, 'network') && metricAvailable(current.network_available, down) &&
+            metricAvailable(current.network_available, up);
         this._rows.network.setLevel(0, networkOK ? `↓ ${formatRate(down)}` : '—', {
             detail: networkOK ? `↑ ${formatRate(up)}` : 'Not available',
             unavailable: !networkOK,
         });
         this._record('network', networkOK ? [down, up] : null, sample);
 
-        this._setStorage(this._disk, current.disk_used_bytes, current.disk_total_bytes);
-        this._setStorage(this._swap, current.swap_used_bytes, current.swap_total_bytes);
-        this._swap.box.visible = Number.isFinite(current.swap_total_bytes) && current.swap_total_bytes > 0;
+        this._setStorage(this._disk, current.disk_used_bytes, current.disk_total_bytes, metricFresh(current, 'disk'));
+        this._setStorage(this._swap, current.swap_used_bytes, current.swap_total_bytes, metricFresh(current, 'swap'));
+        this._swap.box.visible = metricFresh(current, 'swap') &&
+            Number.isFinite(current.swap_total_bytes) && current.swap_total_bytes > 0;
         const loads = [current.load_1, current.load_5, current.load_15];
         const processes = current.process_count;
-        this._load.value.text = loads.every(Number.isFinite) && Number.isFinite(processes)
+        this._load.value.text = metricFresh(current, 'load') && metricFresh(current, 'processes') &&
+            loads.every(Number.isFinite) && Number.isFinite(processes)
             ? `${loads.map(load => load.toFixed(2)).join(' · ')} · ${processes} proc` : '—';
         const mhz = current.cpu_frequency_mhz;
-        this._frequency.value.text = Number.isFinite(mhz) && mhz > 0 ? `${(mhz / 1000).toFixed(2)} GHz` : '—';
+        this._frequency.value.text = metricFresh(current, 'cpu_frequency') && Number.isFinite(mhz) && mhz > 0
+            ? `${(mhz / 1000).toFixed(2)} GHz` : '—';
         const battery = this.daemon.state?.system?.battery;
         this._battery.text = battery ? `${battery.charging ? '⚡ ' : ''}${battery.percent}%` : '';
         this._battery.visible = Boolean(battery);
         const uptime = current.uptime_seconds;
-        this._uptime.text = Number.isFinite(uptime) && uptime >= 0 ? `Up ${this._uptimeText(uptime)}` : '—';
+        this._uptime.text = metricFresh(current, 'uptime') && Number.isFinite(uptime) && uptime >= 0
+            ? `Up ${this._uptimeText(uptime)}` : '—';
         if (!sample)
             for (const name of Object.keys(this._rows))
                 this._plot(name);
     }
 
-    _setStorage(row, used, total) {
-        const valid = Number.isFinite(total) && total > 0 && Number.isFinite(used) && used >= 0;
+    _setStorage(row, used, total, fresh = true) {
+        const valid = fresh && Number.isFinite(total) && total > 0 && Number.isFinite(used) && used >= 0;
         const share = valid ? used / total : 0;
         row.meter.level = share;
         row.value.text = valid ? `${Math.round(share * 100)}%` : '—';

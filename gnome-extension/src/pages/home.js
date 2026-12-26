@@ -23,6 +23,7 @@ import {notificationBadge} from './notifications.js';
 import {Page} from './page.js';
 import {DEFAULT_STATE, remainingMs} from './timer.js';
 import {leftOf} from '../timerRules.js';
+import {metricFresh} from '../vitalsConfig.js';
 import {loadLevel, metricAvailable} from '../vitalsScale.js';
 import {Bar, mark} from './usage.js';
 
@@ -756,9 +757,10 @@ export const HomePage = GObject.registerClass({
                 temperature.text = '';
                 return;
             }
-            const cpu = metricAvailable(vitals.cpu_available, vitals.cpu_percent)
+            const cpu = metricFresh(vitals, 'cpu') && metricAvailable(vitals.cpu_available, vitals.cpu_percent)
                 ? vitals.cpu_percent / 100 : null;
-            const memory = Number.isFinite(vitals.memory_total_bytes) && vitals.memory_total_bytes > 0 &&
+            const memory = metricFresh(vitals, 'memory') &&
+                Number.isFinite(vitals.memory_total_bytes) && vitals.memory_total_bytes > 0 &&
                 Number.isFinite(vitals.memory_used_bytes) && vitals.memory_used_bytes >= 0
                 ? vitals.memory_used_bytes / vitals.memory_total_bytes : null;
             const readings = {cpu, memory};
@@ -779,7 +781,7 @@ export const HomePage = GObject.registerClass({
             none.visible = parts.every(({box}) => !box.visible);
             none.text = 'CPU and memory are unavailable';
             meters.visible = !none.visible;
-            const celsius = vitals.temperature_c;
+            const celsius = metricFresh(vitals, 'temperature') ? vitals.temperature_c : null;
             const unit = this._settings.get_string('vitals-temperature-unit') === 'F' ? 'F' : 'C';
             temperature.text = Number.isFinite(celsius) && celsius > 0
                 ? `${Math.round(unit === 'F' ? celsius * 9 / 5 + 32 : celsius)}°${unit}` : '';
