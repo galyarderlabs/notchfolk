@@ -128,7 +128,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/usage.png" alt="AI usage: Claude Max, 5 hours 42% (resets in 2h 18m), Week 18% (resets in 4d)" width="100%"><br>
+<img src="docs/images/usage.png?v=20261227" alt="AI usage: ChatGPT Team, 5 hours 35% (resets in 3h 5m), Week 9% (resets in 6d 9h)" width="100%"><br>
 <b>AI usage.</b>
 </td>
 <td width="50%" valign="top" align="center">
