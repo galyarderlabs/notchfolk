@@ -292,28 +292,54 @@ Every method is GNOME Shell's: the history names every app the user ran.
 
 ## io.galyarderlabs.notchfolk.Vitals1
 
-The machine's vitals from `/proc`, `sysfs` and the root filesystem — uptime,
-load, processes, CPU frequency and GPU figures included — published as the weather is.
-Sampling is demand-driven, not fixed at 2 s from boot: the daemon starts disabled and
-the extension enables it only while a visible Vitals page, Home Vitals card or
-closed-island vital needs it on any display.
+The machine's vitals from `/proc`, `sysfs`, the root filesystem and read-only hwmon
+files — uptime, load, processes, CPU frequency, GPU figures and per-fan RPM included —
+published as the weather is. Sampling is demand-driven, not fixed at 2 s from boot:
+the daemon starts disabled and the extension enables only the metrics needed by a
+visible Vitals page, Home Vitals bars/tiles or closed-island vital on any display.
+With no visible consumer, sampling is disabled.
 
 | Member | Type | Description |
 |---|---|---|
-| `SetConfig(s config)` | method | JSON `{enabled: boolean, interval_seconds: integer}`. Only 1, 2, 5 and 10 seconds are accepted; malformed JSON or another interval returns `InvalidArgs`. A configuration change cancels in-flight work and resets CPU/network/GPU/temperature baselines. Disabling stops polling; enabling takes a fresh baseline, so the first network rate is unavailable. |
-| `Vitals` | property `s` | JSON `Vitals`: `{cpu_percent, cpu_available, cpu_cores[], memory_used_bytes, memory_total_bytes, swap_used_bytes, swap_total_bytes, temperature_c, network_down_bytes_per_s, network_up_bytes_per_s, network_available, disk_used_bytes, disk_total_bytes, uptime_seconds, load_1, load_5, load_15, process_count, cpu_frequency_mhz, gpu_percent, gpu_frequency_mhz}`. |
+| `SetConfig(s config)` | method | JSON `{enabled: boolean, interval_seconds: integer, metrics?: string[]}`. Only 1, 2, 5 and 10 seconds are accepted. An accepted change cancels in-flight work and resets CPU/network/GPU/temperature baselines and fan discovery. Disabling stops every sampler; enabling takes a fresh baseline, so the first network rate is unavailable. |
+| `Vitals` | property `s` | JSON `Vitals`: `{sampled_metrics, cpu_percent, cpu_available, cpu_cores[], memory_used_bytes, memory_total_bytes, swap_used_bytes, swap_total_bytes, temperature_c, network_down_bytes_per_s, network_up_bytes_per_s, network_available, disk_used_bytes, disk_total_bytes, uptime_seconds, load_1, load_5, load_15, process_count, cpu_frequency_mhz, gpu_percent, gpu_frequency_mhz, fans?}`. |
 | `VitalsChanged` | signal | Emitted when a new sample differs from the one before it. |
+
+The twelve exact `metrics` IDs are `cpu`, `memory`, `swap`, `temperature`, `network`,
+`disk`, `uptime`, `load`, `processes`, `cpu_frequency`, `gpu` and `fan`. An absent
+`metrics` member selects the eleven legacy pre-fan IDs through `gpu`; a present member
+selects exactly the listed IDs. Unknown IDs, malformed JSON, another interval, or
+`enabled: true` with an empty array returns `InvalidArgs` and leaves the previous
+accepted configuration unchanged. `enabled: false` stops sampling even with a valid
+empty array.
+
+`sampled_metrics` is an additive array recording which samplers ran for that snapshot.
+Consumers must require both membership in that array and a valid reading; selection or
+freshness alone does not make an unavailable sensor usable. An older daemon without
+`sampled_metrics` is treated as supplying the eleven legacy metrics, never `fan`.
 
 `cpu_available` and `network_available` are additive booleans; the existing numeric
 fields remain for compatibility. Their zero placeholders mean unavailable when the
-corresponding flag is false, while a finite zero with a true flag is a real idle
-reading. Older daemons may omit the flags, in which case consumers may accept finite
-numeric values. Memory is valid only with a positive total and finite non-negative
-used value, and temperature only above zero. `gpu_percent` and `gpu_frequency_mhz`
-are nullable: null means unsupported/unreadable, whereas `gpu_percent: 0` is an idle
-GPU. Frequency is independent and may be null when the source reports only busy time.
-Consumers must not coerce null or malformed values into zero. See `docs/vitals-spec.md`
-for counter, virtual-interface, stale-clock and sensor-priority rules.
+corresponding flag is false or the metric is stale, while a finite zero with a true
+flag and fresh metric is a real idle reading. Older daemons may omit the flags, in
+which case consumers may accept finite numeric values. Memory is valid only with a
+positive total and finite non-negative used value, and temperature only above zero.
+`gpu_percent` and `gpu_frequency_mhz` are nullable: null means unsupported/unreadable,
+whereas `gpu_percent: 0` is an idle GPU. Frequency is independent and may be null when
+the source reports only busy time. Consumers must not coerce null or malformed values
+into zero.
+
+`fans` is optional. It is absent when fan sampling was not requested or is unsupported;
+`fans: []` means fan sampling ran and found no channels. Otherwise it contains
+`{id, label, rpm}` entries in deterministic order, with stable IDs such as
+`hwmon0-fan1`. `rpm` is a non-negative integer or null: zero is a real stopped fan,
+while null means the known channel is currently missing, unreadable or malformed.
+Known channels persist across samples and discovery is retried. The daemon only reads
+`fan*_input` and `fan*_label` below `/sys/class/hwmon`; it runs no shell and never
+writes PWM or otherwise controls a fan.
+
+See `docs/vitals-spec.md` for the visible-consumer metric union, counter,
+virtual-interface, stale-clock, sensor-priority and fan-history rules.
 
 ## io.galyarderlabs.notchfolk.Assistant1
 

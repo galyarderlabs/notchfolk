@@ -282,9 +282,14 @@ tcp`), until a phone gets through. Notchfolk never changes the firewall itself.
   sign-ins; an organisation's "well-known" sign-in is left out, as it would
   bring its server's own config, MCP servers and permissions with it. opencode
   2.x keeps them in its database (`opencode.db`): Notchfolk runs
-  `opencode auth export` in your own data folder, with your natural
-  environment so it reads your own database, and imports into the sandbox only
-  rows that are API keys or OAuth sign-ins with well-formed ids — "external",
+  `opencode auth export` in your own data folder, preserving your natural
+  environment and PATH except for `DISPLAY`, `WAYLAND_DISPLAY`, `WAYLAND_SOCKET`,
+  `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR`, which are removed so the
+  command cannot reuse the desktop session's display, socket or D-Bus services.
+  The same removal applies to user-scoped auth imports and OpenCode quota CLI
+  calls. Notchfolk also distinguishes the OpenCode desktop app from its CLI
+  rather than running the former as the latter. Only rows that are API keys or
+  OAuth sign-ins with well-formed ids are imported into the sandbox — "external",
   "well-known" and malformed rows are left out, as they would bring their
   server's config, MCP servers and permissions with them. The sandbox side runs
   with a scrubbed environment: it is cleared, and only PATH, TMPDIR, the
