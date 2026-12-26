@@ -377,3 +377,83 @@ test('page controls use shared press, tap, pop, reveal, and icon swaps while pre
     assert.ok(voice.includes('this._closeButton = iconButton('));
     assert.ok(voice.includes('for (const other of [this._typeButton, this._stop, this._closeButton])'));
 });
+
+test('clipboard and file cards reflow while removal and helper behavior stay ordered', () => {
+    const clips = read('src/pages/clips.js');
+    assert.ok(clips.includes("import {TOUCH} from '../motion.js';"));
+    assert.ok(clips.includes('reflow(this._strip, () => this._arrange(keys), card => card._item.id);'));
+    assert.ok(clips.includes('if (this._leaving && !hidden)'));
+    assert.ok(clips.includes('this._leaving++;'));
+    assert.ok(clips.includes('...timed(TOUCH.release), onStopped: () => {'));
+    assert.ok(clips.includes('this._leaving--;'));
+    assert.ok(clips.indexOf('reflow(this._strip') < clips.indexOf('if (this._query)\n            this._search(this._query);'));
+
+    const files = read('src/pages/files.js');
+    assert.ok(files.includes('pressable, reflow'));
+    assert.ok(files.includes('if (this._helperActive)\n            this._syncTiles(items);\n        else\n            reflow(this._tiles, () => this._syncTiles(items));'));
+    assert.ok(files.includes('pressable(new St.Button({'));
+    assert.ok(files.includes('}), {dims: true});'));
+});
+
+test('usage provider dots update in place when their count is unchanged', () => {
+    const source = read('src/pages/usage.js');
+    const update = runInNewContext(`({${method(source, '_updateDots(count, index) {')}})._updateDots`, {});
+    const dots = [
+        {style_class: 'old', accessible_name: ''},
+        {style_class: 'old', accessible_name: ''},
+    ];
+    let destroyed = 0;
+    const page = {
+        _dots: {
+            visible: false,
+            get_n_children: () => dots.length,
+            get_children: () => dots,
+            destroy_all_children: () => destroyed++,
+        },
+        _providers: () => [{name: 'One'}, {name: 'Two'}],
+    };
+    update.call(page, 2, 1);
+    assert.equal(destroyed, 0);
+    assert.equal(page._dots.visible, true);
+    assert.deepEqual(dots.map(dot => dot.style_class), ['notchfolk-usage-dot', 'notchfolk-usage-dot shown']);
+    assert.deepEqual(dots.map(dot => dot.accessible_name), ['One', 'Two']);
+});
+
+test('reminder deletion folds once and restores the row when the daemon refuses', async () => {
+    const source = read('src/pages/tasks.js');
+    assert.ok(source.includes('this._leaving = new Map();'));
+    assert.ok(source.includes("this._leaving.set(task.id, 'ticked');"));
+    assert.ok(source.includes("this._leaving.set(task.id, 'deleted');"));
+    assert.ok(source.includes('for (const [id, how] of this._leaving)'));
+    assert.ok(source.includes("if (how === 'ticked')"));
+    assert.ok(source.includes('if (this._leaving.has(task.id))'));
+    assert.ok(source.includes('this._syncProgress();'));
+    assert.ok(source.includes('this._scheduledRows.add_child(this._scheduledRow(item));'));
+    assert.ok(source.includes('row._removeButton = remove;'));
+    assert.ok(source.includes('soundOnClick(check,'));
+
+    const remove = runInNewContext(`({${method(source, 'async _remove(task, row) {')}})._remove`, {});
+    const task = {id: 7};
+    const row = {_folding: false, _key: 'old'};
+    let cancelled = null, folded = 0, updated = 0, attempted = 0;
+    const page = {
+        _leaving: new Map(),
+        _gone: new Set([7]),
+        _destroyed: false,
+        cancel: name => (cancelled = name),
+        _fold: () => folded++,
+        daemon: {attempt: async () => (attempted++, {result: null})},
+        _update: () => updated++,
+    };
+    await remove.call(page, task, row);
+    assert.equal(cancelled, 'leave-7');
+    assert.equal(folded, 1);
+    assert.equal(attempted, 1);
+    assert.equal(updated, 1);
+    assert.equal(page._leaving.has(7), false);
+    assert.equal(page._gone.has(7), false);
+    assert.equal(row._key, null);
+    row._folding = true;
+    await remove.call(page, task, row);
+    assert.equal(attempted, 1, 'a folding row is never deleted twice');
+});

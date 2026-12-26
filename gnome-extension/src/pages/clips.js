@@ -16,7 +16,8 @@ import St from 'gi://St';
 import {CARD_PICTURE, LARGE_PICTURE, stepSelection, thumbSize} from '../clipRules.js';
 import {VERTICAL, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import * as Format from '../format.js';
-import {icon, iconButton, label, scrollSideways, wrapLines} from '../widgets.js';
+import {TOUCH} from '../motion.js';
+import {icon, iconButton, label, reflow, scrollSideways, timed, wrapLines} from '../widgets.js';
 import {SHELF_CAPACITY} from './files.js';
 
 /** notchfolkd keeps 20 recent items and up to 10 pinned ones. */
@@ -177,6 +178,8 @@ export const ClipsView = GObject.registerClass({
         this._shown = [];
         /** Drawn cards by item id, in the strip in the order of `_all`. */
         this._cards = new Map();
+        /** Cards fading out as they are removed: the strip holds still meanwhile. */
+        this._leaving = 0;
         /** A card's "Copied" (or similar), kept across redraws while it shows. */
         this._flashing = null;
         /** Whether the cards are drawn for Large's taller page (see `large`). */
@@ -315,6 +318,8 @@ export const ClipsView = GObject.registerClass({
     update({off = this._off, hidden = this._hidden} = {}) {
         this._off = off;
         this._hidden = hidden;
+        if (this._leaving && !hidden)
+            return;
         // Pinned items stay at the front, the rest newest first (as notchfolkd
         // sends them).
         const all = hidden ? [] : this._daemon.state.clipboard ?? [];
@@ -322,6 +327,14 @@ export const ClipsView = GObject.registerClass({
 
         // An unchanged item keeps its card; a changed or removed one's goes.
         const keys = new Map(this._all.map(item => [item.id, this._keyOf(item)]));
+        reflow(this._strip, () => this._arrange(keys), card => card._item.id);
+        // A new copy may hold the words searched for too.
+        if (this._query)
+            this._search(this._query);
+    }
+
+    /** Brings the cards in line with the items, `keys` being what each is drawn from now. */
+    _arrange(keys) {
         for (const [id, card] of this._cards) {
             if (keys.get(id) !== card._key || card._removed) {
                 card.destroy();
@@ -344,9 +357,6 @@ export const ClipsView = GObject.registerClass({
         }
         this.refreshAges();
         this._filter();
-        // A new copy may hold the words searched for too.
-        if (this._query)
-            this._search(this._query);
     }
 
     /** Shows the cards of the items that match `kind` and `query`, drawing those not drawn yet. */
@@ -836,11 +846,17 @@ export const ClipsView = GObject.registerClass({
         }
 
         actions.add_child(button('notchfolk-close-symbolic', 'Remove', () => {
-            // Removed at once; the card shrinks away until the list redraws.
+            // Removed at once; the card fades away, then the ones after it close up.
             this._daemon.call('clipboard', 'Remove', item.id);
             card._removed = true;
             card.reactive = false;
-            card.ease({opacity: 0, scale_x: 0.9, scale_y: 0.9, duration: 150});
+            this._leaving++;
+            card.ease({opacity: 0, ...timed(TOUCH.release), onStopped: () => {
+                this._leaving--;
+                // Not answered yet, notchfolkd's list will redraw them.
+                if (!this._destroyed && !this._daemon.state.clipboard?.some(({id}) => id === item.id))
+                    this.update();
+            }});
         }));
         return actions;
     }

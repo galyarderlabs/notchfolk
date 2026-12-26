@@ -15,7 +15,7 @@ import St from 'gi://St';
 
 import {VERTICAL, cssLength, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import {isShelfCopy} from '../downloads.js';
-import {Lines, icon, iconButton, label, scrollSideways, soundOnClick} from '../widgets.js';
+import {Lines, icon, iconButton, label, pressable, reflow, scrollSideways, soundOnClick} from '../widgets.js';
 
 /** The shelf holds this many files (as notchfolkd enforces). */
 export const SHELF_CAPACITY = 12;
@@ -318,7 +318,11 @@ export const FilesView = GObject.registerClass({
             this._thumbnails.keepOnly(this._items.map(item => item.uri));
         }
         const items = this._items;
-        this._syncTiles(items);
+        // The helper's window draws the pictures at their places at once: the names under it go with them.
+        if (this._helperActive)
+            this._syncTiles(items);
+        else
+            reflow(this._tiles, () => this._syncTiles(items));
         this._syncRowPadding();
         this._syncZone();
         this._scroller.visible = items.length > 0;
@@ -494,13 +498,13 @@ export const FilesView = GObject.registerClass({
         lines.add_child(new Lines(text, 2, {x_expand: false, x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER}));
         box.add_child(lines);
-        const button = new St.Button({
+        const button = pressable(new St.Button({
             style_class: 'notchfolk-shelf-tile',
             child: box,
             can_focus: true,
             width: px(TILE_WIDTH),
             y_align: Clutter.ActorAlign.CENTER,
-        });
+        }), {dims: true});
         button._frame = frame;
         return button;
     }
