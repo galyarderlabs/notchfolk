@@ -4,12 +4,12 @@ import {Ascii} from '../Ascii';
 import {Reveal} from '../Reveal';
 import {Opening} from '../Type';
 
-/** Measured on Ubuntu 24.04, GNOME 46, version 1.0.0; see docs/how-it-works.md. */
+/** Measured on Ubuntu 24.04, GNOME 46, version 1.0.0; MCP by RSS, Dec 2026. See docs/how-it-works.md. */
 const COSTS = [
   {value: '0%', label: 'CPU while idle: it wakes for real events and deadlines only'},
   {value: '~10+10 MB', label: 'resident: the notchfolkd service plus the extension inside GNOME Shell'},
   {value: '0', label: 'frames drawn while closed and idle; the clock wakes once a minute'},
-  {value: '0 MB', label: 'for the MCP server until you turn it on: a separate service, off by default'},
+  {value: '~105 MB', label: 'resident for the optional MCP server while it serves agents, measured by RSS; off unless you turn it on'},
 ];
 
 const PROMISES: {art: keyof typeof ARTS; title: string; body: string}[] = [
