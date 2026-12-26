@@ -13,6 +13,7 @@ const FOLD = {opacity: 0, height: 0};
 export function RemindersPage() {
   const api = useNotchfolkApi();
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
+  const framed = useNotchfolk(s => s.framed);
   const reminders = useNotchfolk(s => s.reminders);
   const {tick, drop} = useTicking();
   const [draft, setDraft] = useState('');
@@ -31,8 +32,8 @@ export function RemindersPage() {
 
   const done = reminders.filter(r => r.done).length;
   return (
-    <div style={{height: '100%', display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 26}} onClick={e => e.stopPropagation()}>
-      <div style={{width: narrow ? '100%' : 172, flex: 'none', display: 'flex', flexDirection: narrow ? 'row' : 'column',
+    <div style={{height: '100%', display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : framed ? 14 : 26}} onClick={e => e.stopPropagation()}>
+      <div style={{width: narrow ? '100%' : framed ? 128 : 172, flex: 'none', display: 'flex', flexDirection: narrow ? 'row' : 'column',
         alignItems: narrow ? 'center' : undefined, gap: narrow ? 10 : 0, flexWrap: narrow ? 'wrap' : undefined, rowGap: narrow ? 8 : undefined}}>
         <span style={{fontSize: 15, fontWeight: 700}}>Reminders</span>
         <span className="tnum" aria-label="Tasks completed" style={{fontSize: narrow ? 22 : 34, fontWeight: 700, letterSpacing: '-.02em', paddingTop: narrow ? 0 : 4}}>

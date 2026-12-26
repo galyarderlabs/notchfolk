@@ -76,16 +76,16 @@ const PAGES: Record<Tab, () => ReactNode> = {
 };
 
 /** A page's height where it is more than the usual: Home has two rows of cards, the others are lists. */
-const HEIGHT: Partial<Record<Tab, number>> = {home: 318, weather: 320, router: 300, vitals: 344, terminal: 220,
-  camera: 212, notifications: 194, devices: 186, reminders: 186, calendar: 206, shelf: 188, apps: 240, phone: 188,
-  prayer: 186, usage: 216, focus: 188, water: 216, calories: 196, system: 216, music: 176, call: 196};
+const HEIGHT: Partial<Record<Tab, number>> = {home: 334, weather: 336, router: 316, vitals: 360, terminal: 236,
+  camera: 228, notifications: 308, devices: 228, reminders: 218, calendar: 222, shelf: 204, apps: 256, phone: 220,
+  prayer: 202, usage: 232, focus: 204, water: 232, calories: 212, system: 232, music: 192, call: 212};
 /** In the frame the island keeps the product's proportion of its screen (760 of 1160 on the
  *  desktop), so it opens centred with wallpaper showing either side and below, never wall to
  *  wall; its pages stand shorter to match, rows tightened in island.css. */
-const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {home: 256, weather: 262, router: 336, vitals: 308,
-  water: 202, calendar: 196, music: 150, notifications: 168, devices: 162, reminders: 162,
-  shelf: 164, apps: 224, phone: 180, prayer: 174, terminal: 190, camera: 180, call: 182,
-  usage: 200, focus: 170, calories: 180, system: 196};
+const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {home: 272, weather: 278, router: 286, vitals: 324,
+  water: 288, calendar: 212, music: 166, notifications: 352, devices: 212, reminders: 256,
+  shelf: 180, apps: 240, phone: 248, prayer: 296, terminal: 206, camera: 196, call: 198,
+  usage: 216, focus: 186, calories: 212, system: 212};
 /** On a phone some pages stack, so they stand taller instead of squeezing. */
 const HEIGHT_NARROW: Partial<Record<Tab, number>> = {home: 452, music: 264, notifications: 232, focus: 212,
   reminders: 304, shelf: 244, calendar: 384, water: 332, prayer: 312, weather: 336, router: 368, apps: 304,
