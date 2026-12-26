@@ -19,6 +19,7 @@ pub enum Metric {
     Processes,
     CpuFrequency,
     Gpu,
+    Fan,
 }
 
 impl Metric {
@@ -630,5 +631,16 @@ mod tests {
             serde_json::to_value(reading).unwrap(),
             serde_json::json!({"id": "hwmon0-fan1", "label": "CPU fan", "rpm": 0})
         );
+    }
+
+    #[test]
+    fn fan_metric_is_additive_and_stays_out_of_the_legacy_set() {
+        assert_eq!(serde_json::to_string(&Metric::Fan).unwrap(), "\"fan\"");
+        assert_eq!(
+            serde_json::from_str::<Metric>("\"fan\"").unwrap(),
+            Metric::Fan
+        );
+        assert!(!Metric::legacy_set().contains(&Metric::Fan));
+        assert_eq!(Metric::LEGACY.len(), 11);
     }
 }
