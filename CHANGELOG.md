@@ -20,6 +20,7 @@ Isle's changelog from before the fork, kept for reference.
 
 ### Fixed
 
+- **Closed timer rings are plain progress arcs.** The main and split-capsule timer rings no longer draw a radial hand through their centre; draining progress and phase colours are unchanged.
 - **Settings migration avoids SIGPIPE false negatives.** Schema checks consume the full `gsettings list-schemas` stream, so a slow producer cannot make a valid schema appear absent and divert migration to an empty dconf fallback.
 - **Settings previews cover the new choices.** Home card look opens the Home preview, Fans opens Vitals, and dock auto-hide keeps an explicit no-preview decision because the dock is outside the island's page previews.
 - **Glass, alert text and multi-display desktop integration.** Glass uses visible window-frame bounds rather than larger buffer bounds, peek subtitles are larger and brighter, competing top-bar clocks yield to an island on displays without GNOME's panel, and Settings requests activate an existing Notchfolk Preferences window instead of opening duplicates.

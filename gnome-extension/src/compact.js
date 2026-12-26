@@ -140,7 +140,7 @@ export const CompactView = GObject.registerClass({
         this._restDate = label('', 'notchfolk-compact-rest-date', {y_align: Clutter.ActorAlign.CENTER});
 
         this._timerIcon = new St.Icon({gicon: icon('notchfolk-timer'), icon_size: iconSize(10), y_align: Clutter.ActorAlign.CENTER});
-        this._ring = new Ring({size: 20, lineWidth: 3, hand: true, child: this._timerIcon});
+        this._ring = new Ring({size: 20, lineWidth: 3, trackOpacity: 0.34, child: this._timerIcon});
         this._recordingDot = new RecordingDot();
         this._recordingTime = label('', 'notchfolk-compact-status-time notchfolk-compact-recording-time');
         this._callIcon = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: iconSize(15), style_class: 'notchfolk-call-icon', y_align: Clutter.ActorAlign.CENTER});
@@ -154,11 +154,11 @@ export const CompactView = GObject.registerClass({
         // Split pills' own signs for a second and third activity in a round capsule beside the pill (see `_refresh`
         // and `_putIn`): the timer's ring, a song's cover (the ring's size, round), a call's green phone. A recording
         // leads whenever it is on, so it never needs a capsule of its own.
-        this._secondRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3, hand: true});
+        this._secondRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3, trackOpacity: 0.34});
         this._secondArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
         this._secondPhone = new St.Icon({gicon: icon('notchfolk-phone-symbolic'), icon_size: iconSize(SIZES.hanging.call),
             style_class: 'notchfolk-call-icon'});
-        this._thirdRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3, hand: true});
+        this._thirdRing = new Ring({size: SIZES.hanging.ring, lineWidth: 3, trackOpacity: 0.34});
         this._thirdArt = new Art({size: SIZES.hanging.ring, radius: SIZES.hanging.ring / 2});
         for (const sign of [this._secondRing, this._secondArt, this._secondPhone, this._thirdRing, this._thirdArt])
             sign.set({x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
