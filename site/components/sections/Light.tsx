@@ -9,12 +9,13 @@ const COSTS = [
   {value: '0%', label: 'CPU while idle: it wakes for real events and deadlines only'},
   {value: '~10+10 MB', label: 'resident: the notchfolkd service plus the extension inside GNOME Shell'},
   {value: '0', label: 'frames drawn while closed and idle; the clock wakes once a minute'},
+  {value: '150', label: 'MCP tools for your other agents, under scoped keys you control'},
 ];
 
 const PROMISES: {art: keyof typeof ARTS; title: string; body: string}[] = [
   {art: 'lock', title: 'Private', body: 'No server, no telemetry. Clipboard, reminders, water, calories and chats stay in ~/.local/share/notchfolk.'},
   {art: 'run', title: 'In your control', body: 'You see every command in full, and nothing changes until you press Run.'},
-  {art: 'router', title: 'Yours to extend', body: 'An MCP server with scoped keys lets your other agents read and write Notchfolk data; GPL-3.0-or-later, every line on GitHub.'},
+  {art: 'code', title: 'Open source', body: 'GPL-3.0-or-later, every line of it on GitHub, for anyone to read, change and share.'},
 ];
 
 /** What Notchfolk costs a computer, and what it keeps to itself. */
