@@ -41,6 +41,36 @@ impl Metric {
     }
 }
 
+pub fn parse_fan_rpm(text: &str) -> Option<u64> {
+    text.trim().parse::<u64>().ok()
+}
+
+pub fn fan_id(device: &str, channel: u32) -> String {
+    format!("{device}-fan{channel}")
+}
+
+pub fn fan_label(device_name: &str, device: &str, channel: u32, label: Option<&str>) -> String {
+    label
+        .map(str::trim)
+        .filter(|label| !label.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            let name = device_name.trim();
+            if name.is_empty() {
+                format!("{device} fan {channel}")
+            } else {
+                format!("{name} fan {channel}")
+            }
+        })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct FanReading {
+    pub id: String,
+    pub label: String,
+    pub rpm: Option<u64>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CpuTimes {
     pub idle: u64,
@@ -566,5 +596,39 @@ mod tests {
             Some(0)
         );
         assert_eq!(pick_cpu_sensor(&[Some("nvme"), None]), None);
+    }
+
+    #[test]
+    fn fan_rpm_accepts_only_unsigned_whole_numbers() {
+        assert_eq!(parse_fan_rpm("0\n"), Some(0));
+        assert_eq!(parse_fan_rpm("1240\n"), Some(1240));
+        assert_eq!(parse_fan_rpm(" 42 \n"), Some(42));
+        for text in ["", " \n", "-1", "1.5", "fast", "1 2", "1,000"] {
+            assert_eq!(parse_fan_rpm(text), None, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn fan_ids_labels_and_json_keep_stable_identities() {
+        assert_eq!(fan_id("hwmon0", 1), "hwmon0-fan1");
+        assert_eq!(fan_id("hwmon12", 3), "hwmon12-fan3");
+        assert_eq!(
+            fan_label(" coretemp\n", "hwmon0", 1, Some(" CPU fan \n")),
+            "CPU fan"
+        );
+        assert_eq!(
+            fan_label(" coretemp\n", "hwmon0", 2, None),
+            "coretemp fan 2"
+        );
+        assert_eq!(fan_label(" \n", "hwmon0", 2, Some(" ")), "hwmon0 fan 2");
+        let reading = FanReading {
+            id: fan_id("hwmon0", 1),
+            label: "CPU fan".into(),
+            rpm: Some(0),
+        };
+        assert_eq!(
+            serde_json::to_value(reading).unwrap(),
+            serde_json::json!({"id": "hwmon0-fan1", "label": "CPU fan", "rpm": 0})
+        );
     }
 }

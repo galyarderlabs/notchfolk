@@ -10,6 +10,8 @@ use notchfolk_core::vitals::{
     network_rate_between, parse_cpu_line, parse_meminfo, parse_net_dev, parse_temperature,
     pick_cpu_sensor,
 };
+#[cfg(test)]
+use notchfolk_core::vitals::{FanReading, fan_id, fan_label, parse_fan_rpm};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -311,6 +313,120 @@ fn probe_temperature(hwmon: &Path, thermal: &Path) -> Option<PathBuf> {
     }
     probe(hwmon, "hwmon", "name", "temp1_input")
         .or_else(|| probe(thermal, "thermal_zone", "type", "temp"))
+}
+
+#[cfg(test)]
+#[derive(Debug, Clone)]
+struct FanChannel {
+    device_name: String,
+    device: String,
+    channel: u32,
+    label: Option<String>,
+    rpm: Option<u64>,
+}
+
+#[cfg(test)]
+impl FanChannel {
+    fn reading(&self) -> FanReading {
+        FanReading {
+            id: fan_id(&self.device, self.channel),
+            label: fan_label(
+                &self.device_name,
+                &self.device,
+                self.channel,
+                self.label.as_deref(),
+            ),
+            rpm: self.rpm,
+        }
+    }
+}
+
+#[cfg(test)]
+#[derive(Debug, Default)]
+struct Fans {
+    known: BTreeMap<String, FanChannel>,
+}
+
+#[cfg(test)]
+impl Fans {
+    fn sample_in(&mut self, root: &Path) -> Vec<FanReading> {
+        match discover_fans(root) {
+            Ok(discovered) => {
+                for channel in self.known.values_mut() {
+                    channel.rpm = None;
+                }
+                for (id, channel) in discovered {
+                    self.known.insert(id, channel);
+                }
+            }
+            Err(_) => {
+                for channel in self.known.values_mut() {
+                    channel.rpm = None;
+                }
+            }
+        }
+        self.known.values().map(FanChannel::reading).collect()
+    }
+}
+
+#[cfg(test)]
+fn discover_fans(root: &Path) -> Result<BTreeMap<String, FanChannel>, String> {
+    let mut channels = BTreeMap::new();
+    for entry in std::fs::read_dir(root).map_err(|err| err.to_string())? {
+        let entry = entry.map_err(|err| err.to_string())?;
+        let device = entry.file_name().to_string_lossy().into_owned();
+        if !device.starts_with("hwmon") {
+            continue;
+        }
+        let device_path = entry.path();
+        let entries = match std::fs::read_dir(&device_path) {
+            Ok(entries) => entries,
+            Err(err) => {
+                if read_text(&device_path).is_some() {
+                    continue;
+                }
+                return Err(err.to_string());
+            }
+        };
+        let device_name = read_text(&device_path.join("name")).unwrap_or_default();
+        for fan in entries {
+            let fan = fan.map_err(|err| err.to_string())?;
+            let name = fan.file_name().to_string_lossy().into_owned();
+            let Some(digits) = name
+                .strip_prefix("fan")
+                .and_then(|name| name.strip_suffix("_input"))
+                .filter(|digits| {
+                    !digits.is_empty() && digits.chars().all(|character| character.is_ascii_digit())
+                })
+            else {
+                continue;
+            };
+            let Ok(channel) = digits.parse::<u32>() else {
+                continue;
+            };
+            let input = fan.path();
+            let reading = read_text(&input);
+            if reading.is_none() && std::fs::read_dir(&input).is_ok() {
+                continue;
+            }
+            let rpm = reading.and_then(|text| parse_fan_rpm(&text));
+            let id = fan_id(&device, channel);
+            if channels.contains_key(&id) {
+                return Err(format!("duplicate fan channel {id}"));
+            }
+            channels.insert(
+                id,
+                FanChannel {
+                    device_name: device_name.clone(),
+                    device: device.clone(),
+                    channel,
+                    label: read_text(&device_path.join(format!("fan{digits}_label"))),
+                    rpm,
+                },
+            );
+        }
+    }
+    Ok(channels)
 }
 
 /// The root filesystem's used and total (bytes), through `libc`'s own `statvfs`.
@@ -1425,5 +1541,170 @@ mod tests {
         assert_eq!(json["gpu_percent"], serde_json::json!(0.0));
         assert_eq!(json["gpu_frequency_mhz"], serde_json::json!(1500.0));
         assert_eq!(json["sampled_metrics"], serde_json::json!(["cpu", "gpu"]));
+    }
+
+    #[test]
+    fn fan_discovery_is_deterministic_labeled_and_read_only() {
+        let dir = fixture("fan-discovery");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        let gpu = root.join("hwmon1");
+        let other = root.join("hwmon2");
+        for device in [&cpu, &gpu, &other] {
+            std::fs::create_dir_all(device).unwrap();
+        }
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1240\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), " CPU fan \n").unwrap();
+        std::fs::write(cpu.join("fan2_input"), "broken\n").unwrap();
+        std::fs::write(gpu.join("name"), "gpu\n").unwrap();
+        std::fs::write(gpu.join("fan2_input"), "0\n").unwrap();
+        std::fs::write(gpu.join("fan2_label"), " GPU fan \n").unwrap();
+        std::fs::write(other.join("fan1_input"), "800\n").unwrap();
+        std::fs::write(other.join("fan1_label"), " \n").unwrap();
+        let pwm = gpu.join("pwm1");
+        std::fs::write(&pwm, "137\n").unwrap();
+        let before = std::fs::metadata(&pwm).unwrap();
+
+        let mut fans = Fans::default();
+        let readings = fans.sample_in(&root);
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.id.as_str())
+                .collect::<Vec<_>>(),
+            ["hwmon0-fan1", "hwmon0-fan2", "hwmon1-fan2", "hwmon2-fan1"]
+        );
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.label.as_str())
+                .collect::<Vec<_>>(),
+            ["CPU fan", "coretemp fan 2", "GPU fan", "hwmon2 fan 1"]
+        );
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.rpm)
+                .collect::<Vec<_>>(),
+            [Some(1240), None, Some(0), Some(800)]
+        );
+        assert_eq!(std::fs::read_to_string(&pwm).unwrap(), "137\n");
+        let after = std::fs::metadata(&pwm).unwrap();
+        assert_eq!(after.len(), before.len());
+        assert_eq!(after.modified().unwrap(), before.modified().unwrap());
+        assert_eq!(
+            after.permissions().readonly(),
+            before.permissions().readonly()
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn fan_channels_persist_through_failures_and_reappearance() {
+        let dir = fixture("fan-persistence");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), "CPU fan\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1000\n").unwrap();
+        let mut fans = Fans::default();
+        assert_eq!(fans.sample_in(&root)[0].rpm, Some(1000));
+
+        std::fs::write(cpu.join("fan1_input"), "malformed\n").unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(readings.len(), 1);
+        assert_eq!(readings[0].rpm, None);
+        std::fs::remove_file(cpu.join("fan1_input")).unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(readings.len(), 1);
+        assert_eq!(readings[0].id, "hwmon0-fan1");
+        assert_eq!(readings[0].rpm, None);
+
+        std::fs::write(cpu.join("fan1_input"), "0\n").unwrap();
+        assert_eq!(fans.sample_in(&root)[0].rpm, Some(0));
+        let gpu = root.join("hwmon1");
+        std::fs::create_dir_all(&gpu).unwrap();
+        std::fs::write(gpu.join("name"), "gpu\n").unwrap();
+        std::fs::write(gpu.join("fan1_input"), "2000\n").unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.id.as_str())
+                .collect::<Vec<_>>(),
+            ["hwmon0-fan1", "hwmon1-fan1"]
+        );
+        assert_eq!(readings[0].rpm, Some(0));
+        assert_eq!(readings[1].rpm, Some(2000));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn fan_duplicate_discovery_rejects_the_complete_probe_and_retries() {
+        let dir = fixture("fan-duplicates");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1000\n").unwrap();
+        std::fs::write(cpu.join("fan01_input"), "1001\n").unwrap();
+        let mut fans = Fans::default();
+        assert!(fans.sample_in(&root).is_empty());
+
+        std::fs::remove_file(cpu.join("fan01_input")).unwrap();
+        assert_eq!(fans.sample_in(&root)[0].rpm, Some(1000));
+        std::fs::write(cpu.join("fan01_input"), "1001\n").unwrap();
+        let gpu = root.join("hwmon1");
+        std::fs::create_dir_all(&gpu).unwrap();
+        std::fs::write(gpu.join("fan1_input"), "2000\n").unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(
+            readings.len(),
+            1,
+            "a failed probe must not merge new channels"
+        );
+        assert_eq!(readings[0].id, "hwmon0-fan1");
+        assert_eq!(readings[0].rpm, None);
+
+        std::fs::remove_file(cpu.join("fan01_input")).unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.id.as_str())
+                .collect::<Vec<_>>(),
+            ["hwmon0-fan1", "hwmon1-fan1"]
+        );
+        assert_eq!(readings[0].rpm, Some(1000));
+        assert_eq!(readings[1].rpm, Some(2000));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn fan_discovery_failure_marks_known_channels_unavailable_and_recovers() {
+        let dir = fixture("fan-recovery");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), "CPU fan\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1200\n").unwrap();
+        let mut fans = Fans::default();
+        assert_eq!(fans.sample_in(&root)[0].rpm, Some(1200));
+
+        std::fs::remove_dir_all(&root).unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(readings.len(), 1);
+        assert_eq!(readings[0].rpm, None);
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), "Replacement fan\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1400\n").unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(readings[0].rpm, Some(1400));
+        assert_eq!(readings[0].label, "Replacement fan");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
