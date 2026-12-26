@@ -107,3 +107,14 @@ test('fan readings distinguish older peers, no channels, and returned channels',
         {id: 'hwmon0-fan1', label: 'CPU fan', rpm: null},
     ]);
 });
+
+test('fan is requested only by the visible full page, never by Home or the closed island', () => {
+    assert.ok(requiredMetrics({page: true, fan: true}).includes('fan'));
+    assert.ok(!requiredMetrics({page: true, fan: false}).includes('fan'));
+    assert.deepEqual(requiredMetrics({home: 'bars', fan: true}), ['cpu', 'memory', 'temperature']);
+    assert.deepEqual(requiredMetrics({home: 'tiles', fan: true}), [
+        'cpu', 'memory', 'temperature', 'disk', 'gpu',
+    ]);
+    assert.deepEqual(requiredMetrics({closed: 'cpu', fan: true}), ['cpu']);
+    assert.deepEqual(requiredMetrics({closed: 'temperature', fan: true}), ['temperature']);
+});

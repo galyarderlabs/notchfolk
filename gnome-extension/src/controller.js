@@ -2041,7 +2041,7 @@ export class Controller {
             memory: this._settings.get_boolean('vitals-memory'),
             network: this._settings.get_boolean('vitals-network'),
         };
-        const fan = false;
+        const fan = this._settings.get_boolean('vitals-fan');
         const metrics = requiredMetrics({...this._vitalsConsumers(), flags, fan});
         const enabled = metrics.length > 0;
         const config = vitalsConfig({

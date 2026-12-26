@@ -72,7 +72,7 @@ test('every existing consumer rejects stale compatibility values through metricF
         assert.ok(home.includes(`metricFresh(vitals, '${name}')`), `Home gates ${name}`);
     for (const name of ['cpu', 'temperature'])
         assert.ok(compact.includes(`metricFresh(vitals, '${name}')`), `closed island gates ${name}`);
-    assert.match(page, /import \{metricFresh\} from '\.\.\/vitalsConfig\.js';/);
+    assert.match(page, /import \{fanReadings, metricFresh\} from '\.\.\/vitalsConfig\.js';/);
     assert.match(home, /import \{metricFresh\} from '\.\.\/vitalsConfig\.js';/);
     assert.match(compact, /import \{metricFresh\} from '\.\/vitalsConfig\.js';/);
 });
