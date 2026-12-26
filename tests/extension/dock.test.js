@@ -243,3 +243,27 @@ test('a queued dock disable rechecks a newly blocked panel before acting', () =>
     pending();
     assert.deepEqual(disabled, []);
 });
+
+test('timed dock reveal keeps Notchfolk icon sizing and overview and other-dock restoration', () => {
+    const source = read('src/dock.js');
+    for (const name of ['_followWindows', '_lookLater', '_findGap', '_followPointer', '_across', '_decide',
+        '_lookAt', '_slideAway', '_slid', '_syncStrut'])
+        assert.ok(source.includes(`    ${name}(`), `${name} is integrated`);
+    assert.ok(source.includes('cursorTracker'));
+    assert.ok(source.includes('SpringDriver'));
+    assert.ok(source.includes('DOCK_SHOWN'));
+    assert.ok(source.includes('dockStep'));
+    assert.ok(source.includes('gapBetween'));
+    assert.ok(source.includes('this._view = new Clutter.Actor'));
+    assert.ok(source.includes('this._slide.destroy()'));
+    assert.ok(source.includes('this._followPointer(false)'));
+    assert.ok(!source.includes('_syncHide('));
+    assert.ok(!source.includes('this._edge'));
+    assert.ok(source.includes('iconSize(size)'));
+    assert.ok(source.includes('this._restoreOthers(false)'));
+    assert.ok(source.includes('visibleChanged'));
+    assert.ok(source.includes('heightChanged'));
+    assert.ok(source.includes('extension.state !== ACTIVE'));
+    assert.match(key('dock-auto-hide'), /<default>"off"<\/default>/);
+    assert.ok(prefs.includes("choiceRow(settings, 'dock-auto-hide'"));
+});
