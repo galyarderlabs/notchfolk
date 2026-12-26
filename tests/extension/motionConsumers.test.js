@@ -6,6 +6,8 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 
+import {SWAP_SCALE, TOUCH} from '../../gnome-extension/src/motion.js';
+
 const read = path => readFileSync(new URL(`../../gnome-extension/${path}`, import.meta.url), 'utf8');
 
 function method(source, signature) {
@@ -14,6 +16,14 @@ function method(source, signature) {
     const end = source.indexOf('\n    }', start);
     assert.notEqual(end, -1, `unclosed method: ${signature}`);
     return source.slice(start, end + 6);
+}
+
+function functionSource(source, name) {
+    const match = new RegExp(`(?:export )?function ${name}\\(`).exec(source);
+    assert.ok(match, `missing function: ${name}`);
+    const end = source.indexOf('\n}\n', match.index);
+    assert.notEqual(end, -1, `unclosed function: ${name}`);
+    return source.slice(match.index, end + 3).replace('export ', '');
 }
 
 test('growth-linked consumers use paced timing while independent timers keep their own time', () => {
@@ -112,4 +122,198 @@ test('capture retries until rest, waits for after-paint once, and cleans up', ()
     assert.equal(scheduled.at(-1).ms, 0);
     scheduled.at(-1).callback();
     assert.equal(context.captured, 1);
+});
+
+test('widget timing, mapped-motion, and rest helpers use Clutter property names', () => {
+    const source = read('src/widgets.js');
+    const timed = runInNewContext(`(${functionSource(source, 'timed')})`, {
+        Clutter: {AnimationMode: {EASE_OUT_QUAD: 7}},
+    });
+    assert.deepEqual({...timed({ms: 80, curve: 'EASE_OUT_QUAD'})}, {duration: 80, mode: 7});
+    const moves = runInNewContext(`(${functionSource(source, 'moves')})`, {
+        St: {Settings: {get: () => ({enable_animations: true})}},
+    });
+    assert.equal(moves({mapped: true}), true);
+    assert.equal(moves({mapped: false}), false);
+    const restsAt = runInNewContext(`(${functionSource(source, 'restsAt')})`, {});
+    let property = null;
+    const actor = {scale_x: 1, get_transition: name => (property = name) && null};
+    assert.equal(restsAt(actor, 'scale_x', 1), true);
+    assert.equal(property, 'scale-x');
+    actor.get_transition = () => ({});
+    assert.equal(restsAt(actor, 'scale_x', 1), false);
+});
+
+test('pressable and tap dip and rise with Notchfolk-owned press state', () => {
+    const source = read('src/widgets.js');
+    const names = ['restsAt', 'timed', 'moves', 'pressable', 'tap', 'dip', 'rise'];
+    const context = {
+        Clutter: {AnimationMode: new Proxy({}, {get: (_target, name) => name}), get_current_event: () => null},
+        St: {Settings: {get: () => ({enable_animations: true})}},
+        PRESS_DIM: 185,
+        TOUCH,
+        eventActor: () => null,
+        held: button => button.has_style_pseudo_class('active'),
+        pressScale: () => 0.96,
+        uiScale: () => 1,
+    };
+    const {pressable, tap} = runInNewContext(`${names.map(name => functionSource(source, name)).join('\n')}\n({pressable, tap})`, context);
+    let active = false;
+    let listener;
+    const child = {
+        mapped: true, width: 100, height: 20, scale_x: 1, scale_y: 1, opacity: 255,
+        set_pivot_point() {},
+        get_transition: () => null,
+        ease(props) { this.lastEase = props; },
+    };
+    const button = {
+        child,
+        connect: (_signal, callback) => (listener = callback),
+        has_style_pseudo_class: () => active,
+    };
+    pressable(button);
+    active = true;
+    listener();
+    const dip = button._notchfolkDip;
+    const press = child.lastEase;
+    assert.ok(dip);
+    assert.equal(press.scale_x, 0.96);
+    active = false;
+    listener();
+    child.scale_x = 0.96;
+    press.onStopped(true);
+    assert.equal(button._notchfolkDip, null);
+    assert.equal(child.lastEase.scale_x, 1);
+    child.scale_x = 1;
+    tap(button);
+    assert.ok(button._notchfolkDip);
+    const current = button._notchfolkDip;
+    child.scale_x = 0.96;
+    tap(button);
+    assert.equal(button._notchfolkDip, current);
+    assert.doesNotMatch(source, /_isle/);
+});
+
+test('popIn and reveal share touch timing and Notchfolk-owned reveal state', () => {
+    const source = read('src/widgets.js');
+    const context = {SWAP_SCALE, TOUCH, timed: ({ms}) => ({duration: ms})};
+    const popIn = runInNewContext(`(${functionSource(source, 'popIn')})`, context);
+    const actor = {
+        set_pivot_point() {},
+        set(props) { Object.assign(this, props); },
+        ease(props) { this.lastEase = props; },
+    };
+    popIn(actor);
+    assert.equal(actor.opacity, 0);
+    assert.equal(actor.scale_x, SWAP_SCALE);
+    assert.equal(actor.lastEase.duration, TOUCH.iconIn.ms);
+    const reveal = runInNewContext(`(${functionSource(source, 'reveal')})`, context);
+    const shown = {
+        visible: false,
+        opacity: 255,
+        show() { this.visible = true; },
+        ease(props) { this.lastEase = props; },
+    };
+    reveal(shown, true);
+    assert.equal(shown._notchfolkRevealed, true);
+    assert.equal(shown.visible, true);
+    assert.equal(shown.opacity, 0);
+    shown.lastEase.onComplete();
+    assert.equal(shown.visible, true);
+    const ease = shown.lastEase;
+    reveal(shown, true);
+    assert.equal(shown.lastEase, ease);
+    reveal(shown, false);
+    shown.lastEase.onComplete();
+    assert.equal(shown.visible, false);
+});
+
+test('swapIcon keeps the newest icon and setButtonIcon delegates to it', () => {
+    const source = read('src/widgets.js');
+    const pops = [];
+    const swapIcon = runInNewContext(`(${functionSource(source, 'swapIcon')})`, {
+        moves: () => true,
+        timed: ({ms}) => ({duration: ms}),
+        popIn: actor => pops.push(actor),
+        SWAP_SCALE,
+        TOUCH,
+    });
+    const picture = {};
+    const gicon = name => ({name, equal: other => other?.name === name});
+    const newest = gicon('newest');
+    const sign = {
+        gicon: gicon('old'),
+        set_pivot_point() {},
+        ease(props) { this.lastEase = props; },
+        get_stage: () => ({}),
+        get_first_child: () => picture,
+        connect: (_signal, callback) => (sign.read = callback) && 7,
+        disconnect() {},
+    };
+    swapIcon(sign, gicon('new'));
+    const outgoing = sign.lastEase;
+    swapIcon(sign, newest);
+    assert.equal(sign._notchfolkNext, newest);
+    outgoing.onStopped();
+    assert.equal(sign.gicon, newest);
+    assert.equal(sign._notchfolkNext, null);
+    assert.equal(typeof sign.read, 'function');
+    sign.read();
+    assert.deepEqual(pops, [sign]);
+    assert.match(source, /export function setButtonIcon\(button, iconName, options\) \{\n    swapIcon\(button\.child, icon\(iconName\), options\);/);
+    assert.doesNotMatch(source, /_isle/);
+});
+
+test('reflow slides retained children and fades in new ones', () => {
+    const source = read('src/widgets.js');
+    const slides = [];
+    const reflow = runInNewContext(`(${functionSource(source, 'reflow')})`, {
+        moves: () => true,
+        slideBy: (...args) => slides.push(args),
+        timed: ({ms}) => ({duration: ms}),
+        TOUCH,
+    });
+    const child = (before, after) => ({
+        visible: true,
+        allocation: {x1: before},
+        translation_x: 0,
+        get_allocation_box: () => ({x1: after}),
+        ease(props) { this.lastEase = props; },
+    });
+    const a = child(0, 100), b = child(100, 0), c = child(200, 200);
+    let children = [a, b];
+    const box = {get_children: () => children};
+    reflow(box, () => (children = [b, a, c]));
+    assert.deepEqual(slides.map(([actor, axis, from, to]) => [actor, axis, from, to]), [[b, 'x', 100, 0], [a, 'x', -100, 0]]);
+    assert.equal(c.opacity, 0);
+    assert.equal(c.lastEase.opacity, 255);
+    assert.equal(c.lastEase.duration, TOUCH.appear.ms);
+});
+
+test('Slider direct input cancels glide and destroyed timelines stop', () => {
+    const source = read('src/widgets.js');
+    assert.match(source, /glides\(this\._width \* \(this\._value - this\._drawn\), shownFor\)/);
+    assert.match(source, /_glideThere\(\)/);
+    assert.match(source, /this\._glide\?\.stop\(\);/);
+    const put = runInNewContext(`({${method(source, '_put(value) {')}})._put`, {});
+    let stopped = 0, relaid = 0;
+    const slider = {_glide: {stop: () => stopped++}, queue_relayout: () => relaid++};
+    put.call(slider, 1.5);
+    assert.equal(stopped, 1);
+    assert.equal(relaid, 1);
+    assert.equal(slider._value, 1);
+    assert.equal(slider._drawn, 1);
+    const moveTo = runInNewContext(`({${method(source, '_moveTo(event) {')}})._moveTo`, {});
+    const emitted = [];
+    const direct = {
+        _value: 0.5,
+        width: 200,
+        transform_stage_point: () => [true, 50],
+        _put(value) { this._value = value; this.put = value; },
+        emit: (signal, value) => emitted.push([signal, value]),
+    };
+    moveTo.call(direct, {get_coords: () => [50, 0]});
+    assert.equal(direct.put, 0.25);
+    assert.deepEqual(emitted, [['value-changed', 0.25]]);
+    assert.ok(read('src/choices.js').includes("this.connect('destroy', () => this._slide.stop())"));
 });
