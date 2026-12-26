@@ -11,15 +11,15 @@ import {Icon} from '../island/widgets';
 // The feature buttons live down here as text, never inside the notch: every scenario shows on
 // every screen, and More opens the grouped panel (pages, alerts, your day, going on, AI).
 const TRY: {icon: string; label: string; act: (s: NotchfolkStore) => void}[] = [
-  {icon: 'notchfolk-sparkle-symbolic', label: 'Ask the assistant', act: s => { s.openVoice(); setTimeout(() => s.ask('Install Mock Player'), 1200); }},
-  {icon: 'notchfolk-claude', label: 'Claude Code asks', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
+  {icon: 'notchfolk-sparkle-symbolic', label: 'Ask it to install', act: s => { s.openVoice(); setTimeout(() => s.ask('Install Mock Player'), 1200); }},
+  {icon: 'notchfolk-claude', label: 'Approve Claude Code', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
   {icon: 'notchfolk-lyrics', label: 'Sing along', act: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
   {icon: 'notchfolk-video-symbolic', label: 'Meeting in 5', act: s => s.showAlert('meeting')},
-  {icon: 'notchfolk-sun-symbolic', label: 'Weather in Bogor', act: s => s.open('weather')},
+  {icon: 'notchfolk-sun-symbolic', label: 'Bogor weather', act: s => s.open('weather')},
   {icon: 'notchfolk-moon', label: 'Next prayer', act: s => s.open('prayer')},
-  {icon: 'notchfolk-water-tab', label: 'Log water', act: s => s.open('water')},
-  {icon: 'notchfolk-flame', label: 'Calories', act: s => s.open('calories')},
-  {icon: 'notchfolk-globe', label: 'Router & MCP', act: s => s.open('router')},
+  {icon: 'notchfolk-water-tab', label: 'Log 250 ml', act: s => s.open('water')},
+  {icon: 'notchfolk-flame', label: "Today's calories", act: s => s.open('calories')},
+  {icon: 'notchfolk-globe', label: 'Router cost & MCP', act: s => s.open('router')},
   {icon: 'notchfolk-bolt', label: 'Plug in', act: s => s.showAlert('charging')},
 ];
 
@@ -39,8 +39,8 @@ export function Demo() {
       <Reveal><Screen wallpaper="dawn" framed><Island areaHeight={580} /></Screen></Reveal>
       <Reveal className="mt-7 flex flex-col items-center gap-5 text-center">
         <p data-quiet className="max-w-[19rem] text-[15px] text-soft sm:max-w-none">
-          <span className="font-semibold text-foam">This is the real island, with demo data.</span>{' '}
-          <span className="[@media(hover:none)]:hidden">Rest your pointer on it.</span><span className="hidden [@media(hover:none)]:inline">Tap it.</span>
+          <span className="font-semibold text-foam">This island is running, not pictured. Demo data inside.</span>{' '}
+          <span className="[@media(hover:none)]:hidden">Hover it — pin it open if you want to stay.</span><span className="hidden [@media(hover:none)]:inline">Tap it — pin it open if you want to stay.</span>
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           {TRY.map(q => (

@@ -32,21 +32,21 @@ export function Hero() {
         <Reveal>
           <Newest />
         </Reveal>
-        <Headline as="h1" lead="The notch your desktop" dim="never had." className="mt-6 text-[clamp(2.7rem,4.9vw,5rem)]" />
+        <Headline as="h1" lead="Your day, your agents," dim="one glance up." className="mt-6 text-[clamp(2.7rem,4.9vw,5rem)]" />
         <Reveal delay={420}>
           <p data-quiet className="mt-5 max-w-[34em] text-pretty text-[17px] leading-[1.6] text-soft sm:text-[18px]">
-            Music, calls, weather, prayer, water, vitals and your AI agents, alive in your notch. Hover to see everything. Ask, and it gets it done.
+            Before you leave: weather and the next prayer. While you work: water, calories, vitals and what your AI router is costing you. When an agent needs permission, it asks right here — not in a terminal you buried.
           </p>
         </Reveal>
         <Reveal delay={560} className="relative z-10 mt-7 flex flex-nowrap items-center justify-center gap-2 sm:gap-3 max-sm:[&_.btn]:px-3.5">
           <Download />
-          <a href="#demo" className="btn btn-dark">See it live <Icon name="notchfolk-chevron-down-symbolic" size={11} /></a>
+          <a href="#demo" className="btn btn-dark">Try it here <Icon name="notchfolk-chevron-down-symbolic" size={11} /></a>
         </Reveal>
       </div>
       <Reveal delay={700} className="mt-auto pt-7">
         <p data-quiet className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[14px] text-soft">
           <span className="inline-flex items-center gap-2"><LinuxMark size={13} /> Linux · GNOME 46–51</span>
-          <span>Free and open source</span>
+          <span>Free · GPL-3.0-or-later · no account</span>
         </p>
       </Reveal>
     </section>

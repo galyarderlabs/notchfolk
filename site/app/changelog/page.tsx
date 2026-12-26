@@ -13,7 +13,7 @@ import {REPO, SITE} from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Changelog · Notchfolk',
-  description: 'What changed in every version of Notchfolk, the dynamic island for GNOME.',
+  description: 'Every Notchfolk release, newest first: what changed for your day, your machine and your agents.',
   alternates: {canonical: `${SITE}changelog/`},
 };
 
@@ -27,10 +27,10 @@ export default function Changelog() {
       <main className="overflow-x-clip">
         <section className="first wrap flex min-h-svh flex-col items-center pt-[clamp(104px,16svh,170px)] text-center">
           <div data-sky className="flex flex-col items-center">
-            <Headline as="h1" lead="The whole" dim="changelog." className="text-[clamp(2.8rem,6.4vw,6rem)]" />
+            <Headline as="h1" lead="Every version," dim="newest first." className="text-[clamp(2.8rem,6.4vw,6rem)]" />
             <Reveal delay={320}>
               <p data-quiet className="mt-5 max-w-[30em] text-balance text-[17px] leading-[1.6] text-soft sm:text-[18px]">
-                {all.length} versions of Notchfolk, newest at the surface. Go down for the older ones.
+                {all.length} releases of Notchfolk. 1.10.0 brought per-fan speeds and selective Vitals; the older ones are down the page.
               </p>
             </Reveal>
             <Reveal delay={460} className="mt-7 flex flex-wrap justify-center gap-3">

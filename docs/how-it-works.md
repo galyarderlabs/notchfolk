@@ -54,6 +54,7 @@ GNOME 46 (version 1.0.0):
 | Extension, inside GNOME Shell | about 10 MB more for the shell, flat over hours of use | 0% when nothing moves |
 | `notchfolk-shelf` (drag and drop) | about 43 MB (GTK 4, drawn on the CPU, no GPU driver loaded); only while the files tray is open, and 20 seconds after | 0% |
 | Voice assistant | the AI only while it works and for 3 minutes after, so a follow-up starts at once (Claude Code about 290 MB, Codex about 160 MB); speech recognition only while the island listens | 0% between requests |
+| `notchfolk-mcp` (optional MCP server) | about 103 MB resident idle, about 105 MB after serving initialize, tools/list and a tool call (RSS from `/proc`, measured December 2026 in a VM, Python 3.12 with FastMCP 4.2.11, two runs); a separate service, off unless you turn it on | not measured |
 
 | On disk | Size |
 |---|---|
