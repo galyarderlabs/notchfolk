@@ -3,7 +3,8 @@
 // The closed island, in every screen and section, desktop and phone alike: the mock music
 // banner on the left, the assistant in the middle, the music wave on the right. The clock and
 // date beside the assistant are a setting (the toggle below the demo): off by default, and
-// when shown the notch widens to fit them, clock left of the assistant, date right of it.
+// their room stays either way — the notch keeps its full width with the clock's and the
+// date's places left empty, clock left of the assistant, date right of it.
 // Hovering or tapping it enters the notch (Island.tsx): the expanded island. The assistant
 // opens from its sparkle once inside, or the Ask the assistant button below the demo.
 
@@ -23,7 +24,7 @@ export function Compact() {
   const side = {display: 'inline-flex', alignItems: 'center', gap: 10} as const;
   const text = {fontSize: 13, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap'} as const;
   return (
-    <div className="notchfolk-compact-row" style={{width: showClockDate ? 232 : 140, height: 34, display: 'grid', gridTemplateColumns: '1fr auto 1fr', padding: '0 12px'}} aria-label="Assistant">
+    <div className="notchfolk-compact-row" style={{width: 232, height: 34, display: 'grid', gridTemplateColumns: '1fr auto 1fr', padding: '0 12px'}} aria-label="Assistant">
       <span style={{...side, justifyContent: 'flex-start'}}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={TRACKS[track].cover} width={21} height={21} alt="Mock album cover" style={{borderRadius: 6, opacity: playing ? 1 : 110 / 255, display: 'block'}} />
