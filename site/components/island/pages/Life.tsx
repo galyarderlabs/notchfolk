@@ -155,11 +155,11 @@ export function PrayerPage() {
         <span style={{...heading, flex: 1}}>Prayer</span>
         <span style={{...small, whiteSpace: 'nowrap'}}>Bogor · {dateID(now)}</span><Demo />
       </span>
-      <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 10 : framed ? 16 : 30, alignItems: narrow ? 'stretch' : 'center', flex: 1, minHeight: 0, paddingTop: narrow ? 10 : 0}}>
-        <div style={{...card, width: narrow ? '100%' : framed ? 190 : 252, flex: 'none', padding: '14px 16px'}}>
+      <div style={{display: 'flex', flexDirection: narrow || framed ? 'column' : 'row', gap: narrow ? 10 : framed ? 8 : 30, alignItems: narrow || framed ? 'stretch' : 'center', flex: 1, minHeight: 0, paddingTop: narrow || framed ? 10 : 0}}>
+        <div style={{...card, width: narrow || framed ? '100%' : 252, flex: 'none', padding: framed ? '10px 16px' : '14px 16px'}}>
           <span style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700,
             letterSpacing: '.08em', color: '#ffb340'}}>UP NEXT <Icon name="notchfolk-sun-symbolic" size={12} /></span>
-          <div style={{fontSize: narrow ? 26 : 32, fontWeight: 700, letterSpacing: '-.02em', padding: '2px 0 4px'}}>{name}</div>
+          <div style={{fontSize: narrow || framed ? 26 : 32, fontWeight: 700, letterSpacing: '-.02em', padding: '2px 0 4px'}}>{name}</div>
           <span style={{display: 'flex', alignItems: 'baseline', gap: 8, paddingBottom: 10}}>
             <b className="tnum" style={{fontSize: 17, color: '#ffb340'}}>{time}</b>
             <span className="tnum" style={small}>in {Math.floor(left / 60)}h {left % 60}m</span>
@@ -208,8 +208,8 @@ export function WaterPage() {
   const [goal, setGoal] = useState(2000);
   const pct = Math.round((ml / goal) * 100);
   return (
-    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : framed ? 20 : 34}}>
-      <div style={{width: narrow ? '100%' : framed ? 240 : 272, flex: 'none', display: 'flex', flexDirection: 'column'}}>
+    <Page style={{flexDirection: narrow || framed ? 'column' : 'row', gap: narrow ? 14 : framed ? 10 : 34}}>
+      <div style={{width: narrow || framed ? '100%' : 272, flex: 'none', display: 'flex', flexDirection: 'column'}}>
         <span style={{display: 'flex', alignItems: 'center', gap: 8}}>
           <Icon name="notchfolk-water-fill" size={16} style={{color: '#5ac8fa'}} />
           <span style={{...heading, flex: 1, whiteSpace: 'nowrap', fontSize: narrow ? 14 : 15}}>Water Reminder</span><Demo />
@@ -222,7 +222,7 @@ export function WaterPage() {
           Today · {pct}% · {Math.max(0, (goal - ml) / 1000).toFixed(1)} L left
         </span>
         <Bar share={ml / goal} color="#0a84ff" height={6} />
-        <span style={{display: 'flex', gap: 8, marginTop: narrow ? 14 : 'auto', paddingBottom: 6, flexWrap: 'wrap'}}>
+        <span style={{display: 'flex', gap: 8, marginTop: narrow || framed ? 12 : 'auto', paddingBottom: 2, flexWrap: 'wrap'}}>
           <button type="button" onClick={() => setMl(m => Math.min(goal, m + 250))}
             style={{display: 'inline-flex', alignItems: 'center', gap: 7, background: '#0a84ff', color: '#fff',
               fontSize: 13.5, fontWeight: 700, borderRadius: 999, padding: '8px 16px', whiteSpace: 'nowrap'}}>
@@ -235,7 +235,7 @@ export function WaterPage() {
           </button>
         </span>
       </div>
-      <div style={{flex: 1, minWidth: 0, minHeight: narrow ? 104 : undefined, position: 'relative', marginBottom: 22}}>
+      <div style={{flex: 1, minWidth: 0, minHeight: narrow ? 104 : framed ? 72 : undefined, position: 'relative', marginBottom: 22}}>
         {[600, 300, 0].map(v => (
           <span key={v} style={{position: 'absolute', left: 0, right: 34, bottom: `${(v / 650) * 100}%`,
             borderTop: '1px solid rgba(255,255,255,.16)'}}>
@@ -258,7 +258,8 @@ export function WaterPage() {
 /* ---------- Router (router.png) ---------- */
 
 export function RouterPage() {
-  const narrow = useNotchfolk(s => s.narrow && !s.framed);
+  const narrow = useNotchfolk(s => s.narrow);
+  const framed = useNotchfolk(s => s.framed);
   const [range, setRange] = useState<'Today' | '24h' | '7d'>('24h');
   const [scope, setScope] = useState<'read' | 'write'>('read');
   const stats = {
