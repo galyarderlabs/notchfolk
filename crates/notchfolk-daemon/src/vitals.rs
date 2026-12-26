@@ -68,6 +68,8 @@ const NVIDIA_SMI_WITHIN: Duration = Duration::from_secs(5);
 /// Everything the vitals page shows, published as one JSON over D-Bus.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 pub struct Vitals {
+    #[serde(default)]
+    pub sampled_metrics: BTreeSet<Metric>,
     /// The aggregate CPU usage, 0-100; valid only when `cpu_available` is true.
     pub cpu_percent: f64,
     pub cpu_available: bool,
@@ -109,47 +111,72 @@ impl Vitals {
     async fn sample(
         net_before: &mut Option<NetSample>,
         interval: Duration,
+        metrics: &BTreeSet<Metric>,
         temperature: &mut Temperature,
         gpu: &mut Gpu,
     ) -> Vitals {
-        let (cpu, cpu_cores) = cpu_usage().await;
-        let memory = memory();
-        let (swap_used, swap_total) = swap();
-        let temperature_c = temperature.sample().unwrap_or(0) as f64;
-        let net_now = NetSample::read();
-        let network = net_before
-            .as_ref()
-            .and_then(|before| net_now.rate_since(before, interval));
-        *net_before = Some(net_now);
-        let (disk_used, disk_total) = disk();
-        let uptime = uptime_seconds();
-        let (load_1, load_5, load_15) = load_average();
-        let process_count = processes();
-        let cpu_frequency = cpu_frequency();
-        let (gpu_percent, gpu_frequency_mhz) = gpu.sample().await;
-        Vitals {
-            uptime_seconds: uptime,
-            load_1,
-            load_5,
-            load_15,
-            process_count,
-            cpu_frequency_mhz: cpu_frequency,
-            gpu_percent,
-            gpu_frequency_mhz,
-            cpu_percent: cpu.unwrap_or(0.0),
-            cpu_available: cpu.is_some(),
-            cpu_cores,
-            memory_used_bytes: memory.as_ref().map_or(0, |memory| memory.used_bytes),
-            memory_total_bytes: memory.as_ref().map_or(0, |memory| memory.total_bytes),
-            swap_used_bytes: swap_used,
-            swap_total_bytes: swap_total,
-            temperature_c,
-            network_down_bytes_per_s: network.as_ref().map_or(0.0, |rate| rate.rx),
-            network_up_bytes_per_s: network.as_ref().map_or(0.0, |rate| rate.tx),
-            network_available: network.is_some(),
-            disk_used_bytes: disk_used,
-            disk_total_bytes: disk_total,
+        let mut sample = Self::default();
+        if metrics.contains(&Metric::Cpu) {
+            let (cpu, cpu_cores) = cpu_usage().await;
+            sample.cpu_percent = cpu.unwrap_or(0.0);
+            sample.cpu_available = cpu.is_some();
+            sample.cpu_cores = cpu_cores;
+            sample.sampled_metrics.insert(Metric::Cpu);
         }
+        if metrics.contains(&Metric::Memory) {
+            let memory = memory();
+            sample.memory_used_bytes = memory.as_ref().map_or(0, |memory| memory.used_bytes);
+            sample.memory_total_bytes = memory.as_ref().map_or(0, |memory| memory.total_bytes);
+            sample.sampled_metrics.insert(Metric::Memory);
+        }
+        if metrics.contains(&Metric::Swap) {
+            (sample.swap_used_bytes, sample.swap_total_bytes) = swap();
+            sample.sampled_metrics.insert(Metric::Swap);
+        }
+        if metrics.contains(&Metric::Temperature) {
+            sample.temperature_c = temperature.sample().unwrap_or(0) as f64;
+            sample.sampled_metrics.insert(Metric::Temperature);
+        }
+        if metrics.contains(&Metric::Network) {
+            let net_now = NetSample::read();
+            let network = net_before
+                .as_ref()
+                .and_then(|before| net_now.rate_since(before, interval));
+            *net_before = Some(net_now);
+            sample.network_down_bytes_per_s = network.as_ref().map_or(0.0, |rate| rate.rx);
+            sample.network_up_bytes_per_s = network.as_ref().map_or(0.0, |rate| rate.tx);
+            sample.network_available = network.is_some();
+            sample.sampled_metrics.insert(Metric::Network);
+        }
+        if metrics.contains(&Metric::Disk) {
+            (sample.disk_used_bytes, sample.disk_total_bytes) = disk();
+            sample.sampled_metrics.insert(Metric::Disk);
+        }
+        if metrics.contains(&Metric::Uptime) {
+            sample.uptime_seconds = uptime_seconds();
+            sample.sampled_metrics.insert(Metric::Uptime);
+        }
+        if metrics.contains(&Metric::Load) {
+            (sample.load_1, sample.load_5, sample.load_15) = load_average();
+            sample.sampled_metrics.insert(Metric::Load);
+        }
+        if metrics.contains(&Metric::Processes) {
+            sample.process_count = processes();
+            sample.sampled_metrics.insert(Metric::Processes);
+        }
+        if metrics.contains(&Metric::CpuFrequency) {
+            sample.cpu_frequency_mhz = cpu_frequency();
+            sample.sampled_metrics.insert(Metric::CpuFrequency);
+        }
+        let gpu_selected = metrics.contains(&Metric::Gpu);
+        let (gpu_percent, gpu_frequency_mhz) =
+            gpu.sample_selected_with(gpu_selected, probe_gpu).await;
+        if gpu_selected {
+            sample.gpu_percent = gpu_percent;
+            sample.gpu_frequency_mhz = gpu_frequency_mhz;
+            sample.sampled_metrics.insert(Metric::Gpu);
+        }
+        sample
     }
 }
 
@@ -407,8 +434,15 @@ struct Gpu {
 impl Gpu {
     /// The GPU's busy share (0-100) and frequency (MHz), each `None` when the source does not report it.
     /// Probes once for a source; a source that stops reading is dropped so the next sample looks again.
-    async fn sample(&mut self) -> (Option<f64>, Option<f64>) {
-        self.sample_with(probe_gpu).await
+    async fn sample_selected_with(
+        &mut self,
+        selected: bool,
+        probe: impl Fn() -> Option<GpuSource>,
+    ) -> (Option<f64>, Option<f64>) {
+        if !selected {
+            return (None, None);
+        }
+        self.sample_with(probe).await
     }
 
     async fn sample_with(
@@ -684,40 +718,56 @@ impl VitalsService {
     }
 }
 
+fn reset_sampling(
+    previous: &mut Option<Vitals>,
+    net_before: &mut Option<NetSample>,
+    temperature: &mut Temperature,
+    gpu: &mut Gpu,
+) {
+    *previous = None;
+    *net_before = None;
+    *temperature = Temperature::default();
+    *gpu = Gpu::default();
+}
+
+async fn sample_until_wake(
+    wake: &Notify,
+    sampling: impl std::future::Future<Output = Vitals>,
+) -> Option<Vitals> {
+    tokio::select! {
+        _ = wake.notified() => None,
+        sample = sampling => Some(sample),
+    }
+}
+
 pub async fn run(iface: InterfaceRef<VitalsService>) {
     let wake = iface.get().await.wake.clone();
-    let mut previous: Option<Vitals>;
-    let mut net_before: Option<NetSample>;
-    let mut temperature: Temperature;
-    let mut gpu: Gpu;
+    let mut previous = None;
+    let mut net_before = None;
+    let mut temperature = Temperature::default();
+    let mut gpu = Gpu::default();
     'config: loop {
-        previous = None;
-        net_before = None;
-        temperature = Temperature::default();
-        gpu = Gpu::default();
+        reset_sampling(&mut previous, &mut net_before, &mut temperature, &mut gpu);
         let config = iface.get().await.config.clone();
         if !config.enabled {
             wake.notified().await;
             continue;
         }
+        let metrics = config.selected();
         let mut ticker = tokio::time::interval(config.interval());
         ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
         loop {
             tokio::select! {
                 _ = wake.notified() => continue 'config,
                 _ = ticker.tick() => {
-                    let outcome = {
-                        let sampling = Vitals::sample(
-                            &mut net_before,
-                            config.interval(),
-                            &mut temperature,
-                            &mut gpu,
-                        );
-                        tokio::select! {
-                            _ = wake.notified() => None,
-                            sample = sampling => Some(sample),
-                        }
-                    };
+                    let sampling = Vitals::sample(
+                        &mut net_before,
+                        config.interval(),
+                        &metrics,
+                        &mut temperature,
+                        &mut gpu,
+                    );
+                    let outcome = sample_until_wake(&wake, sampling).await;
                     let Some(sample) = outcome else {
                         continue 'config;
                     };
@@ -752,7 +802,15 @@ mod tests {
             let mut net = None;
             let mut temperature = Temperature::default();
             let mut gpu = Gpu::default();
-            Vitals::sample(&mut net, Duration::from_secs(2), &mut temperature, &mut gpu).await
+            let selected = Metric::legacy_set();
+            Vitals::sample(
+                &mut net,
+                Duration::from_secs(2),
+                &selected,
+                &mut temperature,
+                &mut gpu,
+            )
+            .await
         });
         let mut worst = Duration::ZERO;
         for _ in 0..8 {
@@ -882,6 +940,188 @@ mod tests {
             assert!(matches!(error, fdo::Error::InvalidArgs(_)));
             assert_eq!(service.config, accepted);
         }
+    }
+
+    #[tokio::test]
+    async fn selective_samples_keep_unrequested_compatibility_fields_at_defaults() {
+        let selected = BTreeSet::from([Metric::Memory]);
+        let mut net = None;
+        let mut temperature = Temperature::default();
+        let mut gpu = Gpu::default();
+        let started = Instant::now();
+        let sample = Vitals::sample(
+            &mut net,
+            Duration::from_secs(2),
+            &selected,
+            &mut temperature,
+            &mut gpu,
+        )
+        .await;
+        assert!(started.elapsed() < CPU_GAP, "an unselected CPU still slept");
+        assert_eq!(sample.sampled_metrics, selected);
+        assert_eq!(sample.cpu_percent, 0.0);
+        assert!(!sample.cpu_available);
+        assert!(sample.cpu_cores.is_empty());
+        assert_eq!(sample.swap_used_bytes, 0);
+        assert_eq!(sample.swap_total_bytes, 0);
+        assert_eq!(sample.temperature_c, 0.0);
+        assert_eq!(sample.network_down_bytes_per_s, 0.0);
+        assert_eq!(sample.network_up_bytes_per_s, 0.0);
+        assert!(!sample.network_available);
+        assert_eq!(sample.disk_used_bytes, 0);
+        assert_eq!(sample.disk_total_bytes, 0);
+        assert_eq!(sample.uptime_seconds, 0);
+        assert_eq!(sample.load_1, 0.0);
+        assert_eq!(sample.load_5, 0.0);
+        assert_eq!(sample.load_15, 0.0);
+        assert_eq!(sample.process_count, 0);
+        assert_eq!(sample.cpu_frequency_mhz, 0.0);
+        assert_eq!(sample.gpu_percent, None);
+        assert_eq!(sample.gpu_frequency_mhz, None);
+        assert!(net.is_none(), "an unselected network replaced its baseline");
+    }
+
+    #[tokio::test]
+    async fn every_legacy_selection_marks_exactly_its_sampler() {
+        for metric in Metric::LEGACY {
+            let selected = BTreeSet::from([metric]);
+            let mut net = None;
+            let mut temperature = Temperature::default();
+            let mut gpu = Gpu::default();
+            let sample = Vitals::sample(
+                &mut net,
+                Duration::from_secs(2),
+                &selected,
+                &mut temperature,
+                &mut gpu,
+            )
+            .await;
+            assert_eq!(sample.sampled_metrics, selected, "{metric:?}");
+        }
+
+        let selected = Metric::legacy_set();
+        let mut net = None;
+        let mut temperature = Temperature::default();
+        let mut gpu = Gpu::default();
+        let sample = Vitals::sample(
+            &mut net,
+            Duration::from_secs(2),
+            &selected,
+            &mut temperature,
+            &mut gpu,
+        )
+        .await;
+        assert_eq!(sample.sampled_metrics, selected);
+        let json = serde_json::to_value(&sample).unwrap();
+        assert_eq!(json["sampled_metrics"].as_array().unwrap().len(), 11);
+        assert!(
+            !json["sampled_metrics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|metric| metric == "fan")
+        );
+    }
+
+    #[tokio::test]
+    async fn first_network_sample_only_establishes_a_baseline() {
+        let selected = BTreeSet::from([Metric::Network]);
+        let mut net = None;
+        let mut temperature = Temperature::default();
+        let mut gpu = Gpu::default();
+        let first = Vitals::sample(
+            &mut net,
+            Duration::from_secs(2),
+            &selected,
+            &mut temperature,
+            &mut gpu,
+        )
+        .await;
+        assert!(net.is_some());
+        assert!(!first.network_available);
+        assert_eq!(first.network_down_bytes_per_s, 0.0);
+        assert_eq!(first.network_up_bytes_per_s, 0.0);
+        assert_eq!(first.sampled_metrics, selected);
+
+        let monotonic = net.as_ref().unwrap().monotonic;
+        let wall = net.as_ref().unwrap().wall;
+        let memory = BTreeSet::from([Metric::Memory]);
+        let second = Vitals::sample(
+            &mut net,
+            Duration::from_secs(2),
+            &memory,
+            &mut temperature,
+            &mut gpu,
+        )
+        .await;
+        assert_eq!(second.sampled_metrics, memory);
+        assert_eq!(net.as_ref().unwrap().monotonic, monotonic);
+        assert_eq!(net.as_ref().unwrap().wall, wall);
+    }
+
+    #[tokio::test]
+    async fn gpu_probe_runs_only_when_gpu_is_selected() {
+        use std::cell::Cell;
+
+        let dir = fixture("gpu-selected");
+        let path = dir.join("gpu_busy_percent");
+        std::fs::write(&path, "7.6\n").unwrap();
+        let calls = Cell::new(0);
+        let probe = || {
+            calls.set(calls.get() + 1);
+            Some(GpuSource::Busy(path.clone()))
+        };
+        let mut gpu = Gpu::default();
+        assert_eq!(gpu.sample_selected_with(false, &probe).await, (None, None));
+        assert_eq!(calls.get(), 0);
+        assert!(!gpu.probed);
+        assert_eq!(
+            gpu.sample_selected_with(true, &probe).await,
+            (Some(8.0), None)
+        );
+        assert_eq!(calls.get(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn config_reset_clears_every_sampling_baseline() {
+        let mut previous = Some(Vitals::default());
+        let mut net = Some(NetSample::read());
+        let mut temperature = Temperature {
+            path: Some(PathBuf::from("/tmp/temperature")),
+            probed: true,
+        };
+        let mut gpu = Gpu {
+            source: Some(GpuSource::Nvidia),
+            probed: true,
+            idle_before: Some((1, Instant::now())),
+        };
+        reset_sampling(&mut previous, &mut net, &mut temperature, &mut gpu);
+        assert!(previous.is_none());
+        assert!(net.is_none());
+        assert!(temperature.path.is_none());
+        assert!(!temperature.probed);
+        assert!(gpu.source.is_none());
+        assert!(!gpu.probed);
+        assert!(gpu.idle_before.is_none());
+    }
+
+    #[tokio::test]
+    async fn accepted_config_cancels_inflight_sampling() {
+        let mut service = VitalsService::default();
+        let wake = service.wake.clone();
+        let waiting = tokio::spawn(async move {
+            sample_until_wake(&wake, std::future::pending::<Vitals>()).await
+        });
+        service
+            .set_config(r#"{"enabled":true,"interval_seconds":2,"metrics":["cpu"]}"#)
+            .await
+            .unwrap();
+        let outcome = tokio::time::timeout(Duration::from_secs(1), waiting)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(outcome.is_none());
     }
 
     #[test]
@@ -1154,7 +1394,7 @@ mod tests {
         let mut gpu = Gpu::default();
         // Whether or not this machine has a card, the first sample must not block or panic, and a machine
         // with no readable source reports None for both figures.
-        let (percent, mhz) = gpu.sample().await;
+        let (percent, mhz) = gpu.sample_selected_with(true, probe_gpu).await;
         if gpu.source.is_none() {
             assert_eq!(percent, None);
             assert_eq!(mhz, None);
@@ -1172,15 +1412,18 @@ mod tests {
         assert_eq!(json["cpu_available"], serde_json::json!(false));
         assert_eq!(json["network_available"], serde_json::json!(false));
         assert_eq!(json["cpu_percent"], serde_json::json!(0.0));
+        assert_eq!(json["sampled_metrics"], serde_json::json!([]));
         vitals.cpu_available = true;
         vitals.network_available = true;
         vitals.gpu_percent = Some(0.0);
         vitals.gpu_frequency_mhz = Some(1500.0);
+        vitals.sampled_metrics.extend([Metric::Cpu, Metric::Gpu]);
         let json = serde_json::to_value(&vitals).unwrap();
         assert_eq!(json["cpu_available"], serde_json::json!(true));
         assert_eq!(json["network_available"], serde_json::json!(true));
         assert_eq!(json["cpu_percent"], serde_json::json!(0.0));
         assert_eq!(json["gpu_percent"], serde_json::json!(0.0));
         assert_eq!(json["gpu_frequency_mhz"], serde_json::json!(1500.0));
+        assert_eq!(json["sampled_metrics"], serde_json::json!(["cpu", "gpu"]));
     }
 }
