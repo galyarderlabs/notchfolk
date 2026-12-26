@@ -479,7 +479,7 @@ export const VoiceView = GObject.registerClass({
         this._syncChatButton();
         // By the clock, not the animation's time: that starts over when the view opens again mid-request.
         if (WORKING.includes(state.phase) && !WORKING.includes(this._lastPhase ?? ''))
-            this._workingAt = Date.now() / 1000;
+            this._workingAt = this._stepAt = Date.now() / 1000;
         const newStep = step !== this._lastStep;
         if (newStep)
             this._stepAt = Date.now() / 1000;

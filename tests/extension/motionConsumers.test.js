@@ -457,3 +457,13 @@ test('reminder deletion folds once and restores the row when the daemon refuses'
     await remove.call(page, task, row);
     assert.equal(attempted, 1, 'a folding row is never deleted twice');
 });
+
+test('new Voice work resets both clocks even when its step text is unchanged', () => {
+    const source = read('src/voice.js');
+    const timing = /if \(WORKING\.includes\(state\.phase\)[\s\S]*?this\._lastPhase = state\.phase;/.exec(source)?.[0];
+    assert.ok(timing, 'the working-phase clock block exists');
+    assert.ok(timing.includes('this._workingAt = this._stepAt = Date.now() / 1000;'));
+    assert.ok(timing.includes('const newStep = step !== this._lastStep;'));
+    assert.ok(source.includes('const STILL_WORKING_S = 8;'));
+    assert.ok(source.includes('now - this._stepAt > STILL_WORKING_S'));
+});
