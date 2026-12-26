@@ -186,7 +186,9 @@ export function Expanded() {
             const on = t.tab === tab;
             return (
               <button key={t.tab} type="button" role="tab" aria-selected={on} aria-label={t.name} title={t.name}
-                className={`notchfolk-tab ${on ? 'notchfolk-tab-on' : ''}`} onClick={e => { e.stopPropagation(); api.getState().setTab(t.tab); }}>
+                className={`notchfolk-tab ${on ? 'notchfolk-tab-on' : ''}`}
+                onPointerEnter={e => { if (e.pointerType === 'mouse') api.getState().setTab(t.tab); }}
+                onClick={e => { e.stopPropagation(); api.getState().setTab(t.tab); }}>
                 <span>
                   <Icon name={on && t.fill ? t.fill : t.icon} size={16} style={{color: t.tab === 'call' ? '#30d158' : undefined}} />
                   </span>
