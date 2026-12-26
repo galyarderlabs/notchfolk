@@ -411,7 +411,7 @@ export const CompactView = GObject.registerClass({
         const room = this._screenWidth ? this._screenWidth - sides - 2 * px(24) : Infinity;
         // The island's width follows the line, within a band: a line much shorter than the last one
         // is drawn in the room the last one took, so the notch does not pump on every short line.
-        // An empty line (an instrumental gap) holds the last width outright.
+        // An empty current line leaves karaoke, restoring the normal layout instead.
         const lineWidth = this._karaokeButton.get_preferred_width(-1)[1];
         const floor = px(60);
         if (this._karaokeActive && lineWidth > floor) {
@@ -858,21 +858,15 @@ export const CompactView = GObject.registerClass({
         // its lyrics are synced - the clock and the date wait, the art and the wave already
         // in their corners. Anything else leaves the closed island as it is.
         const lyrics = this._daemon.state.lyrics;
-        this._karaokeLines = lyrics?.status === 'synced' ? [...lyrics.lines ?? []] : [];
+        this._karaokeLines = lyrics?.status === 'synced' ? lyrics.lines ?? [] : [];
         // A new song measures its own lines: the held width starts empty.
-        if (this._karaokeLines !== this._karaokeMeasuredFor) {
-            this._karaokeMeasuredFor = this._karaokeLines;
+        if (lyrics !== this._karaokeMeasuredFor) {
+            this._karaokeMeasuredFor = lyrics;
             this._karaokeHeld = 0;
             this._karaokeShown = undefined;
         }
-        this._karaokeActive = !this._isServiceDown && playing && this._karaokeLines.length > 0
+        this._karaokeWanted = !this._isServiceDown && playing && this._karaokeLines.some(line => line.text)
             && this._settings.get_boolean('compact-karaoke');
-        this._karaokeButton.visible = this._karaokeActive;
-        this._assistantButton.visible = !this._karaokeActive;
-        this._clockBox.visible = !this._karaokeActive && !this._isServiceDown;
-        // The line is on screen before the width is measured: a blank centre would measure its floor.
-        if (this._karaokeActive && !this._karaokeText.text)
-            this._karaokeText.text = this._karaokeLines[0]?.text ?? '';
         this._tickKaraoke();
         // The song's title and artist in the clock's and the date's places while it plays (Settings) -
         // the clock and the date wait, as they do for the karaoke line, which keeps the centre to itself.
@@ -1054,10 +1048,32 @@ export const CompactView = GObject.registerClass({
         this._later('recording', 1000 - (elapsedMs % 1000) + 10, () => this._tickRecording());
     }
 
+    _setKaraokeActive(active) {
+        const changed = active !== this._karaokeActive;
+        this._karaokeActive = active;
+        this._karaokeButton.visible = active;
+        this._assistantButton.visible = !active;
+        this._clockBox.visible = !active && !this._isServiceDown;
+        if (!changed)
+            return;
+        const {nowPlaying} = this._daemon.state;
+        const playing = Playback.isPlaying(nowPlaying);
+        const hasTrack = Playback.showsClosed(nowPlaying) &&
+            !this._settings.get_strv('hidden-pages').includes('music');
+        this._showsSong = !this._isServiceDown && playing && hasTrack && !active
+            && this._settings.get_boolean('compact-song-title');
+        this._syncDateVisibility(this._privacy.recording);
+        this._syncSongTexts(nowPlaying);
+        this.queue_relayout();
+        if (this.mapped)
+            this._queueWidthChanged();
+    }
+
     /** The line being sung, in the karaoke's centre; its own cadence while it plays, for a
      * line changes many times a minute. The fade between lines is the island's own ease. */
     _tickKaraoke() {
-        if (!this._karaokeActive) {
+        if (!this._karaokeWanted) {
+            this._setKaraokeActive(false);
             this._cancelKaraokeTick();
             return;
         }
@@ -1068,8 +1084,7 @@ export const CompactView = GObject.registerClass({
         const text = index >= 0 ? this._karaokeLines[index].text
             : this._karaokeLines[0]?.text ?? '';
         const dimmed = index < 0;
-        // Compared against the line last shown, not the label: an empty line leaves the label as it
-        // was, and comparing to it would re-fade and re-measure every tick through the gap.
+        this._setKaraokeActive(Boolean(text));
         if (text !== this._karaokeShown || dimmed !== this._karaokeDimmed) {
             this._karaokeShown = text;
             this._karaokeDimmed = dimmed;
@@ -1077,9 +1092,7 @@ export const CompactView = GObject.registerClass({
             // The text lands now, at full opacity: the island is as wide as the line it is about to
             // show, so the wave never waits a fade at the end of an empty centre. Fading out and in
             // on every line is what read as a blink - the line is simply the next one.
-            // An empty line keeps what was on: the island holds its width through the gap.
-            if (text)
-                this._karaokeText.text = text;
+            this._karaokeText.text = text;
             this._karaokeText.opacity = 255;
             // The line not yet sung is muted by its own colour, not by a faint white.
             this._karaokeText.style_class = dimmed ? 'notchfolk-compact-karaoke notchfolk-compact-karaoke-coming'

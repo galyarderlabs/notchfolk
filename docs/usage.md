@@ -228,7 +228,7 @@ The line being sung, in the closed island.
 | Do this | To |
 |---|---|
 | Play a song with synced lyrics | The closed island's centre becomes the line being sung — the cover left, the wave right, the clock waiting |
-| Sing along | The line holds one width for the whole song, so the island never pumps; a short line centres in the room its last long line held |
+| Sing along | The width follows the current line within a limited shrink/grow band; an empty current line restores the normal closed island until the next nonempty line |
 
 **Router.**
 What your AI gateway reports.

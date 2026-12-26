@@ -497,8 +497,9 @@ The karaoke compact: while the Music page's Karaoke switch is on, a song plays a
 lyrics are synced, the closed island's centre becomes the line being sung - the cover left,
 the wave right, the clock and the date waiting. The line fades between lines, ellipsizes
 when one runs long, and keeps the assistant's own click: nothing the mode shows costs the
-assistant its home. Off, paused, or a song without synced lyrics, the closed island is
-exactly what it is without it.
+assistant its home. Nonempty lines resize within the existing shrink/grow band. An empty
+current line returns to the normal clock, assistant and width until a nonempty line starts.
+Off, paused, or a song without synced lyrics, the closed island is exactly what it is without it.
 
 The song title compact (Settings → Island → The closed island shows): while a song plays, its title and artist take
 the clock's and the date's place in the closed island, cut short past 200 px; paused or
