@@ -13,8 +13,8 @@ export function CallPage() {
   if (!call)
     return null;
   return (
-    <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : 22, alignItems: narrow ? 'stretch' : 'center', height: narrow ? '100%' : 148, paddingTop: narrow ? 6 : 0}}>
-      <div className="notchfolk-call-preview group" style={{width: narrow ? '100%' : 178, height: narrow ? 150 : 118, background: 'rgba(10,12,16,.55)'}}>
+    <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : 22, alignItems: narrow ? 'stretch' : 'center', height: '100%', paddingTop: narrow ? 6 : 0}}>
+      <div className="notchfolk-call-preview group" style={{width: narrow ? '100%' : 178, height: narrow ? 150 : '100%', maxHeight: narrow ? undefined : 168, alignSelf: narrow ? undefined : 'center', background: 'rgba(10,12,16,.55)'}}>
         <span style={{position: 'absolute', top: 8, left: 12, letterSpacing: 3, color: 'rgba(255,255,255,.6)', fontSize: 11}}>•••</span>
         <span style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
           <Icon name="notchfolk-phone-symbolic" size={26} />

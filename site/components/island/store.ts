@@ -10,8 +10,8 @@ import {CLIPS, FILES, NOTIFICATIONS, REMINDERS, TRACKS, type CalEvent, type Clip
 import type {ColorName, ShapeName} from '@/lib/bot';
 
 export type Presentation = 'compact' | 'peek' | 'expanded' | 'voice';
-export type Tab = 'call' | 'home' | 'music' | 'notifications' | 'focus' | 'reminders' | 'shelf' | 'terminal' | 'calendar' | 'calories' | 'water' | 'prayer' | 'weather' | 'usage' | 'router' | 'apps' | 'phone' | 'devices' | 'vitals' | 'camera' | 'system';
-export const TAB_ORDER: Tab[] = ['call', 'home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calendar', 'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera', 'system'];
+export type Tab = 'call' | 'home' | 'music' | 'notifications' | 'focus' | 'reminders' | 'shelf' | 'terminal' | 'calendar' | 'calories' | 'water' | 'prayer' | 'weather' | 'usage' | 'router' | 'apps' | 'phone' | 'devices' | 'vitals' | 'camera';
+export const TAB_ORDER: Tab[] = ['call', 'home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calendar', 'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera'];
 
 export type AlertKind = 'volume' | 'brightness' | 'caps' | 'charging' | 'unplugged' | 'battery-low' | 'full' | 'bluetooth' |
   'offline' | 'reminder' | 'meeting' | 'notification' | 'approval' | 'agent-done' | 'pomodoro' | 'usage' | 'recording' |
@@ -323,7 +323,7 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
     },
 
     startCall: () => {
-      set({call: {app: 'Google Meet', startedAt: Date.now(), muted: false}, privacy: {...get().privacy, camera: true, mic: true}});
+      set({call: {app: 'Mock Meet', startedAt: Date.now(), muted: false}, privacy: {...get().privacy, camera: true, mic: true}});
     },
 
     endCall: () => {
@@ -433,47 +433,47 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
 
 type Script = {steps: string[]; reply: string; card?: VoiceCard; onStep?: Record<number, (s: NotchfolkStore) => void>};
 
-export const IDEAS = ['Catat minum 250 ml', 'Kenapa laptopku lemot?', 'Install VLC', 'Putar lagu santai', 'Split Firefox and VS Code 50/50'];
+export const IDEAS = ['Catat minum 250 ml', 'Kenapa laptopku lemot?', 'Install Mock Player', 'Putar lagu santai', 'Split Mock Browser and Mock Editor 50/50'];
 
 function scriptFor(text: string, engine: Engine): Script {
   const t = text.toLowerCase();
   if (/install|pasang/.test(t)) {
-    const app = /libre/.test(t) ? 'LibreOffice' : 'VLC';
-    const pkg = app === 'VLC' ? 'vlc' : 'libreoffice';
+    const app = /office/.test(t) ? 'Mock Office' : 'Mock Player';
+    const pkg = app === 'Mock Player' ? 'mock-player' : 'mock-office';
     return {
       steps: ['Checking which Linux this is'],
       reply: '',
       card: {
-        title: `Install ${app}`, subtitle: `From Ubuntu’s own archive · about ${app === 'VLC' ? '60' : '280'} MB`,
+        title: `Install ${app}`, subtitle: `From Ubuntu’s own archive · about ${app === 'Mock Player' ? '60' : '280'} MB`,
         command: `sudo apt install -y ${pkg}`, risk: 'Needs your password',
-        output: [`Unpacking ${pkg} (3.0.21-0ubuntu1) …`, `Setting up ${pkg}-bin (3.0.21-0ubuntu1) …`,
+        output: [`Unpacking ${pkg} (1.0.0-demo) …`, `Setting up ${pkg}-bin (1.0.0-demo) …`,
           `Processing triggers for desktop-file-utils …`],
-        reply: app === 'VLC' ? 'VLC 3.0.21 is installed. It’s in your apps.' : 'LibreOffice is installed. Writer, Calc and Impress are in your apps.',
+        reply: app === 'Mock Player' ? 'Mock Player is installed. It’s in your apps.' : 'Mock Office is installed. Writer, Sheets and Slides are in your apps.',
       },
     };
   }
   if (/slow|lambat|lemot/.test(t))
     return {
       steps: ['Looking at what’s running', 'Checking temperatures', 'Checking the power mode'],
-      reply: 'Firefox is using 3.1 GB with 42 tabs open, and the power mode is Power Saver. Close a few tabs, or switch to Balanced?',
+      reply: 'Mock Browser is using 3.1 GB with 42 tabs open, and the power mode is Power Saver. Close a few tabs, or switch to Balanced?',
     };
   if (/putar|lagu|santai/.test(t))
     return {
-      steps: ['Mencari Spotify', 'Membuka Spotify', 'Memutar musik'],
-      reply: 'Memutar musik santai di Spotify.',
+      steps: ['Mencari Mock Music', 'Membuka Mock Music', 'Memutar musik'],
+      reply: 'Memutar musik santai di Mock Music.',
       onStep: {2: s => s.set({playing: true, track: 2, pos0: 0, posAt: Date.now()})},
     };
   if (/jazz|music|play|song/.test(t))
     return {
-      steps: ['Finding Spotify', 'Opening Spotify', 'Playing music', 'Setting the volume to 30%…'],
-      reply: 'Playing jazz on Spotify, at 30% volume.',
+      steps: ['Finding Mock Music', 'Opening Mock Music', 'Playing music', 'Setting the volume to 30%…'],
+      reply: 'Playing jazz on Mock Music, at 30% volume.',
       onStep: {2: s => s.set({playing: true, track: 1, pos0: 0, posAt: Date.now()}), 3: s => s.set({volume: 0.3})},
     };
   if (/minum|water|dzuhur|prayer|shalat/.test(t))
     return {steps: ['Mencatat 250 ml air', 'Mengecek jadwal shalat Bogor'], reply: 'Tercatat: 1,0 dari 2,0 L hari ini. Dzuhur berikutnya 11:52, sekitar 2 jam lagi. (Demo data.)',
       onStep: {0: s => s.open('water')}};
   if (/split|side by side|50\/50/.test(t))
-    return {steps: ['Finding Firefox and VS Code', 'Putting them side by side'], reply: 'Firefox left, VS Code right, 50/50. (Demo.)'};
+    return {steps: ['Finding Mock Browser and Mock Editor', 'Putting them side by side'], reply: 'Mock Browser left, Mock Editor right, 50/50. (Demo.)'};
   if (/dark|gelap/.test(t))
     return {steps: ['Switching to the dark style'], reply: 'Done. Your desktop is dark now.'};
   if (/cv|file|find|cari/.test(t))

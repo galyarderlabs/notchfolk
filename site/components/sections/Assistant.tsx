@@ -12,9 +12,9 @@ import {Icon} from '../island/widgets';
 
 /** `ms`: how long its answer takes, with time to read it. */
 const ASKS = [
-  {ask: 'Install VLC', ms: 11500, body: 'It checks which Linux this is, finds the package and shows the exact command with its risks. Nothing runs until you press Run.'},
+  {ask: 'Install Mock Player', ms: 11500, body: 'It checks which Linux this is, finds the package and shows the exact command with its risks. Nothing runs until you press Run.'},
   {ask: 'Catat minum 250 ml', ms: 9500, body: 'In Indonesian too: water, calories, prayer times and reminders are Notchfolk’s own pages, and the assistant writes to them.'},
-  {ask: 'Split Firefox and VS Code 50/50', ms: 9000, body: 'Two apps side by side, apps opened, files found, music playing: multi-step requests, done step by step, even with the island closed.'},
+  {ask: 'Split Mock Browser and Mock Editor 50/50', ms: 9000, body: 'Two apps side by side, apps opened, files found, music playing: multi-step requests, done step by step, even with the island closed.'},
 ];
 
 const AIS = [

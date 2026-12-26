@@ -11,7 +11,7 @@ import {Icon} from '../island/widgets';
 // The feature buttons live down here as text, never inside the notch: every scenario shows on
 // every screen, and More opens the grouped panel (pages, alerts, your day, going on, AI).
 const TRY: {icon: string; label: string; act: (s: NotchfolkStore) => void}[] = [
-  {icon: 'notchfolk-sparkle-symbolic', label: 'Ask the assistant', act: s => { s.openVoice(); setTimeout(() => s.ask('Install VLC'), 1200); }},
+  {icon: 'notchfolk-sparkle-symbolic', label: 'Ask the assistant', act: s => { s.openVoice(); setTimeout(() => s.ask('Install Mock Player'), 1200); }},
   {icon: 'notchfolk-claude', label: 'Claude Code asks', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
   {icon: 'notchfolk-lyrics', label: 'Sing along', act: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
   {icon: 'notchfolk-video-symbolic', label: 'Meeting in 5', act: s => s.showAlert('meeting')},

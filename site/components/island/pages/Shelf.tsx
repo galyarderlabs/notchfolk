@@ -108,7 +108,7 @@ export function ShelfPage() {
     hint = `${files.length} of ${CAPACITY} · click to copy${narrow ? '' : ', or drag into any app'}`;
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: 8, height: narrow ? '100%' : 144}} onClick={e => e.stopPropagation()}
+    <div style={{display: 'flex', flexDirection: 'column', gap: 8, height: '100%'}} onClick={e => e.stopPropagation()}
       onDragOver={e => {
         if (!heldFiles(e))
           return;
@@ -176,7 +176,7 @@ export function ShelfPage() {
         )}
       </div>
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={half} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} transition={{duration: 0.1}} style={{height: 107}}>
+        <m.div key={half} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} transition={{duration: 0.1}} style={{flex: 1, minHeight: 0}}>
           {half === 'clipboard'
             ? <Clips clips={matching} chosen={search === null ? -1 : chosen} filtered={!!filter || !!words} flash={flash} onFlash={setFlash} onCopy={copy} />
             : <Files drag={drag} refused={!!refused} onAdd={add} />}
@@ -255,7 +255,7 @@ function Clips({clips, chosen, filtered, flash, onFlash, onCopy}: {
       ? <Empty icon="notchfolk-search" title="Nothing found" hint="Try other words or another filter" />
       : <Empty icon="notchfolk-clipboard" title="Nothing copied yet" hint="Text, links, images and files you copy show up here" />;
   return (
-    <Scroller axis="x" fade={18} style={{height: 107}}>
+    <Scroller axis="x" fade={18} style={{height: '100%'}}>
       <ul ref={row} className="notchfolk-clips" aria-label="Copied">
         <AnimatePresence initial={false} mode="popLayout">
           {clips.map((c, i) => (

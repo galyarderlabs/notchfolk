@@ -53,14 +53,13 @@ export function Controls() {
         {page('Weather', 'notchfolk-weather', 'weather')}
         {page('Phone', 'notchfolk-smartphone-symbolic', 'phone')}
       </Group>
-      <Group label="System">
+      <Group label="Device">
         {page('Router & MCP', 'notchfolk-router', 'router')}
         {page('Apps', 'notchfolk-apps', 'apps')}
         {page('Usage', 'notchfolk-gauge', 'usage')}
         {page('Devices', 'notchfolk-devices', 'devices')}
         {page('Vitals', 'notchfolk-heartbeat', 'vitals')}
         {page('Camera', 'notchfolk-camera', 'camera')}
-        {page('System', 'notchfolk-laptop-symbolic', 'system')}
       </Group>
       <Group label="Alerts">
         <Chip icon={<Icon name="notchfolk-speaker-2-symbolic" size={14} />} onClick={() => s().setVolume(Math.round((0.2 + Math.random() * 0.75) * 100) / 100, true)}>Volume</Chip>

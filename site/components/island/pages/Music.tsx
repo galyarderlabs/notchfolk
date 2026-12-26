@@ -86,7 +86,7 @@ function Player() {
   const t = TRACKS[useNotchfolk(s => s.track)];
   return (
     <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 20,
-      alignItems: narrow ? 'stretch' : 'center', height: narrow ? '100%' : 148, paddingTop: narrow ? 6 : 0}}>
+      alignItems: narrow ? 'stretch' : 'center', height: '100%', paddingTop: narrow ? 6 : 0}}>
       <div style={{display: 'flex', gap: 14, alignItems: 'center', minWidth: 0}}>
         <div style={{position: 'relative', flex: 'none'}}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -157,7 +157,7 @@ function Lyrics() {
   }, [current, s.track]);
 
   return (
-    <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 10 : 26, height: narrow ? '100%' : 144}}>
+    <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 10 : 26, height: '100%'}}>
       <div style={{width: narrow ? '100%' : 248, flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6}}>
         <div style={{display: 'flex', gap: 12, alignItems: 'center'}}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -212,7 +212,7 @@ function Audio() {
   const output = useNotchfolk(s => s.output);
   const speaker = volume <= 0 ? 'notchfolk-speaker-off-symbolic' : `notchfolk-speaker-${Math.min(3, Math.ceil(volume * 3))}-symbolic`;
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4}}>
+    <div style={{display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4, height: '100%', justifyContent: 'center'}}>
       <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
         <IconButton icon={speaker} size={18} label="Mute" onClick={() => api.getState().setVolume(volume > 0 ? 0 : 0.5)} />
         <Slider value={volume} onChange={v => api.getState().setVolume(v)} label="Volume" />

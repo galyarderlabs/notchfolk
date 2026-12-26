@@ -49,8 +49,8 @@ export type Clip = ClipBase & (
 export const CLIPS: Clip[] = [
   {id: 1, kind: 'text', text: 'Meeting moved to 2 PM, see you there!', app: 'chat', age: '2m', pinned: true},
   {id: 2, kind: 'image', src: asset('/pictures/acer.webp'), size: '1920×1080', app: 'photos', age: '6m'},
-  {id: 3, kind: 'link', host: 'github.com', url: 'github.com/galyarderlabs/notchfolk', app: 'web', age: '10m'},
-  {id: 4, kind: 'text', text: 'sudo apt install vlc', app: 'terminal', age: '24m', code: true},
+  {id: 3, kind: 'link', host: 'mock.example', url: 'mock.example/notchfolk-demo', app: 'web', age: '10m'},
+  {id: 4, kind: 'text', text: 'sudo apt install mock-player', app: 'terminal', age: '24m', code: true},
   {id: 5, kind: 'image', src: asset('/pictures/fuji.webp'), size: '2560×1600', app: 'web', age: '1h'},
   {id: 6, kind: 'file', name: 'notchfolk-release-notes.md', app: 'files', age: '2h'},
 ];
@@ -67,7 +67,7 @@ export type CalEvent = {id: number; day: string; title: string; start?: string; 
 
 export type Notification = {id: number; app: AppName; title: string; body: string; time: string; actions: string[]};
 export const NOTIFICATIONS: Notification[] = [
-  {id: 1, app: 'chat', title: 'Raka · Telegram', body: 'Invoice received, thanks!', time: 'now', actions: ['Reply', 'Mark as read']},
+  {id: 1, app: 'chat', title: 'Raka · Mock Chat', body: 'Invoice received, thanks!', time: 'now', actions: ['Reply', 'Mark as read']},
   {id: 2, app: 'chat', title: 'Water', body: 'Halfway to your goal: 1.0 of 2.0 L today', time: '5m', actions: ['Log 250 ml']},
   {id: 3, app: 'update', title: 'Updates ready', body: 'Restart to finish installing 3 updates', time: '1h', actions: ['Restart']},
   {id: 4, app: 'calendar', title: 'Dzuhur 11:52', body: 'Bogor · in about 2h 21m (demo)', time: '2h', actions: []},
@@ -75,7 +75,7 @@ export const NOTIFICATIONS: Notification[] = [
 
 export type Device = {name: string; icon: string; battery: number};
 export const DEVICES: Device[] = [
-  {name: 'galyarder · GSConnect', icon: 'notchfolk-smartphone-symbolic', battery: 50},
+  {name: 'Mock Phone · Mock Connect', icon: 'notchfolk-smartphone-symbolic', battery: 50},
   {name: 'Wireless mouse', icon: 'notchfolk-mouse-symbolic', battery: 15},
   {name: 'Earbuds', icon: 'notchfolk-headphones-symbolic', battery: 64},
 ];

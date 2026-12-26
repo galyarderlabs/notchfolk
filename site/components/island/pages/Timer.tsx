@@ -35,7 +35,7 @@ function Now({more}: {more: () => void}) {
   const onBreak = t.phase === 'break';
   const color = onBreak ? '#30d158' : '#fff';
   return (
-    <div style={{display: 'flex', alignItems: 'center', height: narrow ? '100%' : 144, gap: narrow ? 16 : 0}}>
+    <div style={{display: 'flex', alignItems: 'center', height: '100%', gap: narrow ? 16 : 0}}>
       <Ring size={narrow ? 92 : 104} width={5} value={timerShare(t)} color={color} track={0.14}>
         <span style={{display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
           <span className="tnum" style={{fontSize: 24, fontWeight: 600, letterSpacing: -0.5, lineHeight: 1.2}}>{fmt(t.left)}</span>
