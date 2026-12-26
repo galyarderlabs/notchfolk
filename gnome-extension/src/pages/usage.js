@@ -43,7 +43,7 @@ const css = ([r, g, b], alpha = 1) => `rgba(${Math.round(r * 255)}, ${Math.round
 
 /** Each provider's logo (icons/), shown by its name. */
 const LOGOS = {claude: 'notchfolk-claude', codex: 'notchfolk-openai', grok: 'notchfolk-grok', agy: 'notchfolk-agy',
-    opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen', vibe: 'notchfolk-sparkle-symbolic'};
+    opencode: 'notchfolk-opencode', qwen: 'notchfolk-qwen', vibe: 'notchfolk-mistral'};
 
 /** The provider's logo, or a dot of its colour for one without. */
 export function mark(id, size = 18) {
