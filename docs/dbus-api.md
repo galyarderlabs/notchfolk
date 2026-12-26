@@ -412,8 +412,10 @@ minute and three minutes on); its last numbers are kept in `usage-agy.json`.
 OpenCode Go is read from OpenCode 2's Console or Go's API-key endpoint.
 Qwen Code's token and coding plans use the Bailian CLI's OAuth Console
 sign-in. Mistral Vibe reads the monthly allowance and the weekly limit when
-available from `api.mistral.ai/v1/billing/budget`. It uses the existing Vibe
-API key or desktop sign-in. The desktop sign-in uses `secret-tool` to read
+available from `api.mistral.ai/v1/billing/budget` and reads the plan name from
+`api.mistral.ai/v1/billing/subscription`. If the plan name is unavailable, known
+allowance figures still appear under Vibe Code. Both requests use the existing
+Vibe API key or desktop sign-in. The desktop sign-in uses `secret-tool` to read
 the keyring and Vibe handles token renewal. These three readers run every
 5 minutes, at most every 2 when refreshed, and back off for 15 minutes
 after a failed request. Each is off until enabled in Settings.

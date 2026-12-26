@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Galyarder Labs
 
-//! The Vibe Code allowance, from the same billing endpoint as Vibe's /usage.
+//! The Mistral plan and Vibe Code allowance from Vibe's billing endpoints.
 
 use std::io::{self, Read};
 use std::path::PathBuf;
 use std::time::Duration;
 
+use serde::Deserialize;
 use serde_json::Value;
 use tokio::process::Command;
+use ureq::{RequestBuilder, typestate::WithoutBody};
 
 use super::{Provider, Window, rfc3339_ms, run_quota_cli};
 use crate::clock::now_ms;
 
 const BUDGET: &str = "https://api.mistral.ai/v1/billing/budget";
+const SUBSCRIPTION: &str = "https://api.mistral.ai/v1/billing/subscription";
 const API_KEY: &str = "MISTRAL_API_KEY";
 const UNAVAILABLE: &str = "Could not read the Mistral Vibe quota";
 const SIGN_IN: &str = "Run Vibe to sign in or refresh your Mistral session";
@@ -26,6 +29,12 @@ enum Credential {
         organization: String,
         workspace: String,
     },
+}
+
+#[derive(Deserialize)]
+struct Subscription {
+    plan_name: String,
+    vibe_payg_enabled: Option<bool>,
 }
 
 pub(super) fn shell() -> Provider {
@@ -51,7 +60,7 @@ pub(super) fn read() -> Option<Result<Provider, &'static str>> {
             dotenv_key(&text).map(str::to_owned)
         });
     if let Some(key) = key {
-        return Some(read_budget(Credential::Key(key)));
+        return Some(read_account(Credential::Key(key)));
     }
     let installed = home.as_ref().is_some_and(|home| home.is_dir())
         || crate::assistant::Provider::Vibe.program().is_some();
@@ -59,9 +68,9 @@ pub(super) fn read() -> Option<Result<Provider, &'static str>> {
         return None;
     }
     Some(match keyring_credential() {
-        Ok(Some(credential)) => read_budget(credential),
-        Ok(None) => Ok(empty(SIGN_IN)),
-        Err(note) => Ok(empty(note)),
+        Ok(Some(credential)) => read_account(credential),
+        Ok(None) => Ok(empty(SIGN_IN, None)),
+        Err(note) => Ok(empty(note, None)),
     })
 }
 
@@ -149,13 +158,17 @@ fn browser_credential(text: &str, now: f64) -> Result<Credential, &'static str> 
     })
 }
 
-fn read_budget(credential: Credential) -> Result<Provider, &'static str> {
-    let request = crate::http::get(BUDGET, Duration::from_secs(10))
+fn billing_request(
+    url: &str,
+    timeout: Duration,
+    credential: &Credential,
+) -> RequestBuilder<WithoutBody> {
+    let request = crate::http::get(url, timeout)
         .config()
         .max_redirects(0)
         .build()
         .header("Accept", "application/json");
-    let request = match credential {
+    match credential {
         Credential::Key(key) => request.header("Authorization", format!("Bearer {key}")),
         Credential::Browser {
             token,
@@ -165,43 +178,89 @@ fn read_budget(credential: Credential) -> Result<Provider, &'static str> {
             .header("Authorization", format!("Bearer {token}"))
             .header("x-external-organization-id", organization)
             .header("x-external-workspace-id", workspace),
-    };
-    let mut reply = match request.call() {
-        Ok(reply) if reply.status().is_success() => reply,
-        Err(ureq::Error::StatusCode(401)) => return Ok(empty(SIGN_IN)),
+    }
+}
+
+fn read_account(credential: Credential) -> Result<Provider, &'static str> {
+    let budget = match billing_request(BUDGET, Duration::from_secs(10), &credential).call() {
+        Ok(mut reply) if reply.status().is_success() => Ok(reply
+            .body_mut()
+            .with_config()
+            .limit(64 * 1024)
+            .read_json::<Value>()
+            .map_err(|_| UNAVAILABLE)?),
+        Err(ureq::Error::StatusCode(401)) => return Ok(empty(SIGN_IN, None)),
         Err(ureq::Error::StatusCode(403)) => {
-            return Ok(empty("Vibe needs permission to view organization usage"));
+            Err("Vibe needs permission to view organization usage")
         }
-        Err(ureq::Error::StatusCode(404)) => return Ok(empty(NO_ALLOWANCE)),
+        Err(ureq::Error::StatusCode(404)) => Err(NO_ALLOWANCE),
         _ => return Err(UNAVAILABLE),
     };
-    let value = reply
+    let subscription = read_subscription(&credential);
+    match budget {
+        Ok(value) => budget_provider(&value, subscription.as_ref()),
+        Err(note) => Ok(empty(note, subscription.as_ref())),
+    }
+}
+
+fn read_subscription(credential: &Credential) -> Option<Subscription> {
+    let mut reply = billing_request(SUBSCRIPTION, Duration::from_secs(3), credential)
+        .call()
+        .ok()?;
+    if !reply.status().is_success() {
+        return None;
+    }
+    reply
         .body_mut()
         .with_config()
         .limit(64 * 1024)
         .read_json()
-        .map_err(|_| UNAVAILABLE)?;
-    budget_provider(&value)
+        .ok()
 }
 
-fn empty(message: &str) -> Provider {
+fn plan_label(subscription: Option<&Subscription>, budget: Option<&Value>) -> String {
+    let reported = subscription.map(|plan| plan.plan_name.trim().to_ascii_uppercase());
+    let title = match reported.as_deref() {
+        Some("FREE") => "Free",
+        Some("INDIVIDUAL" | "PRO") => "Pro",
+        Some("MAX") => "Max",
+        Some("EDU") => "Student",
+        Some("TEAM") => "Team",
+        _ if budget.is_some() => "Vibe Code",
+        _ => return String::new(),
+    };
+    let payg = subscription
+        .and_then(|plan| plan.vibe_payg_enabled)
+        .or_else(|| budget.and_then(|budget| budget["payg_enabled"].as_bool()));
+    if payg == Some(true) {
+        format!("{title} · PAYG")
+    } else {
+        title.into()
+    }
+}
+
+fn empty(message: &str, subscription: Option<&Subscription>) -> Provider {
     Provider {
+        plan: plan_label(subscription, None),
         empty: message.into(),
         ..shell()
     }
 }
 
-fn budget_provider(value: &Value) -> Result<Provider, &'static str> {
+fn budget_provider(
+    value: &Value,
+    subscription: Option<&Subscription>,
+) -> Result<Provider, &'static str> {
     let budget = value.as_object().ok_or(UNAVAILABLE)?.get("vibe_budget");
     let Some(budget) = budget.filter(|budget| !budget.is_null()) else {
-        return Ok(empty(NO_ALLOWANCE));
+        return Ok(empty(NO_ALLOWANCE, subscription));
     };
     let included = budget["included"]
         .as_bool()
         .or_else(|| budget["initial_budget"].as_f64().map(|amount| amount > 0.0))
         .ok_or(UNAVAILABLE)?;
     if !included {
-        return Ok(empty(NO_ALLOWANCE));
+        return Ok(empty(NO_ALLOWANCE, subscription));
     }
     let monthly = window("Monthly", budget, "reset_at").ok_or(UNAVAILABLE)?;
     let weekly = budget["windows"].as_array().and_then(|windows| {
@@ -212,12 +271,7 @@ fn budget_provider(value: &Value) -> Result<Provider, &'static str> {
         })
     });
     Ok(Provider {
-        plan: if budget["payg_enabled"].as_bool() == Some(true) {
-            "Vibe Code · PAYG"
-        } else {
-            "Vibe Code"
-        }
-        .into(),
+        plan: plan_label(subscription, Some(budget)),
         windows: weekly.into_iter().chain([monthly]).collect(),
         updated_ms: now_ms(),
         ..shell()
@@ -239,27 +293,34 @@ mod tests {
 
     #[test]
     fn maps_legacy_monthly_and_current_weekly_budget_responses() {
-        let legacy = budget_provider(&json!({"vibe_budget": {
-            "initial_budget": 25,
-            "usage_percentage": 15.5,
-            "reset_at": "2027-01-01T00:00:00Z"
-        }}))
+        let legacy = budget_provider(
+            &json!({"vibe_budget": {
+                "initial_budget": 25,
+                "usage_percentage": 15.5,
+                "reset_at": "2027-01-01T00:00:00Z"
+            }}),
+            None,
+        )
         .unwrap();
         assert_eq!(legacy.windows.len(), 1);
         assert_eq!(legacy.windows[0].label, "Monthly");
         assert_eq!(legacy.windows[0].percent, 15.5);
         assert_eq!(legacy.windows[0].resets_at_ms, 1_798_761_600_000);
+        assert_eq!(legacy.plan, "Vibe Code");
 
-        let current = budget_provider(&json!({"vibe_budget": {
-            "included": true,
-            "usage_percentage": 112,
-            "payg_enabled": true,
-            "windows": [
-                {"name": "week", "usage_percentage": "invalid"},
-                {"name": "week", "usage_percentage": 20, "resets_at": null},
-                {"name": "month", "usage_percentage": 112}
-            ]
-        }}))
+        let current = budget_provider(
+            &json!({"vibe_budget": {
+                "included": true,
+                "usage_percentage": 112,
+                "payg_enabled": true,
+                "windows": [
+                    {"name": "week", "usage_percentage": "invalid"},
+                    {"name": "week", "usage_percentage": 20, "resets_at": null},
+                    {"name": "month", "usage_percentage": 112}
+                ]
+            }}),
+            None,
+        )
         .unwrap();
         assert_eq!(current.plan, "Vibe Code · PAYG");
         assert_eq!(current.windows.len(), 2);
@@ -276,11 +337,45 @@ mod tests {
             json!({"vibe_budget": {"included": false, "initial_budget": 100}}),
             json!({"vibe_budget": {"initial_budget": 0}}),
         ] {
-            let provider = budget_provider(&response).unwrap();
+            let provider = budget_provider(&response, None).unwrap();
             assert_eq!(provider.empty, NO_ALLOWANCE);
             assert!(provider.windows.is_empty());
         }
-        assert!(budget_provider(&json!({"vibe_budget": {"included": true}})).is_err());
+        assert!(budget_provider(&json!({"vibe_budget": {"included": true}}), None).is_err());
+    }
+
+    #[test]
+    fn displays_the_reported_subscription_even_without_an_allowance() {
+        for (name, expected) in [
+            ("FREE", "Free"),
+            (" individual ", "Pro"),
+            ("MAX", "Max"),
+            ("EDU", "Student"),
+            ("TEAM", "Team"),
+        ] {
+            let subscription = serde_json::from_value(json!({"plan_name": name})).unwrap();
+            let provider =
+                budget_provider(&json!({"vibe_budget": null}), Some(&subscription)).unwrap();
+            assert_eq!(provider.plan, expected);
+            assert_eq!(provider.empty, NO_ALLOWANCE);
+        }
+    }
+
+    #[test]
+    fn subscription_payg_overrides_the_budget_flag_and_unknown_names_fall_back() {
+        let budget = json!({"payg_enabled": true});
+        let mut subscription = Subscription {
+            plan_name: "MAX".into(),
+            vibe_payg_enabled: Some(false),
+        };
+        assert_eq!(plan_label(Some(&subscription), Some(&budget)), "Max");
+        subscription.vibe_payg_enabled = Some(true);
+        assert_eq!(plan_label(Some(&subscription), Some(&budget)), "Max · PAYG");
+        subscription.plan_name = "UNRECOGNIZED".into();
+        assert_eq!(
+            plan_label(Some(&subscription), Some(&budget)),
+            "Vibe Code · PAYG"
+        );
     }
 
     #[test]
