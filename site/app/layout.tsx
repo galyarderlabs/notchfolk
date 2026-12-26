@@ -22,12 +22,12 @@ const mono = JetBrains_Mono({
 // The picture link previews show (Threads, X, Reddit, Discord, WhatsApp, ...): 1200×630, a JPEG small enough for WhatsApp.
 const preview = {
   url: `${SITE}og.png`, width: 2240, height: 1010,
-  alt: 'Notchfolk: the notch your desktop never had. Free and open source, for Linux with GNOME',
+  alt: 'Notchfolk: your day, your body and your agents in the GNOME top bar. Free and open source, for Linux with GNOME',
 };
 // Says GNOME up front, so search engines tell this Notchfolk from other apps of the same name.
-const title = 'Notchfolk: a dynamic island for GNOME · The notch your desktop never had';
-const description = 'Free, open-source dynamic island for the top of your screen, on Linux with GNOME Shell 46 to 51: music with synced lyrics, calls, notifications, a focus timer, a clipboard and an AI assistant.';
-const short = 'Your music, your day, your coding agents and an assistant that does things, one hover away. Free and open source.';
+const title = 'Notchfolk for GNOME: your day, your body, your agents in the top bar';
+const description = 'Free, open-source island for GNOME Shell 46 to 51 on Linux: prayer, weather, water and calories beside music and calls, vitals and router costs while you work, and AI agents that ask before they act.';
+const short = 'Prayer, weather, water, vitals, router costs and AI agents that ask first — one glance at the top bar. Free and open source.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

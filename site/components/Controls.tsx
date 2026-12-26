@@ -36,7 +36,7 @@ export function Controls() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Group label="Pages">
+      <Group label="Work">
         {page('Home', 'notchfolk-home', 'home')}
         {page('Music', 'notchfolk-music', 'music')}
         {page('Notifications', 'notchfolk-bell', 'notifications')}
@@ -46,14 +46,14 @@ export function Controls() {
         {page('Calendar', 'notchfolk-calendar', 'calendar')}
         {page('Terminal', 'notchfolk-terminal', 'terminal')}
       </Group>
-      <Group label="Life">
+      <Group label="Body & day">
         {page('Calories', 'notchfolk-flame', 'calories')}
         {page('Water', 'notchfolk-water-tab', 'water')}
         {page('Prayer', 'notchfolk-prayer', 'prayer')}
         {page('Weather', 'notchfolk-weather', 'weather')}
         {page('Phone', 'notchfolk-smartphone-symbolic', 'phone')}
       </Group>
-      <Group label="Device">
+      <Group label="Machine">
         {page('Router & MCP', 'notchfolk-router', 'router')}
         {page('Apps', 'notchfolk-apps', 'apps')}
         {page('Usage', 'notchfolk-gauge', 'usage')}
@@ -70,20 +70,20 @@ export function Controls() {
         <Chip icon={<Icon name="notchfolk-battery-low-symbolic" size={14} />} onClick={alert('battery-low')}>Low battery</Chip>
         <Chip icon={<Icon name="notchfolk-wifi-off-symbolic" size={14} />} onClick={alert('offline')}>Offline</Chip>
       </Group>
-      <Group label="Your day">
+      <Group label="Interruptions">
         <Chip icon={<Icon name="notchfolk-video-symbolic" size={14} />} onClick={alert('meeting')}>Meeting in 5 min</Chip>
         <Chip icon={<Icon name="notchfolk-bell" size={14} />} onClick={alert('notification', {title: 'Ana', body: 'Lunch at 12? I booked the place by the park.', action: 'Reply', badge: 'mail'})}>Message</Chip>
         <Chip icon={<Icon name="notchfolk-tasks" size={14} />} onClick={alert('reminder', {text: 'Send the launch notes to Ana'})}>Reminder</Chip>
         <Chip icon={<Icon name="notchfolk-gauge" size={14} />} onClick={alert('usage')}>Plan limit</Chip>
       </Group>
-      <Group label="Going on">
+      <Group label="Live now">
         <Chip on={call} icon={<Icon name="notchfolk-phone-symbolic" size={14} />} onClick={() => (call ? s().endCall() : s().startCall())}>{call ? 'End call' : 'Start a call'}</Chip>
         <Chip on={recording} icon={<Icon name="notchfolk-record-symbolic" size={14} />} onClick={() => s().toggleRecording()}>{recording ? 'Stop recording' : 'Record screen'}</Chip>
         <Chip on={timer} icon={<Icon name="notchfolk-timer-symbolic" size={14} />} onClick={() => s().startTimer()}>{timer ? 'Pause timer' : 'Start timer'}</Chip>
         <Chip on={dnd} icon={<Icon name="notchfolk-moon" size={14} />} onClick={() => s().set({dnd: !dnd})}>Do Not Disturb</Chip>
       </Group>
-      <Group label="AI">
-        <Chip icon={<Icon name="notchfolk-sparkle-symbolic" size={14} />} onClick={() => s().openVoice()}>Ask the assistant</Chip>
+      <Group label="Agents">
+        <Chip icon={<Icon name="notchfolk-sparkle-symbolic" size={14} />} onClick={() => s().openVoice()}>Speak to it</Chip>
         <span className="picks max-w-full flex-wrap" role="radiogroup" aria-label="The AI the assistant works with">
           {ENGINES.map(e => (
             <button key={e} type="button" role="radio" aria-checked={engine === e} onClick={() => s().set({engine: e})}

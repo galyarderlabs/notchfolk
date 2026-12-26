@@ -20,7 +20,7 @@ const SOFTWARE = {
   '@type': 'SoftwareApplication',
   name: 'Notchfolk',
   alternateName: ['Notchfolk for GNOME'],
-  description: 'Free, open-source dynamic island for the top of your screen, on Linux with GNOME Shell 46 to 51: music with synced lyrics, calls, notifications, a focus timer, a clipboard and an AI assistant.',
+  description: 'Free, open-source island for GNOME Shell 46 to 51 on Linux: prayer, weather, water and calories beside music and calls, vitals and router costs while you work, and AI agents that ask before they act.',
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Linux (GNOME Shell 46–51)',
   softwareVersion: RELEASE.version,

@@ -76,17 +76,17 @@ const PLAYING: NotchfolkInit = {presentation: 'expanded', tab: 'home', locked: t
   timer: {phase: 'focus', running: false, started: true, left: 18 * 60 + 30, work: 25, brk: 5, long: 15, round: 1, rounds: 4, autoBreaks: true, autoFocus: false}};
 
 const WAYS = [
-  {title: 'Four looks', body: 'Black, Glass, Clear Glass and Crystal, on GNOME.'},
-  {title: 'A notch or a pill', body: 'Hanging from the edge, or floating just below it, round all over. GNOME.'},
-  {title: 'On every display', body: 'One screen or all of them. Point at one, and the island comes to you.'},
-  {title: 'Your keys, your pace', body: 'A shortcut for any page, and an island that opens as fast as you like.'},
+  {title: 'Pin it open', body: 'Reading vitals or lyrics? Pin the island and it stays until you let go — pointer elsewhere, work uninterrupted.'},
+  {title: 'Hello, then gone', body: 'A handwritten hello greets you, then folds into a clock. The assistant’s eyes follow your cursor while it waits.'},
+  {title: 'Every display, one dock', body: 'The island comes to the screen you point at. The optional dock hides itself when a window needs the room (new in 1.10).'},
+  {title: 'Motion at your speed', body: 'Open and close in 250 to 1000 ms, your choice. Alerts keep their own timing, so nothing feels rushed or late.'},
 ];
 
 export function Look() {
   return (
     <section id="new" data-sea="under" className="wrap section">
-      <Opening lead="Black, or" dim="clear as glass.">
-        Slide it. The island shows what is behind it, softly blurred, and bends the light at its edge. White text stays sharp on any wallpaper.
+      <Opening lead="Black for work," dim="glass for show.">
+        Four finishes — Black, Glass, Clear Glass and Crystal. Slide toward glass and the wallpaper bends around the edge; slide back and it disappears into the bar.
       </Opening>
       <div className="mt-12 sm:mt-16"><NotchfolkProvider init={PLAYING}><Try /></NotchfolkProvider></div>
       <Points items={WAYS} />

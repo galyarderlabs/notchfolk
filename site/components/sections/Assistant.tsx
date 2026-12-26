@@ -12,9 +12,9 @@ import {Icon} from '../island/widgets';
 
 /** `ms`: how long its answer takes, with time to read it. */
 const ASKS = [
-  {ask: 'Install Mock Player', ms: 11500, body: 'It checks which Linux this is, finds the package and shows the exact command with its risks. Nothing runs until you press Run.'},
-  {ask: 'Catat minum 250 ml', ms: 9500, body: 'In Indonesian too: water, calories, prayer times and reminders are Notchfolk’s own pages, and the assistant writes to them.'},
-  {ask: 'Split Mock Browser and Mock Editor 50/50', ms: 9000, body: 'Two apps side by side, apps opened, files found, music playing: multi-step requests, done step by step, even with the island closed.'},
+  {ask: 'Catat minum 250 ml, dzuhur jam berapa?', ms: 9500, body: 'One sentence, two Notchfolk pages: the water log moves and the prayer page answers. Your body and your day, kept in the same place as your work.'},
+  {ask: 'Kenapa laptopku lemot?', ms: 9500, body: 'It reads the machine before it guesses — memory, temperature, power mode — the same vitals you can watch live in the notch, fans included since 1.10.'},
+  {ask: 'Install Mock Player', ms: 11500, body: 'It checks your distro, finds the package and shows the exact command with its risks. Nothing touches your system until you press Run.'},
 ];
 
 const AIS = [
@@ -87,8 +87,8 @@ function Talk() {
 export function Assistant() {
   return (
     <section id="assistant" className="wrap section">
-      <Opening lead="Ask," dim="and it gets it done.">
-        Super+I, speak English or Indonesian, or type. It works with the AI you already use, signed in with your own account; speech is recognised on your computer with local Whisper, or through your own router. Demo answers below are scripted.
+      <Opening lead="Say it in Indonesian." dim="It still gets done.">
+        Super+I, speak or type, English or Indonesian. The brain is the AI you already pay for — Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode, Mistral Vibe or Antigravity, on your own sign-in. Speech is recognised on this computer with local Whisper, or through your own router. Answers below are scripted demo data.
       </Opening>
       <Reveal className="mt-12 sm:mt-16">
         <ul aria-label="The AIs it works with" className="panel grid grid-cols-3 gap-y-5 px-2 py-5 sm:px-4 lg:grid-cols-4">

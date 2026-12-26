@@ -8,19 +8,19 @@ import {Icon} from '../island/widgets';
 
 /** Each distro Notchfolk is checked on, with its GNOME Shell versions and its own way in. */
 const DISTROS = [
-  {name: 'Ubuntu', gnome: '24.04–26.10 · GNOME 46–51', note: 'The one-line installer, or the .deb for every user on the machine.',
+  {name: 'Ubuntu', gnome: '24.04–26.10 · GNOME 46–51', note: 'One line, or the .deb when every user on the machine should have it.',
     cmd: INSTALL, href: RELEASE.linux?.deb, hrefLabel: '.deb package'},
-  {name: 'Fedora', gnome: '40–45 · GNOME 46–51', note: 'The one-line installer, or the .rpm through dnf.',
+  {name: 'Fedora', gnome: '40–45 · GNOME 46–51', note: 'One line, or the .rpm through dnf.',
     cmd: INSTALL, href: RELEASE.linux?.rpm, hrefLabel: '.rpm package'},
-  {name: 'Debian', gnome: '13 · GNOME 48', note: 'The one-line installer, or the same .deb as Ubuntu.',
+  {name: 'Debian', gnome: '13 · GNOME 48', note: 'One line, or the same .deb as Ubuntu.',
     cmd: INSTALL, href: RELEASE.linux?.deb, hrefLabel: '.deb package'},
-  {name: 'Arch', gnome: 'GNOME 46–51', note: 'The PKGBUILD is prepared but not published to AUR yet: build it from the repo, or use the one-line installer.',
+  {name: 'Arch', gnome: 'GNOME 46–51', note: 'The PKGBUILD is ready but not on AUR yet — build it from the repo, or take the one line.',
     cmd: 'git clone --depth 1 https://github.com/galyarderlabs/notchfolk.git && cd notchfolk/packaging/aur && makepkg -si',
     href: `${REPO}/tree/main/packaging/aur`, hrefLabel: 'packaging/aur'},
-  {name: 'NixOS', gnome: 'flake · x86_64-linux', note: 'A flake with NixOS and Home Manager modules: declarative, MCP integration included.',
+  {name: 'NixOS', gnome: 'flake · x86_64-linux', note: 'Declarative flake with NixOS and Home Manager modules, MCP included.',
     cmd: 'nix build github:galyarderlabs/notchfolk#notchfolk',
     href: `${REPO}/blob/main/NIXOS.md`, hrefLabel: 'NixOS guide'},
-  {name: 'Offline', gnome: 'any GNOME 46–51', note: 'No internet on that computer? Carry the tarball over and run its install.sh.',
+  {name: 'Offline', gnome: 'any GNOME 46–51', note: 'No internet on that machine? Carry the tarball over and run its install.sh.',
     cmd: 'tar -xzf notchfolk-*-x86_64-linux.tar.gz && cd notchfolk-*-x86_64-linux && ./install.sh',
     href: RELEASE.linux?.tarball, hrefLabel: 'tarball'},
 ] as const;
@@ -47,8 +47,8 @@ export function Install() {
   const distro = DISTROS[at];
   return (
     <section id="install" className="wrap section">
-      <Opening lead="Up and running" dim="in a minute.">
-        Linux with GNOME Shell 46 to 51 on a 64-bit Intel or AMD PC. Check yours with <code className="code">gnome-shell --version</code> — other desktops and ARM cannot load it.
+      <Opening lead="One command." dim="Then look up.">
+        GNOME Shell 46 to 51 on a 64-bit Intel or AMD PC. Run <code className="code">gnome-shell --version</code> if you are unsure — other desktops and ARM cannot load it.
       </Opening>
       <Reveal className="mt-12 sm:mt-16">
         <div className="panel p-5 sm:p-10">
@@ -65,9 +65,9 @@ export function Install() {
           <Command key={distro.name} text={distro.cmd} />
           <ol className="swap mt-10 grid gap-x-10 gap-y-9 md:grid-cols-3">
             {[
-              {title: 'Run it as yourself', body: 'Not with sudo. The installer checks the checksum, installs into your home, and refuses to run as root or on an unsupported GNOME.'},
-              {title: 'Log out and back in', body: 'GNOME on Wayland loads new extensions at login. On X11 (GNOME 46–48), Alt+F2, r, Enter instead.'},
-              {title: 'Look up', body: 'The island sits where the clock was. Super+I to ask, Super+V for your calendar. Voice is optional: notchfolk-setup-voice adds local Whisper.'},
+              {title: 'Run it as yourself', body: 'Never sudo. The installer verifies the checksum, installs into your home, and refuses root or an unsupported GNOME.'},
+              {title: 'Log out, log in', body: 'Wayland loads new extensions at login. On X11 (GNOME 46–48), Alt+F2, r, Enter does it instead.'},
+              {title: 'Say hello back', body: 'The island greets you where the clock was. Super+I to ask, Super+V for the calendar, pin it open while you explore. Voice is optional: notchfolk-setup-voice adds local Whisper.'},
             ].map((s, i) => (
               <li key={s.title} className="min-w-0 border-t border-line pt-7">
                 <div className="flex items-start gap-4">

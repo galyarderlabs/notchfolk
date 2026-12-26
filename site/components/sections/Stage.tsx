@@ -28,33 +28,21 @@ const ALERTS: [AlertKind, Record<string, unknown>?][] = [
   ['reminder', {text: 'Halfway to your water goal: 1.0 of 2.0 L'}],
   ['caps'],
 ];
-const DAY: Tab[] = ['home', 'weather', 'prayer', 'water', 'calories', 'focus', 'calendar', 'router', 'vitals', 'usage'];
+const DAY: Tab[] = ['home', 'weather', 'prayer', 'water', 'calories', 'focus', 'calendar', 'router', 'vitals', 'camera', 'usage'];
 
 const SLIDES: Slide[] = [
-  {key: 'music', label: 'Music', icon: 'notchfolk-lyrics', wallpaper: 'dawn', ms: 9000,
-    title: 'Lyrics, in time.', body: 'Any player. The island takes the colour of the cover, and the line being sung stands out.',
-    run: async api => {
-      api.getState().set({presentation: 'expanded', tab: 'music', musicMode: 'lyrics', playing: true});
-    }},
-  {key: 'alerts', label: 'Alerts', icon: 'notchfolk-bell', wallpaper: 'night', ms: 13000,
-    title: 'Alerts that know their place.', body: 'Meetings with Join, messages with Reply, earbuds, charging. Then they fold away.',
+  {key: 'day', label: 'Your day', icon: 'notchfolk-calendar', wallpaper: 'dawn', ms: 18500,
+    title: 'Morning check, five seconds.', body: 'Bogor weather and the next prayer before you leave; water and calories as the day goes; router cost, vitals and camera when you need them. Home gathers the lot.',
     run: async (api, alive) => {
+      const s = api.getState();
+      s.set({timer: {...s.timer, running: true, started: true}});
       for (let i = 0; alive(); i++) {
-        const [kind, data] = ALERTS[i % ALERTS.length];
-        api.getState().showAlert(kind, data);
-        await sleep(2200);
+        api.getState().set({presentation: 'expanded', tab: DAY[i % DAY.length], tabDir: 1});
+        await sleep(2600);
       }
     }},
-  {key: 'calls', label: 'Calls', icon: 'notchfolk-phone-symbolic', wallpaper: 'deep', ms: 8000,
-    title: 'Calls, from any app.', body: 'Meetings, chats, voice calls. Watch the call while you work, and mute in a click.',
-    run: async (api, alive) => {
-      api.getState().startCall();
-      await sleep(900);
-      if (alive())
-        api.getState().open('call');
-    }},
   {key: 'agents', label: 'Agents', icon: 'notchfolk-terminal-symbolic', wallpaper: 'deep', ms: 11000,
-    title: 'Your agents ask. You answer here.', body: 'Claude Code, Codex and friends ask through approvals; outside agents reach Notchfolk over its MCP server, scope by scope.',
+    title: 'Permission, where you can see it.', body: 'Claude Code wants to push, Codex wants to build. The exact command sits in the notch until you allow or refuse — and outside agents only reach Notchfolk through scoped MCP keys.',
     run: async (api, alive) => {
       for (let i = 0; alive(); i++) {
         api.getState().showAlert('approval', i % 2 ? {project: 'api', agent: 'Codex', command: 'npm run build'} : {project: 'shop', agent: 'Claude Code', command: 'git push origin main'});
@@ -68,7 +56,7 @@ const SLIDES: Slide[] = [
       }
     }},
   {key: 'assistant', label: 'Assistant', icon: 'notchfolk-sparkle-symbolic', wallpaper: 'night', ms: 15000,
-    title: 'Ask, and it gets done.', body: 'Install apps, fix a slow laptop, play music. Every command waits for Run.',
+    title: 'Chores, spoken once.', body: '“Catat minum 250 ml” logs the water and answers with Dzuhur. Installs and fixes arrive as commands that wait for your Run.',
     run: async (api, alive) => {
       api.getState().openVoice();
       await sleep(1200);
@@ -80,15 +68,27 @@ const SLIDES: Slide[] = [
       if (alive())
         api.getState().runCard();
     }},
-  {key: 'day', label: 'Your day', icon: 'notchfolk-calendar', wallpaper: 'dawn', ms: 18500,
-    title: 'Your whole day, one hover away.', body: 'Weather in Bogor, the next prayer, water and calories, focus, calendar, your router and vitals. A page each, Home for all of it. Demo data.',
+  {key: 'alerts', label: 'Alerts', icon: 'notchfolk-bell', wallpaper: 'night', ms: 13000,
+    title: 'Interruptions with an exit.', body: 'A meeting carries Join, a message carries Reply, low battery says so once. Everything folds away on its own.',
     run: async (api, alive) => {
-      const s = api.getState();
-      s.set({timer: {...s.timer, running: true, started: true}});
       for (let i = 0; alive(); i++) {
-        api.getState().set({presentation: 'expanded', tab: DAY[i % DAY.length], tabDir: 1});
-        await sleep(2600);
+        const [kind, data] = ALERTS[i % ALERTS.length];
+        api.getState().showAlert(kind, data);
+        await sleep(2200);
       }
+    }},
+  {key: 'music', label: 'Music', icon: 'notchfolk-lyrics', wallpaper: 'dawn', ms: 9000,
+    title: 'The line being sung, up top.', body: 'Synced lyrics take the cover’s colour, in the open page or the closed pill. Pause without hunting for the player window.',
+    run: async api => {
+      api.getState().set({presentation: 'expanded', tab: 'music', musicMode: 'lyrics', playing: true});
+    }},
+  {key: 'calls', label: 'Calls', icon: 'notchfolk-phone-symbolic', wallpaper: 'deep', ms: 8000,
+    title: 'Mute without switching apps.', body: 'Meetings and voice calls stay visible while you keep working. One click mutes; the call never owns your screen.',
+    run: async (api, alive) => {
+      api.getState().startCall();
+      await sleep(900);
+      if (alive())
+        api.getState().open('call');
     }},
 ];
 
@@ -141,8 +141,8 @@ export function Stage() {
 
   return (
     <section id="features" className="wrap section">
-      <Opening lead="Everything it does," dim="playing live.">
-        The real island again, not a video. Watch each part play, or step in and use it yourself.
+      <Opening lead="One workday," dim="no window-switching.">
+        Each scene plays on the real island. Step in at any point — it answers to your pointer, not the script.
       </Opening>
       <div ref={box} className="mt-12 sm:mt-16">
         <Reveal>

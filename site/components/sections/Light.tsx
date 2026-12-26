@@ -6,24 +6,24 @@ import {Opening} from '../Type';
 
 /** Measured on Ubuntu 24.04, GNOME 46, version 1.0.0; MCP by RSS, Dec 2026. See docs/how-it-works.md. */
 const COSTS = [
-  {value: '0%', label: 'CPU while idle: it wakes for real events and deadlines only'},
-  {value: '~10+10 MB', label: 'resident: the notchfolkd service plus the extension inside GNOME Shell'},
+  {value: '0%', label: 'idle CPU: it wakes for real events and deadlines, never to poll'},
+  {value: '~10+10 MB', label: 'resident for notchfolkd plus the extension inside GNOME Shell'},
   {value: '0', label: 'frames drawn while closed and idle; the clock wakes once a minute'},
   {value: '~105 MB', label: 'resident for the optional MCP server while it serves agents, measured by RSS; off unless you turn it on'},
 ];
 
 const PROMISES: {art: keyof typeof ARTS; title: string; body: string}[] = [
-  {art: 'lock', title: 'Private', body: 'No server, no telemetry. Clipboard, reminders, water, calories and chats stay in ~/.local/share/notchfolk.'},
-  {art: 'run', title: 'In your control', body: 'You see every command in full, and nothing changes until you press Run.'},
-  {art: 'code', title: 'Open source', body: 'GPL-3.0-or-later, every line of it on GitHub, for anyone to read, change and share.'},
+  {art: 'lock', title: 'Your logs stay home', body: 'Water, calories, prayer settings, clipboard, reminders and chats live in ~/.local/share/notchfolk. No Notchfolk server, no telemetry.'},
+  {art: 'run', title: 'Agents ask first', body: 'Every command an agent wants to run is shown in full, with its risks, and waits for your Run. Scoped MCP keys decide what outside agents may touch.'},
+  {art: 'code', title: 'Open source', body: 'GPL-3.0-or-later, every line on GitHub. Read it, change it, share it — the island is yours, not rented.'},
 ];
 
 /** What Notchfolk costs a computer, and what it keeps to itself. */
 export function Light() {
   return (
     <section id="light" className="wrap section">
-      <Opening lead="Light enough" dim="to forget it’s there.">
-        Closed, it is a clock that costs nothing. Measured on Ubuntu 24.04 with GNOME 46 (v1.0.0). <a className="link" href={`${REPO}/blob/main/docs/how-it-works.md#resource-usage`}>How it is measured</a>.
+      <Opening lead="Light where it counts." dim="Honest where it isn’t.">
+        The island itself costs about twenty megabytes and no idle CPU (measured on Ubuntu 24.04, GNOME 46, v1.0.0). The optional MCP server is a Python service and costs what Python costs — measured, printed, and off until you turn it on. <a className="link" href={`${REPO}/blob/main/docs/how-it-works.md#resource-usage`}>How it is measured</a>.
       </Opening>
       <Reveal className="mt-12 sm:mt-16">
         <ul className="facts panel">
