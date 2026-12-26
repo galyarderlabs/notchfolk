@@ -14,6 +14,15 @@ export function alongTop({monitor, x, y, overviewOnly = false}) {
     return !overviewOnly && y < monitor.y + monitor.height / 2 && x >= monitor.x && x < monitor.x + monitor.width;
 }
 
+export function isTopBar({x, y, width, height}, monitor) {
+    return x >= monitor.x && x + width <= monitor.x + monitor.width && width > monitor.width / 2 &&
+        Math.abs(y - monitor.y) <= height && height > 0 && height < monitor.height / 8;
+}
+
+export function clockUnderIsland({centre, monitor, island}) {
+    return Math.abs(centre - monitor.x - monitor.width / 2) < island;
+}
+
 export function blendsWithBar({theme, colors, light = false, opacity = 0, background = null}) {
     if (theme !== 'black')
         return false;

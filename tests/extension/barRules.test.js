@@ -39,6 +39,14 @@ test('with no display yet, the bar is taken as along the top', () => {
     assert.equal(alongTop({monitor: null, x: 0, y: 0}), true);
 });
 
+test('shell bars are recognized by geometry and only a centred clock sits under the island', () => {
+    const display = {x: 0, y: 0, width: 1920, height: 1080};
+    assert.equal(rules.isTopBar?.({x: 0, y: 0, width: 1920, height: 32}, display), true);
+    assert.equal(rules.isTopBar?.({x: 0, y: 200, width: 1920, height: 32}, display), false);
+    assert.equal(rules.clockUnderIsland?.({centre: 960, monitor: {x: 0, width: 1920}, island: 300}), true);
+    assert.equal(rules.clockUnderIsland?.({centre: 100, monitor: {x: 0, width: 1920}, island: 300}), false);
+});
+
 test('alone in the centre, the island keeps its own width', () => {
     assert.equal(centreRoom(154, 0, 0), 154);
 });
