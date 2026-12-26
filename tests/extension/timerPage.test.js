@@ -151,6 +151,7 @@ test('Timer update drains the ring and gives Start the break colour', () => {
         PHASES: {focus: 'Focus', short_break: 'Break'},
         timerColor: () => [0, 1, 0],
         icon: name => name,
+        swapIcon: (sign, gicon) => { sign.gicon = gicon; },
         setEnabled: (button, value) => enabled.push(value),
     };
     const update = runInNewContext(`({${method('_update() {')}})._update`, context);

@@ -27,7 +27,7 @@ export const PREVIEWS = {
         'weather-enabled',
         'weather-temperature-unit',
     ], page('weather')),
-    ...targets(['home-cards'], page('home')),
+    ...targets(['home-cards', 'vitals-card-look'], page('home')),
     ...targets([
         'vitals-temperature-unit',
         'vitals-sample-seconds',
@@ -36,6 +36,7 @@ export const PREVIEWS = {
         'vitals-memory',
         'vitals-network',
         'vitals-graphs',
+        'vitals-fan',
     ], page('vitals')),
     ...targets(['app-usage'], page('apps')),
     ...targets([
@@ -87,6 +88,7 @@ export const PREVIEWS = {
         'dock-color',
         'dock-opacity',
         'dock-magnify',
+        'dock-auto-hide',
         'dock-hidden-docks',
         'dock-blocked',
         'follow-blur-my-shell',

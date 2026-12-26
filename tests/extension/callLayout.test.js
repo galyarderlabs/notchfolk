@@ -18,7 +18,11 @@ function method(signature) {
 
 test('call update puts the app subtype below the name and keeps the fallback icon', () => {
     const enabled = [];
-    const context = {icon: value => value, setEnabled: (button, value) => enabled.push(value)};
+    const context = {
+        icon: value => value,
+        swapIcon: (sign, gicon) => { sign.gicon = gicon; },
+        setEnabled: (button, value) => enabled.push(value),
+    };
     const update = runInNewContext(`({${method('_update() {')}})._update`, context);
     const classes = new Set();
     const page = {
@@ -60,6 +64,7 @@ test('call controls are labelled pills and Open call has its green style', () =>
         iconSize: value => value, icon: value => value,
         label: (text, style_class, params = {}) => ({text, style_class, ...params}),
         soundOnClick() {},
+        pressable: button => button,
     };
     const control = runInNewContext(`({${method('_control(iconName, caption, onClick, styleClass = \'\') {')}})._control`, context);
     const result = control.call({}, 'notchfolk-open-symbolic', 'Open call', () => {}, 'notchfolk-call-open');
