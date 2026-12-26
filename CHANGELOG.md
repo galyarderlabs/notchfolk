@@ -8,6 +8,17 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-27
+
+### Added
+
+- External MCP clients can list current GNOME notifications or get a text-free summary by app with the `notifications:read` scope.
+
+### Fixed
+
+- The main karaoke pill shrinks for short lyrics and expands for longer ones, with cover art at the left edge and the wave at the right. The focus timer retains its separate split pill.
+- AI Usage shows the Mistral logo and reports the Vibe subscription tier when Mistral provides one. Weekly and monthly allowance figures still appear when the tier is unavailable.
+
 ## [1.10.1] - 2026-12-27
 
 ### Added
