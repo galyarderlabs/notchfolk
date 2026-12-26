@@ -18,7 +18,7 @@ import {GAP, PAGE_TOP, cardWidth, cardWidths, homeLayout, placeCards} from '../h
 import {MonthGrid, startOfDay} from '../monthGrid.js';
 import {notificationIcon, plainBody} from '../notifications.js';
 import {showsClosed} from '../playback.js';
-import {BatteryPill, Lines, Ring, deviceIcon, icon, iconButton, label, setButtonIcon, wrapLines} from '../widgets.js';
+import {BatteryPill, Lines, Ring, deviceIcon, icon, iconButton, label, pressable, setButtonIcon, wrapLines} from '../widgets.js';
 import {notificationBadge} from './notifications.js';
 import {Page} from './page.js';
 import {DEFAULT_STATE, remainingMs} from './timer.js';
@@ -398,8 +398,8 @@ export const HomePage = GObject.registerClass({
             parts.body.y_expand = true;
             child.add_child(parts.body);
         }
-        card.actor = new St.Button({style_class: `notchfolk-home-card notchfolk-home-card-${name}`, child, can_focus: true,
-            accessible_name: TABS[name].label, x_expand: false, y_expand: true});
+        card.actor = pressable(new St.Button({style_class: `notchfolk-home-card notchfolk-home-card-${name}`, child, can_focus: true,
+            accessible_name: TABS[name].label, x_expand: false, y_expand: true}), {dims: true});
         card.actor.connect('clicked', () => this.emit('open-page', name));
         // Its page changed out of sight: Home is laid out ahead again too, before it next shows.
         const cold = page.connect('cold', () => this.markCold());

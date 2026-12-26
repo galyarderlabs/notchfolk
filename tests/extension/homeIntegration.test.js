@@ -89,3 +89,12 @@ test('reminder strikes measure text at resource scale on both the full page and 
     assert.ok(home.includes('/ Pango.SCALE / scale'), 'Home line extents must be converted out of Pango and resource pixels');
     assert.ok(home.includes('lines[i].middle - px(0.75)'), 'Home strike height must use the same CSS-to-stage scale rule');
 });
+
+test('Home cards use shared press feedback without gaining System tiles or changing reminder geometry', () => {
+    const home = source('gnome-extension/src/pages/home.js');
+    assert.ok(home.includes('pressable(new St.Button({'));
+    assert.ok(home.includes('}), {dims: true});'));
+    assert.ok(!home.includes('SystemTiles'));
+    assert.ok(!home.includes('system-card-look'));
+    assert.ok(!home.includes('check.translation_y = px(-2)'));
+});

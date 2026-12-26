@@ -11,6 +11,7 @@ import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 
+import {Choices} from './choices.js';
 import {timerColor} from './compact.js';
 import {VERTICAL, displayScale, iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
@@ -19,7 +20,8 @@ import {paced} from './motion.js';
 import {resolvedPageHeight} from './notificationRules.js';
 import * as Playback from './playback.js';
 import {watchClock} from './wallClock.js';
-import {Bars, PrivacyDots, RecordingDot, Ring, easeTo, fence, icon, iconButton, label, slideBy, soundOnClick} from './widgets.js';
+import {Bars, PrivacyDots, RecordingDot, Ring, easeTo, fence, icon, iconButton, label, pressable, reveal,
+    slideBy, soundOnClick} from './widgets.js';
 
 /** Sizes and distances in CSS pixels (see `px`). */
 export const EXPANDED_WIDTH = 600;
@@ -264,13 +266,14 @@ export const ExpandedView = GObject.registerClass({
         this._clockSlot.add_child(clock);
         header.add_child(this._clockSlot);
 
-        this._tabsBox = this._buildTabs();
+        this._choices = this._buildTabs();
+        this._tabsBox = this._choices.row;
         this._tabsSlot = new St.Widget({
             layout_manager: new Clutter.BinLayout(),
             x_expand: true,
             y_expand: true,
         });
-        this._tabsSlot.add_child(this._tabsBox);
+        this._tabsSlot.add_child(this._choices);
         header.add_child(this._tabsSlot);
 
         // Right: recording (click to stop), privacy dots, music, the assistant and settings.
@@ -284,13 +287,13 @@ export const ExpandedView = GObject.registerClass({
         recordingBox.add_child(new RecordingDot());
         this._recordingTime = label('', 'notchfolk-recording-time');
         recordingBox.add_child(this._recordingTime);
-        this._recordingButton = new St.Button({
+        this._recordingButton = pressable(new St.Button({
             style_class: 'notchfolk-recording-pill',
             child: recordingBox,
             accessible_name: 'Stop recording',
             visible: false,
             y_align: Clutter.ActorAlign.CENTER,
-        });
+        }));
         soundOnClick(this._recordingButton, () => this._privacy.stopRecording());
         this._privacyDots = new PrivacyDots();
         this._headerBars = new Bars({height: 14});
@@ -369,7 +372,8 @@ export const ExpandedView = GObject.registerClass({
 
     /** A tab per page; the open one is lit and says its name. */
     _buildTabs() {
-        const tabs = new St.BoxLayout({style_class: 'notchfolk-tabs', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
+        const tabs = new Choices({litClass: 'notchfolk-tab-lit', rowClass: 'notchfolk-tabs',
+            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
         /** The open name's width per page name, measured once (see `_syncTabs`); by name, as tabs may move. */
         this._nameWidths = new Map();
         this._remeasure = 0;
@@ -408,14 +412,14 @@ export const ExpandedView = GObject.registerClass({
             const box = new St.BoxLayout({style_class: 'notchfolk-tab-box'});
             box.add_child(glyph);
             box.add_child(nameClip);
-            const tab = new St.Button({
+            const tab = pressable(new St.Button({
                 style_class: `notchfolk-tab notchfolk-tab-${page.name}`,
                 child: box,
                 can_focus: true,
                 track_hover: true,
                 accessible_name: text,
                 y_align: Clutter.ActorAlign.CENTER,
-            });
+            }));
             // Drawn in lines; filled while its page is open (`-fill`, see `_syncTabs`).
             const entry = {page, tab, icon: tabIcon, name, nameClip, badge, gicons: [icon(iconName), icon(`${iconName}-fill`)]};
             // Its page wherever it is now: the tabs may be put in another order (`order`).
@@ -429,7 +433,7 @@ export const ExpandedView = GObject.registerClass({
                 this._syncTabIcon(entry);
                 this._onTabHover(entry);
             });
-            tabs.add_child(tab);
+            tabs.add(tab);
             return entry;
         });
         return tabs;
@@ -490,9 +494,7 @@ export const ExpandedView = GObject.registerClass({
             const available = this._pages[index].available;
             if (tab.visible !== available)
                 tab.visible = available;
-            const news = !open && Boolean(this._pages[index].hasNews);
-            if (badge.visible !== news)
-                badge.visible = news;
+            reveal(badge, !open && Boolean(this._pages[index].hasNews));
             // Measured once on the stage (styled), then kept: measuring right after the restyle below would
             // style and lay the name out in this frame. Until then the open name keeps its width. Compact tabs
             // never measure a name: no tab says its page's name.
@@ -513,9 +515,7 @@ export const ExpandedView = GObject.registerClass({
             entry.open = open;
             entry.width = width;
             if (open)
-                tab.add_style_pseudo_class('checked');
-            else
-                tab.remove_style_pseudo_class('checked');
+                this._choices.choose(tab);
             const gicon = gicons[open ? 1 : 0];
             if (tabIcon.gicon !== gicon)
                 tabIcon.gicon = gicon;

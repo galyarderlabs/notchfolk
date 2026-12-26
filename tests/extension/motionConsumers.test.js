@@ -317,3 +317,63 @@ test('Slider direct input cancels glide and destroyed timelines stop', () => {
     assert.deepEqual(emitted, [['value-changed', 0.25]]);
     assert.ok(read('src/choices.js').includes("this.connect('destroy', () => this._slide.stop())"));
 });
+
+test('Choices replace manual checked grounds without replacing Notchfolk header and page behavior', () => {
+    const expanded = read('src/expanded.js');
+    assert.ok(expanded.includes("import {Choices} from './choices.js';"));
+    assert.ok(expanded.includes('this._choices = this._buildTabs();'));
+    assert.ok(expanded.includes('this._tabsBox = this._choices.row;'));
+    assert.ok(expanded.includes('this._tabsSlot.add_child(this._choices);'));
+    assert.ok(expanded.includes('this._choices.choose(tab);'));
+    assert.ok(expanded.includes('reveal(badge,'));
+    assert.ok(expanded.includes('soundOnClick(this._recordingButton'));
+    assert.ok(expanded.includes('this._clockSlot.add_child(clock);'));
+    assert.ok(expanded.includes('this._statusSlot.add_child(status);'));
+
+    const apps = read('src/pages/apps.js');
+    assert.ok(apps.includes("import {Choices} from '../choices.js';"));
+    assert.ok(apps.includes('this._toggle = new Choices('));
+    assert.ok(apps.includes('this._toggle.choose(this._buttons.get(period));'));
+    assert.ok(apps.includes('soundOnClick(button, () => this._show(name));'));
+    assert.ok(!apps.includes('_syncButtons()'));
+
+    const shelf = read('src/pages/shelf.js');
+    assert.ok(shelf.includes('this._tabChoices = new Choices('));
+    assert.ok(shelf.includes('this._filterChoices = new Choices('));
+    assert.ok(shelf.includes('this._tabChoices.choose(this._tabButtons.get(name));'));
+    assert.ok(shelf.includes('this._filterChoices.choose(this._filterButtons.get(kind) ?? null);'));
+    assert.ok(shelf.includes('soundOnClick(button, () => this.showTab(name));'));
+    assert.ok(shelf.includes('onComplete: () => this.emit(\'helper-area-changed\')'));
+
+    const timer = read('src/pages/timer.js');
+    assert.ok(timer.includes('this._presetChoices = new Choices('));
+    assert.ok(timer.includes('this._presetChoices.choose(picked === null ? null : this._presets[picked] ?? this._custom);'));
+    assert.ok(timer.includes('soundOnClick(button, () => onClick());'));
+
+    const css = read('stylesheet.css');
+    for (const selector of ['.notchfolk-tab-lit', '.notchfolk-segment-lit', '.notchfolk-segments', '.notchfolk-timer-preset-lit'])
+        assert.ok(css.includes(selector), `${selector} styles the shared lit ground`);
+});
+
+test('page controls use shared press, tap, pop, reveal, and icon swaps while preserving Notchfolk controls', () => {
+    const contracts = new Map([
+        ['src/chat.js', ['pressable(button, {dims: true})', 'tap(run ? this._run : this._deny)']],
+        ['src/monthGrid.js', ['pressable(new St.Button({']],
+        ['src/pages/call.js', ['pressable(new St.Button({', 'swapIcon(this._mute.sign,']],
+        ['src/pages/media.js', ['pressable(new St.Button({', 'swapIcon(this._playerIcon,', '{still: audio.muted === this._muted}']],
+        ['src/pages/notifications.js', ['pressable(new St.Button({', '{dims: true}']],
+        ['src/pages/timer.js', ['pressable(new St.Button({', 'swapIcon(this._play.sign,']],
+        ['src/voice.js', ['pressable(new St.Button({', 'popIn(this._sendButton)', 'popIn(button)']],
+    ]);
+    for (const [path, tokens] of contracts) {
+        const source = read(path);
+        for (const token of tokens)
+            assert.ok(source.includes(token), `${path} includes ${token}`);
+    }
+    const chat = read('src/chat.js');
+    assert.ok(!chat.includes('scale_x: 0.92'));
+    const voice = read('src/voice.js');
+    assert.ok(voice.includes('const STILL_WORKING_S = 8;'));
+    assert.ok(voice.includes('this._closeButton = iconButton('));
+    assert.ok(voice.includes('for (const other of [this._typeButton, this._stop, this._closeButton])'));
+});

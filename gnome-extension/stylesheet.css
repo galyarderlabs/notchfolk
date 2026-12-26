@@ -526,7 +526,9 @@
 /* The open tab sits on a dark grey pill; no outlines. */
 .notchfolk-tab:hover,
 .notchfolk-tab:focus { background-color: rgba(255, 255, 255, 0.05); color: #ffffff; }
-.notchfolk-tab:checked { background-color: rgba(255, 255, 255, 0.09); }
+.notchfolk-tab-lit { border-radius: 999px; background-color: rgba(255, 255, 255, 0.09); }
+/* The chosen one's ground is a widget of its own, which slides (choices.js). */
+.notchfolk-tab:checked, .notchfolk-segment:checked { background-color: transparent !important; }
 .notchfolk-tab-box { spacing: 0; min-height: 18px; }
 /* The gap from the icon is the name's own margin, so a closed name takes no room (expanded.js). Its 17 px
  * line plus 1: every tab an even 26 px, centred to the pixel in the bar, the name on the clock's line. */
@@ -902,7 +904,12 @@
 .notchfolk-timer-more-title { font-size: 14px; font-weight: 600; }
 .notchfolk-timer-small { padding: 4px 14px; font-size: 12px; font-weight: 600; }
 .notchfolk-timer-presets { spacing: 6px; }
-.notchfolk-timer-preset:checked, .notchfolk-timer-preset:checked:hover { color: #000000; background-color: #ffffff; }
+/* Each one's grey is drawn under the lit ground, which slides over it (choices.js): these are only their words. */
+.notchfolk-timer-preset { background-color: transparent !important; box-shadow: none !important; }
+.notchfolk-timer-preset:hover { background-color: rgba(255, 255, 255, 0.066) !important; }
+.notchfolk-timer-preset:active { background-color: rgba(255, 255, 255, 0.13) !important; }
+.notchfolk-timer-preset:checked, .notchfolk-timer-preset:checked:hover { color: #000000; background-color: transparent !important; }
+.notchfolk-timer-preset-lit { border-radius: 999px; background-color: #ffffff; }
 .notchfolk-timer-columns { spacing: 8px; }
 .notchfolk-timer-more-side .notchfolk-steppers { spacing: 6px; }
 /* A row pressed as a whole ("More ›", a switch's): as tall as a stepper, lighter under the pointer or the keys. */
@@ -1495,10 +1502,10 @@
  * lit from above with a soft shadow beneath (no outline). */
 .notchfolk-segmented {
   padding: 3px;
-  spacing: 2px;
   border-radius: 999px;
   background-color: #1c1c1e;
 }
+.notchfolk-segments { spacing: 2px; }
 
 .notchfolk-segment {
   font-size: 12px;
@@ -1510,8 +1517,9 @@
 }
 
 .notchfolk-segment:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.05); }
-.notchfolk-segment:checked {
-  color: #ffffff;
+.notchfolk-segment:checked { color: #ffffff; }
+.notchfolk-segment-lit {
+  border-radius: 999px;
   background-gradient-direction: vertical;
   background-gradient-start: #4a4a4d;
   background-gradient-end: #3a3a3c;
@@ -2151,8 +2159,8 @@
   background-color: rgba(255, 255, 255, 0.14);
 }
 #notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go,
-#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go:focus,
-#notchfolkIsland.notchfolk-translucent .notchfolk-timer-preset:checked { color: #000000; background-color: #ffffff; box-shadow: none; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go:focus { color: #000000; background-color: #ffffff; box-shadow: none; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-timer-preset:checked { color: #000000; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go:hover { background-color: #e6e6e6; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go.break { background-color: #64dc82; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-start-pill.notchfolk-timer-go.break:hover { background-color: #84e59c; }
@@ -2229,7 +2237,7 @@
 /* Tabs: the open one a frosted pill. */
 #notchfolkIsland.notchfolk-translucent .notchfolk-tab:hover,
 #notchfolkIsland.notchfolk-translucent .notchfolk-tab:focus { background-color: rgba(255, 255, 255, 0.08); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-tab:checked {
+#notchfolkIsland.notchfolk-translucent .notchfolk-tab-lit {
   background-color: rgba(255, 255, 255, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -2242,7 +2250,7 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-switch { background-color: rgba(255, 255, 255, 0.22); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-timer-switch:checked .notchfolk-switch { background-color: #30d158; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment:hover { background-color: rgba(255, 255, 255, 0.08); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-segment:checked {
+#notchfolkIsland.notchfolk-translucent .notchfolk-segment-lit {
   background-gradient-direction: none;
   background-color: rgba(255, 255, 255, 0.24);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -2346,11 +2354,11 @@
 #notchfolkIsland.notchfolk-glass-mid .notchfolk-cal-today:hover,
 #notchfolkIsland.notchfolk-glass-mid .notchfolk-chat-new:hover,
 #notchfolkIsland.notchfolk-glass-mid .notchfolk-voice-action:hover { background-color: rgba(255, 255, 255, 0.17); }
-#notchfolkIsland.notchfolk-glass-mid .notchfolk-tab:checked {
+#notchfolkIsland.notchfolk-glass-mid .notchfolk-tab-lit {
   background-color: rgba(255, 255, 255, 0.13);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
-#notchfolkIsland.notchfolk-glass-mid .notchfolk-segment:checked { background-color: rgba(255, 255, 255, 0.19); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+#notchfolkIsland.notchfolk-glass-mid .notchfolk-segment-lit { background-color: rgba(255, 255, 255, 0.19); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
 
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-button:hover { background-color: rgba(255, 255, 255, 0.1); }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-button-round,
@@ -2396,11 +2404,11 @@
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-shelf-preview.thumbnail.whole { background-color: transparent; }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-tab:hover,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-tab:focus { background-color: rgba(255, 255, 255, 0.06); }
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-tab:checked { background-color: rgba(255, 255, 255, 0.1); box-shadow: none; }
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-tab-lit { background-color: rgba(255, 255, 255, 0.1); box-shadow: none; }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-segmented,
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-stepper { background-color: rgba(255, 255, 255, 0.07); }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-segment:hover { background-color: rgba(255, 255, 255, 0.06); }
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-segment:checked { background-color: rgba(255, 255, 255, 0.16); box-shadow: none; }
+#notchfolkIsland.notchfolk-glass-dark .notchfolk-segment-lit { background-color: rgba(255, 255, 255, 0.16); box-shadow: none; }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-entry { background-color: rgba(255, 255, 255, 0.08) !important; }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-entry:focus { background-color: rgba(255, 255, 255, 0.12) !important; }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-voice-entry,
@@ -3089,7 +3097,7 @@
 #notchfolkIsland.notchfolk-crystal .notchfolk-home-card { border-color: transparent; }
 #notchfolkIsland.notchfolk-crystal .notchfolk-notification-row.critical { background-color: rgba(255, 69, 58, 0.26); }
 #notchfolkIsland.notchfolk-crystal .notchfolk-notification-row.critical:hover { background-color: rgba(255, 69, 58, 0.32); }
-#notchfolkIsland.notchfolk-crystal .notchfolk-tab:checked {
+#notchfolkIsland.notchfolk-crystal .notchfolk-tab-lit {
   background-color: rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
