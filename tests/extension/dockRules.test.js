@@ -90,3 +90,36 @@ test('a colour that is not #rrggbb reads as black, an opacity out of range is he
     assert.equal(colouredLook(glass, '#ffffff', -5).fill[3], 0);
     assert.equal(colouredLook(glass, '#ffffff', NaN).fill[3], 1);
 });
+
+test('rectsOverlap detects overlapping rectangles and ignores touching edges', async () => {
+    const {rectsOverlap} = await load();
+    const dock = {x: 400, y: 1020, width: 400, height: 60};
+    assert.equal(rectsOverlap(dock, {x: 0, y: 0, width: 1920, height: 1080}), true);
+    assert.equal(rectsOverlap(dock, {x: 500, y: 1000, width: 200, height: 40}), true);
+    assert.equal(rectsOverlap(dock, {x: 0, y: 0, width: 1920, height: 1020}), false);
+    assert.equal(rectsOverlap(dock, {x: 800, y: 1020, width: 200, height: 60}), false);
+    assert.equal(rectsOverlap(dock, {x: 100, y: 100, width: 200, height: 200}), false);
+});
+
+test('shouldHideDock honours mode, overview, hover, holds and overlap', async () => {
+    const {shouldHideDock} = await load();
+    assert.equal(shouldHideDock({mode: 'off', overview: false, hovered: false, held: false, overlapped: true}), false);
+    assert.equal(shouldHideDock({mode: 'overlap', overview: false, hovered: false, held: false, overlapped: false}), false);
+    assert.equal(shouldHideDock({mode: 'overlap', overview: false, hovered: false, held: false, overlapped: true}), true);
+    assert.equal(shouldHideDock({mode: 'always', overview: false, hovered: false, held: false, overlapped: false}), true);
+    for (const override of [{overview: true}, {hovered: true}, {held: true}]) {
+        for (const mode of ['overlap', 'always']) {
+            assert.equal(shouldHideDock({mode, overview: false, hovered: false, held: false, overlapped: true, ...override}), false);
+        }
+    }
+});
+
+test('standalone dock overlap rules distinguish touching from overlap', async () => {
+    const {rectsOverlap, shouldHideDock} = await load();
+    const dock = {x: 400, y: 1020, width: 400, height: 60};
+    assert.equal(rectsOverlap(dock, {x: 500, y: 1000, width: 200, height: 40}), true);
+    assert.equal(rectsOverlap(dock, {x: 0, y: 0, width: 1920, height: 1020}), false);
+    assert.equal(shouldHideDock({mode: 'overlap', overview: false, hovered: false, held: false, overlapped: true}), true);
+    assert.equal(shouldHideDock({mode: 'overlap', overview: true, hovered: false, held: false, overlapped: true}), false);
+    assert.equal(shouldHideDock({mode: 'off', overview: false, hovered: false, held: false, overlapped: true}), false);
+});
