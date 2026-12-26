@@ -7,9 +7,9 @@ import {asset} from '@/lib/asset';
 
 /** `label`: what the icon stands for, when nothing beside it says so; without one it is decoration. */
 export function Icon({name, size = 16, style, className, label}: {name: string; size?: number; style?: CSSProperties; className?: string; label?: string}) {
-  if (name === 'notchfolk-claude' || name === 'notchfolk-openai' || name === 'notchfolk-agy')
+  if (name === 'notchfolk-claude' || name === 'notchfolk-openai' || name === 'notchfolk-agy' || name === 'notchfolk-mistral' || name === 'notchfolk-hermes')
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={asset(`/icons/${name}.svg`)} width={size} height={size} alt={label ?? ''} style={{display: 'block', ...style}} className={className} />;
+    return <img src={asset(`/icons/${name}.${name === 'notchfolk-hermes' ? 'png' : 'svg'}`)} width={size} height={size} alt={label ?? ''} style={{display: 'block', objectFit: 'contain', ...style}} className={className} />;
   const url = `url(${asset(`/icons/${name}.svg`)})`;
   return (
     <span

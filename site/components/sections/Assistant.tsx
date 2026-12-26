@@ -21,10 +21,10 @@ const AIS = [
   {name: 'Claude Code', icon: 'notchfolk-claude'},
   {name: 'Codex', icon: 'notchfolk-openai'},
   {name: 'Grok', icon: 'notchfolk-grok'},
-  {name: 'Hermes', icon: 'notchfolk-sparkle-symbolic'},
+  {name: 'Hermes', icon: 'notchfolk-hermes'},
   {name: 'Oh My Pi', icon: 'notchfolk-pi'},
   {name: 'opencode', icon: 'notchfolk-opencode'},
-  {name: 'Mistral Vibe', icon: 'notchfolk-terminal-symbolic'},
+  {name: 'Mistral Vibe', icon: 'notchfolk-mistral'},
   {name: 'Antigravity', icon: 'notchfolk-agy'},
 ];
 
