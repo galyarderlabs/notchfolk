@@ -86,13 +86,13 @@ its user-facing flow is complete.
   calendars with meeting links, reminders, calorie entries, water, prayer
   schedule/location, media (players, lyrics, seek, controls), focus state and
   controls, app usage, system state, AI router stats, AI plan usage, the file
-  shelf, clipboard history by search, and opening HTTP(S) URLs through the
+  shelf, clipboard history by search, notification reads, and opening HTTP(S) URLs through the
   desktop portal. Date-filtered calendar, calorie and water reads, per-client
   key generation (Settings → MCP and `notchfolk-mcp-keygen`), and a Cloudflare
   tunnel (`notchfolk-mcp-tunnel`, with automatic DNS setup) are implemented.
 - None of this expanded surface is live-verified yet against a real session
   bus or an external MCP client; that acceptance run remains open, as do
-  notifications, calls, and other desktop actions outside the tool list.
+  notification dismissal, calls, and other desktop actions outside the tool list.
 
 ## Remaining gaps against the target
 

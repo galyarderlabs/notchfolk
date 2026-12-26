@@ -2,8 +2,8 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// The Shell-side proxy for the three notchfolkd methods the MCP tools need, against a stub
-// exporter and daemon: `gjs -m tests/extension/shellProxy.gjs.js`.
+// The Shell-side proxy for the MCP tools, against a stub exporter, daemon and notification center:
+// `gjs -m tests/extension/shellProxy.gjs.js`.
 
 import Gio from 'gi://Gio';
 
@@ -42,13 +42,11 @@ const daemon = {
     },
 };
 
-const proxy = new ShellProxy(daemon, bus);
+const center = {notifications: [], dnd: false};
+const proxy = new ShellProxy(daemon, () => center, bus);
 check('exported once, on the given bus and path',
     exported.map(({connection, path}) => [connection === bus, path]), [[true, '/io/galyarderlabs/notchfolk/Shell']]);
 check('the exported implementation is the proxy itself', exported[0].impl === proxy, true);
-check('a proxy with the three methods',
-    ['GetAppStats', 'SearchClipboard', 'GetClipboardText'].every(name => typeof proxy[name] === 'function'),
-    true);
 
 daemon.answers = {GetStats: {result: ['{"today":[]}']}};
 check('app stats as notchfolkd wrote them', await proxy.GetAppStats(), '{"today":[]}');
@@ -76,6 +74,30 @@ try {
     silent = e.message;
 }
 check('silence named as such', silent, 'notchfolkd did not answer');
+
+const datetime = {to_unix: () => 100};
+center.notifications = [
+    {source: {title: 'Mail'}, title: 'Read', acknowledged: true, urgency: 1, datetime},
+    {source: {title: 'Chat'}, title: 'Ping', body: '<b>Hello</b>', useBodyMarkup: true,
+        acknowledged: false, urgency: 3, datetime},
+    {source: {title: 'Mail'}, title: 'New message', body: 'x'.repeat(1100), acknowledged: false, urgency: 1, datetime},
+];
+center.dnd = true;
+check('unread filter before the list limit, with plain body text', JSON.parse(proxy.ListNotifications(1, true)), [
+    {app: 'Chat', title: 'Ping', body: 'Hello', timestamp_ms: 100000, unread: true, urgency: 'critical'},
+]);
+const listed = JSON.parse(proxy.ListNotifications(3, false));
+check('all notifications in the center order', listed.map(item => item.title), ['Read', 'Ping', 'New message']);
+check('long body limited', listed[2].body.length, 1000);
+center.notifications[2].body = 'x'.repeat(999) + '😀';
+check('body preview avoids cutting a character in half', JSON.parse(proxy.ListNotifications(3, false))[2].body,
+    'x'.repeat(999));
+check('summary counts without notification text', JSON.parse(proxy.GetNotificationSummary()), {
+    total: 3, unread: 2, critical_unread: 1, do_not_disturb: true,
+    by_app: [{app: 'Mail', total: 2, unread: 1}, {app: 'Chat', total: 1, unread: 1}],
+});
+check('reading leaves the notifications as they were', center.notifications.map(item => item.acknowledged),
+    [true, false, false]);
 
 proxy.destroy();
 check('unexported what it exported', bus.unexported, true);

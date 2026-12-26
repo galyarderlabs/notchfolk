@@ -11,6 +11,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
+export {plainBody} from './notificationRules.js';
+
 /** GNOME's calendar reminders, whose window Notchfolk's own event alerts stand in for: Evolution's, and since
  * GNOME 51 the shell's calendar server's own, with the same ids. */
 const CALENDAR_REMINDERS = ['org.gnome.Evolution-alarm-notify', 'org.gnome.Shell.CalendarServer'];
@@ -258,21 +260,6 @@ export class NotificationCenter extends Signals.EventEmitter {
         if (this._blocking)
             this._unblockBanners();
     }
-}
-
-/** Plain text of a notification body that may contain Pango markup. */
-export function plainBody(notification) {
-    const body = notification.body ?? '';
-    if (!notification.useBodyMarkup)
-        return body;
-    // Only <b>, <i> and <u> are tags, as GNOME reads them: "Ann <ann@example.com>" keeps its address.
-    return body
-        .replace(/<\/?[biu]>/g, '')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&apos;/g, "'")
-        .replace(/&amp;/g, '&');
 }
 
 /** The notification's icon, falling back to its app's. */
