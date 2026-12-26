@@ -36,7 +36,8 @@ const SOFTWARE = {
 
 export default function Page() {
   return (
-    <NotchfolkProvider>
+    // The demo island greets first, as the product does on load.
+    <NotchfolkProvider init={{presentation: 'hello'}}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(SOFTWARE).replace(/</g, '\\u003c')}} />
       <Sea />
       <Nav />

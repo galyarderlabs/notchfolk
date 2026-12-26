@@ -77,10 +77,10 @@
 .notchfolk-peek-level-text { font-size: 12px; font-weight: 600; min-width: 30px; text-align: right; }
 
 /* Header and tabs */
-.notchfolk-header { height: 46px; display: flex; align-items: center; gap: 10px; padding: 4px 18px 0; flex: none; }
-.notchfolk-tabs { display: flex; gap: 5px; flex: 1; min-width: 0; justify-content: safe center; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.notchfolk-header { height: 46px; display: flex; align-items: center; gap: 6px; padding: 4px 18px 0; flex: none; }
+.notchfolk-tabs { display: flex; gap: 2px; flex: 1; min-width: 0; justify-content: safe center; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .notchfolk-tabs::-webkit-scrollbar { display: none; }
-.notchfolk-tab { position: relative; padding: 6px 9px; border-radius: 999px; display: inline-flex; align-items: center; flex: none; transition: background-color 150ms; color: #fff; }
+.notchfolk-tab { position: relative; padding: 6px 4px; border-radius: 999px; display: inline-flex; align-items: center; flex: none; transition: background-color 150ms; color: #fff; }
 .notchfolk-tab > span:first-child { opacity: 0.72; transition: opacity 150ms; display: inline-flex; }
 .notchfolk-tab:hover { background-color: rgba(255, 255, 255, 0.05); }
 .notchfolk-tab:hover > span:first-child { opacity: 0.92; }
@@ -263,6 +263,9 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 @keyframes notchfolk-shake { 0% { transform: translateX(0); } 22% { transform: translateX(-3px); } 52% { transform: translateX(3px); } 78% { transform: translateX(-2px); } 100% { transform: translateX(0); } }
 @keyframes notchfolk-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-5px); } 70% { transform: translateY(0) scaleY(0.94); } 100% { transform: none; } }
 @keyframes notchfolk-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* The greeting's letters, written one after the other (hello.js: 480ms each, 200ms apart). */
+@keyframes notchfolk-hello-write { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+.notchfolk-hello-letter { animation: notchfolk-hello-write 480ms ease-out both; }
 @keyframes notchfolk-breath { from { opacity: 1; } to { opacity: 0.43; } }
 @keyframes notchfolk-dot { from { transform: scale(1); opacity: 0.43; } to { transform: scale(1.35); opacity: 1; } }
 @keyframes notchfolk-sweep { from { background-position: -40% 0; } to { background-position: 140% 0; } }
@@ -273,12 +276,12 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 /* Phone width: the island fills the screen at 1:1, so its type stays real size. The header is
    one row in its original position — clock, the essential icons, status — because the full
    feature set is simply too much to show on a phone: the rest appears only when the more
-   button is tapped (Expanded.tsx). Date, pin, gear and bars give up their room to the icons;
+   button is tapped (Expanded.tsx). Date, gear and bars give up their room to the icons;
    desktop keeps all of it. */
 .notchfolk-narrow .notchfolk-header { height: 46px; padding: 4px 14px 0; gap: 8px; }
 .notchfolk-narrow .notchfolk-tabs { justify-content: center; gap: 5px; padding: 2px; overflow: visible; }
 .notchfolk-narrow .notchfolk-tab { padding: 7px 8px; }
-.notchfolk-narrow .notchfolk-header-date, .notchfolk-narrow .notchfolk-header-pin,
+.notchfolk-narrow .notchfolk-header-date,
 .notchfolk-narrow .notchfolk-header-gear, .notchfolk-narrow .notchfolk-header-bars { display: none; }
 .notchfolk-narrow .notchfolk-header-status { gap: 8px; }
 .notchfolk-narrow .notchfolk-header-time { font-size: 13.5px; }
@@ -305,7 +308,7 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 .notchfolk-framed .notchfolk-tabs { justify-content: center; gap: 8px; padding: 2px; overflow: visible; }
 .notchfolk-framed .notchfolk-tab { padding: 7px 9px; }
 .notchfolk-framed .notchfolk-tab svg { width: 15px; height: 15px; }
-.notchfolk-framed .notchfolk-header-date, .notchfolk-framed .notchfolk-header-pin,
+.notchfolk-framed .notchfolk-header-date,
 .notchfolk-framed .notchfolk-header-gear, .notchfolk-framed .notchfolk-header-bars { display: none; }
 .notchfolk-framed .notchfolk-header-status { gap: 8px; }
 

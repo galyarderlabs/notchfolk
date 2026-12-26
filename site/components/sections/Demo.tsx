@@ -59,6 +59,10 @@ export function Demo() {
             className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${showClockDate ? 'btn-light' : 'btn-dark'}`}>
             <Icon name="notchfolk-clock-symbolic" size={14} /> Clock &amp; date
           </button>
+          <button type="button" onClick={() => act(s => s.set({presentation: 'hello'}))}
+            className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
+            <Icon name="notchfolk-hello" size={14} /> Hello
+          </button>
         </div>
       </Reveal>
       {more && <div className="panel swap mt-5 p-5 sm:p-7"><Controls /></div>}

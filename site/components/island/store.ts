@@ -9,7 +9,7 @@ import {CLIPS, FILES, NOTIFICATIONS, REMINDERS, TRACKS, type CalEvent, type Clip
   type Notification, type Reminder} from './data';
 import type {ColorName, ShapeName} from '@/lib/bot';
 
-export type Presentation = 'compact' | 'peek' | 'expanded' | 'voice';
+export type Presentation = 'hello' | 'compact' | 'peek' | 'expanded' | 'voice';
 export type Tab = 'call' | 'home' | 'music' | 'notifications' | 'focus' | 'reminders' | 'shelf' | 'terminal' | 'calendar' | 'calories' | 'water' | 'prayer' | 'weather' | 'usage' | 'router' | 'apps' | 'phone' | 'devices' | 'vitals' | 'camera';
 export const TAB_ORDER: Tab[] = ['call', 'home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'terminal', 'calendar', 'calories', 'water', 'prayer', 'weather', 'usage', 'router', 'apps', 'phone', 'devices', 'vitals', 'camera'];
 
