@@ -78,8 +78,6 @@ const POINTER_POLL_MS = 33;
 const COMPACT_STATUSES = ['timer', 'calls', 'notifications', 'phone', 'router', 'privacy'];
 /** The music bars' opacity while the song is paused. */
 const PAUSED_OPACITY = 110;
-/** How much narrower than the last line a karaoke line may make the island, in CSS px. */
-const KARAOKE_SHRINK_SLACK = 48;
 /** The song's title and artist in the clock's and the date's places are cut short past this many CSS px. */
 const SONG_TITLE_MAX = 200;
 /** How often the karaoke looks again while no next line is timed (a pause, or a song's end). */
@@ -209,10 +207,11 @@ export const CompactView = GObject.registerClass({
         // The karaoke line: the sung line in the assistant's centre while it plays, and the
         // assistant's own click - nothing the mode shows costs the assistant its home.
         this._karaokeText = label('', 'notchfolk-compact-karaoke');
-        this._karaokeText.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        this._karaokeText.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        this._karaokeText.clutter_text.line_alignment = Pango.Alignment.CENTER;
         this._karaokeButton = new St.Button({style_class: 'notchfolk-compact-karaoke-button', child: this._karaokeText,
             can_focus: true, visible: false, accessible_name: 'The line being sung',
-            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
+            x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._assistantButton = new St.Button({style_class: 'notchfolk-compact-assistant-button', child: this._assistant,
             can_focus: true, track_hover: true, accessible_name: 'AI assistant', y_align: Clutter.ActorAlign.CENTER});
         soundOnClick(this._assistantButton, () => {
@@ -402,39 +401,26 @@ export const CompactView = GObject.registerClass({
                 this._row.remove_style_class_name('notchfolk-compact-clock-only');
         }
         const outerGap = px(clockOnly ? 4 : 12);
-        // The karaoke line takes exactly the width of the line being sung: the island narrows and
-        // widens with each line, so the wave stays at the notch's right edge and the line shows
-        // whole. The button is measured, not its label: its own padding is part of the row's slot.
-        // Only a line wider than the screen has room for is cut; the cover and the wave keep their corners.
-        const sides = leftWidth + rightWidth + 4 * outerGap + Math.abs(leftWidth - rightWidth);
-        const room = this._screenWidth ? this._screenWidth - sides - 2 * px(24) : Infinity;
-        // The island's width follows the line, within a band: a line much shorter than the last one
-        // is drawn in the room the last one took, so the notch does not pump on every short line.
-        // An empty current line leaves karaoke, restoring the normal layout instead.
-        const lineWidth = this._karaokeButton.get_preferred_width(-1)[1];
-        const floor = px(60);
-        if (this._karaokeActive && lineWidth > floor) {
-            const held = this._karaokeHeld ?? lineWidth;
-            this._karaokeHeld = Math.max(lineWidth, Math.min(held, lineWidth + px(KARAOKE_SHRINK_SLACK)));
-        }
-        const centre = this._karaokeActive
-            ? Math.min(Math.max(this._karaokeHeld ?? lineWidth, floor), Math.max(floor, room))
-            : px(size.center);
-        // The sides take their natural width. Their imbalance keeps the assistant (or the karaoke
-        // line) in the notch's middle; split evenly between the two end pads, it also leaves both
-        // ends of the notch as full as each other instead of one dead wing — the pads weigh the
-        // same on both sides, so whatever is in the centre stays centred.
         const imbalance = Math.abs(leftWidth - rightWidth);
-        this._rowPad.width = Math.ceil(imbalance / 2);
-        this._rowEndPad.width = imbalance - this._rowPad.width;
-        // No row padding anymore: the cover and the bars sit at the notch's ends, and only the pads
-        // that balance the sides sit between them and the edge. The row's four gaps: pad, side,
-        // centre, side, pad.
+        const sides = 4 * outerGap + leftWidth + rightWidth + imbalance;
+        // In karaoke the cover and wave keep their edge insets. Balance the centre with space
+        // inside the narrower side, so that space cannot push either sign away from its edge.
+        this._left.margin_right = this._karaokeActive ? Math.max(0, rightWidth - leftWidth) : 0;
+        this._right.margin_left = this._karaokeActive ? Math.max(0, leftWidth - rightWidth) : 0;
+        this._rowPad.width = this._karaokeActive ? 0 : Math.ceil(imbalance / 2);
+        this._rowEndPad.width = this._karaokeActive ? 0 : imbalance - this._rowPad.width;
         // Keep the row clear of the right-aligned capsules and leave a gap after the row.
         const extra = this.splitWidth ? this.splitWidth + px(12) : 0;
-        this._row.margin_right = extra;
-        return Math.ceil(4 * outerGap + leftWidth + rightWidth +
-            this._rowPad.width + this._rowEndPad.width + centre) + extra;
+        const room = this._screenWidth ? Math.max(0, this._screenWidth - sides - extra - 2 * px(24)) : Infinity;
+        const centre = this._karaokeActive
+            ? Math.min(this._karaokeButton.get_preferred_width(-1)[1], room)
+            : px(size.center);
+        const bodyWidth = Math.ceil(sides + centre);
+        // BinLayout otherwise gives the expanding karaoke row the capsule strip as well.
+        this._row.x_align = this._karaokeActive ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
+        this._row.width = this._karaokeActive ? bodyWidth : -1;
+        this._row.margin_right = this._karaokeActive ? 0 : extra;
+        return bodyWidth + extra;
     }
 
     /** The display's width in stage pixels: the most a karaoke line may take. */
@@ -859,10 +845,9 @@ export const CompactView = GObject.registerClass({
         // in their corners. Anything else leaves the closed island as it is.
         const lyrics = this._daemon.state.lyrics;
         this._karaokeLines = lyrics?.status === 'synced' ? lyrics.lines ?? [] : [];
-        // A new song measures its own lines: the held width starts empty.
-        if (lyrics !== this._karaokeMeasuredFor) {
-            this._karaokeMeasuredFor = lyrics;
-            this._karaokeHeld = 0;
+        // A new song re-shows its first line even if it matches the previous song's last one.
+        if (lyrics !== this._karaokeShownFor) {
+            this._karaokeShownFor = lyrics;
             this._karaokeShown = undefined;
         }
         this._karaokeWanted = !this._isServiceDown && playing && this._karaokeLines.some(line => line.text)
@@ -1068,8 +1053,7 @@ export const CompactView = GObject.registerClass({
             this._queueWidthChanged();
     }
 
-    /** The line being sung, in the karaoke's centre; its own cadence while it plays, for a
-     * line changes many times a minute. The fade between lines is the island's own ease. */
+    /** Show the line being sung now and schedule the next change at the lyric's own timing. */
     _tickKaraoke() {
         if (!this._karaokeWanted) {
             this._setKaraokeActive(false);

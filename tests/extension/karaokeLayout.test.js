@@ -17,7 +17,7 @@ function method(source, signature) {
     return source.slice(start, end + 6);
 }
 
-test('the same lyrics publication keeps its held width and shown line', () => {
+test('the same lyrics publication keeps its shown line', () => {
     const start = compact.indexOf('        const lyrics = this._daemon.state.lyrics;');
     assert.notEqual(start, -1);
     const ends = ['        this._karaokeActive =', '        this._karaokeWanted =']
@@ -26,20 +26,16 @@ test('the same lyrics publication keeps its held width and shown line', () => {
     assert.ok(Number.isFinite(end));
     const measure = runInNewContext(`({measure() {${compact.slice(start, end)}}})`).measure;
     const lyrics = {track: 'one', status: 'synced', lines: [{text: 'line'}]};
-    const view = {_daemon: {state: {lyrics}}, _karaokeHeld: 120, _karaokeShown: 'line'};
+    const view = {_daemon: {state: {lyrics}}, _karaokeShown: 'line'};
 
     measure.call(view);
-    assert.equal(view._karaokeHeld, 0);
     assert.equal(view._karaokeShown, undefined);
-    view._karaokeHeld = 240;
     view._karaokeShown = 'line';
     measure.call(view);
-    assert.equal(view._karaokeHeld, 240);
     assert.equal(view._karaokeShown, 'line');
 
     view._daemon.state.lyrics = {...lyrics};
     measure.call(view);
-    assert.equal(view._karaokeHeld, 0);
     assert.equal(view._karaokeShown, undefined);
 });
 
