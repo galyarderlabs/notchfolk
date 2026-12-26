@@ -90,3 +90,77 @@ test('a colour that is not #rrggbb reads as black, an opacity out of range is he
     assert.equal(colouredLook(glass, '#ffffff', -5).fill[3], 0);
     assert.equal(colouredLook(glass, '#ffffff', NaN).fill[3], 1);
 });
+
+test('dockStep keeps off, overview, and held docks shown', async () => {
+    const {DOCK_SHOWN, dockStep} = await load();
+    const input = {mode: 'always', overview: false, held: false, fullscreen: false, busy: false,
+        pressed: false, dragging: false, at: null, used: false, gap: Infinity};
+    assert.equal(dockStep({...DOCK_SHOWN}, 0, input).shown, false);
+    assert.equal(dockStep({...DOCK_SHOWN}, 0, {...input, mode: 'off'}).shown, true);
+    assert.equal(dockStep({...DOCK_SHOWN}, 0, {...input, overview: true}).shown, true);
+    assert.equal(dockStep({...DOCK_SHOWN}, 0, {...input, held: true}).shown, true);
+});
+
+test('dockStep waits 300 ms after leaving, or 100 ms after use', async () => {
+    const {DOCK_SHOWN, dockStep} = await load();
+    const input = {mode: 'always', overview: false, held: false, fullscreen: false, busy: false,
+        pressed: false, dragging: false, at: null, used: false, gap: Infinity};
+    const over = {...DOCK_SHOWN, over: true};
+    const left = dockStep(over, 0, input);
+    assert.equal(left.shown, true);
+    assert.equal(left.next, 300);
+    assert.equal(dockStep(left, 299, input).shown, true);
+    assert.equal(dockStep(left, 300, input).shown, false);
+    const used = dockStep(over, 0, {...input, used: true});
+    assert.equal(used.next, 100);
+    assert.equal(dockStep(used, 99, input).shown, true);
+    assert.equal(dockStep(used, 100, input).shown, false);
+});
+
+test('dockStep requires a stationary pointer, or 300 ms for a drag', async () => {
+    const {DOCK_SHOWN, dockStep} = await load();
+    const input = {mode: 'always', overview: false, held: false, fullscreen: false, busy: false,
+        pressed: false, dragging: false, at: null, used: false, gap: Infinity};
+    const hidden = dockStep({...DOCK_SHOWN}, 0, input);
+    let mind = dockStep(hidden, 0, {...input, at: 100});
+    assert.equal(mind.next, 120);
+    mind = dockStep(mind, 50, {...input, at: 50});
+    assert.equal(mind.next, 170);
+    assert.equal(dockStep(mind, 169, {...input, at: 50}).shown, false);
+    assert.equal(dockStep(mind, 170, {...input, at: 50}).shown, true);
+    const drag = dockStep(hidden, 0, {...input, at: 100, dragging: true});
+    assert.equal(drag.next, 300);
+    assert.equal(dockStep(drag, 299, {...input, at: 100, dragging: true}).shown, false);
+    assert.equal(dockStep(drag, 300, {...input, at: 100, dragging: true}).shown, true);
+    assert.equal(dockStep(hidden, 120, {...input, at: 100, pressed: true}).shown, false);
+    assert.equal(dockStep(hidden, 120, {...input, at: 100, busy: true}).shown, false);
+});
+
+test('dockStep waits 250 ms before accepting a clear gap', async () => {
+    const {DOCK_SHOWN, dockStep} = await load();
+    const input = {mode: 'overlap', overview: false, held: false, fullscreen: false, busy: false,
+        pressed: false, dragging: false, at: null, used: false, gap: 20};
+    const covered = {...DOCK_SHOWN, shown: false, covered: true};
+    const clearing = dockStep(covered, 0, input);
+    assert.equal(clearing.covered, true);
+    assert.equal(clearing.next, 250);
+    assert.equal(dockStep(clearing, 249, input).covered, true);
+    assert.equal(dockStep(clearing, 250, input).covered, false);
+});
+
+test('dockStep debounces overlap, honors overrides, and schedules decisions', async () => {
+    const {DOCK_SHOWN, dockStep, gapBetween} = await load();
+    let mind = {...DOCK_SHOWN};
+    const input = {mode: 'overlap', overview: false, held: false, fullscreen: false, busy: false,
+        pressed: false, dragging: false, at: null, used: false, gap: -1};
+    mind = dockStep(mind, 0, input);
+    assert.equal(mind.covered, false);
+    mind = dockStep(mind, 50, input);
+    assert.equal(mind.covered, false);
+    mind = dockStep(mind, 100, input);
+    assert.equal(mind.covered, true);
+    assert.equal(dockStep(mind, 100, {...input, overview: true}).shown, true);
+    assert.equal(dockStep(mind, 100, {...input, fullscreen: true, at: 100}).over, false);
+    assert.equal(gapBetween({x: 0, y: 0, width: 10, height: 10}, {x: 15, y: 0, width: 5, height: 5}), 5);
+    assert.equal(gapBetween({x: 0, y: 0, width: 10, height: 10}, {x: 5, y: 0, width: 5, height: 5}), -5);
+});

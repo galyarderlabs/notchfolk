@@ -5,6 +5,7 @@
 // Home's pure card and display rules; no GNOME is needed.
 
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
 import {CARD_PAGES, DEFAULT_HOME_CARDS, EDGE, GAP, ONE_ROW_CARDS, SIDE_ROOM, SIZES, balancedRows, cardWidths,
@@ -40,6 +41,24 @@ test('eligible cards follow tab order; Music and Calendar are wider', () => {
     assert.deepEqual(cardWidths('calendar', true), [180, 196]);
     assert.deepEqual(cardWidths('vitals', true), [168, 188]);
     assert.equal(rowWidth(['music', 'focus', 'calendar']), 20 + 224 + 8 + 152 + 8 + 164 + 20);
+});
+
+test('Vitals tile widths are opt-in and Home layout threads the selected look', () => {
+    assert.deepEqual(cardWidths('vitals'), [152, 168]);
+    assert.deepEqual(cardWidths('vitals', false, 'bars'), [152, 168]);
+    assert.deepEqual(cardWidths('vitals', false, 'tiles'), [176, 188]);
+    assert.deepEqual(cardWidths('vitals', true), [168, 188]);
+    assert.deepEqual(cardWidths('vitals', true, 'tiles'), [200, 208]);
+    assert.deepEqual(cardWidths('focus', false, 'tiles'), [152, 168]);
+    assert.equal(rowWidth(['vitals']), 192);
+    assert.equal(rowWidth(['vitals'], false, false, 'tiles'), 216);
+    assert.equal(rowWidth(['vitals'], false, true, 'tiles'), 228);
+    assert.equal(rowWidth(['vitals'], true, false, 'tiles'), 240);
+    assert.equal(rowWidth(['vitals'], true, true, 'tiles'), 248);
+    assert.deepEqual(homeLayout({pages: ['vitals'], monitor: 224}).cards, ['vitals']);
+    assert.deepEqual(homeLayout({pages: ['vitals'], monitor: 224, vitalsLook: 'tiles'}).cards, []);
+    assert.deepEqual(homeLayout({pages: ['vitals'], monitor: 240, large: true}).cards, ['vitals']);
+    assert.deepEqual(homeLayout({pages: ['vitals'], monitor: 240, large: true, vitalsLook: 'tiles'}).cards, []);
 });
 
 test('on every display, scale and zoom with room for a whole card, it fits even and in order', () => {
@@ -212,4 +231,15 @@ test('cards are left out, whole and from the end, only when rows would pass the 
     assert.equal(homeLayout({pages: NINE, monitor: 800, shoulder: SHOULDER, height: 600 / 2 - 68}).cards.length, 3);
     assert.equal(homeLayout({pages: NINE, monitor: 1024, shoulder: SHOULDER, height: 768 / 2 - 68}).cards.length, 9);
     assert.equal(homeLayout({pages: NINE, monitor: 1280, shoulder: SHOULDER, height: 800 / 2 - 68}).cards.length, 9);
+});
+
+test('Home counts and reminder checks use the final first-line alignment', () => {
+    const read = path => readFileSync(new URL(`../../gnome-extension/${path}`, import.meta.url), 'utf8');
+    const home = read('src/pages/home.js');
+    assert.ok(home.includes("const count = label('', 'notchfolk-home-count notchfolk-home-count-reminders', {y_align: Clutter.ActorAlign.START});"));
+    assert.ok(home.includes("const count = label('', 'notchfolk-home-count notchfolk-home-count-news', {y_align: Clutter.ActorAlign.START});"));
+    assert.ok(home.includes('check.translation_y = px(-2);'));
+    const css = read('stylesheet.css');
+    assert.ok(css.includes('.notchfolk-reminder .notchfolk-reminder-check { margin-top: 2px; }'));
+    assert.ok(!css.includes('.notchfolk-home-reminder .notchfolk-reminder-check { margin-top: 1px; }'));
 });

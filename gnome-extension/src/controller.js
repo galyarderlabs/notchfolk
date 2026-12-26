@@ -45,6 +45,7 @@ import {refreshClocks} from './wallClock.js';
 import {initSounds, islandSound} from './sounds.js';
 import {NotificationCenter} from './notifications.js';
 import {OverviewBlur} from './overviewBlur.js';
+import {OtherBars} from './otherBars.js';
 import {PrivacyMonitor} from './privacy.js';
 import {PeekView} from './peek.js';
 import {PREVIEWED_KEYS, previewTarget} from './previewMap.js';
@@ -58,6 +59,7 @@ import {isShelfCopy, saveToDownloads, showInFiles} from './downloads.js';
 import * as Theme from './theme.js';
 import {GREETING, InstalledApps, UNDO_MS, VoiceView, stopUnit, actionTypes, aiSettings, openSetUp, openSignIn, runActions, signInHint, stopPending, voiceContext} from './voice.js';
 import {autoHide, blendsIntoBar, fullscreenTakes, revealBand, restsAsTab} from './visibilityRules.js';
+import {requiredMetrics, vitalsConfig} from './vitalsConfig.js';
 import {TextWriter} from './writer.js';
 import {setCoversShown} from './widgets.js';
 
@@ -493,8 +495,9 @@ export class Controller {
 
     // The bar and all views are ready; connect the larger views to the island.
     _buildIsland() {
+        this._otherBars = new OtherBars();
         this._barItems = new BarItems(this._settings, this._topBar, this);
-        this._barItems.connect('settings-requested', () => this._extension.openPreferences());
+        this._barItems.connect('settings-requested', () => this._openSettings());
         this._barItems.connect('assistant-requested', () => this._onVoiceKey());
         this._dock = new Dock(this._settings, this._extension.uuid);
         this._shelf = this._expanded.pageNamed('shelf');
@@ -753,7 +756,7 @@ export class Controller {
             page.connect('request-keyboard', (_page, wanted) => this._setKeyboard(wanted));
             page.connect('settings-requested', () => {
                 this.collapse();
-                this._extension.openPreferences();
+                this._openSettings();
             });
             page.connect('request-close', () => this.collapse());
             page.connect('cold', () => this._scheduleWarm());
@@ -825,9 +828,19 @@ export class Controller {
         // Settings open in their own window; the island gets out of its way.
         expanded.connect('settings-requested', () => {
             this.collapse();
-            this._extension.openPreferences();
+            this._openSettings();
         });
         return expanded;
+    }
+
+    _openSettings() {
+        const open = global.display.list_all_windows()
+            .find(window => window.get_wm_class() === 'org.gnome.Shell.Extensions' &&
+                window.get_title() === this._extension.metadata.name);
+        if (open)
+            Main.activateWindow(open);
+        else
+            this._extension.openPreferences();
     }
 
     _captureAtRest(tries = CAPTURE_TRIES) {
@@ -1025,7 +1038,8 @@ export class Controller {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncEventAlerts()));
         for (const key of ['hidden-pages', 'world-clocks', 'app-usage', 'devices-page', 'phone-page', 'weather-enabled', 'open-size'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncPages()));
-        for (const key of ['home-cards', 'vitals-closed-island', 'vitals-sample-seconds'])
+        for (const key of ['home-cards', 'vitals-closed-island', 'vitals-sample-seconds', 'vitals-card-look', 'vitals-fan',
+            'vitals-cpu', 'vitals-gpu', 'vitals-memory', 'vitals-network'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncVitals()));
         this._settingsChanged.push(this._settings.connect('changed::page-order', () => {
             this._expanded.order = this._tabOrder();
@@ -1350,6 +1364,12 @@ export class Controller {
                 this._island.settle();
         }
         this._syncScanout();
+    }
+
+    _syncOtherBars() {
+        this._otherBars.places = [{compact: this._compact, monitor: this._monitor}, ...this._mirrors.filter(mirror => mirror.shown)]
+            .filter(({monitor}) => monitor && !this._isOnBar(monitor))
+            .map(({compact, monitor}) => ({monitor, width: this._footprint(compact, false)}));
     }
 
     /** With the island on every display (Settings), a copy of it on each (see mirror.js); the one on the island's
@@ -1992,7 +2012,7 @@ export class Controller {
         this._shelfHelper.dragDistance = this._settings.get_int('shelf-drag-distance');
     }
 
-    _vitalsSamplingNeeded() {
+    _vitalsConsumers() {
         const expandedShown = this._presentation === 'expanded' && this._island?.visible && this._island?.mapped;
         const page = this._expanded?.pageNamed('vitals');
         const home = this._expanded?.pageNamed('home');
@@ -2003,16 +2023,32 @@ export class Controller {
             this._compact?.visible && this._compact?.mapped;
         const mirrorClosed = this._mirrors.some(mirror => mirror.shown && !this._mirrorShowsAlert(mirror) &&
             mirror.island.visible && mirror.island.mapped && mirror.compact.visible && mirror.compact.mapped);
-        return Boolean(pageNeeded || homeNeeded || (closedWanted && (primaryClosed || mirrorClosed)));
+        let homeLook = null;
+        if (homeNeeded)
+            homeLook = this._settings.get_string('vitals-card-look') === 'tiles' ? 'tiles' : 'bars';
+        let closed = 'none';
+        if (closedWanted && (primaryClosed || mirrorClosed))
+            closed = this._settings.get_string('vitals-closed-island');
+        return {page: Boolean(pageNeeded), home: homeLook, closed};
     }
 
     _syncVitals(force = false) {
         if (this._destroying || !this._settings || !this._expanded || !this._daemon)
             return;
-        const enabled = this._vitalsSamplingNeeded();
-        const chosen = this._settings.get_int('vitals-sample-seconds');
-        const interval = [1, 2, 5, 10].includes(chosen) ? chosen : 2;
-        const config = JSON.stringify({enabled, interval_seconds: interval});
+        const flags = {
+            cpu: this._settings.get_boolean('vitals-cpu'),
+            gpu: this._settings.get_boolean('vitals-gpu'),
+            memory: this._settings.get_boolean('vitals-memory'),
+            network: this._settings.get_boolean('vitals-network'),
+        };
+        const fan = this._settings.get_boolean('vitals-fan');
+        const metrics = requiredMetrics({...this._vitalsConsumers(), flags, fan});
+        const enabled = metrics.length > 0;
+        const config = vitalsConfig({
+            enabled,
+            intervalSeconds: this._settings.get_int('vitals-sample-seconds'),
+            metrics,
+        });
         if (!force && config === this._vitalsConfig)
             return;
         this._vitalsConfig = config;
@@ -2022,7 +2058,7 @@ export class Controller {
     _stopVitalsSampling() {
         this._vitalsConfig = null;
         this._daemon?.attemptQuietly('vitals', 'SetConfig',
-            JSON.stringify({enabled: false, interval_seconds: 2}));
+            vitalsConfig({enabled: false, intervalSeconds: 2, metrics: []}));
     }
 
     /** Times the app in front while the Apps page's switch is on; clears when asked. */
@@ -2132,7 +2168,7 @@ export class Controller {
             const told = this._settings.get_strv('agents-announced');
             if (!told.includes(provider)) {
                 this._settings.set_strv('agents-announced', [...told, provider]);
-                this._post(Alerts.agentConnected(provider, this._botLook, () => this._extension.openPreferences()));
+                this._post(Alerts.agentConnected(provider, this._botLook, () => this._openSettings()));
             }
             return;
         }
@@ -2286,6 +2322,7 @@ export class Controller {
                 : this._footprint(this._compact);
             this._topBar.reserveWidth(span);
         }
+        this._syncOtherBars();
         this._island.morph(size, view);
         this._expanded.setActive(presentation === 'expanded');
         this._voice.setActive(presentation === 'voice');
@@ -2348,9 +2385,10 @@ export class Controller {
 
     /** How much of the top bar `compact`, closed on it, spans: its body and the shoulders flaring from it (a pill has
      * none), in stage px. The bar's items must keep clear of it all (see TopBar `_fitBarClock`). */
-    _footprint(compact) {
-        const inBar = this._insideBar;
-        const shoulder = this._pill ? 0 : (inBar ? IN_BAR_SHOULDER : COMPACT_SHOULDER) * uiScale();
+    _footprint(compact, onBar = true) {
+        const pill = this._pillGapOn(onBar) !== null;
+        const inBar = this._compactInBar(onBar);
+        const shoulder = pill ? 0 : Math.round((inBar ? IN_BAR_SHOULDER : COMPACT_SHOULDER) * uiScale());
         return compact.preferredWidth + 2 * shoulder;
     }
 
@@ -2408,6 +2446,7 @@ export class Controller {
         view.set_size(size.width, size.height);
         if (onBar && mirror.shown)
             this._topBar.reserveWidth(this._footprint(mirror.compact));
+        this._syncOtherBars();
         mirror.island.morph(size, view);
         this._tintMirror(mirror);
     }
@@ -3721,7 +3760,7 @@ export class Controller {
         // Settings' About page has the Update button (or, for a package, how to update it).
         this._post(Alerts.update(latest, () => {
             this._settings.set_string('prefs-page', 'about');
-            this._extension.openPreferences();
+            this._openSettings();
         }, this._extension.path.startsWith('/usr/')));
     }
 
@@ -3802,7 +3841,7 @@ export class Controller {
     _openAssistantFromCompact(byHover = false) {
         if (!this._voiceBound) {
             this.collapse();
-            this._extension.openPreferences();
+            this._openSettings();
             return;
         }
         const working = this._voiceWorking;
@@ -4689,6 +4728,7 @@ export class Controller {
         this._overviewBlur.destroy();
         this._barItems.destroy();
         this._topBar.destroy();
+        this._otherBars.destroy();
         this._bmsFollow.destroy();
         Theme.setFollowed(null);
         this._shellProxy.destroy();
@@ -4784,7 +4824,7 @@ export class Controller {
         this._island?.destroy();
         for (const service of [this._barItems, this._topBar, this._overviewBlur, this._bmsFollow, this._writer, this._appUsage,
             this._clipboard, this._focusMode, this._call, this._privacy, this._audio, this._notifications,
-            this._shellProxy, this._daemon])
+            this._otherBars, this._shellProxy, this._daemon])
             service?.destroy();
         Theme.setFollowed(null);
         this._settings = null;

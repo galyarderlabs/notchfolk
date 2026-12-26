@@ -34,10 +34,14 @@ else lives in Rust behind a D-Bus API.
 | `docs/product-spec.md` | How the island looks and behaves: sizes, motion, pages, alerts. |
 | `docs/dbus-api.md` | The D-Bus interfaces of `notchfolkd` and `notchfolk-shelf`. |
 
-The daemon also samples the machine's vitals every 2 s from `/proc`, `sysfs` and
-`df` — CPU, memory, swap, temperature, network, disk, battery, uptime, load,
-processes, the CPU's frequency — and publishes them over D-Bus as it does the
-weather; the Vitals page and (optionally) the closed island's own vital read them.
+The daemon samples the machine's vitals only while a visible consumer needs them,
+at the configured 1/2/5/10-second interval. `Vitals1.SetConfig` selects from twelve
+metrics — CPU, memory, swap, temperature, network, disk, uptime, load, processes,
+CPU frequency, GPU and fans — and each snapshot's `sampled_metrics` says which
+samplers ran. Readings come from `/proc`, `sysfs`, the root filesystem and read-only
+hwmon fan inputs, then share one D-Bus JSON snapshot with the Vitals page, optional
+Home bars/tiles and closed-island vital. Home adds no sampler, fan discovery never
+writes PWM, and no visible consumer means no polling.
 
 ## Resource usage
 

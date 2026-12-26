@@ -25,7 +25,7 @@ import {VERTICAL, eventActor, iconSize, maximize, onUiScale, px, uiScale, unmaxi
 import {plainBody} from './notifications.js';
 import {Surge} from './spring.js';
 import {Reveal, glowMarkup, visibleLength} from './textGlow.js';
-import {cornerClose, icon, iconButton, label, pillButton, revealClose, soundOnClick, wrapLines} from './widgets.js';
+import {cornerClose, icon, iconButton, label, pillButton, popIn, pressable, revealClose, soundOnClick, wrapLines} from './widgets.js';
 import {islandSound} from './sounds.js';
 
 
@@ -251,12 +251,12 @@ export const VoiceView = GObject.registerClass({
 
         const row = new St.BoxLayout({style_class: 'notchfolk-voice-row', x_expand: true, y_expand: true});
         this._face = new Face(look);
-        this._faceButton = new St.Button({
+        this._faceButton = pressable(new St.Button({
             style_class: 'notchfolk-voice-orb',
             child: this._face,
             accessible_name: 'Speak',
             y_align: Clutter.ActorAlign.CENTER,
-        });
+        }));
         soundOnClick(this._faceButton, () => this.emit(this.typing ? 'speak' : 'orb-clicked'));
         // Over an answer, under the pointer, a × on the face's corner puts it away, as an alert's does.
         this._pointerOn = false;
@@ -275,8 +275,8 @@ export const VoiceView = GObject.registerClass({
             y_align: Clutter.ActorAlign.CENTER, visible: false});
         heardRow.add_child(this._earlier);
         heardRow.add_child(this._heard);
-        this._heardButton = new St.Button({child: heardRow, style_class: 'notchfolk-voice-heard-button', reactive: false,
-            x_align: Clutter.ActorAlign.START, accessible_name: 'Show the conversation'});
+        this._heardButton = pressable(new St.Button({child: heardRow, style_class: 'notchfolk-voice-heard-button', reactive: false,
+            x_align: Clutter.ActorAlign.START, accessible_name: 'Show the conversation'}), {dims: true});
         soundOnClick(this._heardButton, () => this.openChat());
         // A labelled History pill is easier to recognize than an icon tucked beside Close.
         const chatButtonContent = new St.BoxLayout({style_class: 'notchfolk-voice-chat-content'});
@@ -479,7 +479,7 @@ export const VoiceView = GObject.registerClass({
         this._syncChatButton();
         // By the clock, not the animation's time: that starts over when the view opens again mid-request.
         if (WORKING.includes(state.phase) && !WORKING.includes(this._lastPhase ?? ''))
-            this._workingAt = Date.now() / 1000;
+            this._workingAt = this._stepAt = Date.now() / 1000;
         const newStep = step !== this._lastStep;
         if (newStep)
             this._stepAt = Date.now() / 1000;
@@ -960,11 +960,7 @@ export const VoiceView = GObject.registerClass({
         this._sendIcon.gicon = icon(shows === 'send' ? 'notchfolk-send-symbolic' : 'notchfolk-mic-symbolic');
         this._sendButton.style_class = shows === 'send' ? 'notchfolk-voice-send' : 'notchfolk-voice-send notchfolk-voice-send-mic';
         this._sendButton.accessible_name = shows === 'send' ? 'Send' : 'Speak instead';
-        if (!St.Settings.get().enable_animations || !this._sendButton.mapped)
-            return;
-        this._sendButton.remove_all_transitions();
-        this._sendButton.set({scale_x: 0.6, scale_y: 0.6});
-        this._sendButton.ease({scale_x: 1, scale_y: 1, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+        popIn(this._sendButton);
     }
 
     /** The steps done, a tick each; one just done fades in. */
@@ -1083,11 +1079,8 @@ export const VoiceView = GObject.registerClass({
         this._shownAction = button;
         for (const other of [this._typeButton, this._stop, this._closeButton])
             other.visible = other === button;
-        if (!button || !St.Settings.get().enable_animations)
-            return;
-        button.remove_all_transitions();
-        button.set({opacity: 0, scale_x: 0.6, scale_y: 0.6});
-        button.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: 220, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+        if (button)
+            popIn(button);
     }
 
     /** Keeps the steps of the request being worked on; a new request starts the list over. */

@@ -54,7 +54,7 @@ test('Codex permission cards are additive, default on, visible with Codex alerts
     assert.ok(key, 'agent-asks-codex is missing');
     assert.match(key[1], /<default>true<\/default>/);
     assert.match(key[1], /done shows either way/);
-    assert.equal([...schema.matchAll(/<key name="([^"]+)"/g)].length, 218);
+    assert.equal([...schema.matchAll(/<key name="([^"]+)"/g)].length, 221);
 
     const prefs = read('prefs.js');
     assert.ok(prefs.includes("switchRow(settings, 'agent-asks-codex', 'Codex permission cards'"));

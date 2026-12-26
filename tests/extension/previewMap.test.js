@@ -55,6 +55,8 @@ test('targets use real Notchfolk pages and preserve look, lyrics, and custom-pag
         'weather-temperature-unit': 'weather',
         'vitals-cpu': 'vitals',
         'vitals-sample-seconds': 'vitals',
+        'vitals-card-look': 'home',
+        'vitals-fan': 'vitals',
         'prayer-city': 'prayer',
         'water-goal-ml': 'water',
         'calorie-goal': 'calories',
@@ -90,4 +92,5 @@ test('shell-written, shortcut, provider, route, thinking, and preview keys never
     for (const key of keys.filter(key => key.startsWith('voice-') || key.startsWith('shortcut-') || key === 'super-v'))
         assert.equal(previewTarget(key), null, key);
     assert.equal(previewTarget('preview-settings'), null);
+    assert.equal(previewTarget('dock-auto-hide'), null, 'dock settings do not open an island page');
 });

@@ -18,13 +18,16 @@ import {GAP, PAGE_TOP, cardWidth, cardWidths, homeLayout, placeCards} from '../h
 import {MonthGrid, startOfDay} from '../monthGrid.js';
 import {notificationIcon, plainBody} from '../notifications.js';
 import {showsClosed} from '../playback.js';
-import {BatteryPill, Lines, Ring, deviceIcon, icon, iconButton, label, setButtonIcon, wrapLines} from '../widgets.js';
+import {BatteryPill, Lines, Ring, deviceIcon, icon, iconButton, label, pressable, setButtonIcon, wrapLines} from '../widgets.js';
 import {notificationBadge} from './notifications.js';
 import {Page} from './page.js';
 import {DEFAULT_STATE, remainingMs} from './timer.js';
 import {leftOf} from '../timerRules.js';
+import {metricFresh} from '../vitalsConfig.js';
 import {loadLevel, metricAvailable} from '../vitalsScale.js';
+import {homeReadings} from '../vitalsTileRules.js';
 import {Bar, mark} from './usage.js';
+import {VitalsTiles} from './vitalsTiles.js';
 
 /** The timer card's ring (CSS px), on Standard and Large: with its buttons under it, as tall as the card's inside. */
 const RING = {standard: 70, large: 106};
@@ -222,6 +225,7 @@ export const HomePage = GObject.registerClass({
         /** CSS px the page is taller than its size's for rows past the first (see `homeLayout`). */
         this._extraHeight = 0;
         this._large = false;
+        this._vitalsLook = 'bars';
         this._scale = px(1);
         this._sharing = false;
         /** Signal handlers held only while Home shows: `[object, id]`. */
@@ -253,12 +257,14 @@ export const HomePage = GObject.registerClass({
         const byName = new Map(pages.map(page => [page.name, page]));
         const picked = this._settings.get_strv('home-cards');
         const music = showsClosed(this.daemon.state.nowPlaying);
+        const vitalsLook = this._settings.get_string('vitals-card-look') === 'tiles' ? 'tiles' : 'bars';
         const {cards, rows, width, height} = homeLayout({pages: [...byName.keys()]
-            .filter(name => picked.includes(name) && (music || name !== 'music')), ...display});
+            .filter(name => picked.includes(name) && (music || name !== 'music')), ...display, vitalsLook});
         this._width = Math.ceil(px(width) / 2) * 2;
         const scale = px(1);
-        const resized = display.large !== this._large || scale !== this._scale;
+        const resized = display.large !== this._large || scale !== this._scale || vitalsLook !== this._vitalsLook;
         this._large = display.large;
+        this._vitalsLook = vitalsLook;
         this._scale = scale;
         if (this._large)
             this.add_style_class_name('notchfolk-home-large');
@@ -283,7 +289,9 @@ export const HomePage = GObject.registerClass({
         cards.forEach((name, at) => this._row.set_child_at_index(this._cards.get(name).actor, at));
         const was = this._shown;
         this._shown = cards;
-        this._row.rows = rows.map(row => row.map(name => ({actor: this._cards.get(name).actor, widths: cardWidths(name, this._large)})));
+        this._row.rows = rows.map(row => row.map(name => ({
+            actor: this._cards.get(name).actor, widths: cardWidths(name, this._large, this._vitalsLook),
+        })));
         this._row.queue_relayout();
         this._empty.visible = cards.length === 0;
         if (this.active) {
@@ -398,8 +406,8 @@ export const HomePage = GObject.registerClass({
             parts.body.y_expand = true;
             child.add_child(parts.body);
         }
-        card.actor = new St.Button({style_class: `notchfolk-home-card notchfolk-home-card-${name}`, child, can_focus: true,
-            accessible_name: TABS[name].label, x_expand: false, y_expand: true});
+        card.actor = pressable(new St.Button({style_class: `notchfolk-home-card notchfolk-home-card-${name}`, child, can_focus: true,
+            accessible_name: TABS[name].label, x_expand: false, y_expand: true}), {dims: true});
         card.actor.connect('clicked', () => this.emit('open-page', name));
         // Its page changed out of sight: Home is laid out ahead again too, before it next shows.
         const cold = page.connect('cold', () => this.markCold());
@@ -549,7 +557,7 @@ export const HomePage = GObject.registerClass({
     }
 
     _remindersCard() {
-        const count = label('', 'notchfolk-home-count notchfolk-home-count-reminders');
+        const count = label('', 'notchfolk-home-count notchfolk-home-count-reminders', {y_align: Clutter.ActorAlign.START});
         const rows = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-home-rows'});
         const more = label('', 'notchfolk-home-more');
         const none = this._quiet('reminders');
@@ -630,6 +638,7 @@ export const HomePage = GObject.registerClass({
                     dot.set_pivot_point(0.5, 0.5);
                     const check = new St.Button({style_class: 'notchfolk-reminder-check', child: dot,
                         accessible_name: `Mark “${task.title}” as done`, can_focus: true, y_align: Clutter.ActorAlign.START});
+                    check.translation_y = px(-2);
                     const row = new St.BoxLayout({style_class: 'notchfolk-home-reminder'});
                     row.add_child(check);
                     // On up to two lines, as many reminders as the card holds whole; the strike lies over them.
@@ -665,7 +674,7 @@ export const HomePage = GObject.registerClass({
     }
 
     _notificationsCard() {
-        const count = label('', 'notchfolk-home-count notchfolk-home-count-news');
+        const count = label('', 'notchfolk-home-count notchfolk-home-count-news', {y_align: Clutter.ActorAlign.START});
         const rows = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-home-rows notchfolk-home-news-rows'});
         const none = this._quiet('notifications', 'No notifications');
         const body = new St.BoxLayout({...VERTICAL});
@@ -743,11 +752,27 @@ export const HomePage = GObject.registerClass({
             meters.add_child(box);
             return {name, box, value, meter};
         });
+        let tiles = null;
         const none = this._quiet('vitals', 'No vitals yet');
         body.add_child(meters);
         body.add_child(none);
         const update = () => {
             const vitals = this.daemon.state.vitals;
+            const unit = this._settings.get_string('vitals-temperature-unit') === 'F' ? 'F' : 'C';
+            const tiled = this._settings.get_string('vitals-card-look') === 'tiles';
+            if (tiled && !tiles) {
+                tiles = new VitalsTiles();
+                body.add_child(tiles);
+            }
+            if (tiles)
+                tiles.visible = tiled && tiles.update(homeReadings(vitals, unit), this._large);
+            if (tiled) {
+                meters.visible = false;
+                none.visible = !tiles.visible;
+                none.text = vitals ? 'Vitals are unavailable' : 'No vitals yet';
+                temperature.text = '';
+                return;
+            }
             if (!vitals) {
                 meters.visible = false;
                 none.visible = true;
@@ -755,9 +780,10 @@ export const HomePage = GObject.registerClass({
                 temperature.text = '';
                 return;
             }
-            const cpu = metricAvailable(vitals.cpu_available, vitals.cpu_percent)
+            const cpu = metricFresh(vitals, 'cpu') && metricAvailable(vitals.cpu_available, vitals.cpu_percent)
                 ? vitals.cpu_percent / 100 : null;
-            const memory = Number.isFinite(vitals.memory_total_bytes) && vitals.memory_total_bytes > 0 &&
+            const memory = metricFresh(vitals, 'memory') &&
+                Number.isFinite(vitals.memory_total_bytes) && vitals.memory_total_bytes > 0 &&
                 Number.isFinite(vitals.memory_used_bytes) && vitals.memory_used_bytes >= 0
                 ? vitals.memory_used_bytes / vitals.memory_total_bytes : null;
             const readings = {cpu, memory};
@@ -778,8 +804,7 @@ export const HomePage = GObject.registerClass({
             none.visible = parts.every(({box}) => !box.visible);
             none.text = 'CPU and memory are unavailable';
             meters.visible = !none.visible;
-            const celsius = vitals.temperature_c;
-            const unit = this._settings.get_string('vitals-temperature-unit') === 'F' ? 'F' : 'C';
+            const celsius = metricFresh(vitals, 'temperature') ? vitals.temperature_c : null;
             temperature.text = Number.isFinite(celsius) && celsius > 0
                 ? `${Math.round(unit === 'F' ? celsius * 9 / 5 + 32 : celsius)}°${unit}` : '';
         };

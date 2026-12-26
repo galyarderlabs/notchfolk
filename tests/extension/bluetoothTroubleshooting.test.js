@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
-const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
+const usage = readFileSync(new URL('../../docs/usage.md', import.meta.url), 'utf8');
 
-test('README explains Bluetooth battery reporting and the computer-side gateway roles', () => {
-    const start = readme.indexOf('## Troubleshooting');
-    assert.notEqual(start, -1, 'README has no troubleshooting section');
-    const next = readme.indexOf('\n## ', start + 3);
-    const section = readme.slice(start, next === -1 ? undefined : next);
+test('Usage guide explains Bluetooth battery reporting and the computer-side gateway roles', () => {
+    const start = usage.indexOf('## Troubleshooting');
+    assert.notEqual(start, -1, 'Usage guide has no troubleshooting section');
+    const next = usage.indexOf('\n## ', start + 3);
+    const section = usage.slice(start, next === -1 ? undefined : next);
     for (const text of [
         'No battery info',
         'hands-free profile',

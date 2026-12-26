@@ -133,6 +133,10 @@ export function untilText(start, now) {
     return minutes < 60 ? `in ${minutes} min` : `in ${Math.floor(minutes / 60)} h`;
 }
 
+export function emptyText(day, today) {
+    return +day === +today ? 'Nothing for today' : 'Nothing for this day';
+}
+
 /** Today's `events` (all-day ones first, then by start) against `now`: each one's `states` ('over', 'now', 'next'
  * for the first still to start, or '' for the rest and all-day ones), and `line`, how many of them the line at
  * the time it is now comes after (those all day, begun or over); null with no event. */

@@ -175,3 +175,10 @@ test('notification and song minimum widths grow to the content, then stop at 400
     assert.equal(width(100, 300), 300);
     assert.equal(width(350, 290, 2), 400);
 });
+
+test('alert subtitles use final readable values without Large-alert scaling', () => {
+    const css = read('stylesheet.css');
+    assert.match(css, /\.notchfolk-peek-subtitle \{ font-size: 13px; color: rgba\(255, 255, 255, 0\.75\); \}/);
+    assert.match(css, /#notchfolkIsland\.notchfolk-translucent \.notchfolk-peek-subtitle \{ color: rgba\(255, 255, 255, 0\.83\); \}/);
+    assert.doesNotMatch(css, /notchfolk-peek-large/);
+});

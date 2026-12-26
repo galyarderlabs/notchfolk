@@ -2,6 +2,76 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Metric {
+    Cpu,
+    Memory,
+    Swap,
+    Temperature,
+    Network,
+    Disk,
+    Uptime,
+    Load,
+    Processes,
+    CpuFrequency,
+    Gpu,
+    Fan,
+}
+
+impl Metric {
+    pub const LEGACY: [Self; 11] = [
+        Self::Cpu,
+        Self::Memory,
+        Self::Swap,
+        Self::Temperature,
+        Self::Network,
+        Self::Disk,
+        Self::Uptime,
+        Self::Load,
+        Self::Processes,
+        Self::CpuFrequency,
+        Self::Gpu,
+    ];
+
+    pub fn legacy_set() -> BTreeSet<Self> {
+        Self::LEGACY.into_iter().collect()
+    }
+}
+
+pub fn parse_fan_rpm(text: &str) -> Option<u64> {
+    text.trim().parse::<u64>().ok()
+}
+
+pub fn fan_id(device: &str, channel: u32) -> String {
+    format!("{device}-fan{channel}")
+}
+
+pub fn fan_label(device_name: &str, device: &str, channel: u32, label: Option<&str>) -> String {
+    label
+        .map(str::trim)
+        .filter(|label| !label.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            let name = device_name.trim();
+            if name.is_empty() {
+                format!("{device} fan {channel}")
+            } else {
+                format!("{name} fan {channel}")
+            }
+        })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct FanReading {
+    pub id: String,
+    pub label: String,
+    pub rpm: Option<u64>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CpuTimes {
     pub idle: u64,
@@ -277,6 +347,16 @@ pub fn pick_cpu_sensor(names: &[Option<&str>]) -> Option<usize> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn legacy_metrics_have_stable_snake_case_ids() {
+        assert_eq!(
+            serde_json::to_string(&Metric::LEGACY).unwrap(),
+            r#"["cpu","memory","swap","temperature","network","disk","uptime","load","processes","cpu_frequency","gpu"]"#
+        );
+        assert_eq!(Metric::legacy_set().len(), 11);
+        assert_eq!(Metric::legacy_set(), Metric::LEGACY.into_iter().collect());
+    }
+
     fn cpu(line: &str) -> CpuTimes {
         parse_cpu_line(line).unwrap()
     }
@@ -517,5 +597,50 @@ mod tests {
             Some(0)
         );
         assert_eq!(pick_cpu_sensor(&[Some("nvme"), None]), None);
+    }
+
+    #[test]
+    fn fan_rpm_accepts_only_unsigned_whole_numbers() {
+        assert_eq!(parse_fan_rpm("0\n"), Some(0));
+        assert_eq!(parse_fan_rpm("1240\n"), Some(1240));
+        assert_eq!(parse_fan_rpm(" 42 \n"), Some(42));
+        for text in ["", " \n", "-1", "1.5", "fast", "1 2", "1,000"] {
+            assert_eq!(parse_fan_rpm(text), None, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn fan_ids_labels_and_json_keep_stable_identities() {
+        assert_eq!(fan_id("hwmon0", 1), "hwmon0-fan1");
+        assert_eq!(fan_id("hwmon12", 3), "hwmon12-fan3");
+        assert_eq!(
+            fan_label(" coretemp\n", "hwmon0", 1, Some(" CPU fan \n")),
+            "CPU fan"
+        );
+        assert_eq!(
+            fan_label(" coretemp\n", "hwmon0", 2, None),
+            "coretemp fan 2"
+        );
+        assert_eq!(fan_label(" \n", "hwmon0", 2, Some(" ")), "hwmon0 fan 2");
+        let reading = FanReading {
+            id: fan_id("hwmon0", 1),
+            label: "CPU fan".into(),
+            rpm: Some(0),
+        };
+        assert_eq!(
+            serde_json::to_value(reading).unwrap(),
+            serde_json::json!({"id": "hwmon0-fan1", "label": "CPU fan", "rpm": 0})
+        );
+    }
+
+    #[test]
+    fn fan_metric_is_additive_and_stays_out_of_the_legacy_set() {
+        assert_eq!(serde_json::to_string(&Metric::Fan).unwrap(), "\"fan\"");
+        assert_eq!(
+            serde_json::from_str::<Metric>("\"fan\"").unwrap(),
+            Metric::Fan
+        );
+        assert!(!Metric::legacy_set().contains(&Metric::Fan));
+        assert_eq!(Metric::LEGACY.len(), 11);
     }
 }

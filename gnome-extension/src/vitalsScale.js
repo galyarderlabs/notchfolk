@@ -86,6 +86,28 @@ export function networkScale(samples) {
     return Math.max(NETWORK_SCALE_FLOOR, networkPeak(samples));
 }
 
+export const FAN_SCALE_FLOOR = 1000;
+
+export function fanScale(samples) {
+    return Math.max(FAN_SCALE_FLOOR, networkPeak(samples));
+}
+
+export function fanLevel(rpm, peak) {
+    return networkLevel(rpm, peak);
+}
+
+export function formatFanRpm(rpm) {
+    return Number.isInteger(rpm) && rpm >= 0 ? `${rpm} RPM` : 'Not available';
+}
+
+export function fanGraphLines(history, newest, span = 60000) {
+    const peak = fanScale(history.map(point => point.value));
+    return history.map(point => [
+        1 - (newest - point.at) / span,
+        fanLevel(point.value, peak),
+    ]);
+}
+
 export function loadLevel(share) {
     if (!(share >= 0.7))
         return 'calm';

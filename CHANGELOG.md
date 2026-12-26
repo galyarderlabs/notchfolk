@@ -8,6 +8,29 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Added
+
+- **Selective Vitals and optional Home tiles.** `Vitals1.SetConfig` accepts the twelve metric IDs `cpu`, `memory`, `swap`, `temperature`, `network`, `disk`, `uptime`, `load`, `processes`, `cpu_frequency`, `gpu` and `fan`. An absent `metrics` member preserves the eleven legacy pre-fan metrics, while each snapshot's `sampled_metrics` prevents stale readings from appearing fresh. Visible consumers request only their union and sampling stops when none is visible. Home keeps Bars as the default and gains opt-in Tiles in CPU, GPU, Memory, Disk order through `vitals-card-look`.
+- **Read-only per-fan RPM and histories.** `vitals-fan` (on by default) discovers stable hwmon channels without shell commands or PWM writes. The full-width scrolling Fans section distinguishes a real `0 RPM` from an unavailable `null` reading and keeps an independent 60-second history per fan, with a 1,000 RPM graph floor. There is no Home fan tile, fan alert or fan control.
+- **Timed dock auto-hide.** Settings → Bar & Dock → Hide automatically offers Off, When a window overlaps and Always, with window-coverage settling, spring sliding and a timed bottom-edge reveal for pointers and drags.
+
+### Changed
+
+- **Touch, icon and reflow interactions share one motion language.** Button presses, icon changes, choice highlights and list reflow use fixed timings independent of the island's open/close speed, run only while visible with system animations enabled, and preserve hit boxes and settled removal behavior. Vitals card and fan histories follow the same visible/mapped-only recording rule.
+
+### Fixed
+
+- **Settings migration avoids SIGPIPE false negatives.** Schema checks consume the full `gsettings list-schemas` stream, so a slow producer cannot make a valid schema appear absent and divert migration to an empty dconf fallback.
+- **Settings previews cover the new choices.** Home card look opens the Home preview, Fans opens Vitals, and dock auto-hide keeps an explicit no-preview decision because the dock is outside the island's page previews.
+- **Glass, alert text and multi-display desktop integration.** Glass uses visible window-frame bounds rather than larger buffer bounds, peek subtitles are larger and brighter, competing top-bar clocks yield to an island on displays without GNOME's panel, and Settings requests activate an existing Notchfolk Preferences window instead of opening duplicates.
+- **OpenCode authentication and executable selection.** User-scoped auth and quota calls remove `DISPLAY`, `WAYLAND_DISPLAY`, `WAYLAND_SOCKET`, `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR` while preserving PATH and the intended data folder. The OpenCode desktop application is no longer mistaken for its CLI.
+- **List removal, voice timing and alignment.** Clipboard, Files, Reminders and Usage settle removals and reflow without frozen rows; a refused reminder deletion restores its row; new voice work resets both working clocks without duplicating the existing 8-second delay. Calendar empty states, resource-scale file-name splitting, reminder checks and Home/Shelf alignment are polished.
+
+### Not ported
+
+- Windows-only behavior, Isle website/AUR version changes, branding, images and release assets are excluded. Notchfolk's identifiers, schemas, icons, documentation, version sequence, migrations, custom pages and sounds remain its own.
+- Notchfolk Vitals remains the only monitoring backend. No second System Monitor page or JavaScript sampler, `isle-peek-large` expansion, duplicate “Still working” delay, fan alerts, PWM/fan control or Home fan tile was imported.
+
 ## [1.9.0] - 2026-12-22
 
 ### Added
