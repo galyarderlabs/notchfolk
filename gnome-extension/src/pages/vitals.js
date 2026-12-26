@@ -7,9 +7,8 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import {VERTICAL, px} from '../compat.js';
-import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT} from '../expanded.js';
-import * as Theme from '../theme.js';
+import {VERTICAL} from '../compat.js';
+import {fanReadings, metricFresh} from '../vitalsConfig.js';
 import {label} from '../widgets.js';
 import {
     cpuTemperatureLevel,
@@ -23,12 +22,14 @@ import {
     pushHistory,
     storageLevel,
 } from '../vitalsScale.js';
+import {FanSection} from './fan.js';
 import {Page} from './page.js';
+import {VitalsGraph} from './vitalsGraph.js';
 
 const EXTRA_HEIGHT = 90;
 const GRAPH_SPAN = 60000;
 const SETTINGS_KEYS = [
-    'vitals-cpu', 'vitals-gpu', 'vitals-memory', 'vitals-network', 'vitals-graphs',
+    'vitals-cpu', 'vitals-gpu', 'vitals-memory', 'vitals-network', 'vitals-graphs', 'vitals-fan',
     'vitals-sample-seconds', 'vitals-temperature-unit',
 ];
 const CARDS = {
@@ -37,73 +38,6 @@ const CARDS = {
     gpu: ['GPU', [0.75, 0.35, 0.95]],
     network: ['Network', [1, 0.62, 0.04]],
 };
-
-const Graph = GObject.registerClass(
-class Graph extends St.DrawingArea {
-    _init(color) {
-        super._init({style_class: 'notchfolk-vitals-card-graph', x_expand: true, y_expand: true});
-        this._color = color;
-        this._lines = [];
-        this._key = '';
-        this.connect('repaint', area => this._paint(area));
-    }
-
-    set lines(lines) {
-        const key = JSON.stringify(lines);
-        if (key === this._key)
-            return;
-        this._key = key;
-        this._lines = lines;
-        this.queue_repaint();
-    }
-
-    _paint(area) {
-        const cr = area.get_context();
-        const [width, height] = area.get_surface_size();
-        if (width > 0 && height > 0) {
-            const [red, green, blue] = Theme.translucent() ? [1, 1, 1] : this._color;
-            const rgba = alpha => cr.setSourceRGBA(red, green, blue, alpha);
-            const line = px(1.5);
-            const base = height - line;
-            const head = base - line;
-            const pointsOf = points => points.map(([x, share]) => [
-                line + x * (width - 2 * line),
-                base - Math.min(1, Math.max(0, share)) * head,
-            ]);
-            const pathOf = points => {
-                cr.moveTo(points[0][0], points[0][1]);
-                for (const [x, y] of points.slice(1))
-                    cr.lineTo(x, y);
-            };
-            cr.setLineCap(1);
-            cr.setLineJoin(1);
-            cr.setLineWidth(line);
-            const [first, second] = this._lines.map(pointsOf);
-            if (first?.length > 1) {
-                pathOf(first);
-                cr.lineTo(first.at(-1)[0], base);
-                cr.lineTo(first[0][0], base);
-                cr.closePath();
-                rgba(0.16);
-                cr.fill();
-                pathOf(first);
-                rgba(0.95);
-                cr.stroke();
-            } else {
-                rgba(0.25);
-                cr.moveTo(line, base);
-                cr.lineTo(width - line, base);
-                cr.stroke();
-            }
-            if (second?.length > 1) {
-                pathOf(second);
-                rgba(0.5);
-                cr.stroke();
-            }
-        }
-        cr.$dispose();
-    }
-});
 
 const VitalsCard = GObject.registerClass(
 class VitalsCard extends St.BoxLayout {
@@ -119,7 +53,7 @@ class VitalsCard extends St.BoxLayout {
         this.add_child(this._value);
         this._detail = label('', 'notchfolk-vitals-card-detail');
         this.add_child(this._detail);
-        this._graph = new Graph(color);
+        this._graph = new VitalsGraph(color);
         this.add_child(this._graph);
     }
 
@@ -217,14 +151,13 @@ class VitalsPage extends Page {
             height,
         });
         this.name = 'vitals';
-        this.onPageHeight(height);
-        this.pageHeight = height + EXTRA_HEIGHT;
         this._settings = settings;
         this._latest = null;
         this._rows = {};
         this._history = this._emptyHistory();
         this._readSettings();
         this._build();
+        this.pageHeight = height + this.extraHeight;
         this._syncRows();
         this._settingsChanged = settings.connect('changed', (_settings, key) => {
             if (!SETTINGS_KEYS.includes(key))
@@ -279,6 +212,8 @@ class VitalsPage extends Page {
         footer.add_child(this._battery);
         footer.add_child(this._uptime);
         column.add_child(footer);
+        this._fan = new FanSection();
+        column.add_child(this._fan);
     }
 
     _storageRow(name, parent) {
@@ -316,6 +251,7 @@ class VitalsPage extends Page {
             network: this._settings.get_boolean('vitals-network'),
         };
         this._graphs = this._settings.get_boolean('vitals-graphs');
+        this._fanEnabled = this._settings.get_boolean('vitals-fan');
         const interval = this._settings.get_int('vitals-sample-seconds');
         this._interval = [1, 2, 5, 10].includes(interval) ? interval : 2;
         this._unit = this._settings.get_string('vitals-temperature-unit') === 'F' ? 'F' : 'C';
@@ -334,10 +270,8 @@ class VitalsPage extends Page {
         this.markCold();
     }
 
-    onPageHeight(height) {
-        if (height !== PAGE_HEIGHT && height !== LARGE_PAGE_HEIGHT)
-            return;
-        this.pageHeight = height + EXTRA_HEIGHT;
+    get extraHeight() {
+        return EXTRA_HEIGHT + (this._fan.visible ? 170 : 0);
     }
 
     onActivate() {
@@ -349,6 +283,7 @@ class VitalsPage extends Page {
         this._history = this._emptyHistory();
         for (const name of Object.keys(this._rows))
             this._plot(name);
+        this._fan.clearHistory();
     }
 
     _record(name, values, sample) {
@@ -382,20 +317,34 @@ class VitalsPage extends Page {
         row.plot(lines, this._graphs && this._flags[name]);
     }
 
+    _updateFan(current, sample) {
+        const fresh = this._fanEnabled && metricFresh(current, 'fan');
+        const fans = this._fanEnabled ? fanReadings(current) : null;
+        const record = sample && this._graphs && this.active && this.visible && this.mapped;
+        const changed = this._fan.update(fans, {
+            fresh, record, interval: this._interval, at: GLib.get_monotonic_time() / 1000, graphs: this._graphs,
+        });
+        if (!this._fanEnabled)
+            this._fan.clearHistory();
+        if (changed)
+            this.emit('extra-height-changed');
+    }
+
     _refresh(sample) {
         const vitals = this.daemon.state?.vitals;
         if (vitals)
             this._latest = vitals;
-        if (!this.active || !this._latest)
-            return;
         const current = this._latest;
+        this._updateFan(current, sample);
+        if (!this.active || !current)
+            return;
         const celsius = current.temperature_c;
-        const temperature = Number.isFinite(celsius) && celsius > 0 ? celsius : null;
+        const temperature = metricFresh(current, 'temperature') && Number.isFinite(celsius) && celsius > 0 ? celsius : null;
         const shownTemperature = temperature === null ? null
             : this._unit === 'F' ? temperature * 9 / 5 + 32 : temperature;
         const heat = `${GLib.get_num_processors()} cores${temperature === null ? '' : ` · ${Math.round(shownTemperature)}°${this._unit}`}`;
         const heatLevel = temperature === null ? null : cpuTemperatureLevel(temperature);
-        const cpuOK = metricAvailable(current.cpu_available, current.cpu_percent);
+        const cpuOK = metricFresh(current, 'cpu') && metricAvailable(current.cpu_available, current.cpu_percent);
         this._rows.cpu.setLevel(cpuOK ? current.cpu_percent / 100 : 0,
             cpuOK ? `${Math.round(current.cpu_percent)}%` : '—', {
                 detail: cpuOK || temperature !== null ? heat : 'Not available',
@@ -406,7 +355,7 @@ class VitalsPage extends Page {
 
         const memoryTotal = current.memory_total_bytes;
         const memoryUsed = current.memory_used_bytes;
-        const memoryOK = Number.isFinite(memoryTotal) && memoryTotal > 0 &&
+        const memoryOK = metricFresh(current, 'memory') && Number.isFinite(memoryTotal) && memoryTotal > 0 &&
             Number.isFinite(memoryUsed) && memoryUsed >= 0;
         const memoryShare = memoryOK ? memoryUsed / memoryTotal : 0;
         this._rows.memory.setLevel(memoryShare, memoryOK ? `${Math.round(memoryShare * 100)}%` : '—', {
@@ -417,8 +366,8 @@ class VitalsPage extends Page {
 
         const gpuPercent = current.gpu_percent;
         const gpuMHz = current.gpu_frequency_mhz;
-        const gpuOK = Number.isFinite(gpuPercent);
-        const gpuFrequency = Number.isFinite(gpuMHz) && gpuMHz > 0;
+        const gpuOK = metricFresh(current, 'gpu') && Number.isFinite(gpuPercent);
+        const gpuFrequency = metricFresh(current, 'gpu') && Number.isFinite(gpuMHz) && gpuMHz > 0;
         this._rows.gpu.setLevel(gpuOK ? gpuPercent / 100 : 0, gpuOK ? `${Math.round(gpuPercent)}%` : '—', {
             detail: gpuFrequency ? `${(gpuMHz / 1000).toFixed(2)} GHz` : gpuOK ? '' : 'Not available',
             unavailable: !gpuOK,
@@ -427,34 +376,39 @@ class VitalsPage extends Page {
 
         const down = current.network_down_bytes_per_s;
         const up = current.network_up_bytes_per_s;
-        const networkOK = metricAvailable(current.network_available, down) && metricAvailable(current.network_available, up);
+        const networkOK = metricFresh(current, 'network') && metricAvailable(current.network_available, down) &&
+            metricAvailable(current.network_available, up);
         this._rows.network.setLevel(0, networkOK ? `↓ ${formatRate(down)}` : '—', {
             detail: networkOK ? `↑ ${formatRate(up)}` : 'Not available',
             unavailable: !networkOK,
         });
         this._record('network', networkOK ? [down, up] : null, sample);
 
-        this._setStorage(this._disk, current.disk_used_bytes, current.disk_total_bytes);
-        this._setStorage(this._swap, current.swap_used_bytes, current.swap_total_bytes);
-        this._swap.box.visible = Number.isFinite(current.swap_total_bytes) && current.swap_total_bytes > 0;
+        this._setStorage(this._disk, current.disk_used_bytes, current.disk_total_bytes, metricFresh(current, 'disk'));
+        this._setStorage(this._swap, current.swap_used_bytes, current.swap_total_bytes, metricFresh(current, 'swap'));
+        this._swap.box.visible = metricFresh(current, 'swap') &&
+            Number.isFinite(current.swap_total_bytes) && current.swap_total_bytes > 0;
         const loads = [current.load_1, current.load_5, current.load_15];
         const processes = current.process_count;
-        this._load.value.text = loads.every(Number.isFinite) && Number.isFinite(processes)
+        this._load.value.text = metricFresh(current, 'load') && metricFresh(current, 'processes') &&
+            loads.every(Number.isFinite) && Number.isFinite(processes)
             ? `${loads.map(load => load.toFixed(2)).join(' · ')} · ${processes} proc` : '—';
         const mhz = current.cpu_frequency_mhz;
-        this._frequency.value.text = Number.isFinite(mhz) && mhz > 0 ? `${(mhz / 1000).toFixed(2)} GHz` : '—';
+        this._frequency.value.text = metricFresh(current, 'cpu_frequency') && Number.isFinite(mhz) && mhz > 0
+            ? `${(mhz / 1000).toFixed(2)} GHz` : '—';
         const battery = this.daemon.state?.system?.battery;
         this._battery.text = battery ? `${battery.charging ? '⚡ ' : ''}${battery.percent}%` : '';
         this._battery.visible = Boolean(battery);
         const uptime = current.uptime_seconds;
-        this._uptime.text = Number.isFinite(uptime) && uptime >= 0 ? `Up ${this._uptimeText(uptime)}` : '—';
+        this._uptime.text = metricFresh(current, 'uptime') && Number.isFinite(uptime) && uptime >= 0
+            ? `Up ${this._uptimeText(uptime)}` : '—';
         if (!sample)
             for (const name of Object.keys(this._rows))
                 this._plot(name);
     }
 
-    _setStorage(row, used, total) {
-        const valid = Number.isFinite(total) && total > 0 && Number.isFinite(used) && used >= 0;
+    _setStorage(row, used, total, fresh = true) {
+        const valid = fresh && Number.isFinite(total) && total > 0 && Number.isFinite(used) && used >= 0;
         const share = valid ? used / total : 0;
         row.meter.level = share;
         row.value.text = valid ? `${Math.round(share * 100)}%` : '—';

@@ -1,10 +1,10 @@
 # Notchfolk Vitals — the machine's own pulse, in the island
 
-**Status: implemented; automated checks pass, manual GNOME verification pending** | **Owner: Galih**
+**Status: implemented; focused automated checks pass, manual GNOME verification pending** | **Owner: Galih**
 
 ## Value and architecture
 
-Vitals keeps the machine's CPU, memory, GPU, network, storage, temperature and battery in the island rather than in a separate top-bar extension. `notchfolkd` reads local `/proc` and `sysfs` files and publishes one JSON snapshot through `io.galyarderlabs.notchfolk.Vitals1`; the extension owns presentation and decides when sampling is needed. No network service, external system-monitor link or second sampler is involved.
+Vitals keeps the machine's CPU, memory, GPU, network, storage, temperature, battery and fan speeds in the island rather than in a separate top-bar extension. `notchfolkd` reads local `/proc`, `sysfs`, the root filesystem and read-only hwmon files, then publishes one JSON snapshot through `io.galyarderlabs.notchfolk.Vitals1`; the extension owns presentation and decides when sampling is needed. No network service, external system-monitor link or second sampler is involved.
 
 Pure counter, memory, network and sensor-selection rules live in `notchfolk_core::vitals`. The daemon supplies timestamped readings and publishes results; the extension's `vitalsScale.js` owns formatting, warning levels and graph history.
 
@@ -13,24 +13,60 @@ Pure counter, memory, network and sensor-selection rules live in `notchfolk_core
 The daemon starts **disabled**. `Vitals1.SetConfig(string)` accepts:
 
 ```json
-{"enabled": true, "interval_seconds": 2}
+{"enabled": true, "interval_seconds": 2, "metrics": ["cpu", "memory", "temperature"]}
 ```
 
-Only intervals **1, 2, 5 and 10 seconds** are valid; malformed JSON or another interval returns `InvalidArgs`. The controller enables sampling while at least one consumer is actually visible and mapped on any display:
+Only intervals **1, 2, 5 and 10 seconds** are valid. The twelve exact metric IDs, in contract order, are:
 
-- the active Vitals page;
-- a Home page showing its Vitals card;
-- the closed island when `vitals-closed-island` is not `none`.
+1. `cpu`
+2. `memory`
+3. `swap`
+4. `temperature`
+5. `network`
+6. `disk`
+7. `uptime`
+8. `load`
+9. `processes`
+10. `cpu_frequency`
+11. `gpu`
+12. `fan`
 
-Page, visibility, mapping, mirror, settings and daemon-restart changes recompute the OR of those consumers. Disabling or destroying the extension cancels in-flight sampling. Every configuration change resets CPU, network, GPU and temperature baselines; enabling takes a fresh baseline, and the first network rate is unavailable until a second timestamped sample exists. No polling runs while all consumers are absent.
+An absent `metrics` member means the eleven legacy pre-fan metrics, in the order above through `gpu`; it does **not** enable `fan`. A present `metrics` member selects exactly those IDs. Unknown IDs, malformed JSON, another interval, or `enabled: true` with an empty array returns `InvalidArgs`. `enabled: false` stops every sampler, including when its valid `metrics` array is empty. A rejected configuration leaves the previous accepted configuration unchanged.
+
+The controller enables sampling only while at least one consumer is actually visible and mapped on any display, and requests the union of what those consumers show:
+
+| Visible consumer | Requested metrics |
+|---|---|
+| Active Vitals page | `disk`, `swap`, `load`, `processes`, `cpu_frequency` and `uptime` for More; `cpu` and `temperature` for an enabled CPU card; `gpu`, `memory` or `network` for their enabled cards; and `fan` when Fans is on |
+| Home Vitals bars | `cpu`, `memory`, `temperature` |
+| Home Vitals tiles | `cpu`, `memory`, `temperature`, `gpu`, `disk` |
+| Closed island | `cpu` or `temperature`, according to `vitals-closed-island` |
+
+Battery remains in the existing System state rather than becoming another selectable metric. `vitals-graphs` changes presentation and history, not the required metric set. With no visible consumer, the controller sends `enabled: false`. Page, visibility, mapping, mirror, Settings and daemon-restart changes recompute that union; disabling or destroying the extension cancels in-flight sampling.
+
+Every accepted configuration change cancels in-flight work and resets CPU, network, GPU and temperature baselines plus fan discovery. Enabling takes a fresh baseline, and the first network rate is unavailable until a second timestamped sample exists. No polling runs while all consumers are absent.
+
+Each snapshot's additive `sampled_metrics` array records which samplers actually ran; it is a freshness gate, not a claim that every reading is available. Consumers require both a fresh metric and a valid reading. An older daemon without `sampled_metrics` is treated as supplying the eleven legacy metrics, never `fan`.
 
 ## Page and Home
 
 The Vitals page has four cards—**CPU, Memory, GPU and Network**—with a large figure, a detail line and an optional graph. CPU shows aggregate use, core count and CPU temperature; Memory shows used/total bytes; GPU shows busy percent and frequency when reported; Network shows down/up rates. Graphs retain timestamped samples for 60 seconds: capacities are 60/30/12/6 points at 1/2/5/10 seconds. A gap **over** 60 seconds clears history; invalid samples are omitted rather than recorded as zero. Network graphs use the busiest recent rate with a **64 KiB/s floor**.
 
-Notchfolk-only capabilities remain under **More**: disk, swap, load averages, process count, CPU frequency, uptime and battery. The closed island can independently show CPU or temperature. Home keeps its compact CPU/memory meters and temperature, using the same availability rules; it does not start a sampler of its own.
+Notchfolk-only capabilities remain under **More**: disk, swap, load averages, process count, CPU frequency, uptime and battery. The closed island can independently show CPU or temperature.
 
-Load cards use warm/hot thresholds of 70%/90%; CPU temperature uses 80/95 °C. Existing storage and More-temperature thresholds remain separate. Unavailable readings are dimmed and shown as a dash, never as plausible zeroes.
+Home's default `bars` look keeps its compact CPU/memory meters and temperature. The opt-in `tiles` look (`vitals-card-look: "tiles"`) shows available readings in **CPU, GPU, Memory, Disk** order. Four readings use a 2×2 grid; three close up with the last across both columns; one or two use one column. Stale or unavailable readings are omitted. Tile-only minimum/preferred widths are 176/188 px on Standard and 200/208 px on Large; Bars keeps the regular card width. CPU, GPU and memory rings use warm/hot thresholds of 70%/90%, disk uses 75%/90%, and CPU heat uses raw Celsius thresholds of 80/95 °C even when the label shows Fahrenheit. Warm is `#ffb748` and hot is `#ff6961`. Tiles add no sampler and no fan tile.
+
+Load cards use the same 70%/90% thresholds; existing storage and More-temperature thresholds remain separate. Unavailable readings are dimmed and shown as a dash, never as plausible zeroes.
+
+## Read-only fans
+
+When `fan` is selected, the daemon discovers `fan*_input` and optional `fan*_label` files below `/sys/class/hwmon` using only directory reads and file reads. It never invokes a shell, writes a PWM file or controls a fan. Each channel has a stable ID such as `hwmon0-fan1` and a trimmed readable label, falling back to the device name and channel.
+
+Known channels persist across samples in deterministic ID order. A disappeared, unreadable or malformed channel remains known with `rpm: null`; discovery is retried on later samples and a reappearing channel resumes fresh readings. A duplicate ID rejects that discovery result rather than merging ambiguous channels. An integer zero is a real stopped fan and remains `0 RPM`; negative, fractional, missing and malformed inputs are unavailable, never coerced to zero.
+
+The Vitals page shows these channels in a full-width scrolling **Fans** section below the footer, not as a fifth narrow card and not on Home. The section adds 170 CSS px, with a 132 px viewport, 58 px rows and 24 px row graphs. Rows are reused and reordered by stable ID. Every fan has an independent 60-second history with capacities 60/30/12/6 at 1/2/5/10 seconds; a gap over 60 seconds clears that history, invalid samples are omitted, and valid zeroes are recorded. Graphs use the recent peak with a **1,000 RPM floor**.
+
+History is recorded only for a new sample while graphs are on and the page is active, visible and mapped. Hidden pages neither append nor prune history. Turning Fans off hides the section immediately, clears its histories, removes `fan` from subsequent requests and updates the page height. Turning graphs off or changing the interval clears fan histories as it does card histories.
 
 ## Reading and availability rules
 
@@ -42,8 +78,11 @@ Load cards use warm/hot thresholds of 70%/90%; CPU temperature uses 80/95 °C. E
 | CPU temperature | hwmon first, then thermal zones 0–15, re-probing after failed reads. Sensor priority: `coretemp`, `k10temp`, `zenpower`, `x86_pkg_temp`, `cpu_thermal`, `cpu-thermal`, `soc_thermal`, `cpuss0-thermal`, `acpitz`. | No prioritized sensor returns a rounded whole-degree reading from 1 through 149 °C. This is not a hottest-arbitrary-zone reading. |
 | GPU | Existing source order: AMD busy percent, Intel idle/sleep counters, NVIDIA `nvidia-smi` when its driver and tool are present, then Intel frequency estimation. Busy/frequency readings are rounded; failed reads re-probe. | No supported source, malformed input, or a counter reset without a fresh baseline. An unsupported GPU is distinct from an idle GPU reporting 0%. Frequency remains optional. |
 | Disk, swap and More | Existing local daemon sources remain. | Missing/non-finite values, negative used values, or non-positive totals where a share is required. |
+| Fans | Read-only hwmon `fan*_input` and `fan*_label`; stable IDs and persistent known channels as above. | The channel is known but its current input is missing, unreadable or malformed (`rpm: null`). `fans: []` instead means fan sampling ran and found no channels. |
 
-The JSON adds `cpu_available` and `network_available` while retaining the old numeric fields for compatibility. Their numeric zero placeholders are valid only when the corresponding flag is true. For older daemons without a flag, a finite numeric value remains supported. Memory requires a positive total and finite non-negative used value; temperature requires a finite value above zero; GPU percent must be finite, so numeric zero can correctly mean idle. UI code does not coerce `null` or malformed values with `Number(...)`.
+The JSON retains the old numeric fields for compatibility and adds `cpu_available`, `network_available` and `sampled_metrics`. Their numeric zero placeholders are valid only when the corresponding availability flag is true and the metric is fresh. For older daemons without a flag, a finite numeric value remains supported. Memory requires a positive total and finite non-negative used value; temperature requires a finite value above zero; GPU percent must be finite, so numeric zero can correctly mean idle. UI code does not coerce `null` or malformed values with `Number(...)`.
+
+`fans` is optional and additive. It is absent when fan sampling was not requested or the daemon does not support it; `fans: []` means it was requested and no channels were found; an entry `{id, label, rpm: null}` is known but currently unavailable. GPU percent and frequency remain independently nullable.
 
 ## Settings
 
@@ -51,11 +90,13 @@ Settings → Pages → Vitals provides:
 
 | Key | Default | Purpose |
 |---|---|---|
-| `vitals-cpu` | `true` | Show the CPU card |
+| `vitals-cpu` | `true` | Show the CPU card and request CPU/temperature for it |
 | `vitals-memory` | `true` | Show the Memory card |
 | `vitals-gpu` | `true` | Show the GPU card |
 | `vitals-network` | `true` | Show the Network card |
-| `vitals-graphs` | `true` | Show card graphs |
+| `vitals-graphs` | `true` | Show card and per-fan graphs and record their visible histories |
+| `vitals-fan` | `true` | Show read-only per-fan RPM and request the `fan` metric on the full page |
+| `vitals-card-look` | `bars` | Home Vitals presentation: existing `bars` or opt-in `tiles` |
 | `vitals-sample-seconds` | `2` | Sampling interval: 1/2/5/10 seconds |
 | `vitals-temperature-unit` | `C` | Celsius or Fahrenheit presentation |
 | `vitals-closed-island` | `none` | No closed-island vital, CPU, or temperature |
@@ -64,4 +105,4 @@ The Isle migration maps System metric/graph/interval/shortcut keys to these Vita
 
 ## Boundaries
 
-Vitals is not a process manager or alert engine. It adds no kill buttons, per-process rows, threshold notifications or external monitor dependency. The existing battery alerts and MCP tools remain separate; this port does not add a new MCP data flow. Actual GNOME rendering, graphs, sensor/GPU hardware, multi-display lifecycle and GNOME 46/newest Shell matrices still require manual verification.
+Vitals is not a process manager, fan controller or alert engine. It adds no kill buttons, per-process rows, threshold notifications, fan alerts, PWM writes or external monitor dependency. Notchfolk Vitals remains the only monitoring backend: this work does not import a second System Monitor page or JavaScript sampler. The existing battery alerts and MCP tools remain separate; this port does not add a new MCP data flow. Actual GNOME rendering, physical fan labels/RPM, GPU behavior, multi-display lifecycle and GNOME 46/newest Shell matrices still require manual verification.

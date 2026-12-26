@@ -7,9 +7,14 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {
+    FAN_SCALE_FLOOR,
     cpuTemperatureLevel,
+    fanGraphLines,
+    fanLevel,
+    fanScale,
     formatBytes,
     formatBytesOf,
+    formatFanRpm,
     formatRate,
     loadLevel,
     metricAvailable,
@@ -151,4 +156,58 @@ test('availability distinguishes an idle zero from an invalid sample and support
     assert.equal(metricAvailable(undefined, NaN), false);
     assert.equal(metricAvailable(undefined, null), false);
     assert.equal(metricAvailable(true, null), false);
+});
+
+test('fan scale uses the recent peak with a 1000 RPM floor', () => {
+    assert.equal(FAN_SCALE_FLOOR, 1000);
+    assert.equal(fanScale([]), 1000);
+    assert.equal(fanScale([0, 500]), 1000);
+    assert.equal(fanScale([800, 1200]), 1200);
+    assert.equal(fanLevel(500, fanScale([500])), 0.5);
+    assert.equal(fanLevel(0, 1000), 0);
+    assert.equal(fanLevel(1500, 1000), 1);
+    assert.equal(fanLevel(NaN, 1000), 0);
+});
+
+test('fan RPM formatting distinguishes a stopped fan from an unavailable reading', () => {
+    assert.equal(formatFanRpm(0), '0 RPM');
+    assert.equal(formatFanRpm(1240), '1240 RPM');
+    for (const rpm of [null, undefined, NaN, Infinity, -1, 1.5, '1000'])
+        assert.equal(formatFanRpm(rpm), 'Not available');
+});
+
+test('fan graph lines keep absolute RPM relative to the recent peak and time span', () => {
+    const lines = fanGraphLines([
+        {at: 0, value: 0},
+        {at: 30000, value: 500},
+        {at: 60000, value: 1000},
+    ], 60000);
+    assert.deepEqual(lines, [[0, 0], [0.5, 0.5], [1, 1]]);
+    const quiet = fanGraphLines([{at: 1000, value: 100}], 1000);
+    assert.deepEqual(quiet, [[1, 0.1]], 'a quiet fan is not amplified to full scale');
+});
+
+test('fan histories keep independent IDs at every supported interval', () => {
+    for (const [interval, count] of [[1, 60], [2, 30], [5, 12], [10, 6]]) {
+        const histories = new Map([['hwmon0-fan1', []], ['hwmon1-fan1', []]]);
+        for (let index = 0; index < count + 5; index++) {
+            for (const [id, history] of histories)
+                histories.set(id, pushHistory(history, id === 'hwmon0-fan1' ? index : 1000 + index,
+                    index * interval * 1000, interval));
+        }
+        for (const [id, history] of histories) {
+            assert.equal(history.length, count, `${id} at ${interval}s`);
+            assert.equal(history.at(-1).value, id === 'hwmon0-fan1' ? count + 4 : 1000 + count + 4);
+        }
+    }
+});
+
+test('fan history records valid zero, omits invalid samples, and clears a gap over sixty seconds', () => {
+    let history = pushHistory([], 0, 0, 2);
+    history = pushHistory(history, NaN, 1000, 2);
+    assert.equal(history.length, 1);
+    assert.equal(history[0].value, 0);
+    history = pushHistory(history, 800, 60001, 2);
+    assert.deepEqual(history, [{at: 60001, value: 800}]);
+    assert.deepEqual(pushHistory(history, NaN, 120002, 2), []);
 });

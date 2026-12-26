@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
+import {MOTION_MAX_MS, MOTION_MIN_MS, MOTION_MS, TOUCH, setMotionTime} from '../../gnome-extension/src/motion.js';
 import {PREVIEWS, previewTarget} from '../../gnome-extension/src/previewMap.js';
 
 const read = path => readFileSync(new URL(`../../gnome-extension/${path}`, import.meta.url), 'utf8');
@@ -37,4 +38,17 @@ test('Settings offers the schema range in 50 ms steps and marks the default', ()
 test('motion speed has an explicit no-preview decision', () => {
     assert.ok(Object.hasOwn(PREVIEWS, 'island-motion-ms'));
     assert.equal(previewTarget('island-motion-ms'), null);
+});
+
+test('touch and choice timing stay fixed at every island speed', () => {
+    const usual = structuredClone(TOUCH);
+    for (const ms of [MOTION_MIN_MS, MOTION_MAX_MS, MOTION_MS]) {
+        setMotionTime(ms);
+        assert.deepEqual(TOUCH, usual);
+    }
+    const choices = read('src/choices.js');
+    assert.match(choices, /import \{TOUCH, boxBetween\} from '\.\/motion\.js';/);
+    assert.match(choices, /duration: TOUCH\.move\.ms/);
+    assert.match(choices, /easeTo\(this\._lit, \{opacity\}, TOUCH\.appear\.ms\)/);
+    assert.doesNotMatch(choices, /_isle/);
 });

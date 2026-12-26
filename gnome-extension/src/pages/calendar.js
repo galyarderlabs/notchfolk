@@ -15,11 +15,11 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {EVENTS_AT_ONCE, REMINDER_LATE_MS, addDays, agendaMarks, busyDays as monthBusyDays, dayKey, durationText,
-    hiddenRows, hiddenText, homeCalendarRange, nextWholeHour, occurrenceKey, parseReminderId, spanOf, startOfDay,
-    standsInFor, suggestedTimes, untilText} from '../calendarRules.js';
+    emptyText, hiddenRows, hiddenText, homeCalendarRange, nextWholeHour, occurrenceKey, parseReminderId, spanOf,
+    startOfDay, standsInFor, suggestedTimes, untilText} from '../calendarRules.js';
 import {VERTICAL, cssLength, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import * as Format from '../format.js';
-import {icon, iconButton, label, setEnabled, soundOnClick, wrapLines} from '../widgets.js';
+import {icon, iconButton, label, pressable, setEnabled, soundOnClick, wrapLines} from '../widgets.js';
 import * as WorldClocks from '../worldClocks.js';
 import {Page} from './page.js';
 import {onHover} from './tasks.js';
@@ -38,6 +38,7 @@ const OWN_COLOR = [255, 159, 10];
 /** An event just added shows at once, faint, until its calendar lists it, or this long (ms) at most. */
 const PENDING_MS = 30000;
 const PENDING_OPACITY = 140;
+const EMPTY_ICON_OPACITY = 150;
 /** The day's list's padding under its last row, CSS px (`.notchfolk-cal-events`). */
 const LIST_PADDING = 2;
 /** The lines of a title the field shows at once: past them it scrolls with the caret, nothing cut. */
@@ -335,7 +336,7 @@ export const CalendarPage = GObject.registerClass({
         this._year = label('', 'notchfolk-cal-year');
         title.add_child(this._monthName);
         title.add_child(this._year);
-        const titleButton = new St.Button({style_class: 'notchfolk-cal-month-title', child: title, can_focus: true, accessible_name: 'Go to today', x_expand: true, x_align: Clutter.ActorAlign.START});
+        const titleButton = pressable(new St.Button({style_class: 'notchfolk-cal-month-title', child: title, can_focus: true, accessible_name: 'Go to today', x_expand: true, x_align: Clutter.ActorAlign.START}));
         soundOnClick(titleButton, () => this._goToToday());
         header.add_child(titleButton);
         const arrows = [
@@ -394,12 +395,12 @@ export const CalendarPage = GObject.registerClass({
         // Drawn white: dimmed while off, as the tabs' icons.
         this._worldButton.child.opacity = 150;
         header.add_child(this._worldButton);
-        this._todayButton = new St.Button({style_class: 'notchfolk-cal-today', label: 'Today', can_focus: true, y_align: Clutter.ActorAlign.CENTER});
+        this._todayButton = pressable(new St.Button({style_class: 'notchfolk-cal-today', label: 'Today', can_focus: true, y_align: Clutter.ActorAlign.CENTER}));
         soundOnClick(this._todayButton, () => this._goToToday());
         header.add_child(this._todayButton);
         // While picking where new events go: back to the day, the field with them.
-        this._doneButton = new St.Button({style_class: 'notchfolk-cal-today', label: 'Done', can_focus: true,
-            y_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._doneButton = pressable(new St.Button({style_class: 'notchfolk-cal-today', label: 'Done', can_focus: true,
+            y_align: Clutter.ActorAlign.CENTER, visible: false}));
         soundOnClick(this._doneButton, () => this._setPicking(false));
         header.add_child(this._doneButton);
         column.add_child(header);
@@ -486,12 +487,16 @@ export const CalendarPage = GObject.registerClass({
         });
         this._scroll.set_child(this._list);
         listArea.add_child(this._scroll);
-        this._noEvents = new St.BoxLayout({...VERTICAL, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER,
-            x_expand: true, y_expand: true});
-        this._noEvents.add_child(label('No events', 'notchfolk-cal-empty', {x_align: Clutter.ActorAlign.CENTER}));
+        this._noEvents = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-empty', x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER, x_expand: true, y_expand: true});
+        const picture = new St.Icon({gicon: icon('notchfolk-calendar-check'), icon_size: iconSize(24), opacity: EMPTY_ICON_OPACITY,
+            x_align: Clutter.ActorAlign.CENTER});
+        this._noEvents.add_child(picture);
+        this._noEventsTitle = label('', 'notchfolk-cal-empty', {x_align: Clutter.ActorAlign.CENTER});
+        this._noEvents.add_child(this._noEventsTitle);
         // With no calendar account at all, where to add one.
-        this._noAccounts = new St.Button({style_class: 'notchfolk-cal-accounts', label: 'Add calendars in Online Accounts',
-            can_focus: true, x_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._noAccounts = pressable(new St.Button({style_class: 'notchfolk-cal-accounts', label: 'Add calendars in Online Accounts',
+            can_focus: true, x_align: Clutter.ActorAlign.CENTER, visible: false}));
         soundOnClick(this._noAccounts, () => {
             GLib.spawn_async(null, ['gnome-control-center', 'online-accounts'], null, GLib.SpawnFlags.SEARCH_PATH, null);
             this.emit('request-close');
@@ -523,11 +528,14 @@ export const CalendarPage = GObject.registerClass({
         this._list.connect('notify::allocation', settle);
 
         // The cities at a glance, as GNOME's calendar menu lists them; a click shows them in full.
-        this._worldStrip = new St.Button({style_class: 'notchfolk-cal-world-strip', can_focus: true, x_expand: true,
-            visible: false, accessible_name: 'World clocks'});
+        this._worldStrip = pressable(new St.Button({style_class: 'notchfolk-cal-world-strip', can_focus: true, x_expand: true,
+            visible: false, accessible_name: 'World clocks'}), {dims: true});
         this._worldStrip.set_child(new St.BoxLayout({style_class: 'notchfolk-cal-world-strip-box'}));
         soundOnClick(this._worldStrip, () => this._setShowingWorld(true));
         column.add_child(this._worldStrip);
+        const roomy = () => (picture.visible = !(this._worldStrip.visible && this._noAccounts.visible));
+        for (const actor of [this._worldStrip, this._noAccounts])
+            actor.connect('notify::visible', roomy);
         return column;
     }
 
@@ -949,6 +957,7 @@ export const CalendarPage = GObject.registerClass({
             this._list.add_style_class_name('notchfolk-cal-12h');
         else
             this._list.remove_style_class_name('notchfolk-cal-12h');
+        this._noEventsTitle.text = emptyText(day, this._today);
         // Another day's list starts at its top.
         if (day.getTime() !== this._listedDay?.getTime()) {
             this._scroll.vadjustment.value = 0;
@@ -1077,7 +1086,7 @@ export const CalendarPage = GObject.registerClass({
             adjustment.ease(value, {duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
     }
 
-    /** Either the day's events (or "No events"), the world clocks, a form, or where new events go. */
+    /** Either the day's events (or that there are none), the world clocks, a form, or where new events go. */
     _syncListShown(count = this._eventRows.length) {
         const agenda = !this._showingWorld && !this._picking;
         this._addRow.visible = agenda && !this._formKind;
@@ -1352,7 +1361,7 @@ export const CalendarPage = GObject.registerClass({
         return this._calendars.find(calendar => calendar.uid === picked) ?? this._calendars[0] ?? null;
     }
 
-    /** Where to add a calendar account, under "No events" while there is none at all. */
+    /** Where to add a calendar account, under an empty day's words while there is none at all. */
     _syncNoAccounts() {
         this._noAccounts.visible = this._source?.hasCalendars === false && !this._calendars.length;
     }
@@ -1424,7 +1433,7 @@ export const CalendarPage = GObject.registerClass({
         const tick = new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: iconSize(12), style_class: 'notchfolk-cal-target-tick',
             y_align: Clutter.ActorAlign.CENTER, opacity: chosen ? 255 : 0});
         box.add_child(tick);
-        const row = new St.Button({style_class: 'notchfolk-cal-target-row', child: box, x_expand: true, can_focus: true});
+        const row = pressable(new St.Button({style_class: 'notchfolk-cal-target-row', child: box, x_expand: true, can_focus: true}), {dims: true});
         soundOnClick(row, () => {
             this._settings.set_string('event-calendar', calendar.uid);
             this._setPicking(false);
@@ -1563,8 +1572,8 @@ export const CalendarPage = GObject.registerClass({
         if (glyph)
             contents.add_child(new St.Icon({gicon: icon(glyph), icon_size: iconSize(13)}));
         contents.add_child(caption);
-        const button = new St.Button({style_class: primary ? 'notchfolk-cal-action notchfolk-cal-primary' : 'notchfolk-cal-action',
-            child: contents, accessible_name: name ?? text, can_focus: true, y_align: Clutter.ActorAlign.CENTER});
+        const button = pressable(new St.Button({style_class: primary ? 'notchfolk-cal-action notchfolk-cal-primary' : 'notchfolk-cal-action',
+            child: contents, accessible_name: name ?? text, can_focus: true, y_align: Clutter.ActorAlign.CENTER}));
         button.caption = caption;
         soundOnClick(button, clicked);
         return button;

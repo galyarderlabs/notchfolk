@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 
@@ -169,4 +169,20 @@ test('fitting the editor never truncates a long title and only normalizes pasted
     fit.call(page);
     assert.equal(text.text, 'Dinner at 7pm');
     assert.equal(text.cursor_position, 11);
+});
+
+test('empty days have a Notchfolk icon and yield its room to world clocks and account setup', () => {
+    assert.ok(source.includes('const EMPTY_ICON_OPACITY = 150;'));
+    assert.ok(source.includes("style_class: 'notchfolk-empty'"));
+    assert.ok(source.includes("gicon: icon('notchfolk-calendar-check')"));
+    assert.ok(source.includes('this._noEventsTitle = label('));
+    assert.ok(source.includes('const roomy = () => (picture.visible = !(this._worldStrip.visible && this._noAccounts.visible));'));
+    assert.ok(source.includes("for (const actor of [this._worldStrip, this._noAccounts])"));
+    assert.ok(source.includes("label: 'Add calendars in Online Accounts'"));
+    assert.ok(existsSync(new URL('../../gnome-extension/icons/notchfolk-calendar-check.svg', import.meta.url)));
+    const picture = read('icons/notchfolk-calendar-check.svg');
+    assert.ok(picture.includes('M5 3H18A3'));
+    assert.ok(picture.includes('M18.2 12.4A4.9'));
+    const css = read('stylesheet.css');
+    assert.ok(css.includes('.notchfolk-cal-empty { font-size: 13px; font-weight: 500;'));
 });

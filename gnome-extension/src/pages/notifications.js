@@ -16,7 +16,7 @@ import * as Format from '../format.js';
 import {ROWS_AT_ONCE, groupCaptions, listOrder, shownText, urgencyClass, urgencyRank} from '../notificationRules.js';
 import {notificationIcon, plainBody} from '../notifications.js';
 import * as Theme from '../theme.js';
-import {WrapLayout, icon, iconButton, isSymbolic, label, ownIcon, pillButton, setButtonIcon, soundOnClick} from '../widgets.js';
+import {WrapLayout, icon, iconButton, isSymbolic, label, ownIcon, pillButton, pressable, setButtonIcon, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
 /** A card offers at most this many of its notification's buttons ("Mark as read", "Accept"). */
@@ -1071,8 +1071,8 @@ class NotificationsPage extends Page {
         corner.add_child(tools);
         content.add_child(corner);
 
-        const row = new St.Button({style_class: `notchfolk-notification-row ${urgencyClass(notification.urgency)}`.trim(),
-            child: content, x_expand: true, can_focus: true});
+        const row = pressable(new St.Button({style_class: `notchfolk-notification-row ${urgencyClass(notification.urgency)}`.trim(),
+            child: content, x_expand: true, can_focus: true}), {dims: true});
         soundOnClick(row, () => {
             if (this._clickBlocked(entry))
                 return;

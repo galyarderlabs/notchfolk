@@ -1588,8 +1588,14 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         settings.bind('dock-opacity', dockOpacity, 'value', Gio.SettingsBindFlags.DEFAULT);
         const magnify = switchRow(settings, 'dock-magnify', 'Magnify under the pointer',
             'Icons grow from their foot as the pointer passes; the dock keeps its length');
+        const dockAutoHide = choiceRow(settings, 'dock-auto-hide', 'Hide automatically',
+            'Slide away to give windows the bottom of the screen; point at the bottom edge to bring it back', [
+                ['off', 'Off'],
+                ['overlap', 'When a window overlaps'],
+                ['always', 'Always'],
+            ]);
         const trash = switchRow(settings, 'dock-trash', 'Trash', 'At the end of the dock: a click opens it');
-        for (const row of [dockOn, dockLook, dockGlass, dockColor, dockOpacity, magnify, trash])
+        for (const row of [dockOn, dockLook, dockGlass, dockColor, dockOpacity, magnify, dockAutoHide, trash])
             dock.add(row);
         controlledByBlur(settings, window, [dockLook, dockGlass, dockColor, dockOpacity], 'dock');
         const ownColour = () => {
@@ -1598,7 +1604,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const lookChanged = settings.connect('changed::dock-look', ownColour);
         const sync = () => {
             dockOn.subtitle = settings.get_string('dock-blocked') ? DOCK_BLOCKED : DOCK_ABOUT;
-            magnify.sensitive = settings.get_boolean('dock');
+            magnify.sensitive = dockAutoHide.sensitive = settings.get_boolean('dock');
         };
         const changed = ['dock', 'dock-blocked'].map(key => settings.connect(`changed::${key}`, sync));
         window.connect('close-request', () => {
@@ -2755,6 +2761,13 @@ function vitalsGroup(settings) {
     group.add(switchRow(settings, 'vitals-memory', 'Memory', 'Used and total RAM, and its share'));
     group.add(switchRow(settings, 'vitals-network', 'Network', 'Download and upload speeds on physical interfaces'));
     group.add(switchRow(settings, 'vitals-graphs', 'Graphs', 'Each selected card\'s last sixty seconds'));
+    group.add(switchRow(settings, 'vitals-fan', 'Fans', 'Read-only RPM and sixty-second history for each detected fan'));
+    const homeLook = new Adw.ComboRow({title: 'Home card',
+        model: Gtk.StringList.new(['Bars', 'Tiles']),
+        selected: settings.get_string('vitals-card-look') === 'tiles' ? 1 : 0});
+    homeLook.connect('notify::selected', () =>
+        settings.set_string('vitals-card-look', homeLook.selected === 1 ? 'tiles' : 'bars'));
+    group.add(homeLook);
     const closedVital = new Adw.ComboRow({title: 'In the closed island',
         model: Gtk.StringList.new(['None', 'Temperature', 'CPU']),
         selected: Math.max(0, ['none', 'temperature', 'cpu'].indexOf(settings.get_string('vitals-closed-island')))});

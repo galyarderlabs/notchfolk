@@ -118,7 +118,9 @@ glow, a faint rim. Buttons, rows and fields follow it; on the dark end they
 are flat panes of white, so channels such as the timer's steppers still show.
 
 Glass is cut to the island's exact shape, shoulders and corners included, so
-nothing shows outside it. Its lit edge continues smoothly through the
+nothing shows outside it. Ordinary windows contribute their visible frame bounds,
+not their larger buffer bounds; override-redirect windows keep actor bounds and
+the excluded window stays out. Its lit edge continues smoothly through the
 shoulders, and its copy of the top bar uses the bar's transformed position
 through every holder rather than assuming GNOME's original panel box. Everything
 on it is made of the same material: buttons frosted (white at 14%, lit along
@@ -240,6 +242,17 @@ square corners. Trash is on by default, opens the local `trash:///` folder, and
 shows whether it contains items; app names follow the dock look. Window
 minimize/restore geometry points at each app's dock icon.
 
+Settings → Bar & Dock → Hide automatically (`dock-auto-hide`, default `off`) can
+keep the dock shown and reserve its room, hide it **When a window overlaps**, or
+hide it **Always**. Overlap follows windows on the current workspace, with 100 ms
+to confirm coverage and 250 ms to confirm a 12 px clear gap. A hidden dock returns
+after the pointer rests 120 ms on the bottom edge beneath it (300 ms while
+dragging, within 12 px of movement), not merely by passing through. After the
+pointer leaves it waits 300 ms, or 100 ms once a click's action was used. Item
+menus, icon drags, keyboard focus within the dock and the overview keep it shown;
+a modal dialog or pressed mouse button suppresses edge reveal, except for a drag.
+Fullscreen windows and another extension's replacement panel still take precedence.
+
 The dock also stands in for GNOME's overview dash and yields to fullscreen
 windows. Another extension's replacement panel blocks it and leaves a read-only
 reason in Settings. Dash to Dock and Ubuntu Dock are disabled only after the
@@ -320,6 +333,16 @@ place, dimmed, so the layout never jumps.
   alert durations, independent warm-up gaps, song fades, and the pointer-rest
   `hover-delay` setting keep their own time. Bot, notification, and music-bar
   animations keep their own motion.
+- Buttons, cards, icons and choice rows share fixed touch motion, independent of
+  the island's open/close speed: press 80 ms, release 200 ms, icon out/in 70/170 ms,
+  appearance 180 ms and movement 220 ms. A press dips content by at most 4 px or 16%
+  without changing its hit box; rows and cards dim to 185/255 instead. Icon changes
+  use one actor, choice highlights slide to the selected button, and reflow slides
+  existing children from their old whole-pixel positions while newcomers fade in.
+  These run only while mapped with system animations enabled. Clipboard and reminder
+  removals hold their lists still until fade/fold completes, a refused reminder deletion restores its row,
+  and new voice work resets both the overall and per-step clocks without changing the
+  existing 8 s “Still working” delay.
 - Corners are clamped every frame so they never exceed the visible body: the
   outline stays clean at every size in between. Rings in alerts keep their
   existing sweep from empty to their value over 1 s, starting 350 ms in.
@@ -376,6 +399,9 @@ comes first. Lists scroll with the wheel or touchpad and never show a scrollbar.
 - Where it is: on the main display, in its top bar; or (Settings) on the display of the window in use,
   moving there once closed. A display without the top bar has the island hang from its top edge, with
   a header of its own when open, and GNOME's clock comes back to the main top bar meanwhile.
+  On a display without GNOME's panel, another extension's top-bar clock under the island is temporarily
+  hidden and its opacity, interactivity and natural width are restored when the island leaves or Notchfolk stops.
+  Asking for Settings activates an existing Notchfolk Preferences window instead of opening a duplicate.
 - Auto-hide (Settings → Island → Behaviour, off by default): **Always**, after the pointer has been off the
   closed island for the chosen wait (3 s by default); **With the top bar**, at once as another
   extension hides the bar (Hide Top Bar, Just Perfection) and back with it; **Beside windows**, after
@@ -471,8 +497,9 @@ The karaoke compact: while the Music page's Karaoke switch is on, a song plays a
 lyrics are synced, the closed island's centre becomes the line being sung - the cover left,
 the wave right, the clock and the date waiting. The line fades between lines, ellipsizes
 when one runs long, and keeps the assistant's own click: nothing the mode shows costs the
-assistant its home. Off, paused, or a song without synced lyrics, the closed island is
-exactly what it is without it.
+assistant its home. Nonempty lines resize within the existing shrink/grow band. An empty
+current line returns to the normal clock, assistant and width until a nonempty line starts.
+Off, paused, or a song without synced lyrics, the closed island is exactly what it is without it.
 
 The song title compact (Settings → Island → The closed island shows): while a song plays, its title and artist take
 the clock's and the date's place in the closed island, cut short past 200 px; paused or
@@ -526,7 +553,8 @@ place (play and pause, the timer's Start, a reminder's tick).
 
 Each row is 144 px tall (204 on Large), with 12 px card corners, 8 px between cards and the page's
 20 px side and bottom insets. A regular card is 152–168 px wide, Calendar 164–176 and Music 224–256;
-on Large those are 168–188, 180–196 and 248–288. Cards grow from their least to their preferred
+on Large those are 168–188, 180–196 and 248–288. Vitals in Tiles look uses 176–188 instead of the
+regular width, or 200–208 on Large; Vitals in Bars look keeps the regular width. Cards grow from their least to their preferred
 width and then share all spare room, so even one or two fill the row inside the 20 px insets. The
 default four form two rows of two and keep the usual least width, 600 (720 on Large), at least the
 header, even and centred, never past the display or the top-bar room in §2. Large changes this
@@ -584,13 +612,28 @@ and only whole rows that fit stay, with "+N more" where a list continues.
 - **Devices**: up to three Bluetooth and USB devices in the full page's order, with a drawn 26×12 px
   battery and its percentage inside (green while charging, red when low), or the USB device kind when
   no level is reported, or "No devices connected".
-- **Vitals**: CPU and memory meters with percentages and the temperature in the chosen unit. The full
-  page presents CPU, Memory, GPU and Network as four cards with detail lines and timestamped 60-second
-  graphs; its **More** section retains disk, swap, load averages, process count, CPU frequency, uptime
-  and battery. Home and the closed island use the same availability rules, showing a dash rather than
-  turning an invalid sample into zero. The daemon samples only while the full page, this Home card or
-  a closed-island vital is visible on any display, at the configured 1/2/5/10-second interval; Home
-  adds no sampler of its own.
+- **Vitals**: Home's default **Bars** look keeps CPU and memory meters with percentages and the
+  temperature in the chosen unit. Settings → Pages → Vitals → Home card can instead choose **Tiles**
+  (`vitals-card-look`, default `bars`): available readings appear in CPU, GPU, Memory, Disk order, four
+  as a 2×2 grid, three with the last across both columns, and one or two in one column. Stale or
+  unavailable readings are omitted. CPU/GPU/memory rings turn warm/hot at 70%/90%, disk at 75%/90%,
+  and CPU heat at 80/95 °C using the raw Celsius reading even when its label shows Fahrenheit.
+  The full page presents CPU, Memory, GPU and Network as four cards with detail lines and timestamped
+  60-second graphs; its **More** section retains disk, swap, load averages, process count, CPU frequency,
+  uptime and battery. Home and the closed island use the same freshness and availability rules, showing
+  a dash rather than turning an invalid sample into zero.
+  With **Fans** on (`vitals-fan`, default `true`), a full-width scrolling section below the footer lists
+  each read-only hwmon channel by stable ID and readable label. A real stopped fan shows `0 RPM`; an
+  unavailable channel shows `Not available`, never a fabricated zero. Every fan keeps an independent
+  60-second history (60/30/12/6 points at 1/2/5/10 seconds), a gap over 60 seconds clears it, invalid
+  samples are omitted, and its graph uses the recent peak with a 1,000 RPM floor. History records only
+  new samples while graphs are on and the page is active, visible and mapped. Turning Fans off hides the
+  section and clears its history immediately; there is no Home fan tile, fan alert or fan control.
+  The daemon requests only the union of metrics needed by visible consumers and samples at the configured
+  1/2/5/10-second interval: the full page's enabled cards, More and optional Fans; Home bars
+  (CPU/memory/temperature) or tiles (CPU/GPU/memory/disk/temperature); or the closed island's CPU or
+  temperature. `sampled_metrics` prevents an old reading from appearing fresh after the request changes.
+  With no visible consumer sampling stops, and Home adds no sampler of its own.
 
 In Black the cards are one step lighter than the island. In Glass and Clear Glass they are a second,
 lighter layer of the same glass with a 1 px hairline inside and no blur of their own, with the same
@@ -741,8 +784,8 @@ while only the island's shape grows or shrinks round it.
 Timer): a 104 px ring on the left, lit for the time left and running down
 as the phase runs, sharing the closed island's progress and phase colours
 (orange while focusing on Black, white on translucent looks, green on a break).
-The open ring is a plain arc, without the closed dial's hand; the time left is
-inside and the phase under it ("Focus", "Break", "Long break"). Beside it:
+Closed and open rings are plain arcs without a centre hand. On the open ring,
+the time left is inside and the phase under it ("Focus", "Break", "Long break"). Beside it:
 **Round 2 of 4** with a dot a session (lit for one finished, a ring for the one
 under way, grey for those to come, in the ring's colour); a line with the lengths
 before a session, then what comes and when the phase ends ("5 min break next ·
@@ -1131,6 +1174,8 @@ its resting position.
 
 Badges are grey unless the colour says something (green charging, red low
 battery or failure, the plan's own colour, blue for an event); nothing amber.
+Peek subtitles are 13 px at 75% white on Black and 83% on translucent looks,
+so secondary text remains readable without competing with the title.
 Join is the one blue button, marking the action to take. Buttons on alerts,
 notifications and the assistant are translucent grey pills with white text,
 lighter under the pointer.
@@ -1237,6 +1282,9 @@ tells) and offers: up to 8 models used last in opencode ("Recent · …"),
 OpenCode's free ones ("Free · …", no sign-in needed), Zen's with a Zen key and
 Go's with a Go sign-in, as `opencode.ai/zen/go/v1/models` lists them now ("Go ·
 …"). Only models `opencode models` lists are offered. No usage page.
+Notchfolk distinguishes the OpenCode desktop application from its CLI and never
+substitutes the desktop app for the CLI; user-scoped auth and quota calls also
+leave the desktop session's display, socket and D-Bus environment behind.
 
 Mistral Vibe 3.2.1 or newer connects through `vibe-acp`, reusing Vibe's own
 authentication, configuration, models and sessions. Notchfolk supplies its

@@ -9,6 +9,8 @@ const rgb = hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 export const WHITE = [1, 1, 1];
 export const GREEN = rgb('30d158');
 export const RED = rgb('ff453a');
+export const YELLOW = rgb('ffb748');
+export const HOT = rgb('ff6961');
 export const BLUE = rgb('0a84ff');
 export const ORANGE = rgb('ff9f0a');
 export const INDIGO = rgb('5e5ce6');

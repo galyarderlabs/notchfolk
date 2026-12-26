@@ -84,7 +84,7 @@ test('dock styling and the red Trash asset are packaged', () => {
 });
 
 function method(source, name) {
-    const start = source.indexOf(`    ${name}(`);
+    const start = source.indexOf(name.includes('(') ? `    ${name}` : `    ${name}(`);
     assert.ok(start >= 0, `${name} exists`);
     const ends = [source.indexOf('\n    /**', start), source.indexOf('\n    _', start + 5)].filter(end => end > start);
     const end = Math.min(...ends);
@@ -242,4 +242,130 @@ test('a queued dock disable rechecks a newly blocked panel before acting', () =>
     disableLater.call(dock, ['dash-to-dock@micxgx.gmail.com']);
     pending();
     assert.deepEqual(disabled, []);
+});
+
+test('timed dock reveal keeps Notchfolk icon sizing and overview and other-dock restoration', () => {
+    const source = read('src/dock.js');
+    for (const name of ['_followWindows', '_lookLater', '_findGap', '_followPointer', '_across', '_decide',
+        '_lookAt', '_slideAway', '_slid', '_syncStrut'])
+        assert.ok(source.includes(`    ${name}(`), `${name} is integrated`);
+    assert.ok(source.includes('cursorTracker'));
+    assert.ok(source.includes('SpringDriver'));
+    assert.ok(source.includes('DOCK_SHOWN'));
+    assert.ok(source.includes('dockStep'));
+    assert.ok(source.includes('gapBetween'));
+    assert.ok(source.includes('this._view = new Clutter.Actor'));
+    assert.ok(source.includes('this._slide.destroy()'));
+    assert.ok(source.includes('this._followPointer(false)'));
+    assert.ok(!source.includes('_syncHide('));
+    assert.ok(!source.includes('this._edge'));
+    assert.ok(source.includes('iconSize(size)'));
+    assert.ok(source.includes('this._restoreOthers(false)'));
+    assert.ok(source.includes('visibleChanged'));
+    assert.ok(source.includes('heightChanged'));
+    assert.ok(source.includes('extension.state !== ACTIVE'));
+    assert.match(key('dock-auto-hide'), /<default>"off"<\/default>/);
+    assert.ok(prefs.includes("choiceRow(settings, 'dock-auto-hide'"));
+});
+
+test('dock teardown explicitly disconnects window followers while overlap remains selected', () => {
+    const source = read('src/dock.js');
+    const disconnected = [];
+    const actor = {};
+    const window = {disconnectObject: owner => disconnected.push(['window', owner])};
+    const display = {disconnectObject: owner => disconnected.push(['display', owner])};
+    const workspaceManager = {disconnectObject: owner => disconnected.push(['workspace', owner])};
+    const followWindows = runInNewContext(`({${method(source, '_followWindows')}})._followWindows`, {
+        global: {display, workspace_manager: workspaceManager},
+    });
+    const dock = {
+        _actor: actor,
+        _windows: new Set([window]),
+        _settings: {get_string: () => 'overlap'},
+        _findGap: () => disconnected.push(['gap']),
+    };
+
+    followWindows.call(dock, false);
+
+    assert.equal(dock._windows, null);
+    assert.deepEqual(disconnected, [
+        ['display', actor],
+        ['workspace', actor],
+        ['window', actor],
+        ['gap'],
+    ]);
+    assert.ok(method(source, '_take() {').includes('this._followWindows(false);'),
+        'teardown explicitly disconnects followers before destroying the actor');
+});
+
+test('all Settings requests use one helper that activates an existing window or opens Preferences once', () => {
+    assert.equal([...controller.matchAll(/this\._extension\.openPreferences\(\)/g)].length, 1,
+        'only the helper fallback calls openPreferences directly');
+    assert.ok(controller.includes("this._barItems.connect('settings-requested', () => this._openSettings());"));
+    const openSettings = runInNewContext(`({${method(controller, '_openSettings() {')}})._openSettings`, {
+        global: {display: {list_all_windows: () => windows}},
+        Main: {activateWindow: window => activated.push(window)},
+    });
+    const existing = {get_wm_class: () => 'org.gnome.Shell.Extensions', get_title: () => 'Notchfolk'};
+    let windows = [existing];
+    const activated = [];
+    let opened = 0;
+    const page = {_extension: {metadata: {name: 'Notchfolk'}, openPreferences: () => opened++}};
+    openSettings.call(page);
+    assert.deepEqual(activated, [existing]);
+    assert.equal(opened, 0);
+    windows = [];
+    openSettings.call(page);
+    assert.equal(opened, 1);
+});
+
+test('other bars receive only displays without GNOME bar and are destroyed on full and partial teardown', () => {
+    assert.ok(controller.includes("import {OtherBars} from './otherBars.js';"));
+    const build = method(controller, '_buildIsland() {');
+    assert.ok(build.includes('this._otherBars = new OtherBars();'));
+    assert.ok(controller.includes('this._otherBars.destroy();'));
+    assert.ok(controller.includes('this._otherBars, this._shellProxy, this._daemon]'));
+    assert.ok([...controller.matchAll(/this\._syncOtherBars\(\);/g)].length >= 2);
+
+    const sync = runInNewContext(`({${method(controller, '_syncOtherBars() {')}})._syncOtherBars`, {});
+    const main = {id: 'main'}, other = {id: 'other'}, hidden = {id: 'hidden'};
+    const page = {
+        _compact: {name: 'main compact'},
+        _monitor: main,
+        _mirrors: [
+            {shown: true, monitor: other, compact: {name: 'other compact'}},
+            {shown: false, monitor: hidden, compact: {name: 'hidden compact'}},
+        ],
+        _isOnBar: monitor => monitor === main,
+        _footprint: (compact, onBar) => {
+            assert.equal(onBar, false);
+            return compact.name === 'other compact' ? 234 : 123;
+        },
+        _otherBars: {},
+    };
+    sync.call(page);
+    assert.equal(page._otherBars.places.length, 1);
+    assert.equal(page._otherBars.places[0].monitor, other);
+    assert.equal(page._otherBars.places[0].width, 234);
+});
+
+test('footprint uses the display argument and rounds shoulders at the UI scale', () => {
+    const footprint = runInNewContext(`({${method(controller, '_footprint(compact, onBar = true) {')}})._footprint`, {
+        IN_BAR_SHOULDER: 7,
+        COMPACT_SHOULDER: 11,
+        uiScale: () => 1.5,
+    });
+    const page = {
+        _insideBar: true,
+        _pill: false,
+        _pillGapOn: () => null,
+        _compactInBar(onBar) {
+            return onBar && this._insideBar;
+        },
+    };
+    const compact = {preferredWidth: 100};
+    assert.equal(footprint.call(page, compact, false), 134);
+    assert.equal(footprint.call(page, compact, true), 122);
+    page._pillGapOn = () => 20;
+    assert.equal(footprint.call(page, compact, false), 100);
 });

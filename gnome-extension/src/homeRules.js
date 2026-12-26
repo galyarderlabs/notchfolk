@@ -12,8 +12,8 @@ export const SIZES = {
 /** Each card's `[minimum, preferred]` widths in CSS px. The row fills all space after meeting preferences. None is
  * narrower than its ideal (its least): a card that doesn't fit goes to another row. */
 export const WIDTHS = {
-    standard: {card: [152, 168], calendar: [164, 176], music: [224, 256]},
-    large: {card: [168, 188], calendar: [180, 196], music: [248, 288]},
+    standard: {card: [152, 168], calendar: [164, 176], vitals: [176, 188], music: [224, 256]},
+    large: {card: [168, 188], calendar: [180, 196], vitals: [200, 208], music: [248, 288]},
 };
 /** Between two cards, and the row's room from the island's sides (and bottom), as on every page. */
 export const GAP = 8;
@@ -38,8 +38,10 @@ export function islandRoom({monitor, zoom = 1, shoulder = 0, side = SIDE_ROOM}) 
 }
 
 /** A card's minimum and preferred widths. */
-export function cardWidths(name, large = false) {
+export function cardWidths(name, large = false, vitalsLook = 'bars') {
     const widths = large ? WIDTHS.large : WIDTHS.standard;
+    if (name === 'vitals')
+        return vitalsLook === 'tiles' ? widths.vitals : widths.card;
     return widths[name] ?? widths.card;
 }
 
@@ -50,8 +52,8 @@ export function cardWidth(name, large = false) {
 
 /** The row's width for `names`' cards at their ideal widths (with `preferred`, their preferred), with its edges:
  * 20 + cards + gaps + 20. */
-export function rowWidth(names, large = false, preferred = false) {
-    return names.reduce((sum, name, at) => sum + cardWidths(name, large)[preferred ? 1 : 0] + (at ? GAP : 0), 2 * EDGE);
+export function rowWidth(names, large = false, preferred = false, vitalsLook = 'bars') {
+    return names.reduce((sum, name, at) => sum + cardWidths(name, large, vitalsLook)[preferred ? 1 : 0] + (at ? GAP : 0), 2 * EDGE);
 }
 
 /** The page's room above its cards (CSS px; the stylesheet's `.notchfolk-page` top padding). */
@@ -101,7 +103,8 @@ export function slotRows(cards) {
 /** The Home page's cards and the open island's size (CSS px, even width) for `pages` (the picked pages with a card
  * now, in tab order), on a display `monitor` logical px wide at `zoom`. Cards are dropped whole from the end only when
  * another row would pass `height`. */
-export function homeLayout({pages, monitor, header = 0, large = false, zoom = 1, shoulder = 0, side, height = Infinity}) {
+export function homeLayout({pages, monitor, header = 0, large = false, zoom = 1, shoulder = 0, side, height = Infinity,
+    vitalsLook = 'bars'}) {
     const room = islandRoom({monitor, zoom, shoulder, side});
     const size = large ? SIZES.large : SIZES.standard;
     const step = size.page - PAGE_TOP + GAP;
@@ -115,14 +118,14 @@ export function homeLayout({pages, monitor, header = 0, large = false, zoom = 1,
         const wanted = slotRows(cards);
         for (let lines = Math.min(wanted.length, most); lines <= Math.min(most, count); lines++) {
             const tried = lines === wanted.length ? wanted : balancedRows(cards, lines);
-            if (tried.every(row => rowWidth(row, large) <= room)) {
+            if (tried.every(row => rowWidth(row, large, false, vitalsLook) <= room)) {
                 rows = tried;
                 break;
             }
         }
     }
     const least = Math.max(size.least, evenUp(header));
-    const widest = Math.max(0, ...rows.map(row => rowWidth(row, large, true)));
+    const widest = Math.max(0, ...rows.map(row => rowWidth(row, large, true, vitalsLook)));
     return {
         cards: rows.flat(),
         rows,

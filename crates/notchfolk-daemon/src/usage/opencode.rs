@@ -89,6 +89,7 @@ fn cli_json(program: &Path, cwd: &Path, args: &[&str]) -> Result<Value, ()> {
         .env_remove("OPENCODE_CONFIG")
         .env_remove("OPENCODE_CONFIG_CONTENT")
         .env_remove("OPENCODE_CONFIG_DIR");
+    crate::assistant::without_desktop(command.as_std_mut());
     let output = run_quota_cli(&mut command).map_err(|_| ())?;
     if !output.status.success() {
         return Err(());
@@ -211,6 +212,83 @@ mod tests {
         assert_eq!(
             go_key(&json!({"type": "api", "key": "legacy"})),
             Some("legacy")
+        );
+    }
+
+    #[tokio::test]
+    async fn quota_cli_removes_desktop_environment_without_clearing_path() {
+        struct Restore(Vec<(&'static str, Option<std::ffi::OsString>)>);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                for (name, value) in &self.0 {
+                    match value {
+                        Some(value) => unsafe { std::env::set_var(name, value) },
+                        None => unsafe { std::env::remove_var(name) },
+                    }
+                }
+            }
+        }
+
+        let names = [
+            "DISPLAY",
+            "WAYLAND_DISPLAY",
+            "WAYLAND_SOCKET",
+            "DBUS_SESSION_BUS_ADDRESS",
+            "XDG_RUNTIME_DIR",
+        ];
+        let saved = names
+            .iter()
+            .map(|name| (*name, std::env::var_os(name)))
+            .collect();
+        let _restore = Restore(saved);
+        for name in names {
+            unsafe { std::env::set_var(name, "present") };
+        }
+
+        let dir =
+            std::env::temp_dir().join(format!("notchfolk-opencode-usage-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join("opencode");
+        std::fs::write(
+            &program,
+            r#"#!/bin/sh
+printf 'DISPLAY=%s\n' "${DISPLAY-unset}" > environment
+printf 'WAYLAND_DISPLAY=%s\n' "${WAYLAND_DISPLAY-unset}" >> environment
+printf 'WAYLAND_SOCKET=%s\n' "${WAYLAND_SOCKET-unset}" >> environment
+printf 'DBUS_SESSION_BUS_ADDRESS=%s\n' "${DBUS_SESSION_BUS_ADDRESS-unset}" >> environment
+printf 'XDG_RUNTIME_DIR=%s\n' "${XDG_RUNTIME_DIR-unset}" >> environment
+printf 'PATH=%s\n' "$PATH" >> environment
+printf '{}\n'
+"#,
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let cwd = dir.clone();
+        let result = tokio::task::spawn_blocking(move || cli_json(&program, &cwd, &[]))
+            .await
+            .unwrap();
+        let environment = std::fs::read_to_string(dir.join("environment")).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(result.is_ok(), "{result:?}");
+        for name in names {
+            assert!(
+                environment.contains(&format!("{name}=unset\n")),
+                "{name} reached the quota CLI: {environment}"
+            );
+        }
+        let path = std::env::var("PATH").unwrap_or_default();
+        let child_path = environment
+            .lines()
+            .find_map(|line| line.strip_prefix("PATH="))
+            .unwrap_or_default();
+        assert!(!path.is_empty());
+        assert!(!child_path.is_empty());
+        assert!(
+            child_path.ends_with(&path),
+            "the quota CLI lost the original PATH: {child_path}"
         );
     }
 }

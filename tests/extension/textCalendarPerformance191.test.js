@@ -71,6 +71,7 @@ function dayCell(path, signature, extras = {}) {
         Format,
         label: sharedLabel(),
         soundOnClick: () => {},
+        pressable: button => button,
         ...extras,
     };
     return runInNewContext(`({${method(source, signature)}})`, context)[signature.split('(')[0]];

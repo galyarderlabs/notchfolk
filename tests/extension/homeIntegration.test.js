@@ -89,3 +89,39 @@ test('reminder strikes measure text at resource scale on both the full page and 
     assert.ok(home.includes('/ Pango.SCALE / scale'), 'Home line extents must be converted out of Pango and resource pixels');
     assert.ok(home.includes('lines[i].middle - px(0.75)'), 'Home strike height must use the same CSS-to-stage scale rule');
 });
+
+test('Home cards use shared press feedback without gaining System tiles', () => {
+    const home = source('gnome-extension/src/pages/home.js');
+    assert.ok(home.includes('pressable(new St.Button({'));
+    assert.ok(home.includes('}), {dims: true});'));
+    assert.ok(!home.includes('SystemTiles'));
+    assert.ok(!home.includes('system-card-look'));
+});
+
+test('Home Vitals tiles are opt-in, daemon-backed, and recompute immediately when the look changes', () => {
+    const schema = source('gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml');
+    const key = schema.match(/<key name="vitals-card-look"[\s\S]*?<\/key>/)?.[0];
+    assert.ok(key);
+    assert.deepEqual([...key.matchAll(/<choice value="([^"]+)"\/>/g)].map(match => match[1]), ['bars', 'tiles']);
+    assert.match(key, /<default>'bars'<\/default>/);
+
+    const prefs = source('gnome-extension/prefs.js');
+    assert.ok(prefs.includes("title: 'Home card'"));
+    assert.ok(prefs.includes("Gtk.StringList.new(['Bars', 'Tiles'])"));
+    assert.ok(prefs.includes("settings.get_string('vitals-card-look')"));
+    assert.ok(prefs.includes("settings.set_string('vitals-card-look'"));
+
+    const home = source('gnome-extension/src/pages/home.js');
+    assert.ok(home.includes("import {homeReadings} from '../vitalsTileRules.js';"));
+    assert.ok(home.includes("import {VitalsTiles} from './vitalsTiles.js';"));
+    assert.ok(home.includes('let tiles = null;'));
+    assert.ok(home.includes('tiles = new VitalsTiles();'));
+    assert.ok(home.includes('tiles.update(homeReadings(vitals, unit), this._large)'));
+    assert.ok(home.includes('vitalsLook !== this._vitalsLook'));
+    assert.ok(home.includes('cardWidths(name, this._large, this._vitalsLook)'));
+    assert.ok(!home.includes('systemMonitor'));
+    assert.ok(!home.includes('SystemTiles'));
+
+    const expanded = source('gnome-extension/src/expanded.js');
+    assert.ok(expanded.includes("changed::vitals-card-look', () => this._syncWidth()"));
+});

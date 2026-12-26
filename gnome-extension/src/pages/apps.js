@@ -13,10 +13,11 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import {barColor, iconColor} from '../appsRules.js';
+import {Choices} from '../choices.js';
 import {VERTICAL, iconSize} from '../compat.js';
 import * as Format from '../format.js';
 import * as Theme from '../theme.js';
-import {icon, label, soundOnClick} from '../widgets.js';
+import {icon, label, pressable, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
 const PERIODS = [
@@ -120,16 +121,17 @@ export const AppsPage = GObject.registerClass({
         this._total = label('', 'notchfolk-apps-total');
         bar.add_child(this._total);
 
-        const toggle = new St.BoxLayout({style_class: 'notchfolk-segmented notchfolk-apps-toggle'});
+        this._toggle = new Choices({style_class: 'notchfolk-segmented notchfolk-apps-toggle', litClass: 'notchfolk-segment-lit',
+            rowClass: 'notchfolk-segments'});
         this._buttons = new Map();
         for (const {name, label: text} of PERIODS) {
-            const button = new St.Button({style_class: 'notchfolk-segment', label: text, can_focus: true});
+            const button = pressable(new St.Button({style_class: 'notchfolk-segment', label: text, can_focus: true}));
             soundOnClick(button, () => this._show(name));
             this._buttons.set(name, button);
-            toggle.add_child(button);
+            this._toggle.add(button);
         }
-        bar.add_child(toggle);
-        this._syncButtons();
+        bar.add_child(this._toggle);
+        this._toggle.choose(this._buttons.get(this._period));
         return bar;
     }
 
@@ -174,18 +176,8 @@ export const AppsPage = GObject.registerClass({
         if (period === this._period)
             return;
         this._period = period;
-        this._syncButtons();
+        this._toggle.choose(this._buttons.get(period));
         this._update();
-    }
-
-    /** Marks the chosen period, as the shelf's tabs do. */
-    _syncButtons() {
-        for (const [name, button] of this._buttons) {
-            if (name === this._period)
-                button.add_style_pseudo_class('checked');
-            else
-                button.remove_style_pseudo_class('checked');
-        }
     }
 
     /** Rebuilds the rows when what they show changed, and brings the total up to date. */

@@ -18,7 +18,8 @@ import {EXPANDED_WIDTH, LARGE_WIDTH, PAGE_HEIGHT} from '../expanded.js';
 import * as Format from '../format.js';
 import {PAGE_TOP, SIZES, cardWidths} from '../homeRules.js';
 import * as Playback from '../playback.js';
-import {Art, Bars, Slider, fence, icon, iconButton, label, memoByFile, ownIcon, pillButton, restsAt, setButtonIcon, setEnabled, smallCover, coverKey, soundOnClick} from '../widgets.js';
+import {Art, Bars, Slider, fence, icon, iconButton, label, memoByFile, ownIcon, pillButton, pressable, restsAt,
+    setButtonIcon, setEnabled, smallCover, coverKey, soundOnClick, swapIcon} from '../widgets.js';
 import {LyricsPane} from './lyrics.js';
 import {Page} from './page.js';
 
@@ -309,8 +310,8 @@ export const MediaPage = GObject.registerClass({
         syncKaraoke();
         // With more than one player running: switch to the next, shown by its app's icon.
         this._playerIcon = new St.Icon({icon_size: iconSize(16)});
-        this._playerSwitch = new St.Button({style_class: 'notchfolk-button notchfolk-button-flat notchfolk-player-switch', child: this._playerIcon,
-            can_focus: true, visible: false});
+        this._playerSwitch = pressable(new St.Button({style_class: 'notchfolk-button notchfolk-button-flat notchfolk-player-switch',
+            child: this._playerIcon, can_focus: true, visible: false}));
         soundOnClick(this._playerSwitch, () => {
             if (this._nextPlayer)
                 this.daemon.call('media', 'Choose', this._nextPlayer.name);
@@ -548,7 +549,7 @@ export const MediaPage = GObject.registerClass({
         this._playerSwitch.visible = Boolean(this._nextPlayer);
         if (!this._nextPlayer)
             return;
-        this._playerIcon.gicon = Playback.playerApp(this._nextPlayer)?.get_icon() ?? icon('notchfolk-music');
+        swapIcon(this._playerIcon, Playback.playerApp(this._nextPlayer)?.get_icon() ?? icon('notchfolk-music'));
         this._playerSwitch.accessible_name = `Switch to ${this._nextPlayer.identity}`;
     }
 
@@ -565,7 +566,9 @@ export const MediaPage = GObject.registerClass({
     /** Mute icon, slider and percentage, from the default output. */
     _updateVolume() {
         const audio = this._audio;
-        setButtonIcon(this._muteButton, audio.iconName);
+        // Muted or not is another icon; a wave more or less is the same one, louder.
+        setButtonIcon(this._muteButton, audio.iconName, {still: audio.muted === this._muted});
+        this._muted = audio.muted;
         this._volumeSlider.value = audio.muted ? 0 : audio.volume;
         this._volumeText.text = audio.muted ? 'Muted' : `${Math.round(audio.volume * 100)}%`;
     }
@@ -592,13 +595,13 @@ export const MediaPage = GObject.registerClass({
             const check = new St.Icon({gicon: icon('notchfolk-check-symbolic'), icon_size: iconSize(14), opacity: output.active ? 255 : 0, y_align: Clutter.ActorAlign.CENTER});
             row.add_child(check);
 
-            const button = new St.Button({
+            const button = pressable(new St.Button({
                 style_class: `notchfolk-output-button${output.active ? ' active' : ''}`,
                 child: row,
                 x_expand: true,
                 x_align: Clutter.ActorAlign.FILL,
                 can_focus: true,
-            });
+            }), {dims: true});
             soundOnClick(button, () => audio.activate(output.id));
             this._outputList.add_child(button);
         }

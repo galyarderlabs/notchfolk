@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 
-import {GENTLE, MOTION_MAX_MS, MOTION_MIN_MS, MOTION_MS, paced, setMotionTime} from '../../gnome-extension/src/motion.js';
+import {GENTLE, MOTION_MAX_MS, MOTION_MIN_MS, MOTION_MS, TOUCH, boxBetween, glides, paced, pressScale, setMotionTime} from '../../gnome-extension/src/motion.js';
 
 const source = readFileSync('gnome-extension/src/spring.js', 'utf8').replace(/^import .*;$/gm, '').replaceAll('export ', '');
 const {Spring} = runInNewContext(`${source}\n({Spring})`, {GENTLE, Clutter: {}, GLib: {}});
@@ -82,4 +82,16 @@ test('a speed changed on the way is taken from there on, never past the size it 
         }
     }
     setMotionTime(MOTION_MS);
+});
+
+test('touch helpers share final distances and timing rules', () => {
+    assert.equal(pressScale(100), 0.96);
+    assert.equal(pressScale(1), 0.84);
+    assert.equal(glides(3.9, 500), false);
+    assert.equal(glides(4, 300), true);
+    assert.deepEqual(boxBetween({x: 0, y: 10, width: 20, height: 30},
+        {x: 10, y: 20, width: 40, height: 50}, 0.5),
+    {x: 5, y: 15, width: 30, height: 40});
+    assert.deepEqual(TOUCH.press, {ms: 80, curve: 'EASE_OUT_QUAD'});
+    assert.deepEqual(TOUCH.release, {ms: 200, curve: 'EASE_OUT_CUBIC'});
 });

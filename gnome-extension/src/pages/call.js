@@ -17,7 +17,7 @@ import {PAGE_HEIGHT} from '../expanded.js';
 import * as Format from '../format.js';
 import {roundCorners} from '../glass.js';
 import * as Theme from '../theme.js';
-import {icon, label, setEnabled, soundOnClick} from '../widgets.js';
+import {icon, label, pressable, setEnabled, soundOnClick, swapIcon} from '../widgets.js';
 import {Page} from './page.js';
 
 /** Sizes in CSS pixels (see `px`). */
@@ -245,14 +245,14 @@ class CallPage extends Page {
         this._available = call.active;
 
         this._preview = new WindowPreview();
-        this._previewButton = new St.Button({
+        this._previewButton = pressable(new St.Button({
             style_class: 'notchfolk-call-preview-button',
             child: this._preview,
             can_focus: true,
             track_hover: true,
             accessible_name: 'Go to the call',
             y_align: Clutter.ActorAlign.CENTER,
-        });
+        }), {dims: true});
         soundOnClick(this._previewButton, () => this._open());
         this._previewButton.connect('notify::hover', () => (this._preview.hovered = this._previewButton.hover));
         this.add_child(this._previewButton);
@@ -306,13 +306,13 @@ class CallPage extends Page {
         const box = new St.BoxLayout({style_class: 'notchfolk-call-control-box'});
         box.add_child(sign);
         box.add_child(text);
-        const button = new St.Button({
+        const button = pressable(new St.Button({
             style_class: `notchfolk-call-control ${styleClass}`.trim(),
             child: box,
             can_focus: true,
             accessible_name: caption,
             y_align: Clutter.ActorAlign.CENTER,
-        });
+        }));
         soundOnClick(button, () => onClick());
         return {button, sign, text};
     }
@@ -343,7 +343,7 @@ class CallPage extends Page {
         this._kind.text = app && app !== call.name ? `${kind} · ${app}` : kind;
 
         const muted = call.muted;
-        this._mute.sign.gicon = icon(muted ? 'notchfolk-mic-off-symbolic' : 'notchfolk-mic-symbolic');
+        swapIcon(this._mute.sign, icon(muted ? 'notchfolk-mic-off-symbolic' : 'notchfolk-mic-symbolic'));
         if (muted)
             this._mute.button.add_style_pseudo_class('checked');
         else

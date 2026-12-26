@@ -88,9 +88,9 @@ class TasksPage extends Page {
         this._editing = false;
         /** The reminder being renamed, if any; the list holds still meanwhile. */
         this._renaming = null;
-        /** Reminders ticked a moment ago, on their way out; the list holds still meanwhile. */
-        this._leaving = new Set();
-        /** Ticked and folded away, until notchfolkd reports them done. */
+        /** Reminders on their way out, each with whether it was ticked or deleted; the list holds still meanwhile. */
+        this._leaving = new Map();
+        /** Gone from the list, until notchfolkd reports them done or deleted. */
         this._gone = new Set();
         /** Each shown reminder's row by id, kept while the reminder is unchanged. */
         this._rows = new Map();
@@ -492,14 +492,8 @@ class TasksPage extends Page {
         content.add_child(titleBox);
 
         // × appears while the pointer is on the row.
-        // Once: a double click would ask notchfolkd to delete what is already gone.
-        let removing = false;
-        const remove = iconButton('notchfolk-close-symbolic', 'notchfolk-button-flat notchfolk-reminder-remove', () => {
-            if (!removing) {
-                removing = true;
-                this.daemon.call('todo', 'Remove', task.id);
-            }
-        }, {size: 9, accessibleName: 'Delete reminder'});
+        const remove = iconButton('notchfolk-close-symbolic', 'notchfolk-button-flat notchfolk-reminder-remove',
+            () => this._remove(task, row), {size: 9, accessibleName: 'Delete reminder'});
         remove.opacity = 0;
         row._removeButton = remove;
         row._hovered = false;
@@ -558,7 +552,7 @@ class TasksPage extends Page {
         // Its layout at the display's own scale (a 200% display Mutter scales, St at 1): in stage px.
         const textWidth = title.clutter_text.get_layout().get_pixel_size()[0] /
             (title.clutter_text.get_resource_scale() || 1);
-        this._leaving.add(task.id);
+        this._leaving.set(task.id, 'ticked');
         this._syncProgress();
         row.add_style_class_name('notchfolk-reminder-done');
         check.add_style_pseudo_class('checked');
@@ -573,24 +567,45 @@ class TasksPage extends Page {
             duration: STRIKE_MS,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
         });
-        this.later(name, LINGER_MS, () => {
-            // Folds away: the rows below slide up into its place; too late now to undo.
-            row._folding = true;
-            row.clip_to_allocation = true;
-            row.ease({
-                opacity: 0,
-                height: 0,
-                duration: LEAVE_MS,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-                onStopped: () => {
-                    // Already settled by `onDeactivate`, whose rebuild is what stopped this; or Notchfolk stopped.
-                    if (this._destroyed || !this._leaving.delete(task.id))
-                        return;
-                    this._gone.add(task.id);
-                    this.daemon.call('todo', 'SetDone', task.id, true);
-                    this._update();
-                },
-            });
+        this.later(name, LINGER_MS, () => this._fold(task, row, () => this.daemon.call('todo', 'SetDone', task.id, true)));
+    }
+
+    /** Deletes a reminder at once; its row folds away. */
+    async _remove(task, row) {
+        // Once: a double click would ask notchfolkd to delete what is already gone.
+        if (row._folding)
+            return;
+        // Ticked a moment ago: deleted all the same.
+        this.cancel(`leave-${task.id}`);
+        this._leaving.set(task.id, 'deleted');
+        this._fold(task, row);
+        const {result} = await this.daemon.attempt('todo', 'Remove', task.id);
+        if (result || this._destroyed)
+            return;
+        // Refused, or notchfolkd is away: it is still there, so its row is made again, folded away by now or not.
+        this._leaving.delete(task.id);
+        this._gone.delete(task.id);
+        row._key = null;
+        this._update();
+    }
+
+    /** Folds `row` away, the rows below sliding up into its place, then calls `gone`. */
+    _fold(task, row, gone = () => {}) {
+        row._folding = true;
+        row.clip_to_allocation = true;
+        row.ease({
+            opacity: 0,
+            height: 0,
+            duration: LEAVE_MS,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onStopped: () => {
+                // Already settled by `onDeactivate`, whose rebuild is what stopped this; or Notchfolk stopped.
+                if (this._destroyed || !this._leaving.delete(task.id))
+                    return;
+                this._gone.add(task.id);
+                gone();
+                this._update();
+            },
         });
     }
 
@@ -651,9 +666,10 @@ class TasksPage extends Page {
         const renaming = this._renaming !== null;
         this._renaming = null;
         // Closing cancels the linger: ticked ones are done now, so the list never stays frozen.
-        for (const id of this._leaving) {
+        for (const [id, how] of this._leaving) {
             this._gone.add(id);
-            this.daemon.call('todo', 'SetDone', id, true);
+            if (how === 'ticked')
+                this.daemon.call('todo', 'SetDone', id, true);
         }
         this._leaving.clear();
         this._update();

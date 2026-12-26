@@ -6,12 +6,12 @@
 //! `docs/vitals-spec.md`.
 
 use notchfolk_core::vitals::{
-    CpuTimes, InterfaceCounters, Memory, NetworkRate, cpu_usage as core_cpu_usage,
-    network_rate_between, parse_cpu_line, parse_meminfo, parse_net_dev, parse_temperature,
-    pick_cpu_sensor,
+    CpuTimes, FanReading, InterfaceCounters, Memory, Metric, NetworkRate,
+    cpu_usage as core_cpu_usage, fan_id, fan_label, network_rate_between, parse_cpu_line,
+    parse_fan_rpm, parse_meminfo, parse_net_dev, parse_temperature, pick_cpu_sensor,
 };
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
@@ -20,11 +20,12 @@ use tokio::time::MissedTickBehavior;
 use zbus::object_server::InterfaceRef;
 use zbus::{fdo, interface};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct SamplingConfig {
     pub enabled: bool,
     pub interval_seconds: u64,
+    pub metrics: Option<BTreeSet<Metric>>,
 }
 
 impl Default for SamplingConfig {
@@ -32,6 +33,7 @@ impl Default for SamplingConfig {
         Self {
             enabled: false,
             interval_seconds: 2,
+            metrics: None,
         }
     }
 }
@@ -42,11 +44,18 @@ impl SamplingConfig {
         if ![1, 2, 5, 10].contains(&config.interval_seconds) {
             return Err("interval_seconds must be one of 1, 2, 5 or 10".into());
         }
+        if config.enabled && config.metrics.as_ref().is_some_and(BTreeSet::is_empty) {
+            return Err("metrics must not be empty when sampling is enabled".into());
+        }
         Ok(config)
     }
 
-    fn interval(self) -> Duration {
+    fn interval(&self) -> Duration {
         Duration::from_secs(self.interval_seconds)
+    }
+
+    fn selected(&self) -> BTreeSet<Metric> {
+        self.metrics.clone().unwrap_or_else(Metric::legacy_set)
     }
 }
 
@@ -59,6 +68,8 @@ const NVIDIA_SMI_WITHIN: Duration = Duration::from_secs(5);
 /// Everything the vitals page shows, published as one JSON over D-Bus.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 pub struct Vitals {
+    #[serde(default)]
+    pub sampled_metrics: BTreeSet<Metric>,
     /// The aggregate CPU usage, 0-100; valid only when `cpu_available` is true.
     pub cpu_percent: f64,
     pub cpu_available: bool,
@@ -94,53 +105,106 @@ pub struct Vitals {
     pub gpu_percent: Option<f64>,
     /// The GPU's current frequency (MHz); `None` when the source does not report one.
     pub gpu_frequency_mhz: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fans: Option<Vec<FanReading>>,
 }
 
 impl Vitals {
     async fn sample(
         net_before: &mut Option<NetSample>,
         interval: Duration,
+        metrics: &BTreeSet<Metric>,
         temperature: &mut Temperature,
         gpu: &mut Gpu,
+        fans: &mut Fans,
     ) -> Vitals {
-        let (cpu, cpu_cores) = cpu_usage().await;
-        let memory = memory();
-        let (swap_used, swap_total) = swap();
-        let temperature_c = temperature.sample().unwrap_or(0) as f64;
-        let net_now = NetSample::read();
-        let network = net_before
-            .as_ref()
-            .and_then(|before| net_now.rate_since(before, interval));
-        *net_before = Some(net_now);
-        let (disk_used, disk_total) = disk();
-        let uptime = uptime_seconds();
-        let (load_1, load_5, load_15) = load_average();
-        let process_count = processes();
-        let cpu_frequency = cpu_frequency();
-        let (gpu_percent, gpu_frequency_mhz) = gpu.sample().await;
-        Vitals {
-            uptime_seconds: uptime,
-            load_1,
-            load_5,
-            load_15,
-            process_count,
-            cpu_frequency_mhz: cpu_frequency,
-            gpu_percent,
-            gpu_frequency_mhz,
-            cpu_percent: cpu.unwrap_or(0.0),
-            cpu_available: cpu.is_some(),
-            cpu_cores,
-            memory_used_bytes: memory.as_ref().map_or(0, |memory| memory.used_bytes),
-            memory_total_bytes: memory.as_ref().map_or(0, |memory| memory.total_bytes),
-            swap_used_bytes: swap_used,
-            swap_total_bytes: swap_total,
-            temperature_c,
-            network_down_bytes_per_s: network.as_ref().map_or(0.0, |rate| rate.rx),
-            network_up_bytes_per_s: network.as_ref().map_or(0.0, |rate| rate.tx),
-            network_available: network.is_some(),
-            disk_used_bytes: disk_used,
-            disk_total_bytes: disk_total,
+        Self::sample_in(
+            net_before,
+            interval,
+            metrics,
+            temperature,
+            gpu,
+            fans,
+            Path::new("/sys/class/hwmon"),
+        )
+        .await
+    }
+
+    async fn sample_in(
+        net_before: &mut Option<NetSample>,
+        interval: Duration,
+        metrics: &BTreeSet<Metric>,
+        temperature: &mut Temperature,
+        gpu: &mut Gpu,
+        fans: &mut Fans,
+        fan_root: &Path,
+    ) -> Vitals {
+        let mut sample = Self::default();
+        if metrics.contains(&Metric::Cpu) {
+            let (cpu, cpu_cores) = cpu_usage().await;
+            sample.cpu_percent = cpu.unwrap_or(0.0);
+            sample.cpu_available = cpu.is_some();
+            sample.cpu_cores = cpu_cores;
+            sample.sampled_metrics.insert(Metric::Cpu);
         }
+        if metrics.contains(&Metric::Memory) {
+            let memory = memory();
+            sample.memory_used_bytes = memory.as_ref().map_or(0, |memory| memory.used_bytes);
+            sample.memory_total_bytes = memory.as_ref().map_or(0, |memory| memory.total_bytes);
+            sample.sampled_metrics.insert(Metric::Memory);
+        }
+        if metrics.contains(&Metric::Swap) {
+            (sample.swap_used_bytes, sample.swap_total_bytes) = swap();
+            sample.sampled_metrics.insert(Metric::Swap);
+        }
+        if metrics.contains(&Metric::Temperature) {
+            sample.temperature_c = temperature.sample().unwrap_or(0) as f64;
+            sample.sampled_metrics.insert(Metric::Temperature);
+        }
+        if metrics.contains(&Metric::Network) {
+            let net_now = NetSample::read();
+            let network = net_before
+                .as_ref()
+                .and_then(|before| net_now.rate_since(before, interval));
+            *net_before = Some(net_now);
+            sample.network_down_bytes_per_s = network.as_ref().map_or(0.0, |rate| rate.rx);
+            sample.network_up_bytes_per_s = network.as_ref().map_or(0.0, |rate| rate.tx);
+            sample.network_available = network.is_some();
+            sample.sampled_metrics.insert(Metric::Network);
+        }
+        if metrics.contains(&Metric::Disk) {
+            (sample.disk_used_bytes, sample.disk_total_bytes) = disk();
+            sample.sampled_metrics.insert(Metric::Disk);
+        }
+        if metrics.contains(&Metric::Uptime) {
+            sample.uptime_seconds = uptime_seconds();
+            sample.sampled_metrics.insert(Metric::Uptime);
+        }
+        if metrics.contains(&Metric::Load) {
+            (sample.load_1, sample.load_5, sample.load_15) = load_average();
+            sample.sampled_metrics.insert(Metric::Load);
+        }
+        if metrics.contains(&Metric::Processes) {
+            sample.process_count = processes();
+            sample.sampled_metrics.insert(Metric::Processes);
+        }
+        if metrics.contains(&Metric::CpuFrequency) {
+            sample.cpu_frequency_mhz = cpu_frequency();
+            sample.sampled_metrics.insert(Metric::CpuFrequency);
+        }
+        let gpu_selected = metrics.contains(&Metric::Gpu);
+        let (gpu_percent, gpu_frequency_mhz) =
+            gpu.sample_selected_with(gpu_selected, probe_gpu).await;
+        if gpu_selected {
+            sample.gpu_percent = gpu_percent;
+            sample.gpu_frequency_mhz = gpu_frequency_mhz;
+            sample.sampled_metrics.insert(Metric::Gpu);
+        }
+        if metrics.contains(&Metric::Fan) {
+            sample.fans = Some(fans.sample_in(fan_root));
+            sample.sampled_metrics.insert(Metric::Fan);
+        }
+        sample
     }
 }
 
@@ -277,6 +341,115 @@ fn probe_temperature(hwmon: &Path, thermal: &Path) -> Option<PathBuf> {
         .or_else(|| probe(thermal, "thermal_zone", "type", "temp"))
 }
 
+#[derive(Debug, Clone)]
+struct FanChannel {
+    device_name: String,
+    device: String,
+    channel: u32,
+    label: Option<String>,
+    rpm: Option<u64>,
+}
+
+impl FanChannel {
+    fn reading(&self) -> FanReading {
+        FanReading {
+            id: fan_id(&self.device, self.channel),
+            label: fan_label(
+                &self.device_name,
+                &self.device,
+                self.channel,
+                self.label.as_deref(),
+            ),
+            rpm: self.rpm,
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+struct Fans {
+    known: BTreeMap<String, FanChannel>,
+}
+
+impl Fans {
+    fn sample_in(&mut self, root: &Path) -> Vec<FanReading> {
+        match discover_fans(root) {
+            Ok(discovered) => {
+                for channel in self.known.values_mut() {
+                    channel.rpm = None;
+                }
+                for (id, channel) in discovered {
+                    self.known.insert(id, channel);
+                }
+            }
+            Err(_) => {
+                for channel in self.known.values_mut() {
+                    channel.rpm = None;
+                }
+            }
+        }
+        self.known.values().map(FanChannel::reading).collect()
+    }
+}
+
+fn discover_fans(root: &Path) -> Result<BTreeMap<String, FanChannel>, String> {
+    let mut channels = BTreeMap::new();
+    for entry in std::fs::read_dir(root).map_err(|err| err.to_string())? {
+        let entry = entry.map_err(|err| err.to_string())?;
+        let device = entry.file_name().to_string_lossy().into_owned();
+        if !device.starts_with("hwmon") {
+            continue;
+        }
+        let device_path = entry.path();
+        let entries = match std::fs::read_dir(&device_path) {
+            Ok(entries) => entries,
+            Err(err) => {
+                if read_text(&device_path).is_some() {
+                    continue;
+                }
+                return Err(err.to_string());
+            }
+        };
+        let device_name = read_text(&device_path.join("name")).unwrap_or_default();
+        for fan in entries {
+            let fan = fan.map_err(|err| err.to_string())?;
+            let name = fan.file_name().to_string_lossy().into_owned();
+            let Some(digits) = name
+                .strip_prefix("fan")
+                .and_then(|name| name.strip_suffix("_input"))
+                .filter(|digits| {
+                    !digits.is_empty() && digits.chars().all(|character| character.is_ascii_digit())
+                })
+            else {
+                continue;
+            };
+            let Ok(channel) = digits.parse::<u32>() else {
+                continue;
+            };
+            let input = fan.path();
+            let reading = read_text(&input);
+            if reading.is_none() && std::fs::read_dir(&input).is_ok() {
+                continue;
+            }
+            let rpm = reading.and_then(|text| parse_fan_rpm(&text));
+            let id = fan_id(&device, channel);
+            if channels.contains_key(&id) {
+                return Err(format!("duplicate fan channel {id}"));
+            }
+            channels.insert(
+                id,
+                FanChannel {
+                    device_name: device_name.clone(),
+                    device: device.clone(),
+                    channel,
+                    label: read_text(&device_path.join(format!("fan{digits}_label"))),
+                    rpm,
+                },
+            );
+        }
+    }
+    Ok(channels)
+}
+
 /// The root filesystem's used and total (bytes), through `libc`'s own `statvfs`.
 fn disk() -> (u64, u64) {
     let Ok(text) = std::fs::read_to_string("/proc/mounts") else {
@@ -398,8 +571,15 @@ struct Gpu {
 impl Gpu {
     /// The GPU's busy share (0-100) and frequency (MHz), each `None` when the source does not report it.
     /// Probes once for a source; a source that stops reading is dropped so the next sample looks again.
-    async fn sample(&mut self) -> (Option<f64>, Option<f64>) {
-        self.sample_with(probe_gpu).await
+    async fn sample_selected_with(
+        &mut self,
+        selected: bool,
+        probe: impl Fn() -> Option<GpuSource>,
+    ) -> (Option<f64>, Option<f64>) {
+        if !selected {
+            return (None, None);
+        }
+        self.sample_with(probe).await
     }
 
     async fn sample_with(
@@ -675,40 +855,66 @@ impl VitalsService {
     }
 }
 
+fn reset_sampling(
+    previous: &mut Option<Vitals>,
+    net_before: &mut Option<NetSample>,
+    temperature: &mut Temperature,
+    gpu: &mut Gpu,
+    fans: &mut Fans,
+) {
+    *previous = None;
+    *net_before = None;
+    *temperature = Temperature::default();
+    *gpu = Gpu::default();
+    *fans = Fans::default();
+}
+
+async fn sample_until_wake(
+    wake: &Notify,
+    sampling: impl std::future::Future<Output = Vitals>,
+) -> Option<Vitals> {
+    tokio::select! {
+        _ = wake.notified() => None,
+        sample = sampling => Some(sample),
+    }
+}
+
 pub async fn run(iface: InterfaceRef<VitalsService>) {
     let wake = iface.get().await.wake.clone();
-    let mut previous: Option<Vitals>;
-    let mut net_before: Option<NetSample>;
-    let mut temperature: Temperature;
-    let mut gpu: Gpu;
+    let mut previous = None;
+    let mut net_before = None;
+    let mut temperature = Temperature::default();
+    let mut gpu = Gpu::default();
+    let mut fans = Fans::default();
     'config: loop {
-        previous = None;
-        net_before = None;
-        temperature = Temperature::default();
-        gpu = Gpu::default();
-        let config = iface.get().await.config;
+        reset_sampling(
+            &mut previous,
+            &mut net_before,
+            &mut temperature,
+            &mut gpu,
+            &mut fans,
+        );
+        let config = iface.get().await.config.clone();
         if !config.enabled {
             wake.notified().await;
             continue;
         }
+        let metrics = config.selected();
         let mut ticker = tokio::time::interval(config.interval());
         ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
         loop {
             tokio::select! {
                 _ = wake.notified() => continue 'config,
                 _ = ticker.tick() => {
-                    let outcome = {
-                        let sampling = Vitals::sample(
-                            &mut net_before,
-                            config.interval(),
-                            &mut temperature,
-                            &mut gpu,
-                        );
-                        tokio::select! {
-                            _ = wake.notified() => None,
-                            sample = sampling => Some(sample),
-                        }
-                    };
+                    let sampling = Vitals::sample(
+                        &mut net_before,
+                        config.interval(),
+                        &metrics,
+                        &mut temperature,
+                        &mut gpu,
+                        &mut fans,
+                    );
+                    let outcome = sample_until_wake(&wake, sampling).await;
                     let Some(sample) = outcome else {
                         continue 'config;
                     };
@@ -743,7 +949,17 @@ mod tests {
             let mut net = None;
             let mut temperature = Temperature::default();
             let mut gpu = Gpu::default();
-            Vitals::sample(&mut net, Duration::from_secs(2), &mut temperature, &mut gpu).await
+            let mut fans = Fans::default();
+            let selected = Metric::legacy_set();
+            Vitals::sample(
+                &mut net,
+                Duration::from_secs(2),
+                &selected,
+                &mut temperature,
+                &mut gpu,
+                &mut fans,
+            )
+            .await
         });
         let mut worst = Duration::ZERO;
         for _ in 0..8 {
@@ -766,13 +982,30 @@ mod tests {
         dir
     }
 
+    async fn sample_with_fans(metrics: &BTreeSet<Metric>, fans: &mut Fans, root: &Path) -> Vitals {
+        let mut net = None;
+        let mut temperature = Temperature::default();
+        let mut gpu = Gpu::default();
+        Vitals::sample_in(
+            &mut net,
+            Duration::from_secs(2),
+            metrics,
+            &mut temperature,
+            &mut gpu,
+            fans,
+            root,
+        )
+        .await
+    }
+
     #[test]
     fn sampling_starts_disabled_and_accepts_only_the_supported_intervals() {
         assert_eq!(
             SamplingConfig::default(),
             SamplingConfig {
                 enabled: false,
-                interval_seconds: 2
+                interval_seconds: 2,
+                metrics: None,
             }
         );
         for interval in [1, 2, 5, 10] {
@@ -799,6 +1032,288 @@ mod tests {
                 assert!(SamplingConfig::parse(text).is_err(), "{text}");
             }
         }
+    }
+
+    #[test]
+    fn sampling_config_selects_only_known_legacy_metrics() {
+        let absent = SamplingConfig::parse(r#"{"enabled":true,"interval_seconds":2}"#).unwrap();
+        assert_eq!(absent.metrics, None);
+        assert_eq!(absent.selected(), Metric::legacy_set());
+        assert!(
+            !serde_json::to_string(&absent.selected())
+                .unwrap()
+                .contains("fan")
+        );
+
+        for name in [
+            "cpu",
+            "memory",
+            "swap",
+            "temperature",
+            "network",
+            "disk",
+            "uptime",
+            "load",
+            "processes",
+            "cpu_frequency",
+            "gpu",
+        ] {
+            let config = SamplingConfig::parse(&format!(
+                r#"{{"enabled":true,"interval_seconds":2,"metrics":["{name}"]}}"#
+            ))
+            .unwrap();
+            assert_eq!(
+                serde_json::to_string(&config.selected()).unwrap(),
+                format!("[\"{name}\"]")
+            );
+        }
+        let all = SamplingConfig::parse(
+            r#"{"enabled":true,"interval_seconds":2,"metrics":["cpu","memory","swap","temperature","network","disk","uptime","load","processes","cpu_frequency","gpu"]}"#,
+        )
+        .unwrap();
+        assert_eq!(all.metrics, Some(Metric::legacy_set()));
+
+        let disabled =
+            SamplingConfig::parse(r#"{"enabled":false,"interval_seconds":2,"metrics":[]}"#)
+                .unwrap();
+        assert!(disabled.metrics.as_ref().unwrap().is_empty());
+        assert!(disabled.selected().is_empty());
+        for text in [
+            r#"{"enabled":true,"interval_seconds":2,"metrics":[]}"#,
+            r#"{"enabled":true,"interval_seconds":2,"metrics":["unknown"]}"#,
+            "not json",
+        ] {
+            assert!(SamplingConfig::parse(text).is_err(), "{text}");
+        }
+    }
+
+    #[tokio::test]
+    async fn rejected_config_keeps_the_previously_accepted_selection() {
+        let mut service = VitalsService::default();
+        service
+            .set_config(r#"{"enabled":true,"interval_seconds":5,"metrics":["cpu","memory"]}"#)
+            .await
+            .unwrap();
+        let accepted = service.config.clone();
+        assert_eq!(accepted.metrics.as_ref().unwrap().len(), 2);
+        for text in [
+            "not json",
+            r#"{"enabled":true,"interval_seconds":2,"metrics":["unknown"]}"#,
+            r#"{"enabled":true,"interval_seconds":2,"metrics":[]}"#,
+        ] {
+            let error = service.set_config(text).await.unwrap_err();
+            assert!(matches!(error, fdo::Error::InvalidArgs(_)));
+            assert_eq!(service.config, accepted);
+        }
+    }
+
+    #[tokio::test]
+    async fn selective_samples_keep_unrequested_compatibility_fields_at_defaults() {
+        let selected = BTreeSet::from([Metric::Memory]);
+        let mut net = None;
+        let mut temperature = Temperature::default();
+        let mut gpu = Gpu::default();
+        let mut fans = Fans::default();
+        let started = Instant::now();
+        let sample = Vitals::sample(
+            &mut net,
+            Duration::from_secs(2),
+            &selected,
+            &mut temperature,
+            &mut gpu,
+            &mut fans,
+        )
+        .await;
+        assert!(started.elapsed() < CPU_GAP, "an unselected CPU still slept");
+        assert_eq!(sample.sampled_metrics, selected);
+        assert_eq!(sample.cpu_percent, 0.0);
+        assert!(!sample.cpu_available);
+        assert!(sample.cpu_cores.is_empty());
+        assert_eq!(sample.swap_used_bytes, 0);
+        assert_eq!(sample.swap_total_bytes, 0);
+        assert_eq!(sample.temperature_c, 0.0);
+        assert_eq!(sample.network_down_bytes_per_s, 0.0);
+        assert_eq!(sample.network_up_bytes_per_s, 0.0);
+        assert!(!sample.network_available);
+        assert_eq!(sample.disk_used_bytes, 0);
+        assert_eq!(sample.disk_total_bytes, 0);
+        assert_eq!(sample.uptime_seconds, 0);
+        assert_eq!(sample.load_1, 0.0);
+        assert_eq!(sample.load_5, 0.0);
+        assert_eq!(sample.load_15, 0.0);
+        assert_eq!(sample.process_count, 0);
+        assert_eq!(sample.cpu_frequency_mhz, 0.0);
+        assert_eq!(sample.gpu_percent, None);
+        assert_eq!(sample.gpu_frequency_mhz, None);
+        assert!(net.is_none(), "an unselected network replaced its baseline");
+    }
+
+    #[tokio::test]
+    async fn every_legacy_selection_marks_exactly_its_sampler() {
+        for metric in Metric::LEGACY {
+            let selected = BTreeSet::from([metric]);
+            let mut net = None;
+            let mut temperature = Temperature::default();
+            let mut gpu = Gpu::default();
+            let mut fans = Fans::default();
+            let sample = Vitals::sample(
+                &mut net,
+                Duration::from_secs(2),
+                &selected,
+                &mut temperature,
+                &mut gpu,
+                &mut fans,
+            )
+            .await;
+            assert_eq!(sample.sampled_metrics, selected, "{metric:?}");
+        }
+
+        let selected = Metric::legacy_set();
+        let mut net = None;
+        let mut temperature = Temperature::default();
+        let mut gpu = Gpu::default();
+        let mut fans = Fans::default();
+        let sample = Vitals::sample(
+            &mut net,
+            Duration::from_secs(2),
+            &selected,
+            &mut temperature,
+            &mut gpu,
+            &mut fans,
+        )
+        .await;
+        assert_eq!(sample.sampled_metrics, selected);
+        let json = serde_json::to_value(&sample).unwrap();
+        assert_eq!(json["sampled_metrics"].as_array().unwrap().len(), 11);
+        assert!(
+            !json["sampled_metrics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|metric| metric == "fan")
+        );
+    }
+
+    #[tokio::test]
+    async fn first_network_sample_only_establishes_a_baseline() {
+        let selected = BTreeSet::from([Metric::Network]);
+        let mut net = None;
+        let mut temperature = Temperature::default();
+        let mut gpu = Gpu::default();
+        let mut fans = Fans::default();
+        let first = Vitals::sample(
+            &mut net,
+            Duration::from_secs(2),
+            &selected,
+            &mut temperature,
+            &mut gpu,
+            &mut fans,
+        )
+        .await;
+        assert!(net.is_some());
+        assert!(!first.network_available);
+        assert_eq!(first.network_down_bytes_per_s, 0.0);
+        assert_eq!(first.network_up_bytes_per_s, 0.0);
+        assert_eq!(first.sampled_metrics, selected);
+
+        let monotonic = net.as_ref().unwrap().monotonic;
+        let wall = net.as_ref().unwrap().wall;
+        let memory = BTreeSet::from([Metric::Memory]);
+        let second = Vitals::sample(
+            &mut net,
+            Duration::from_secs(2),
+            &memory,
+            &mut temperature,
+            &mut gpu,
+            &mut fans,
+        )
+        .await;
+        assert_eq!(second.sampled_metrics, memory);
+        assert_eq!(net.as_ref().unwrap().monotonic, monotonic);
+        assert_eq!(net.as_ref().unwrap().wall, wall);
+    }
+
+    #[tokio::test]
+    async fn gpu_probe_runs_only_when_gpu_is_selected() {
+        use std::cell::Cell;
+
+        let dir = fixture("gpu-selected");
+        let path = dir.join("gpu_busy_percent");
+        std::fs::write(&path, "7.6\n").unwrap();
+        let calls = Cell::new(0);
+        let probe = || {
+            calls.set(calls.get() + 1);
+            Some(GpuSource::Busy(path.clone()))
+        };
+        let mut gpu = Gpu::default();
+        assert_eq!(gpu.sample_selected_with(false, &probe).await, (None, None));
+        assert_eq!(calls.get(), 0);
+        assert!(!gpu.probed);
+        assert_eq!(
+            gpu.sample_selected_with(true, &probe).await,
+            (Some(8.0), None)
+        );
+        assert_eq!(calls.get(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn config_reset_clears_every_sampling_baseline() {
+        let mut previous = Some(Vitals::default());
+        let mut net = Some(NetSample::read());
+        let mut temperature = Temperature {
+            path: Some(PathBuf::from("/tmp/temperature")),
+            probed: true,
+        };
+        let mut gpu = Gpu {
+            source: Some(GpuSource::Nvidia),
+            probed: true,
+            idle_before: Some((1, Instant::now())),
+        };
+        let mut fans = Fans::default();
+        fans.known.insert(
+            "hwmon0-fan1".into(),
+            FanChannel {
+                device_name: "coretemp".into(),
+                device: "hwmon0".into(),
+                channel: 1,
+                label: None,
+                rpm: Some(1000),
+            },
+        );
+        reset_sampling(
+            &mut previous,
+            &mut net,
+            &mut temperature,
+            &mut gpu,
+            &mut fans,
+        );
+        assert!(previous.is_none());
+        assert!(net.is_none());
+        assert!(temperature.path.is_none());
+        assert!(!temperature.probed);
+        assert!(gpu.source.is_none());
+        assert!(!gpu.probed);
+        assert!(gpu.idle_before.is_none());
+        assert!(fans.known.is_empty());
+    }
+
+    #[tokio::test]
+    async fn accepted_config_cancels_inflight_sampling() {
+        let mut service = VitalsService::default();
+        let wake = service.wake.clone();
+        let waiting = tokio::spawn(async move {
+            sample_until_wake(&wake, std::future::pending::<Vitals>()).await
+        });
+        service
+            .set_config(r#"{"enabled":true,"interval_seconds":2,"metrics":["cpu"]}"#)
+            .await
+            .unwrap();
+        let outcome = tokio::time::timeout(Duration::from_secs(1), waiting)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(outcome.is_none());
     }
 
     #[test]
@@ -1071,7 +1586,7 @@ mod tests {
         let mut gpu = Gpu::default();
         // Whether or not this machine has a card, the first sample must not block or panic, and a machine
         // with no readable source reports None for both figures.
-        let (percent, mhz) = gpu.sample().await;
+        let (percent, mhz) = gpu.sample_selected_with(true, probe_gpu).await;
         if gpu.source.is_none() {
             assert_eq!(percent, None);
             assert_eq!(mhz, None);
@@ -1089,15 +1604,299 @@ mod tests {
         assert_eq!(json["cpu_available"], serde_json::json!(false));
         assert_eq!(json["network_available"], serde_json::json!(false));
         assert_eq!(json["cpu_percent"], serde_json::json!(0.0));
+        assert_eq!(json["sampled_metrics"], serde_json::json!([]));
         vitals.cpu_available = true;
         vitals.network_available = true;
         vitals.gpu_percent = Some(0.0);
         vitals.gpu_frequency_mhz = Some(1500.0);
+        vitals.sampled_metrics.extend([Metric::Cpu, Metric::Gpu]);
         let json = serde_json::to_value(&vitals).unwrap();
         assert_eq!(json["cpu_available"], serde_json::json!(true));
         assert_eq!(json["network_available"], serde_json::json!(true));
         assert_eq!(json["cpu_percent"], serde_json::json!(0.0));
         assert_eq!(json["gpu_percent"], serde_json::json!(0.0));
         assert_eq!(json["gpu_frequency_mhz"], serde_json::json!(1500.0));
+        assert_eq!(json["sampled_metrics"], serde_json::json!(["cpu", "gpu"]));
+    }
+
+    #[test]
+    fn fan_discovery_is_deterministic_labeled_and_read_only() {
+        let dir = fixture("fan-discovery");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        let gpu = root.join("hwmon1");
+        let other = root.join("hwmon2");
+        for device in [&cpu, &gpu, &other] {
+            std::fs::create_dir_all(device).unwrap();
+        }
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1240\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), " CPU fan \n").unwrap();
+        std::fs::write(cpu.join("fan2_input"), "broken\n").unwrap();
+        std::fs::write(gpu.join("name"), "gpu\n").unwrap();
+        std::fs::write(gpu.join("fan2_input"), "0\n").unwrap();
+        std::fs::write(gpu.join("fan2_label"), " GPU fan \n").unwrap();
+        std::fs::write(other.join("fan1_input"), "800\n").unwrap();
+        std::fs::write(other.join("fan1_label"), " \n").unwrap();
+        let pwm = gpu.join("pwm1");
+        std::fs::write(&pwm, "137\n").unwrap();
+        let before = std::fs::metadata(&pwm).unwrap();
+
+        let mut fans = Fans::default();
+        let readings = fans.sample_in(&root);
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.id.as_str())
+                .collect::<Vec<_>>(),
+            ["hwmon0-fan1", "hwmon0-fan2", "hwmon1-fan2", "hwmon2-fan1"]
+        );
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.label.as_str())
+                .collect::<Vec<_>>(),
+            ["CPU fan", "coretemp fan 2", "GPU fan", "hwmon2 fan 1"]
+        );
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.rpm)
+                .collect::<Vec<_>>(),
+            [Some(1240), None, Some(0), Some(800)]
+        );
+        assert_eq!(std::fs::read_to_string(&pwm).unwrap(), "137\n");
+        let after = std::fs::metadata(&pwm).unwrap();
+        assert_eq!(after.len(), before.len());
+        assert_eq!(after.modified().unwrap(), before.modified().unwrap());
+        assert_eq!(
+            after.permissions().readonly(),
+            before.permissions().readonly()
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn fan_channels_persist_through_failures_and_reappearance() {
+        let dir = fixture("fan-persistence");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), "CPU fan\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1000\n").unwrap();
+        let mut fans = Fans::default();
+        assert_eq!(fans.sample_in(&root)[0].rpm, Some(1000));
+
+        std::fs::write(cpu.join("fan1_input"), "malformed\n").unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(readings.len(), 1);
+        assert_eq!(readings[0].rpm, None);
+        std::fs::remove_file(cpu.join("fan1_input")).unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(readings.len(), 1);
+        assert_eq!(readings[0].id, "hwmon0-fan1");
+        assert_eq!(readings[0].rpm, None);
+
+        std::fs::write(cpu.join("fan1_input"), "0\n").unwrap();
+        assert_eq!(fans.sample_in(&root)[0].rpm, Some(0));
+        let gpu = root.join("hwmon1");
+        std::fs::create_dir_all(&gpu).unwrap();
+        std::fs::write(gpu.join("name"), "gpu\n").unwrap();
+        std::fs::write(gpu.join("fan1_input"), "2000\n").unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.id.as_str())
+                .collect::<Vec<_>>(),
+            ["hwmon0-fan1", "hwmon1-fan1"]
+        );
+        assert_eq!(readings[0].rpm, Some(0));
+        assert_eq!(readings[1].rpm, Some(2000));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn fan_duplicate_discovery_rejects_the_complete_probe_and_retries() {
+        let dir = fixture("fan-duplicates");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1000\n").unwrap();
+        std::fs::write(cpu.join("fan01_input"), "1001\n").unwrap();
+        let mut fans = Fans::default();
+        assert!(fans.sample_in(&root).is_empty());
+
+        std::fs::remove_file(cpu.join("fan01_input")).unwrap();
+        assert_eq!(fans.sample_in(&root)[0].rpm, Some(1000));
+        std::fs::write(cpu.join("fan01_input"), "1001\n").unwrap();
+        let gpu = root.join("hwmon1");
+        std::fs::create_dir_all(&gpu).unwrap();
+        std::fs::write(gpu.join("fan1_input"), "2000\n").unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(
+            readings.len(),
+            1,
+            "a failed probe must not merge new channels"
+        );
+        assert_eq!(readings[0].id, "hwmon0-fan1");
+        assert_eq!(readings[0].rpm, None);
+
+        std::fs::remove_file(cpu.join("fan01_input")).unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(
+            readings
+                .iter()
+                .map(|reading| reading.id.as_str())
+                .collect::<Vec<_>>(),
+            ["hwmon0-fan1", "hwmon1-fan1"]
+        );
+        assert_eq!(readings[0].rpm, Some(1000));
+        assert_eq!(readings[1].rpm, Some(2000));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn fan_discovery_failure_marks_known_channels_unavailable_and_recovers() {
+        let dir = fixture("fan-recovery");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), "CPU fan\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1200\n").unwrap();
+        let mut fans = Fans::default();
+        assert_eq!(fans.sample_in(&root)[0].rpm, Some(1200));
+
+        std::fs::remove_dir_all(&root).unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(readings.len(), 1);
+        assert_eq!(readings[0].rpm, None);
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), "Replacement fan\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1400\n").unwrap();
+        let readings = fans.sample_in(&root);
+        assert_eq!(readings[0].rpm, Some(1400));
+        assert_eq!(readings[0].label, "Replacement fan");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn fan_config_is_additive_and_rejected_updates_keep_the_previous_selection() {
+        let only =
+            SamplingConfig::parse(r#"{"enabled":true,"interval_seconds":2,"metrics":["fan"]}"#)
+                .unwrap();
+        assert_eq!(only.selected(), BTreeSet::from([Metric::Fan]));
+        let absent = SamplingConfig::parse(r#"{"enabled":true,"interval_seconds":2}"#).unwrap();
+        assert!(!absent.selected().contains(&Metric::Fan));
+
+        let mut service = VitalsService::default();
+        service
+            .set_config(r#"{"enabled":true,"interval_seconds":5,"metrics":["cpu","fan"]}"#)
+            .await
+            .unwrap();
+        let accepted = service.config.clone();
+        assert_eq!(
+            accepted.selected(),
+            BTreeSet::from([Metric::Cpu, Metric::Fan])
+        );
+        for text in [
+            r#"{"enabled":true,"interval_seconds":2,"metrics":["unknown"]}"#,
+            r#"{"enabled":true,"interval_seconds":2,"metrics":[]}"#,
+        ] {
+            let error = service.set_config(text).await.unwrap_err();
+            assert!(matches!(error, fdo::Error::InvalidArgs(_)));
+            assert_eq!(service.config, accepted);
+        }
+    }
+
+    #[tokio::test]
+    async fn fan_sampling_is_selective_and_distinguishes_absent_from_empty() {
+        let dir = fixture("fan-selective");
+        let root = dir.join("hwmon");
+        std::fs::create_dir_all(&root).unwrap();
+        let mut fans = Fans::default();
+        let memory = BTreeSet::from([Metric::Memory]);
+        let sample = sample_with_fans(&memory, &mut fans, &root).await;
+        assert_eq!(sample.sampled_metrics, memory);
+        assert!(sample.fans.is_none());
+        assert!(fans.known.is_empty());
+        let json = serde_json::to_value(&sample).unwrap();
+        assert!(json.get("fans").is_none());
+
+        let fan = BTreeSet::from([Metric::Fan]);
+        let sample = sample_with_fans(&fan, &mut fans, &root).await;
+        assert_eq!(sample.sampled_metrics, fan);
+        assert!(sample.fans.as_ref().is_some_and(Vec::is_empty));
+        let json = serde_json::to_value(&sample).unwrap();
+        assert_eq!(json["fans"], serde_json::json!([]));
+        assert_eq!(json["sampled_metrics"], serde_json::json!(["fan"]));
+
+        let cpu = root.join("hwmon0");
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("fan1_input"), "1000\n").unwrap();
+        let sample = sample_with_fans(&memory, &mut fans, &root).await;
+        assert!(sample.fans.is_none());
+        assert!(fans.known.is_empty(), "an unselected fan probe ran");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn fan_json_preserves_zero_null_combined_metrics_and_legacy_field_types() {
+        let dir = fixture("fan-json");
+        let root = dir.join("hwmon");
+        let cpu = root.join("hwmon0");
+        std::fs::create_dir_all(&cpu).unwrap();
+        std::fs::write(cpu.join("name"), "coretemp\n").unwrap();
+        std::fs::write(cpu.join("fan1_label"), "CPU fan\n").unwrap();
+        std::fs::write(cpu.join("fan1_input"), "0\n").unwrap();
+        std::fs::write(cpu.join("fan2_label"), "Chassis fan\n").unwrap();
+        std::fs::write(cpu.join("fan2_input"), "1.5\n").unwrap();
+        let mut fans = Fans::default();
+        let selected = BTreeSet::from([Metric::Memory, Metric::Fan]);
+        let sample = sample_with_fans(&selected, &mut fans, &root).await;
+        assert_eq!(sample.sampled_metrics, selected);
+        let readings = sample.fans.as_ref().unwrap();
+        assert_eq!(readings.len(), 2);
+        assert_eq!(readings[0].id, "hwmon0-fan1");
+        assert_eq!(readings[0].rpm, Some(0));
+        assert_eq!(readings[1].id, "hwmon0-fan2");
+        assert_eq!(readings[1].rpm, None);
+
+        let json = serde_json::to_value(&sample).unwrap();
+        assert_eq!(
+            json["sampled_metrics"],
+            serde_json::json!(["memory", "fan"])
+        );
+        assert_eq!(json["fans"][0]["rpm"], serde_json::json!(0));
+        assert!(json["fans"][1]["rpm"].is_null());
+        for key in [
+            "cpu_percent",
+            "memory_used_bytes",
+            "memory_total_bytes",
+            "disk_used_bytes",
+            "uptime_seconds",
+        ] {
+            assert!(json[key].is_number(), "{key} changed type");
+        }
+        for key in ["cpu_available", "network_available"] {
+            assert!(json[key].is_boolean(), "{key} changed type");
+        }
+        assert!(json["cpu_cores"].is_array());
+        assert!(json["gpu_percent"].is_null());
+
+        std::fs::remove_file(cpu.join("fan1_input")).unwrap();
+        std::fs::write(cpu.join("fan2_input"), "1600\n").unwrap();
+        let fan = BTreeSet::from([Metric::Fan]);
+        let next = sample_with_fans(&fan, &mut fans, &root).await;
+        assert_eq!(next.sampled_metrics, fan);
+        let readings = next.fans.as_ref().unwrap();
+        assert_eq!(readings.len(), 2);
+        assert_eq!(readings[0].rpm, None);
+        assert_eq!(readings[1].rpm, Some(1600));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

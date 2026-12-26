@@ -26,6 +26,19 @@ test('Vitals metric and graph keys are additive and on by default', () => {
     }
 });
 
+test('Vitals look and fan keys are additive with compatible defaults', () => {
+    const look = schema.match(/<key name="vitals-card-look"[\s\S]*?<\/key>/)?.[0];
+    assert.ok(look);
+    assert.match(look, /type="s"/);
+    assert.match(look, /<choice value="bars"\/>/);
+    assert.match(look, /<choice value="tiles"\/>/);
+    assert.match(look, /<default>'bars'<\/default>/);
+    const fan = schema.match(/<key name="vitals-fan"[\s\S]*?<\/key>/)?.[0];
+    assert.ok(fan);
+    assert.match(fan, /type="b"/);
+    assert.match(fan, /<default>true<\/default>/);
+});
+
 test('the four cards keep Notchfolk More metrics and omit the external monitor footer', () => {
     for (const name of ['cpu', 'memory', 'gpu', 'network'])
         assert.match(page, new RegExp(`${name}: \\['`));
@@ -49,6 +62,19 @@ test('Home and the closed island use the same availability rules', () => {
     assert.match(home, /Number\.isFinite\(vitals\.memory_used_bytes\)/);
     assert.match(compact, /metricAvailable\(vitals\.cpu_available, vitals\.cpu_percent\)/);
     assert.match(compact, /changed::vitals-closed-island/);
+});
+
+test('every existing consumer rejects stale compatibility values through metricFresh', () => {
+    for (const name of ['cpu', 'temperature', 'memory', 'gpu', 'network', 'disk', 'swap',
+        'load', 'processes', 'cpu_frequency', 'uptime'])
+        assert.ok(page.includes(`metricFresh(current, '${name}')`), `Vitals page gates ${name}`);
+    for (const name of ['cpu', 'memory', 'temperature'])
+        assert.ok(home.includes(`metricFresh(vitals, '${name}')`), `Home gates ${name}`);
+    for (const name of ['cpu', 'temperature'])
+        assert.ok(compact.includes(`metricFresh(vitals, '${name}')`), `closed island gates ${name}`);
+    assert.match(page, /import \{fanReadings, metricFresh\} from '\.\.\/vitalsConfig\.js';/);
+    assert.match(home, /import \{metricFresh\} from '\.\.\/vitalsConfig\.js';/);
+    assert.match(compact, /import \{metricFresh\} from '\.\/vitalsConfig\.js';/);
 });
 
 test('Shelf drag distance is configurable with a 140 px hysteresis', () => {

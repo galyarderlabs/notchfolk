@@ -9,7 +9,7 @@ import St from 'gi://St';
 
 import {VERTICAL} from './compat.js';
 import * as Format from './format.js';
-import {label} from './widgets.js';
+import {label, pressable} from './widgets.js';
 
 export {addDays, busyDays, dayKey, startOfDay} from './calendarRules.js';
 
@@ -109,7 +109,7 @@ export class MonthGrid {
             face.add_child(new St.Widget({style_class: `notchfolk-cal-dot${onToday ? ' on-today' : ''}`,
                 x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.END}));
         }
-        const button = new St.Button({
+        const button = pressable(new St.Button({
             style_class: this.dayClass(day, today, selected),
             child: face,
             can_focus: Boolean(this._pick),
@@ -119,7 +119,7 @@ export class MonthGrid {
             y_expand: true,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
-        });
+        }));
         if (this._pick)
             button.connect('clicked', () => this._pick(day));
         button._day = day;
