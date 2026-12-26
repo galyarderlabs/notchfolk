@@ -25,7 +25,9 @@ import {DEFAULT_STATE, remainingMs} from './timer.js';
 import {leftOf} from '../timerRules.js';
 import {metricFresh} from '../vitalsConfig.js';
 import {loadLevel, metricAvailable} from '../vitalsScale.js';
+import {homeReadings} from '../vitalsTileRules.js';
 import {Bar, mark} from './usage.js';
+import {VitalsTiles} from './vitalsTiles.js';
 
 /** The timer card's ring (CSS px), on Standard and Large: with its buttons under it, as tall as the card's inside. */
 const RING = {standard: 70, large: 106};
@@ -223,6 +225,7 @@ export const HomePage = GObject.registerClass({
         /** CSS px the page is taller than its size's for rows past the first (see `homeLayout`). */
         this._extraHeight = 0;
         this._large = false;
+        this._vitalsLook = 'bars';
         this._scale = px(1);
         this._sharing = false;
         /** Signal handlers held only while Home shows: `[object, id]`. */
@@ -254,12 +257,14 @@ export const HomePage = GObject.registerClass({
         const byName = new Map(pages.map(page => [page.name, page]));
         const picked = this._settings.get_strv('home-cards');
         const music = showsClosed(this.daemon.state.nowPlaying);
+        const vitalsLook = this._settings.get_string('vitals-card-look') === 'tiles' ? 'tiles' : 'bars';
         const {cards, rows, width, height} = homeLayout({pages: [...byName.keys()]
-            .filter(name => picked.includes(name) && (music || name !== 'music')), ...display});
+            .filter(name => picked.includes(name) && (music || name !== 'music')), ...display, vitalsLook});
         this._width = Math.ceil(px(width) / 2) * 2;
         const scale = px(1);
-        const resized = display.large !== this._large || scale !== this._scale;
+        const resized = display.large !== this._large || scale !== this._scale || vitalsLook !== this._vitalsLook;
         this._large = display.large;
+        this._vitalsLook = vitalsLook;
         this._scale = scale;
         if (this._large)
             this.add_style_class_name('notchfolk-home-large');
@@ -284,7 +289,9 @@ export const HomePage = GObject.registerClass({
         cards.forEach((name, at) => this._row.set_child_at_index(this._cards.get(name).actor, at));
         const was = this._shown;
         this._shown = cards;
-        this._row.rows = rows.map(row => row.map(name => ({actor: this._cards.get(name).actor, widths: cardWidths(name, this._large)})));
+        this._row.rows = rows.map(row => row.map(name => ({
+            actor: this._cards.get(name).actor, widths: cardWidths(name, this._large, this._vitalsLook),
+        })));
         this._row.queue_relayout();
         this._empty.visible = cards.length === 0;
         if (this.active) {
@@ -745,11 +752,27 @@ export const HomePage = GObject.registerClass({
             meters.add_child(box);
             return {name, box, value, meter};
         });
+        let tiles = null;
         const none = this._quiet('vitals', 'No vitals yet');
         body.add_child(meters);
         body.add_child(none);
         const update = () => {
             const vitals = this.daemon.state.vitals;
+            const unit = this._settings.get_string('vitals-temperature-unit') === 'F' ? 'F' : 'C';
+            const tiled = this._settings.get_string('vitals-card-look') === 'tiles';
+            if (tiled && !tiles) {
+                tiles = new VitalsTiles();
+                body.add_child(tiles);
+            }
+            if (tiles)
+                tiles.visible = tiled && tiles.update(homeReadings(vitals, unit), this._large);
+            if (tiled) {
+                meters.visible = false;
+                none.visible = !tiles.visible;
+                none.text = vitals ? 'Vitals are unavailable' : 'No vitals yet';
+                temperature.text = '';
+                return;
+            }
             if (!vitals) {
                 meters.visible = false;
                 none.visible = true;
@@ -782,7 +805,6 @@ export const HomePage = GObject.registerClass({
             none.text = 'CPU and memory are unavailable';
             meters.visible = !none.visible;
             const celsius = metricFresh(vitals, 'temperature') ? vitals.temperature_c : null;
-            const unit = this._settings.get_string('vitals-temperature-unit') === 'F' ? 'F' : 'C';
             temperature.text = Number.isFinite(celsius) && celsius > 0
                 ? `${Math.round(unit === 'F' ? celsius * 9 / 5 + 32 : celsius)}°${unit}` : '';
         };

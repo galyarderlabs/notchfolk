@@ -209,6 +209,7 @@ export const ExpandedView = GObject.registerClass({
         // A card's body on Home opens its page.
         this.pageNamed('home')?.connect('open-page', (_home, name) => this.showPage(name));
         this._settings.connectObject('changed::home-cards', () => this._syncWidth(), this);
+        this._settings.connectObject('changed::vitals-card-look', () => this._syncWidth(), this);
         // Icon-only tabs and the capture button follow Settings at once; connectObject lets go of them on destroy.
         settings.connectObject('changed::icon-only-tabs', () => {
             this._iconOnly = settings.get_boolean('icon-only-tabs');

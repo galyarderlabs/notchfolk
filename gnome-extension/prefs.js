@@ -2761,6 +2761,12 @@ function vitalsGroup(settings) {
     group.add(switchRow(settings, 'vitals-memory', 'Memory', 'Used and total RAM, and its share'));
     group.add(switchRow(settings, 'vitals-network', 'Network', 'Download and upload speeds on physical interfaces'));
     group.add(switchRow(settings, 'vitals-graphs', 'Graphs', 'Each selected card\'s last sixty seconds'));
+    const homeLook = new Adw.ComboRow({title: 'Home card',
+        model: Gtk.StringList.new(['Bars', 'Tiles']),
+        selected: settings.get_string('vitals-card-look') === 'tiles' ? 1 : 0});
+    homeLook.connect('notify::selected', () =>
+        settings.set_string('vitals-card-look', homeLook.selected === 1 ? 'tiles' : 'bars'));
+    group.add(homeLook);
     const closedVital = new Adw.ComboRow({title: 'In the closed island',
         model: Gtk.StringList.new(['None', 'Temperature', 'CPU']),
         selected: Math.max(0, ['none', 'temperature', 'cpu'].indexOf(settings.get_string('vitals-closed-island')))});

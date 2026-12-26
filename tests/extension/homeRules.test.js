@@ -43,6 +43,24 @@ test('eligible cards follow tab order; Music and Calendar are wider', () => {
     assert.equal(rowWidth(['music', 'focus', 'calendar']), 20 + 224 + 8 + 152 + 8 + 164 + 20);
 });
 
+test('Vitals tile widths are opt-in and Home layout threads the selected look', () => {
+    assert.deepEqual(cardWidths('vitals'), [152, 168]);
+    assert.deepEqual(cardWidths('vitals', false, 'bars'), [152, 168]);
+    assert.deepEqual(cardWidths('vitals', false, 'tiles'), [176, 188]);
+    assert.deepEqual(cardWidths('vitals', true), [168, 188]);
+    assert.deepEqual(cardWidths('vitals', true, 'tiles'), [200, 208]);
+    assert.deepEqual(cardWidths('focus', false, 'tiles'), [152, 168]);
+    assert.equal(rowWidth(['vitals']), 192);
+    assert.equal(rowWidth(['vitals'], false, false, 'tiles'), 216);
+    assert.equal(rowWidth(['vitals'], false, true, 'tiles'), 228);
+    assert.equal(rowWidth(['vitals'], true, false, 'tiles'), 240);
+    assert.equal(rowWidth(['vitals'], true, true, 'tiles'), 248);
+    assert.deepEqual(homeLayout({pages: ['vitals'], monitor: 224}).cards, ['vitals']);
+    assert.deepEqual(homeLayout({pages: ['vitals'], monitor: 224, vitalsLook: 'tiles'}).cards, []);
+    assert.deepEqual(homeLayout({pages: ['vitals'], monitor: 240, large: true}).cards, ['vitals']);
+    assert.deepEqual(homeLayout({pages: ['vitals'], monitor: 240, large: true, vitalsLook: 'tiles'}).cards, []);
+});
+
 test('on every display, scale and zoom with room for a whole card, it fits even and in order', () => {
     for (const [width, height] of DISPLAYS) {
         for (const scale of [1, 2]) {

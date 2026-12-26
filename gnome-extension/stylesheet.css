@@ -2022,6 +2022,8 @@
 .notchfolk-page.notchfolk-large .notchfolk-home-timer-time { font-size: 19px; }
 .notchfolk-page.notchfolk-large .notchfolk-home-timer-label { font-size: 11px; }
 .notchfolk-page.notchfolk-large .notchfolk-home-card-calendar .notchfolk-cal-six-weeks .notchfolk-cal-day { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-tile-figure { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-home-tile-name { font-size: 11px; }
 /* Large type: end */
 
 /* ── Glass theme ──────────────────────────────────────── */
@@ -3013,6 +3015,11 @@
 .notchfolk-home-vitals { spacing: 10px; }
 .notchfolk-home-vitals-meter { spacing: 5px; }
 .notchfolk-home-vitals-line { spacing: 6px; }
+.notchfolk-home-tile { border-radius: 8px; background-color: rgba(255, 255, 255, 0.06); }
+.notchfolk-home-tile-figure { font-size: 13px; font-weight: 700; color: #ffffff; font-feature-settings: "tnum"; }
+.notchfolk-home-tile-name { font-size: 10px; font-weight: 500; color: rgba(255, 255, 255, 0.6); font-feature-settings: "tnum"; }
+.notchfolk-home-tile-name.warm { color: #ffb748; }
+.notchfolk-home-tile-name.hot { color: #ff6961; }
 .notchfolk-home-apps { spacing: 2px; }
 .notchfolk-home-app { spacing: 6px; }
 .notchfolk-home-device { height: 20px; spacing: 6px; }
@@ -3071,7 +3078,10 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-quiet,
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-row-detail,
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-more,
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-tile-name,
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-timer-label { color: rgba(255, 255, 255, 0.7); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-tile-name.warm { color: #ffb748; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-home-tile-name.hot { color: #ff6961; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-row-figure { color: rgba(255, 255, 255, 0.83); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-row-figure.critical { color: #ff968d; }
 #notchfolkIsland.notchfolk-translucent .notchfolk-home-count-reminders { color: #ffffff; }
