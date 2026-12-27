@@ -21,12 +21,14 @@ on the default key and its sharp tools behind their own scope:
 | **Skills** | The world knows how to do things: the skill trees on the machine | 7 | `skills:read` |
 | **Office** | The world makes documents | 1 | `office:write` |
 | **Composio** | The world reaches your accounts: mail and drive | 8 | `composio:read` / `composio:write` |
+| **Forge Anything** | The Forge installed on this machine, reached through one generic forwarding tool | 1 | `forge:write` |
 
-**152 tools in all** (57 island + 95 world). A domain whose backend is absent is not
+**153 tools in all** (57 island + 96 world). A domain whose backend is absent is not
 offered at all; a restricted tool is not even visible to a key without its scope. The
 domains' own configuration lives in `mcp.env` (Settings → MCP → The world): the
 browser backend and its CDP port, the Hindsight endpoint, the skill trees' roots, and
-the OfficeCLI path.
+the OfficeCLI path. The Forge bridge is always listed so a missing Forge returns a
+plain not-installed error instead of changing the tool surface at startup.
 
 ## Current implementation boundary
 
@@ -71,6 +73,39 @@ NOTCHFOLK_MCP_HOST=127.0.0.1
 NOTCHFOLK_MCP_PORT=8765
 NOTCHFOLK_MCP_WRITE_TOOLS=add_task,add_reminder,add_food_entry
 ```
+
+Forge Anything on the same machine needs no configuration at all. The bridge is a
+single generic tool, `forge_call(tool, arguments={})`, which forwards any existing
+Forge MCP tool by name with its arguments unchanged — the whole Forge MCP as one
+tool, not a set of typed wrappers, and with no allowlist to maintain. By default
+Notchfolk spawns the locally installed `forge-anything mcp` over stdio (found on
+`PATH`, in `~/.local/bin`, or in `~/.cargo/bin`) and keeps that subprocess warm
+across calls — no URL and no key. If Forge is not installed on this machine,
+`forge_call` returns a plain not-installed error naming where it looked.
+
+`forge_call` requires `forge:write` (or `forge_call` in
+`NOTCHFOLK_MCP_WRITE_TOOLS` for a keyless loopback client), because a forwarded call
+can do anything Forge on this machine allows, reads and writes alike.
+
+Two optional overrides, in `mcp.env`, for the cases the default does not cover —
+a Forge installed under a different command, or a Forge on another machine reached
+over HTTP with its bearer key:
+
+```ini
+# Optional: run this command instead of the discovered forge-anything mcp
+FORGE_MCP_COMMAND=/path/to/forge-anything mcp
+# Optional remote override: both together replace the local spawn entirely
+FORGE_MCP_URL=https://forge.example.com/mcp
+FORGE_MCP_KEY=replace-with-the-forge-bearer-key
+```
+
+With the remote override, what may actually run is decided on the Forge side by
+that credential and its scopes.
+
+For example, `forge_call("list_skills")` and
+`forge_call("read_skill", {"name": "…"})` reach Forge's own tools under their real
+names. `forge_call` always refuses Forge's `notchfolk-call` bridge tool (and the
+legacy `notchfolk` name), preventing a circular call back into Notchfolk.
 
 Enable the user service:
 
@@ -173,7 +208,7 @@ adding or revoking a client.
 Read scopes are `tasks:read`, `calendar:read`, `reminders:read`,
 `calories:read`, `water:read`, `prayer:read`, `media:read`, `focus:read`,
 `apps:read`, `system:read`, `shelf:read`, `clipboard:read`, `notifications:read`, `router:read`,
-and `usage:read`. The `*:read`
+`usage:read`. The `*:read`
 scope grants all read-only tools. Write scopes use the same category followed
 by `:write`; a key with a write scope can use the matching write tools without
 any further allowlist. Each token is bound to its own scopes and client name. A caller's MCP
@@ -211,7 +246,7 @@ keyless loopback callers are refused unless the tool is named in
 `media_seek`, `raise_media`, `choose_media_player`, `add_shelf_files`,
 `remove_shelf_item`, `clear_shelf`, `refresh_shelf`, `pin_clipboard`,
 `remove_clipboard_item`,
-and `open_url`. `control_media`
+`open_url`, and `forge_call`. `control_media`
 permits play/pause, next, and previous. `open_url` opens an HTTP(S) URL through
 the desktop portal and needs the `desktop:write` scope and the matching write
 allowlist entry. Read tools also cover the desktop calendars a new event can
