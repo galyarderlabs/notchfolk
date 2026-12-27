@@ -1,0 +1,98 @@
+# Desktop Widgets — plan
+
+**Proposed for v1.11.0 · Planning only · [Implementation checklist](desktop-widgets-tasks.md)**
+
+Let users glance at the time, calendar, playback, batteries and AI usage on
+the GNOME desktop without opening the island. Take visual cues from macOS
+Tahoe's translucent cards while respecting GNOME's scale, input and accessibility
+settings. Ship inside the existing extension, off by default.
+
+## First use
+
+1. Enable Desktop Widgets in Preferences. Open **Edit Widgets** from the
+   desktop menu or a configurable shortcut. The empty layout offers **Add Widget**.
+2. Pick a gallery preview and size. The editor highlights the first free spot
+   on the active monitor. A full grid offers a smaller size or another monitor.
+3. Drag or use arrow keys to move a card. Show its proposed footprint before
+   dropping. An invalid drop restores the last valid position. Resizing follows
+   the same rule. Removing a card affects the draft only.
+4. **Done** saves the draft and locks positions. **Escape** discards it and
+   restores focus. Outside edit mode, playback controls still work and empty
+   desktop space retains GNOME's normal clicks and gestures.
+5. Turning widgets off preserves the layout. Resetting it is a separate,
+   confirmed action.
+
+## Layout and appearance
+
+Use logical pixels within each monitor's work area. A cell is 160 px with a
+16 px gap. A span of n cells measures 176n − 16 px. Start with a 24 px corner
+radius. Let GNOME apply display scaling once.
+
+| Size | Cells | Logical pixels | Example |
+| --- | --- | --- | --- |
+| Small | 1 × 1 | 160 × 160 | Local time and date |
+| Medium | 2 × 1 | 336 × 160 | Artwork, track and controls |
+| Large | 2 × 2 | 336 × 336 | Full month with today highlighted |
+
+Use wallpaper tint, a subtle border and shadow, with full-color and monochrome
+styles. Adapt to light and dark themes. Start with a solid high-contrast surface
+and add optional wallpaper-only blur after profiling. Honor reduced motion for
+placement and removal. Dimming when an app has focus is optional and must keep
+labels legible.
+
+## Desktop behavior and first technical decision
+
+Prototype one clock before building the gallery. Verify that a reactive card
+can sit above the wallpaper and below windows, including when desktop icon
+extensions are active. Check Show Desktop, Overview, lock and monitor changes
+on GNOME Shell 46–51, the range in [metadata](../gnome-extension/metadata.json).
+
+| State | Expected behavior |
+| --- | --- |
+| Desktop or Show Desktop | Show cards on every workspace, behind windows. |
+| Overview | Hide cards and release editor input until exit. |
+| Lock or unlock dialog | Cancel edits, hide all content and stop input immediately. Restore only in the user session. |
+| Monitor disconnected | Temporarily place displaced cards in free cells on the primary display. Keep the original coordinates for reconnection. |
+| No space left | Keep unplaced cards in the editor with a reason. Never overlap or silently delete them. |
+
+If stacking or input isolation fails, record the affected Shell versions and
+revisit the design before proceeding. An always-on-top overlay would obscure
+applications. Blur failure alone can fall back to the solid surface.
+
+## Implementation boundaries
+
+- Put the manager, Shell layer adapter, grid rules, editor and providers under
+  `gnome-extension/src/desktopWidgets/`. Keep [widgets.js](../gnome-extension/src/widgets.js)
+  for shared island controls. Isolate version-specific Shell access in the adapter.
+- The manager owns actors, subscriptions and teardown. Each provider declares
+  its type, supported sizes, preview, update and destroy behavior. Use sample
+  data in previews. A failed provider affects only its own card.
+- Store enablement, style and a versioned layout in GSettings. Persist instance
+  ID, provider type, size, monitor identity, grid column and row. Keep runtime
+  data, credentials and artwork out of settings. Validate on load and preserve
+  unknown entries for recovery. Keep temporary reflow separate from saved positions.
+- Subscribe to existing state only while needed. Avoid per-card polling, extra
+  account requests and background work when disabled. Desktop layout must never
+  change the main karaoke pill's width or the secondary activity strip.
+
+## First provider set
+
+Source references are relative to [gnome-extension/src](../gnome-extension/src/).
+Reuse data and rules while giving each card its own actors.
+
+| Provider | Sizes | Starting point | Required behavior |
+| --- | --- | --- | --- |
+| Clock | S, M | `wallClock.js`, `clockRules.js` | Follow GNOME time format, timezone and resume. |
+| Calendar | S, M, L | `calendarRules.js`, `monthGrid.js` | Show date or month, respect locale and first weekday. |
+| Now Playing | S, M, L | `playback.js`, `pages/media.js` | Follow the island's player, show idle state and enable only supported controls. |
+| Battery & Devices | S, M | `batteryRules.js`, daemon state | Identify charging and disconnected devices. Distinguish missing data from 0%. |
+| AI Usage | S, M, L | `pages/usage.js`, daemon state | Label percent used, plan and reset when available. Never infer a plan or quota. |
+
+## Delivery boundary
+
+The first milestone ends with the five providers, editor, persistence and
+compatibility checks in the [task list](desktop-widgets-tasks.md). The proposed
+version depends on the prototype results. Weather, system monitoring, focus,
+notifications, quick controls, GitHub activity, notes, per-workspace layouts,
+MCP and third-party providers are follow-ups with separate privacy and
+permission decisions.
