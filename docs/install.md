@@ -239,7 +239,7 @@ gh attestation verify notchfolk-*-x86_64-linux.tar.gz --repo galyarderlabs/notch
 
 ### From source
 
-For development or other architectures. You need Rust 1.92 or newer (1.88 without the shelf helper) ([rustup](https://rustup.rs); Ubuntu 24.04's own `cargo` is too old), for the shelf's drag and drop the GTK 4 development files, and for the voice assistant's speech recognition (whisper.cpp) cmake, libclang, and for the GPU the Vulkan headers and glslc:
+For development or other architectures. You need Rust 1.92 or newer (1.89 without the shelf helper) ([rustup](https://rustup.rs); Ubuntu 24.04's own `cargo` is too old), for the shelf's drag and drop the GTK 4 development files, and for the voice assistant's speech recognition (whisper.cpp) cmake, libclang, and for the GPU the Vulkan headers and glslc:
 
 ```sh
 sudo apt install git build-essential pkg-config libgtk-4-dev cmake libclang-dev libvulkan-dev glslc
