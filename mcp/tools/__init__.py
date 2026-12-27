@@ -8,9 +8,9 @@ declares its scopes; a domain whose backend is absent is not offered at all
 (the spec's availability rule). The internal data tools stay in server.py.
 """
 
-from . import browser, composio, hindsight, office, obsidian, skills, system
+from . import browser, composio, forge, hindsight, office, obsidian, skills, system
 
-DOMAINS = [browser, composio, hindsight, office, obsidian, skills, system]
+DOMAINS = [browser, composio, forge, hindsight, office, obsidian, skills, system]
 
 
 def register(mcp, authorize, write):

@@ -21,12 +21,14 @@ on the default key and its sharp tools behind their own scope:
 | **Skills** | The world knows how to do things: the skill trees on the machine | 7 | `skills:read` |
 | **Office** | The world makes documents | 1 | `office:write` |
 | **Composio** | The world reaches your accounts: mail and drive | 8 | `composio:read` / `composio:write` |
+| **Forge Anything** | An optional Forge MCP peer: skills, commands, and explicitly allowed tools | 6 | `forge:read` / `forge:write` |
 
-**152 tools in all** (57 island + 95 world). A domain whose backend is absent is not
+**158 tools in all** (57 island + 101 world). A domain whose backend is absent is not
 offered at all; a restricted tool is not even visible to a key without its scope. The
 domains' own configuration lives in `mcp.env` (Settings → MCP → The world): the
 browser backend and its CDP port, the Hindsight endpoint, the skill trees' roots, and
-the OfficeCLI path.
+the OfficeCLI path. The Forge bridge is always listed so a missing peer returns an
+actionable configuration error instead of changing the tool surface at startup.
 
 ## Current implementation boundary
 
@@ -71,6 +73,25 @@ NOTCHFOLK_MCP_HOST=127.0.0.1
 NOTCHFOLK_MCP_PORT=8765
 NOTCHFOLK_MCP_WRITE_TOOLS=add_task,add_reminder,add_food_entry
 ```
+
+To bridge a Forge Anything HTTP MCP into Notchfolk, add its exact endpoint and bearer
+key. The default upstream allowlist is only `list_skills`, `read_skill`, `read_command`,
+`skills-search`, and `memory-search`. `FORGE_MCP_TOOLS`, when set, replaces that list.
+Any other tool is available only through the `forge_call` proxy, which also requires
+`forge:write` (or `forge_call` in `NOTCHFOLK_MCP_WRITE_TOOLS` for a keyless loopback
+client):
+
+```ini
+FORGE_MCP_URL=http://127.0.0.1:8931/mcp
+FORGE_MCP_KEY=replace-with-the-forge-bearer-key
+FORGE_MCP_TOOLS=list_skills,read_skill,read_command,skills-search,memory-search
+```
+
+The typed read tools are `forge_list_skills`, `forge_read_skill(name)`,
+`forge_read_command(name)`, `forge_skills_search(query, case_insensitive=true,
+max_results=20)`, and `forge_memory_search(query, case_insensitive=false,
+max_results=50)`. `forge_call(tool, arguments={})` is the write-gated opt-in proxy.
+It always refuses Forge's `notchfolk` bridge tool, preventing a circular call.
 
 Enable the user service:
 
@@ -173,7 +194,7 @@ adding or revoking a client.
 Read scopes are `tasks:read`, `calendar:read`, `reminders:read`,
 `calories:read`, `water:read`, `prayer:read`, `media:read`, `focus:read`,
 `apps:read`, `system:read`, `shelf:read`, `clipboard:read`, `notifications:read`, `router:read`,
-and `usage:read`. The `*:read`
+`usage:read`, and `forge:read`. The `*:read`
 scope grants all read-only tools. Write scopes use the same category followed
 by `:write`; a key with a write scope can use the matching write tools without
 any further allowlist. Each token is bound to its own scopes and client name. A caller's MCP
@@ -211,7 +232,7 @@ keyless loopback callers are refused unless the tool is named in
 `media_seek`, `raise_media`, `choose_media_player`, `add_shelf_files`,
 `remove_shelf_item`, `clear_shelf`, `refresh_shelf`, `pin_clipboard`,
 `remove_clipboard_item`,
-and `open_url`. `control_media`
+`open_url`, and `forge_call`. `control_media`
 permits play/pause, next, and previous. `open_url` opens an HTTP(S) URL through
 the desktop portal and needs the `desktop:write` scope and the matching write
 allowlist entry. Read tools also cover the desktop calendars a new event can
