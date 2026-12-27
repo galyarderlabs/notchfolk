@@ -444,7 +444,7 @@ export class Controller {
 
     // Put the light, resting view on screen before constructing the pages behind it.
     _buildInitialIsland() {
-        this._topBar = new TopBar(this._settings);
+        this._topBar = new TopBar(this._settings, this._extension._desktopIntegrations?.ownsPanelClock ?? false);
         this._overviewBlur = new OverviewBlur(this._settings);
         // Follow the bar from its first layout on. NotchFolk builds the compact island before the open pages, so
         // until the first full geometry pass the pass itself reads the bar's current state instead of rendering half-built views.

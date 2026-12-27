@@ -64,11 +64,13 @@ function write(file, contents) {
     file.replace_contents(new TextEncoder().encode(contents), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
 }
 
-export function alignImportedAppIndicator(dir) {
+export function alignImportedStatusArea(dir) {
     const entry = dir.get_child('extension.js');
     const original = read(entry);
-    const aligned = original.replace("            container('focused-app'),",
-        '            Main.panel.statusArea["notchfolk-app"]?.container,');
+    const aligned = original
+        .replace("            container('focused-app'),", '            Main.panel.statusArea["notchfolk-app"]?.container,')
+        .replace("            container('battery'),\n            container('bluetooth'),",
+            '            container(\'battery\'),\n            Main.panel.statusArea["notchfolk-assistant"]?.container,\n            container(\'bluetooth\'),');
     if (aligned !== original)
         write(entry, aligned);
 }
@@ -135,7 +137,7 @@ function adaptControlCenter(dir) {
         .replace('        group.push(this.#clockActor());',
             '        if (!Main.panel.statusArea["notchfolk-clock"]?.container.visible)\n            group.push(this.#clockActor());');
     write(entry, updated);
-    alignImportedAppIndicator(dir);
+    alignImportedStatusArea(dir);
 
     // The dock's children can already be disposed when its root's destroy signal reaches the glass watcher.
     const glassFile = dir.get_child('dockGlass.js');

@@ -956,6 +956,7 @@ export default class ControlCenterExtension extends Extension {
         const group = [
             Main.panel.statusArea["notchfolk-app"]?.container,
             container('battery'),
+            Main.panel.statusArea['notchfolk-assistant']?.container,
             container('bluetooth'),
             container('wifi'),
             container('spotlight'),

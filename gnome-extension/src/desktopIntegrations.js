@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {alignImportedAppIndicator, DESKTOP_PROFILES, hasProfile, profileMetadata, resolveDesktopProfile} from './desktopProfiles.js';
+import {alignImportedStatusArea, DESKTOP_PROFILES, hasProfile, profileMetadata, resolveDesktopProfile} from './desktopProfiles.js';
 
 const LEGACY_ACTIVE = 1;
 const HANDOFF_KEY = 'desktop-imported-handoff';
@@ -34,6 +34,10 @@ export class DesktopIntegrations {
 
     get ownsDock() {
         return this._profiles[0].resource !== undefined;
+    }
+
+    get ownsPanelClock() {
+        return this._profiles[1].resource !== undefined;
     }
 
     toggleControlCenter() {
@@ -150,7 +154,7 @@ export class DesktopIntegrations {
         const {dir, settings} = resolveDesktopProfile(profile, this._extension.dir);
         try {
             if (name === 'controlCenter' && hasProfile(profile))
-                alignImportedAppIndicator(dir);
+                alignImportedStatusArea(dir);
             const module = await import(dir.resolve_relative_path(name === 'dock' ? 'lib/dock.js' : 'extension.js').get_uri());
             // Settings or session mode may have changed while the module imported.
             if (!this._want(entry))
@@ -164,6 +168,7 @@ export class DesktopIntegrations {
             } else {
                 entry.resource = new module.default(profileMetadata(profile, dir));
                 entry.resource.getSettings = settings;
+                this._extension._controller?._topBar?.setControlCenterClock(true);
                 entry.resource.enable();
             }
             this._completeHandoff();
@@ -190,6 +195,8 @@ export class DesktopIntegrations {
         } catch (error) {
             console.error(`Notchfolk: could not stop ${entry.profile.label}: ${error.message}`);
         } finally {
+            if (resource && name === 'controlCenter' && !this._destroyed)
+                this._extension._controller?._topBar?.setControlCenterClock(false);
             if (stylesheet)
                 theme.unload_stylesheet(stylesheet);
         }

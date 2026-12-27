@@ -231,12 +231,14 @@ test('focused app menu lists task windows and keeps actions tied to the app show
     assert.equal(actions.length, 3);
 });
 
-test('the focused app is placed immediately before the Control Center battery on the right', () => {
+test('the focused app and assistant flank the battery independently of the clock', () => {
     const app = {};
     const battery = {};
+    const assistant = {};
     const wifi = {};
     const quickSettings = {};
-    const children = [battery, wifi, app, quickSettings];
+    const clock = {};
+    const children = [battery, wifi, app, quickSettings, clock, assistant];
     const right = {
         get_children: () => [...children],
         get_child_at_index: index => children[index],
@@ -251,6 +253,20 @@ test('the focused app is placed immediately before the Control Center battery on
             quickSettings: {container: quickSettings},
         }}},
     });
-    _place.call({_items: {app: {container: app}}, _others: () => []});
-    assert.deepEqual(children, [app, battery, wifi, quickSettings]);
+    const bar = {_items: {app: {container: app}, assistant: {container: assistant}}, _others: () => []};
+    _place.call(bar);
+    assert.deepEqual(children, [app, battery, assistant, wifi, quickSettings, clock]);
+    children.pop();
+    _place.call(bar);
+    assert.deepEqual(children, [app, battery, assistant, wifi, quickSettings]);
+});
+
+test('the Control Center corner clock stays outside the panel overflow menu', () => {
+    const clock = {has_style_class_name: name => name === 'cc-panel-clock-label'};
+    const thirdParty = {};
+    const {_others} = runInNewContext(`({${activityMethod('_others')}})`, {
+        Main: {panel: {statusArea: {}, _rightBox: {get_children: () => [thirdParty, clock]}}},
+        GNOME_ROLES: [],
+    });
+    assert.deepEqual(_others(), [thirdParty]);
 });

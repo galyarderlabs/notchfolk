@@ -1680,17 +1680,22 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         controlledByBlur(settings, window, [colour]);
         page.add(colour);
         const clock = new Adw.PreferencesGroup({title: 'Top Bar Clock'});
-        clock.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
+        const clockPosition = choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
             'An extra clock at the left or right end of the bar. Click it to open the calendar', [
                 ['off', 'Off'],
                 ['left', 'Left'],
                 ['right', 'Right'],
-            ]));
-        clock.add(barClockShowsRow(settings));
-        clock.add(switchRow(settings, 'keep-gnome-clock', 'Keep GNOME’s clock',
-            'Keep GNOME’s clock and calendar in the top bar, out from under the island; Notchfolk’s extra bar clock is suppressed while this is on'));
+            ]);
+        const clockFormat = barClockShowsRow(settings);
+        const nativeClock = switchRow(settings, 'keep-gnome-clock', 'Keep GNOME’s clock',
+            'Keep GNOME’s clock and calendar in the top bar, out from under the island; Notchfolk’s extra bar clock is suppressed while this is on');
+        for (const row of [clockPosition, clockFormat, nativeClock]) {
+            settings.bind('desktop-control-center', row, 'visible',
+                Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+            clock.add(row);
+        }
         clock.add(switchRow(settings, 'island-clock-with-bar', 'Keep the island’s clock too',
-            'Turn off for the time only once, in the top bar, while GNOME’s kept clock or Notchfolk’s bar clock is shown'));
+            'Hide the island’s clock when the top bar already displays one'));
         page.add(clock);
         const dock = new Adw.PreferencesGroup({title: 'Dock'});
         const dockOn = switchRow(settings, 'dock', 'Notchfolk’s dock', DOCK_ABOUT);

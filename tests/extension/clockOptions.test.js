@@ -135,6 +135,7 @@ test('the kept clock restores its exact index and yields to another extension’
     const api = runInNewContext(`({${method(shell, '_moveAside() {')},
         ${method(shell, '_moveHome() {')},
         ${method(shell, '_syncKeptClock() {')},
+        ${method(shell, 'setControlCenterClock(active) {')},
         ${method(shell, '_forgetKeptClock() {')}})`, {Main, keptClockAction});
     let syncs = 0, spacerDestroys = 0, reenter = false;
     const page = {
@@ -155,6 +156,8 @@ test('the kept clock restores its exact index and yields to another extension’
         _moveAside() { api._moveAside.call(this); },
         _moveHome() { api._moveHome.call(this); },
         _forgetKeptClock() { api._forgetKeptClock.call(this); },
+        _syncKeptClock() { api._syncKeptClock.call(this); },
+        _syncBarClock() {},
     };
     api._moveAside.call(page);
     assert.equal(page._home.parent, centerBox);
@@ -188,4 +191,8 @@ test('the kept clock restores its exact index and yields to another extension’
     api._syncKeptClock.call(page);
     assert.equal(clock.parent, centerBox, 'a clock-changed re-entry must not re-adopt a placement yielded to another extension');
     assert.equal(page._home, null);
+    api.setControlCenterClock.call(page, true);
+    assert.equal(clock.parent, centerBox, 'Control Center owns the bar clock and suppresses Keep GNOME’s clock');
+    api.setControlCenterClock.call(page, false);
+    assert.equal(clock.parent, rightBox, 'the native preference resumes after Control Center stops');
 });

@@ -509,11 +509,11 @@ export class BarItems extends Signals.EventEmitter {
     _others() {
         const own = new Set([...Object.keys(Main.panel.statusArea).filter(role => role.startsWith('notchfolk-') || GNOME_ROLES.includes(role))
             .map(role => Main.panel.statusArea[role]?.container)]);
-        return Main.panel._rightBox.get_children().filter(item => !own.has(item));
+        return Main.panel._rightBox.get_children().filter(item =>
+            !own.has(item) && !item.has_style_class_name?.('cc-panel-clock-label'));
     }
 
-    /** Notchfolk's right-hand items where they belong among the others as these come and go: "+n" first, the line just
-     * before GNOME's system items, the assistant after them and before Notchfolk's clock. */
+    /** Anchor the app and assistant to the system indicators, independently of the clock. */
     _place() {
         const box = Main.panel._rightBox;
         const put = (item, index) => {
@@ -529,20 +529,24 @@ export class BarItems extends Signals.EventEmitter {
             put(line, last ? children.indexOf(last) + 1 : 1);
         }
         const app = this._items.app?.container;
+        const battery = Main.panel.statusArea['notchfolk-macos-control-center-battery']?.container;
+        const quickSettings = Main.panel.statusArea.quickSettings?.container;
         if (app) {
             const children = box.get_children().filter(item => item !== app);
-            const battery = Main.panel.statusArea['notchfolk-macos-control-center-battery']?.container;
-            const quickSettings = Main.panel.statusArea.quickSettings?.container;
             const anchor = children.includes(battery) ? battery : quickSettings;
             const index = children.indexOf(anchor);
             put(app, index >= 0 ? index : children.length);
         }
         const assistant = this._items.assistant?.container;
-        const clock = Main.panel.statusArea['notchfolk-clock']?.container;
         if (assistant) {
             const children = box.get_children().filter(item => item !== assistant);
-            put(assistant, clock && children.includes(clock) ? children.indexOf(clock) : children.length);
+            const batteryAt = children.indexOf(battery);
+            const systemAt = children.indexOf(quickSettings ?? Main.panel.statusArea['notchfolk-clock']?.container);
+            put(assistant, batteryAt >= 0 ? batteryAt + 1 : systemAt >= 0 ? systemAt : children.length);
         }
+        const clock = Main.panel.statusArea['notchfolk-clock']?.container;
+        if (clock?.get_parent() === box)
+            put(clock, box.get_n_children() - 1);
     }
 
     /** Shows what fits beside the island: on the left Notchfolk's own items, the last giving way first; on the right as

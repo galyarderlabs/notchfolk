@@ -354,6 +354,8 @@ Open **Bar & Dock → Desktop Profiles** and choose **Switch desktop** for
 Notchfolk’s bundled GlideDock and Control Center. The bundled profile uses
 the reference dock dimensions, magnification, intellihide, glass settings,
 panel order and clock format. It uses GNOME theme icons for system controls.
+With this Control Center enabled, it owns the corner clock. Native clock
+placement controls are hidden and Assistant sparkle sits beside the battery.
 
 If you already have GlideDock version 3 or macOS Control Center version 10,
 **Import…** keeps the installed version’s local patches, icons and
