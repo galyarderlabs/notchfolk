@@ -57,6 +57,16 @@ class ForgeBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(answer, {"ok": True, "result": {"skills": ["one"]}})
         self.assertEqual(client.calls, [("read_skill", {"name": "one"})])
 
+    async def test_generic_forwarding_passes_any_tool_name_through(self):
+        # No allowlist: a non-read Forge tool name is forwarded unchanged;
+        # the Forge-side credential and scopes decide whether it may run.
+        result = SimpleNamespace(data={"exit_code": 0}, content=[], is_error=False)
+        client = FakeClient(result=result)
+        with self.configured(), patch.object(forge, "_client", return_value=client):
+            answer = await forge._request("shell", {"command": "true"})
+        self.assertEqual(answer, {"ok": True, "result": {"exit_code": 0}})
+        self.assertEqual(client.calls, [("shell", {"command": "true"})])
+
     async def test_not_configured_is_actionable(self):
         with patch.dict(os.environ, {}, clear=True):
             answer = await forge._request("list_skills", {})
@@ -77,16 +87,12 @@ class ForgeBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(timeout["ok"], False)
         self.assertIn("timed out", timeout["error"])
 
-    async def test_allowlist_and_loop_guard_reject_calls(self):
-        with self.configured(FORGE_MCP_TOOLS="list_skills"):
-            rejected = await forge._request("shell", {"command": "true"})
-        self.assertEqual(rejected["ok"], False)
-        self.assertIn("FORGE_MCP_TOOLS", rejected["error"])
-
-        with self.configured(FORGE_MCP_TOOLS="notchfolk"):
-            loop = await forge._request("notchfolk", {})
-        self.assertEqual(loop["ok"], False)
-        self.assertIn("loop blocked", loop["error"])
+    async def test_loop_guard_rejects_bridge_tools(self):
+        for tool in ("notchfolk-call", "notchfolk"):
+            with self.configured():
+                loop = await forge._request(tool, {"tool": "list_tasks"})
+            self.assertEqual(loop["ok"], False)
+            self.assertIn("loop blocked", loop["error"])
 
     async def test_registered_schemas_and_scopes(self):
         async def authorize(_name):
@@ -98,10 +104,9 @@ class ForgeBridgeTests(unittest.IsolatedAsyncioTestCase):
         mcp = FastMCP("forge-bridge-test")
         forge.register(mcp, authorize, write)
         tools = {tool.name: tool for tool in await mcp.list_tools(run_middleware=False)}
-        self.assertEqual(set(tools), set(forge.READ_SCOPES) | set(forge.WRITE_SCOPES))
-        self.assertEqual(forge.READ_SCOPES["forge_read_skill"], "forge:read")
+        self.assertEqual(set(tools), {"forge_call"})
+        self.assertEqual(forge.READ_SCOPES, {})
         self.assertEqual(forge.WRITE_SCOPES, {"forge_call": "forge:write"})
-        self.assertEqual(tools["forge_read_skill"].parameters["required"], ["name"])
         self.assertEqual(tools["forge_call"].parameters["required"], ["tool"])
 
 
