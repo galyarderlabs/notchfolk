@@ -53,7 +53,7 @@ cargo deny check                                      # advisories and licences 
 ```
 
 CI also checks the code on the oldest Rust it supports (`rust-version` in
-`Cargo.toml`: 1.88 for notchfolk-core and notchfolkd, 1.92 for notchfolk-shelf), builds the
+`Cargo.toml`: 1.89 for notchfolk-core and notchfolkd, 1.92 for notchfolk-shelf), builds the
 release packages, and installs each into a headless GNOME Shell on Ubuntu
 24.04 and Fedora 42, failing on any `JS ERROR` or if `notchfolkd` never starts.
 Run that smoke test locally with Docker after `scripts/package.sh`:

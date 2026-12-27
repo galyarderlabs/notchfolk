@@ -140,7 +140,7 @@ async fn run() -> anyhow::Result<()> {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     // Before anything reads the environment or starts a thread.
     login_env::import();
-    let session = connection::Builder::session()?
+    let session = connection::Builder::session()
         .build()
         .await
         .context("could not connect to the session bus")?;
@@ -247,7 +247,7 @@ async fn run() -> anyhow::Result<()> {
 
     // Claim the name last, so callers never see a half-initialised service; never taking it from another.
     let claimed = session
-        .request_name_with_flags(BUS_NAME, RequestNameFlags::DoNotQueue.into())
+        .request_name_with_flags(BUS_NAME, RequestNameFlags::DO_NOT_QUEUE)
         .await
         .with_context(|| format!("could not own {BUS_NAME}"))?;
     if claimed != RequestNameReply::PrimaryOwner {
@@ -262,10 +262,10 @@ async fn run() -> anyhow::Result<()> {
     // session, which would leave it polling with nobody to tell.
     let lost = zbus::MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
-        .sender("org.freedesktop.DBus")?
-        .interface("org.freedesktop.DBus")?
-        .member("NameLost")?
-        .build();
+        .sender("org.freedesktop.DBus")
+        .interface("org.freedesktop.DBus")
+        .member("NameLost")
+        .build()?;
     let mut events = zbus::MessageStream::for_match_rule(lost, &session, None).await?;
     // systemd stops it with SIGTERM (at logout too).
     let mut terminate = signal(SignalKind::terminate())?;

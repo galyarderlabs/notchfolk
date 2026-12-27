@@ -14,8 +14,8 @@ use std::collections::HashMap;
 
 use futures_util::StreamExt;
 use zbus::object_server::InterfaceRef;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Signature, Value as ZValue};
 use zbus::{Connection, MatchRule, MessageStream, message::Type as MessageType};
+use zbus::{OwnedObjectPath, OwnedVariant, Signature, Variant as ZValue};
 
 use super::{Device, SystemEvent, SystemService, publish};
 
@@ -37,24 +37,24 @@ pub async fn watch(session: Connection, iface: InterfaceRef<SystemService>) -> a
     // in step by hand.
     let manager = MatchRule::builder()
         .msg_type(MessageType::Signal)
-        .sender(SERVICE)?
-        .interface("org.freedesktop.DBus.ObjectManager")?
-        .build();
+        .sender(SERVICE)
+        .interface("org.freedesktop.DBus.ObjectManager")
+        .build()?;
     let mut manager = MessageStream::for_match_rule(manager, &session, None).await?;
     let properties = MatchRule::builder()
         .msg_type(MessageType::Signal)
-        .sender(SERVICE)?
-        .interface("org.freedesktop.DBus.Properties")?
-        .member("PropertiesChanged")?
-        .arg(0, DEVICE)?
-        .build();
+        .sender(SERVICE)
+        .interface("org.freedesktop.DBus.Properties")
+        .member("PropertiesChanged")
+        .arg(0, DEVICE)
+        .build()?;
     let mut properties = MessageStream::for_match_rule(properties, &session, None).await?;
     let actions = MatchRule::builder()
         .msg_type(MessageType::Signal)
-        .sender(SERVICE)?
-        .interface("org.gtk.Actions")?
-        .member("Changed")?
-        .build();
+        .sender(SERVICE)
+        .interface("org.gtk.Actions")
+        .member("Changed")
+        .build()?;
     let mut actions = MessageStream::for_match_rule(actions, &session, None).await?;
 
     // Devices that were already paired when Notchfolk started, before their first change is an event.
@@ -161,7 +161,7 @@ async fn read_devices(session: &Connection) -> Vec<Device> {
     };
     let body = reply.body();
     let objects = body
-        .deserialize::<HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>>()
+        .deserialize::<HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedVariant>>>>()
         .ok();
     let Some(objects) = objects else {
         log::debug!("GSConnect managed objects could not be deserialized");
@@ -191,7 +191,7 @@ async fn read_devices(session: &Connection) -> Vec<Device> {
 async fn read_device(
     session: &Connection,
     path: &str,
-    device: Option<&HashMap<String, OwnedValue>>,
+    device: Option<&HashMap<String, OwnedVariant>>,
 ) -> Option<Device> {
     let device = device?;
     // Only a connected device shows; a paired-but-disconnected phone is silence, not noise.
@@ -219,21 +219,21 @@ async fn read_device(
 }
 
 /// A property value in `a{sv}`: unwrap the variant, then read a boolean.
-fn bool_property(value: &OwnedValue) -> Option<bool> {
+fn bool_property(value: &OwnedVariant) -> Option<bool> {
     bool::try_from(owned_contents(value)?).ok()
 }
 
 /// A property value in `a{sv}`: unwrap the variant, then read a string.
-fn string_property(value: &OwnedValue) -> Option<String> {
+fn string_property(value: &OwnedVariant) -> Option<String> {
     String::try_from(owned_contents(value)?).ok()
 }
 
 /// Takes ownership of a D-Bus value and unwraps any variant layers around it.
-fn owned_contents(value: &OwnedValue) -> Option<ZValue<'static>> {
+fn owned_contents(value: &OwnedVariant) -> Option<ZValue<'static>> {
     let mut value = ZValue::from(value.try_clone().ok()?);
     loop {
         match value {
-            ZValue::Value(inner) => value = *inner,
+            ZValue::Variant(inner) => value = *inner,
             _ => return Some(value),
         }
     }
@@ -256,7 +256,7 @@ async fn read_battery(session: &Connection, path: &str) -> (Option<u8>, bool) {
         .and_then(|reply| {
             reply
                 .body()
-                .deserialize::<HashMap<String, (bool, Signature, Vec<OwnedValue>)>>()
+                .deserialize::<HashMap<String, (bool, Signature, Vec<OwnedVariant>)>>()
                 .ok()
         });
     let Some(actions) = actions else {

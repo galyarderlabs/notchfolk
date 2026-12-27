@@ -127,20 +127,20 @@ fn readable(input: &Value) -> String {
 
 /// Asks the island to decide a permission requested by an agent process; never starts notchfolkd.
 pub async fn decide(request: &Request) -> zbus::Result<String> {
-    let bus = zbus::conn::Builder::session()?
+    let bus = zbus::conn::Builder::session()
         .method_timeout(ANSWER)
         .build()
         .await?;
     let proxy: zbus::Proxy = zbus::proxy::Builder::new(&bus)
-        .destination(crate::BUS_NAME)?
-        .path(crate::OBJECT_PATH)?
-        .interface("io.galyarderlabs.notchfolk.Agents1")?
+        .destination(crate::BUS_NAME)
+        .path(crate::OBJECT_PATH)
+        .interface("io.galyarderlabs.notchfolk.Agents1")
         .cache_properties(CacheProperties::No)
         .build()
         .await?;
     let json = serde_json::to_string(request).unwrap_or_default();
     proxy
-        .call_with_flags::<_, _, String>("Decide", MethodFlags::NoAutoStart.into(), &(json,))
+        .call_with_flags::<_, _, String>("Decide", MethodFlags::NO_AUTO_START, &(json,))
         .await?
         .ok_or_else(|| zbus::Error::Failure("no answer".into()))
 }
@@ -284,15 +284,15 @@ fn from_codex_hook(payload: &Value) -> Option<Event> {
 async fn send(event: &Event) -> zbus::Result<()> {
     let bus = zbus::Connection::session().await?;
     let proxy: zbus::Proxy = zbus::proxy::Builder::new(&bus)
-        .destination(crate::BUS_NAME)?
-        .path(crate::OBJECT_PATH)?
-        .interface("io.galyarderlabs.notchfolk.Agents1")?
+        .destination(crate::BUS_NAME)
+        .path(crate::OBJECT_PATH)
+        .interface("io.galyarderlabs.notchfolk.Agents1")
         .cache_properties(CacheProperties::No)
         .build()
         .await?;
     let json = serde_json::to_string(event).unwrap_or_default();
     proxy
-        .call_with_flags::<_, _, ()>("Report", MethodFlags::NoAutoStart.into(), &(json,))
+        .call_with_flags::<_, _, ()>("Report", MethodFlags::NO_AUTO_START, &(json,))
         .await?;
     Ok(())
 }

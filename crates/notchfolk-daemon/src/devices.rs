@@ -8,8 +8,8 @@
 
 use std::sync::OnceLock;
 
+use zbus::Variant as ZValue;
 use zbus::object_server::InterfaceRef;
-use zbus::zvariant::Value as ZValue;
 use zbus::{Connection, interface};
 
 use crate::system::{Device, SystemService};
