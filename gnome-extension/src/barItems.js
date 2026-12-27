@@ -3,6 +3,7 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
@@ -37,13 +38,14 @@ const KEYS = ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-window', 
 const LOGO_KEYS = ['top-bar-logo-custom', 'top-bar-logo-path', 'top-bar-logo-preset', 'top-bar-logo-size'];
 const PRIMARY_BUTTON = 1;
 const LOGO_MENU_UUID = 'logomenu@aryan_k';
+const CONTROL_CENTER_UUID = 'macos-control-center@keyunge.dev';
 const EXTENSION_ACTIVE = 1;
 
-const LogoButton = GObject.registerClass(class LogoButton extends PanelMenu.Button {
+const DesktopMenuButton = GObject.registerClass(class DesktopMenuButton extends PanelMenu.Button {
     vfunc_event(event) {
         switch (event.type()) {
         case Clutter.EventType.BUTTON_PRESS:
-            if (event.get_button() === 2) {
+            if (this.middleOpensOverview && event.get_button() === 2) {
                 this.menu.close();
                 Main.overview.toggle();
             } else {
@@ -96,8 +98,8 @@ export class BarItems extends Signals.EventEmitter {
             ...LOGO_KEYS.map(key => settings.connect(`changed::${key}`, () => this._syncLogo())),
         ];
         this._moved = topBar.connect('moved', () => this._sync());
-        this._logoExtensionChanged = Main.extensionManager.connect('extension-state-changed', (_manager, extension) => {
-            if (extension.uuid === LOGO_MENU_UUID)
+        this._menuExtensionsChanged = Main.extensionManager.connect('extension-state-changed', (_manager, extension) => {
+            if ([LOGO_MENU_UUID, CONTROL_CENTER_UUID].includes(extension.uuid))
                 this._sync();
         });
         this._sync();
@@ -135,7 +137,7 @@ export class BarItems extends Signals.EventEmitter {
         const left = LEFT.filter(name => this._on(name));
         if (left.includes('menu') && Main.extensionManager.lookup(LOGO_MENU_UUID)?.state !== EXTENSION_ACTIVE)
             this._add('menu', this._buildMenu(), 'left');
-        if (left.includes('app'))
+        if (left.includes('app') && !Main.panel.statusArea[`${CONTROL_CENTER_UUID}-focused-app`])
             this._add('app', this._buildApp(), 'left');
         if (left.includes('window'))
             this._add('window', this._buildWindow(), 'left');
@@ -210,7 +212,8 @@ export class BarItems extends Signals.EventEmitter {
 
     /** Desktop shortcuts and GNOME session actions, ordered as in Logo Menu. */
     _buildMenu() {
-        const button = new LogoButton(0, 'Logo Menu');
+        const button = new DesktopMenuButton(0, 'Logo Menu');
+        button.middleOpensOverview = true;
         button._clickGesture?.set_enabled(false);
         button.add_style_class_name('notchfolk-bar-item');
         const logo = new St.Icon({y_align: Clutter.ActorAlign.CENTER});
@@ -265,17 +268,43 @@ export class BarItems extends Signals.EventEmitter {
         return button;
     }
 
-    /** The focused app's name: a new window of it, or quit it. */
+    /** The focused app icon and its current windows. */
     _buildApp() {
-        this._appName = new St.Label({style_class: 'notchfolk-bar-app', y_align: Clutter.ActorAlign.CENTER});
-        const button = barButton('App', this._appName);
-        const fresh = this._item(button.menu, 'New Window', () => this._app?.open_new_window(-1));
-        this._item(button.menu, 'Quit', () => this._app?.request_quit());
-        button.menu.connect('open-state-changed', (_menu, open) => {
-            if (open)
-                fresh.visible = Boolean(this._app?.can_open_new_window());
-        });
+        const button = new DesktopMenuButton(0, 'Focused Application');
+        button._clickGesture?.set_enabled(false);
+        button.add_style_class_name('notchfolk-bar-item');
+        const {menu} = button;
+        const open = menu.open.bind(menu);
+        menu.open = (...args) => {
+            if (!menu.isOpen)
+                this._fillAppMenu(menu);
+            return open(...args);
+        };
         return button;
+    }
+
+    _fillAppMenu(menu) {
+        menu.removeAll();
+        const app = this._app;
+        if (!app)
+            return;
+        const windows = app.get_windows().filter(window => !window.skip_taskbar);
+        const focused = windows.includes(this._window) ? this._window : windows[0];
+        const name = app.get_name();
+        for (const window of windows) {
+            this._item(menu, window.get_title() || name, () => {
+                if (app.get_windows().includes(window))
+                    Main.activateWindow(window);
+            });
+        }
+        if (windows.length)
+            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const close = this._item(menu, 'Close Window', () => {
+            if (focused && app.get_windows().includes(focused) && focused.can_close())
+                focused.delete(global.get_current_time());
+        });
+        close.setSensitive(Boolean(focused?.can_close()));
+        this._item(menu, `Quit ${name}`, () => app.request_quit());
     }
 
     /** "Window": what GNOME does with the focused window. Apps' own File and Edit menus are not GNOME's to show. */
@@ -421,6 +450,14 @@ export class BarItems extends Signals.EventEmitter {
         const focused = global.display.focus_window;
         if (!app && global.stage.key_focus)
             return;
+        const button = this._items.app;
+        if (button && app !== this._app) {
+            button.menu.close(NO_MENU_ANIMATION);
+            button.get_first_child()?.destroy();
+            if (app)
+                button.add_child(app.create_icon_texture(iconSize(20)));
+            button.accessible_name = app?.get_name() ?? 'Focused Application';
+        }
         this._app = app;
         const window = focused && !focused.skip_taskbar ? focused : null;
         if (window !== this._window) {
@@ -432,9 +469,6 @@ export class BarItems extends Signals.EventEmitter {
                 this._syncApp();
             });
         }
-        const name = app?.get_name() ?? '';
-        if (this._appName && this._appName.text !== name)
-            this._appName.text = name;
         this._has = {app: Boolean(app), window: Boolean(app && this._window)};
         this._fitLater();
     }
@@ -594,10 +628,11 @@ export class BarItems extends Signals.EventEmitter {
             this._window.disconnect(this._windowGone);
         this._window = this._app = null;
         this._items.menu?.menu.close(NO_MENU_ANIMATION);
+        this._items.app?.menu.close(NO_MENU_ANIMATION);
         this._skins.splice(0).forEach(skin => skin.destroy());
         Object.values(this._items).forEach(item => item.destroy());
         this._items = {};
-        this._dots = this._appName = this._moreLabel = null;
+        this._dots = this._moreLabel = null;
         // Shown again as their own extensions have them.
         for (const item of this._tucked) {
             if (item.get_parent())
@@ -613,7 +648,7 @@ export class BarItems extends Signals.EventEmitter {
         this.disconnectAll();
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         this._topBar.disconnect(this._moved);
-        Main.extensionManager.disconnect(this._logoExtensionChanged);
+        Main.extensionManager.disconnect(this._menuExtensionsChanged);
         this._clear();
     }
 }

@@ -10,6 +10,12 @@
 
 Desktop yang lagi dipakai jadi pembanding untuk tampilan dan perilaku. Ganti bagian bawaan Notchfolk yang berbeda ketika ekstensi lama dilepas. Pertahankan launcher, favorit GNOME, pengelolaan panel, dan fungsi lain yang sudah cocok. Custom icon di tahap ini berlaku untuk tombol Logo Menu.
 
+## Implementasi profil desktop
+
+Notchfolk mengimpor salinan privat GlideDock v3 dan Control Center v10 yang terpasang, termasuk source patch, aset dan schema aslinya. Pengaturan disalin ke path milik Notchfolk. Salinan privat dimuat oleh lifecycle Notchfolk dan tetap bisa berjalan setelah folder ekstensi sumber dilepas. Repo menyimpan importer dan integrasi panel. Aset dari instalasi pengguna tetap di data lokal.
+
+Aksi **Switch to imported desktop** melepas Control Center lama sebelum GlideDock lama, lalu menyalakan kedua profil. Jika startup gagal, Notchfolk mengembalikan status ekstensi dan switch sebelumnya. Tombol app aktif memakai implementasi top bar Notchfolk, jadi profil Control Center tidak membuat tombol kedua.
+
 ## Baseline yang harus cocok
 
 Di `main` pada `22106135`, `controller.js` sudah membuat `BarItems` dan `Dock`. Dock memakai GNOME Dash dengan aturan magnifikasi dan auto-hide milik Notchfolk. Control Center di `main` masih lewat `QuickSettingsLink` ke menu bawaan GNOME. Branch `origin/vibe/control-center-page` pada `7736494b` punya prototipe halaman island. `docs/mac-like-plan.md` mencatat pendekatan itu. Target desktop ini memakai popover dari kanan, sesuai setup aktif, dan memakai ulang logika prototipe bila cocok.

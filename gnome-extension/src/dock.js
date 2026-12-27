@@ -252,8 +252,15 @@ export class Dock {
         return Main.panel.get_parent() === Main.layoutManager.panelBox ? '' : 'panel';
     }
 
+    setExternalOwner(owned) {
+        if (Boolean(this._externalOwner) === owned)
+            return;
+        this._externalOwner = owned;
+        this._sync();
+    }
+
     _sync() {
-        const on = this._settings.get_boolean('dock');
+        const on = this._settings.get_boolean('dock') && !this._externalOwner;
         const blocked = this._blocked;
         if (this._settings.get_string('dock-blocked') !== blocked)
             this._settings.set_string('dock-blocked', blocked);

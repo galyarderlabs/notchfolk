@@ -26,6 +26,18 @@
       <summary>Blur pill with Blur My Shell</summary>
       <description>Use Blur My Shell's Popups pipeline for eligible Glass and Clear Glass pills when it accepts them. Crystal and followed looks stay drawn by Notchfolk.</description>
     </key>
+    <key name="desktop-glide-dock" type="b">
+      <default>false</default>
+      <summary>Use the imported GlideDock profile</summary>
+    </key>
+    <key name="desktop-control-center" type="b">
+      <default>false</default>
+      <summary>Use the imported Control Center profile</summary>
+    </key>
+    <key name="desktop-imported-handoff" type="b">
+      <default>false</default>
+      <summary>Switch the desktop to the imported profiles once</summary>
+    </key>
     <key name="dock" type="b">
       <default>false</default>
       <summary>Notchfolk's dock</summary>
@@ -257,7 +269,7 @@
     <key name="top-bar-app" type="b">
       <default>true</default>
       <summary>Focused app in the top bar</summary>
-      <description>The focused app's name, with New Window and Quit actions.</description>
+      <description>The focused app icon opens its windows, with Close Window and Quit actions.</description>
     </key>
     <key name="top-bar-window" type="b">
       <default>true</default>

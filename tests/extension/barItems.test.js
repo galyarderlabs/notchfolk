@@ -54,7 +54,7 @@ test('bar items implement the native menus, overflow, and Notchfolk identifiers'
     assert.ok(!source.includes('isle-'), 'upstream identifiers are adapted to Notchfolk');
     for (const label of ['About My System', 'App Grid', 'System Monitor', 'Terminal', 'Extensions', 'Sleep',
         'Restart', 'Shut Down', 'Lock Screen', 'Log Out', 'Minimize', 'Maximize',
-        'Tile Left', 'Tile Right', 'Move to Workspace', 'Close', 'New Window', 'Quit'])
+        'Tile Left', 'Tile Right', 'Move to Workspace', 'Close Window', 'Quit'])
         assert.ok(source.includes(label), `${label} is available`);
 });
 
@@ -78,7 +78,7 @@ test('the controller and top bar wire items, tone, clock suppression, and cleanu
 
 test('bar items and their menus have local styling', () => {
     const css = read('stylesheet.css');
-    for (const selector of ['.notchfolk-bar-item', '.notchfolk-bar-app',
+    for (const selector of ['.notchfolk-bar-item',
         '.notchfolk-bar-window', '.notchfolk-bar-more', '.notchfolk-bar-dots', '.notchfolk-bar-dot',
         '.notchfolk-bar-line', '.notchfolk-bar-menu'])
         assert.ok(css.includes(selector), `${selector} is styled`);
@@ -181,4 +181,52 @@ test('Activities recently hidden by another extension are not forced visible', (
     actor.hide();
     bar._restoreActivities();
     assert.equal(actor.visible, false);
+});
+
+test('focused app menu lists task windows and keeps actions tied to the app shown', () => {
+    const actions = [];
+    const entries = [];
+    const window = {
+        get_title: () => 'Current window',
+        can_close: () => true,
+        delete: timestamp => actions.push(['close', timestamp]),
+    };
+    const alternate = {get_title: () => 'Second window'};
+    const hidden = {skip_taskbar: true};
+    let windows = [window, alternate, hidden];
+    const app = {
+        get_windows: () => windows,
+        get_name: () => 'Editor',
+        request_quit: () => actions.push('quit editor'),
+    };
+    const {_fillAppMenu} = runInNewContext(`({${activityMethod('_fillAppMenu')}})`, {
+        Main: {activateWindow: target => actions.push(['activate', target])},
+        PopupMenu: {PopupSeparatorMenuItem: class {}},
+        global: {get_current_time: () => 42},
+    });
+    const menu = {
+        removeAll: () => { entries.length = 0; },
+        addMenuItem: () => {},
+    };
+    const bar = {
+        _app: app,
+        _window: window,
+        _item: (_menu, label, activate) => {
+            entries.push({label, activate});
+            return {setSensitive: () => {}};
+        },
+    };
+    _fillAppMenu.call(bar, menu);
+    assert.deepEqual(entries.map(entry => entry.label),
+        ['Current window', 'Second window', 'Close Window', 'Quit Editor']);
+    bar._app = null;
+    bar._window = alternate;
+    entries[1].activate();
+    entries[2].activate();
+    entries[3].activate();
+    assert.deepEqual(actions, [['activate', alternate], ['close', 42], 'quit editor']);
+    windows = [];
+    entries[1].activate();
+    entries[2].activate();
+    assert.equal(actions.length, 3);
 });

@@ -27,6 +27,7 @@ const INTERNAL_KEYS = new Map([
     ['prayer-alerted', 'prayer reminders already delivered'],
     ['dock-blocked', 'read-only reason written by the extension when another panel blocks the dock'],
     ['dock-hidden-docks', 'other dock UUIDs the user approved hiding, written only after confirmation'],
+    ['desktop-imported-handoff', 'one-time request written by Switch to imported desktop'],
 ]);
 
 const GENERATED_ROW_KEYS = new Set([

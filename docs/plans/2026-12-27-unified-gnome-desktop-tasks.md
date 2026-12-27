@@ -15,11 +15,13 @@ Ikuti [rencana utama](2026-12-27-unified-gnome-desktop.md). Setiap task selesai 
 | --- | --- | --- |
 | [ ] **03. Logo Menu** *(kode awal masuk, smoke test GNOME 51.2 lulus)* | Lengkapi `gnome-extension/src/barItems.js` dan `gnome-extension/stylesheet.css` dengan item menu dan aturan event dari Logo Menu 25.2 terpasang. Pakai `top-bar-menu`. | Item dan aksi yang terlihat sama dengan referensi. Klik, keyboard, Activities dan Global Menu bekerja. Disable membuang tombol serta memulihkan posisi Activities bila dipindah. |
 | [ ] **04. Custom icon logo** *(kode awal masuk, smoke test GNOME 51.2 lulus)* | Tambah preset SVG, pilih file, preview, ukuran dan reset di `gnome-extension/prefs.js`. Simpan path dan status pilihan di schema Notchfolk, render pada `src/barItems.js`. | Preset SVG lama bisa dipilih dan disimpan lokal. PNG GLabs dan SVG custom bisa dipilih, berubah saat sesi berjalan, bertahan setelah login, dan kembali ke ikon bawaan ketika file hilang. |
-| [ ] **05. Menu app aktif** | Bawa daftar jendela, Close Window dan Quit dari patch Control Center ke `gnome-extension/src/barItems.js`. Isi menu sebelum dibuka. | Ganti fokus antara dua app, klik kiri/kanan dan pilih jendela. Label, target aksi dan urutan di panel cocok dengan referensi. |
+| [ ] **05. Menu app aktif** *(kode masuk, smoke test GNOME 51.2 lulus)* | Bawa daftar jendela, Close Window dan Quit dari patch Control Center ke `gnome-extension/src/barItems.js`. Isi menu sebelum dibuka. | Ganti fokus antara dua app, klik kiri/kanan dan pilih jendela. Label, target aksi dan urutan di panel cocok dengan referensi. |
 
 Smoke test task 03–04 memakai sesi GNOME 51.2 terisolasi. Menu muncul dan terbuka, ikon file terpasang, ikon yang hilang jatuh ke ikon tema, dan tombol bisa dimatikan serta diaktifkan kembali. Cek visual dengan tema dan urutan ekstensi desktop harian masih diperlukan. Impor ikon lama menunggu task migrasi.
 
 ## Dock
+
+GlideDock v3 dimuat dari profil lokal yang dibuat dari instalasi pengguna. Dengan itu source magnifier, launcher, stacks dan logika visibility ikut dibawa sesuai baseline berikut patch lokalnya. Smoke test GNOME 51.2 sudah membuka dock dengan kaca dan menutupnya kembali tanpa aplikasi dock kedua. Cek perilaku pointer, monitor dan visual di desktop harian masih terbuka.
 
 | Task | Pekerjaan | Cek lulus |
 | --- | --- | --- |
@@ -29,6 +31,8 @@ Smoke test task 03–04 memakai sesi GNOME 51.2 terisolasi. Menu muncul dan terb
 | [ ] **09. Magnifikasi dan kaca** | Pindahkan hitungan backdrop simetris ke `gnome-extension/src/dockRules.js`. Dock memberi bounds setelah transform ke efek kaca di `src/glass.js`. Sambungkan ukuran, jarak, radius, padding dan intensitas ke Preferences. | Ikon tetap mengikuti pointer; backdrop mengembang tanpa terpotong atau halo hitam. Cocokkan rekaman kiri dan kanan, scaling dan monitor kedua. |
 
 ## Panel kanan
+
+Control Center v10 dan Spotlight dimuat dari profil lokal. Smoke test GNOME 51.2 sudah membuka popover lewat Notchfolk, memanggil tombol Spotlight, lalu memulihkan Quick Settings GNOME saat profil dimatikan. Tile, pengaturan tampilan dan fix transfer file berasal dari salinan lokal. Uji manual setiap kontrol dan versi GNOME yang lebih lama masih terbuka.
 
 | Task | Pekerjaan | Cek lulus |
 | --- | --- | --- |
@@ -40,6 +44,8 @@ Smoke test task 03–04 memakai sesi GNOME 51.2 terisolasi. Menu muncul dan terb
 | [ ] **15. Spotlight** | Tambah `gnome-extension/src/spotlight.js`, sambungkan indikator dan shortcut. Pakai data Shelf untuk clipboard. | Cari dan buka app, tutup via Escape, uji shortcut berulang dan cek keyboard focus dikembalikan. Bandingkan hasil inti dengan Spotlight terpasang. |
 
 ## Impor dan cutover
+
+Impor ke path GSettings terpisah, perpindahan dari kedua ekstensi asal, dan reaktivasi kembali keduanya sudah diuji di sesi GNOME 51.2 terpisah. Ekstensi Control Center lama masih bisa mencatat peringatan actor disposal saat dibongkar. Rilis di workspace ini menargetkan snapshot lokal v3 dan v10.
 
 | Task | Pekerjaan | Cek lulus |
 | --- | --- | --- |

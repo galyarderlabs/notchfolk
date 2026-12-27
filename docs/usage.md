@@ -348,6 +348,27 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
   and the switch for asking GitHub once a day), help, a bug report to copy
   (`notchfolkd --report`), and resetting every setting.
 
+### Bringing over an existing desktop
+
+In **Bar & Dock → Imported Desktop**, import GlideDock version 3 and macOS
+Control Center version 10 from their installed user-extension directories.
+Notchfolk copies the installed code, assets and user preferences to a private
+profile under `$XDG_DATA_HOME/notchfolk/desktop-profiles` (normally
+`~/.local/share/notchfolk/desktop-profiles`). The import retains local source
+patches and uses separate settings so enabling the old extensions again
+restores their previous configuration. Imported profiles are edited from
+the **Settings…** button next to each profile.
+
+Use **Switch to imported desktop** after both imports. Notchfolk disables
+the original Control Center followed by GlideDock and starts the imported
+surfaces. If either profile cannot start it restores the previous enabled
+extensions. The
+Control Center button, Spotlight and the imported shortcuts come from the
+Control Center profile. The app icon and window menu use **Top Bar Items →
+Focused app**. To go back, switch off the two imported profiles and enable
+the old extensions. On Wayland, log out and back in after installing or
+updating Notchfolk so the Shell loads the new implementation.
+
 ## Troubleshooting
 
 **The island does not appear after installing.** Log out and back in (on

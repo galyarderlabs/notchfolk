@@ -19,6 +19,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
+import {DESKTOP_PROFILES, hasProfile, importDesktopProfile, profileDir, profileMetadata} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {keepLogoPresets, logoChoices, menuLogoIcon} from './src/logoIcons.js';
@@ -1536,7 +1537,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
         const rows = [
             switchRow(settings, 'top-bar-menu', 'Logo Menu', 'System shortcuts and session actions'),
-            switchRow(settings, 'top-bar-app', 'Focused app', 'The app in use, with New Window and Quit'),
+            switchRow(settings, 'top-bar-app', 'Focused app', 'App icon with its windows, Close Window, and Quit'),
             switchRow(settings, 'top-bar-window', 'Window menu', 'Minimize, Maximize, Tile, Move to Workspace, and Close'),
             switchRow(settings, 'top-bar-workspaces', 'Workspace dots', 'Click or scroll to switch workspaces'),
             switchRow(settings, 'top-bar-assistant', 'Assistant sparkle', 'Open Notchfolk’s assistant from the bar'),
@@ -1605,6 +1606,62 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         updateLogo();
         logo.add(logoFile);
         page.add(logo);
+        const desktop = new Adw.PreferencesGroup({title: 'Imported Desktop'});
+        const handoff = new Adw.ActionRow({title: 'Switch to imported desktop',
+            subtitle: 'Use the imported dock and Control Center and disable the original extensions'});
+        const handoffButton = new Gtk.Button({label: 'Switch', valign: Gtk.Align.CENTER});
+        const refreshHandoff = () => {
+            handoffButton.sensitive = Object.values(DESKTOP_PROFILES).every(hasProfile);
+        };
+        handoffButton.connect('clicked', () => settings.set_boolean('desktop-imported-handoff', true));
+        handoff.add_suffix(handoffButton);
+        const dockProfile = switchRow(settings, 'desktop-glide-dock', 'Use imported GlideDock',
+            'Starts after the original GlideDock is disabled');
+        const centerProfile = switchRow(settings, 'desktop-control-center', 'Use imported Control Center',
+            'Starts after the original Control Center is disabled');
+        for (const [profile, enabled] of [
+            [DESKTOP_PROFILES.dock, dockProfile],
+            [DESKTOP_PROFILES.controlCenter, centerProfile],
+        ]) {
+            const row = new Adw.ActionRow({title: profile.label});
+            const action = new Gtk.Button({valign: Gtk.Align.CENTER});
+            const refresh = () => {
+                const available = hasProfile(profile);
+                enabled.sensitive = available;
+                action.label = available ? 'Settings…' : 'Import…';
+                row.subtitle = available ? 'Imported profile' : 'Import from the installed source extension';
+            };
+            action.connect('clicked', async () => {
+                try {
+                    if (!hasProfile(profile)) {
+                        importDesktopProfile(profile);
+                        settings.set_boolean(profile.switchKey, true);
+                        if (profile === DESKTOP_PROFILES.controlCenter) {
+                            settings.set_boolean('top-bar-items', true);
+                            settings.set_boolean('top-bar-app', true);
+                        }
+                        refresh();
+                        refreshHandoff();
+                        return;
+                    }
+                    const dir = profileDir(profile);
+                    const {default: ProfilePreferences} = await import(dir.get_child('prefs.js').get_uri());
+                    const dialog = new Adw.PreferencesWindow({title: profile.label, transient_for: window, modal: true});
+                    const preferences = new ProfilePreferences(profileMetadata(profile, dir));
+                    preferences.fillPreferencesWindow(dialog);
+                    dialog.present();
+                } catch (error) {
+                    row.subtitle = error.message;
+                }
+            });
+            refresh();
+            row.add_suffix(action);
+            desktop.add(row);
+            desktop.add(enabled);
+        }
+        refreshHandoff();
+        desktop.add(handoff);
+        page.add(desktop);
         const colour = new Adw.PreferencesGroup({title: 'Top Bar Colour'});
         colour.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
             'Turn off to let your theme or another extension style the bar'));

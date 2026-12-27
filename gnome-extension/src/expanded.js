@@ -215,7 +215,7 @@ export const ExpandedView = GObject.registerClass({
             this._iconOnly = settings.get_boolean('icon-only-tabs');
             this._syncTabs();
         }, 'changed::standalone-island', () => {
-            this.quickSettingsButton.visible = this._settings.get_boolean('standalone-island');
+            this._syncQuickSettingsButton();
             this._syncWidth();
         }, 'changed::capture-button', () => {
             this._syncCaptureButton();
@@ -317,7 +317,8 @@ export const ExpandedView = GObject.registerClass({
 
         this.quickSettingsButton = iconButton('open-menu-symbolic', 'notchfolk-button-flat notchfolk-header-settings',
             () => this.emit('quick-settings-requested'), {size: 15, accessibleName: 'Quick Settings'});
-        this.quickSettingsButton.visible = this._settings.get_boolean('standalone-island');
+        this._syncQuickSettingsButton();
+        this._settings.connectObject('changed::desktop-control-center', () => this._syncQuickSettingsButton(), this);
         status.add_child(this.quickSettingsButton);
         const settings = iconButton('notchfolk-settings', 'notchfolk-button-flat notchfolk-header-settings',
             () => this.emit('settings-requested'), {size: 15, accessibleName: 'Settings'});
@@ -329,6 +330,11 @@ export const ExpandedView = GObject.registerClass({
         this._statusSlot.add_child(status);
         header.add_child(this._statusSlot);
         return header;
+    }
+
+    _syncQuickSettingsButton() {
+        this.quickSettingsButton.visible = this._settings.get_boolean('standalone-island') ||
+            this._settings.get_boolean('desktop-control-center');
     }
 
     /** The screenshot button before the sparkle while Settings → Capture button is on; none built while off. */
