@@ -99,6 +99,7 @@ export class BarItems extends Signals.EventEmitter {
             ...LOGO_KEYS.map(key => settings.connect(`changed::${key}`, () => this._syncLogo())),
         ];
         this._moved = topBar.connect('moved', () => this._sync());
+        this._sessionChanged = Main.sessionMode.connect('updated', () => this._sync());
         this._menuExtensionsChanged = Main.extensionManager.connect('extension-state-changed', (_manager, extension) => {
             if ([LOGO_MENU_UUID, CONTROL_CENTER_UUID, GLOBAL_MENU_UUID].includes(extension.uuid))
                 this._sync();
@@ -112,7 +113,8 @@ export class BarItems extends Signals.EventEmitter {
 
     /** Whether the bar is one to put items in: shown, along the top, and GNOME's own (not within another's panel). */
     get _wanted() {
-        return this._settings.get_boolean('top-bar-items') && !this._settings.get_boolean('standalone-island') &&
+        return Main.sessionMode.isPrimary && !Main.sessionMode.isLocked &&
+            this._settings.get_boolean('top-bar-items') && !this._settings.get_boolean('standalone-island') &&
             this._topBar.isOn(Main.layoutManager.primaryMonitor) && Main.panel.get_parent() === Main.layoutManager.panelBox;
     }
 
@@ -664,6 +666,7 @@ export class BarItems extends Signals.EventEmitter {
         this.disconnectAll();
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         this._topBar.disconnect(this._moved);
+        Main.sessionMode.disconnect(this._sessionChanged);
         Main.extensionManager.disconnect(this._menuExtensionsChanged);
         this._clear();
     }

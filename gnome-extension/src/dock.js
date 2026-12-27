@@ -228,6 +228,7 @@ export class Dock {
         this._changed = KEYS.map(key => settings.connect(`changed::${key}`, () => this._sync()));
         this._extensions = Main.extensionManager.connect('extension-state-changed', () => this._syncLater());
         this._parented = Main.panel.connect('parent-set', () => this._syncLater());
+        this._sessionChanged = Main.sessionMode.connect('updated', () => this._sync());
         this._sync();
     }
 
@@ -261,6 +262,10 @@ export class Dock {
     }
 
     _sync() {
+        if (Main.sessionMode.isLocked || !Main.sessionMode.isPrimary) {
+            this._take();
+            return;
+        }
         const on = this._settings.get_boolean('dock') && !this._externalOwner;
         const blocked = this._blocked;
         if (this._settings.get_string('dock-blocked') !== blocked)
@@ -1072,6 +1077,7 @@ export class Dock {
         this._changed.forEach(id => this._settings.disconnect(id));
         Main.extensionManager.disconnect(this._extensions);
         Main.panel.disconnect(this._parented);
+        Main.sessionMode.disconnect(this._sessionChanged);
         for (const id of [this._idle, this._disabling].filter(Boolean))
             GLib.Source.remove(id);
         this._idle = this._disabling = 0;

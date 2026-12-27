@@ -201,7 +201,8 @@ test('overview restoration does not overwrite height recently changed by another
 
 test('a blocked dock temporarily restores other docks without forgetting approval', () => {
     const source = read('src/dock.js');
-    const sync = runInNewContext(`({${method(source, '_sync')}})._sync`);
+    const sessionMode = {isPrimary: true, isLocked: false};
+    const sync = runInNewContext(`({${method(source, '_sync')}})._sync`, {Main: {sessionMode}});
     const calls = [];
     const dock = {
         _blocked: 'panel',
@@ -215,6 +216,10 @@ test('a blocked dock temporarily restores other docks without forgetting approva
     };
     sync.call(dock);
     assert.deepEqual(calls, [['take'], ['restore', false]]);
+    calls.length = 0;
+    sessionMode.isLocked = true;
+    sync.call(dock);
+    assert.deepEqual(calls, [['take']], 'locking removes the dock without re-enabling competing ones');
 });
 
 test('restoring other docks enables only inactive ones and keeps approval while blocked', () => {

@@ -22,7 +22,12 @@ export class DesktopIntegrations {
             .map(key => this._settings.connect(`changed::${key}`, () => this._queue()));
         this._shellSignals = ['enabled-extensions', 'disabled-extensions', 'disable-user-extensions']
             .map(key => this._shellSettings.connect(`changed::${key}`, () => this._queue()));
-        this._mode = Main.sessionMode.connect('updated', () => this._queue());
+        this._mode = Main.sessionMode.connect('updated', () => {
+            if (Main.sessionMode.isLocked || !Main.sessionMode.isPrimary)
+                [...this._profiles].reverse().forEach(entry => this._stop(entry));
+            else
+                this._queue();
+        });
         this._themeContext = St.ThemeContext.get_for_stage(global.stage);
         this._themeSignal = this._themeContext.connect('changed', () => this._refreshThemes());
         this._legacy = Main.extensionManager.connect('extension-state-changed', (_manager, extension) => {
@@ -71,11 +76,12 @@ export class DesktopIntegrations {
         if (legacyIds.some(uuid => enabled.includes(uuid) && !disabled.includes(uuid)))
             return false;
         return !this._handoff?.waiting && !this._handoff?.remaining.length && Main.sessionMode.isPrimary &&
+            !Main.sessionMode.isLocked &&
             (name !== 'controlCenter' || !this._settings.get_boolean('standalone-island'));
     }
 
     _advanceHandoff() {
-        if (!Main.sessionMode.isPrimary || this._settings.get_boolean('standalone-island'))
+        if (!Main.sessionMode.isPrimary || Main.sessionMode.isLocked || this._settings.get_boolean('standalone-island'))
             return;
         if (!this._handoff && this._settings.get_boolean(HANDOFF_KEY) &&
             this._profiles.every(({profile}) => resolveDesktopProfile(profile, this._extension.dir))) {

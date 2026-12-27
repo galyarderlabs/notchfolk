@@ -87,6 +87,10 @@ export class TopBar extends Signals.EventEmitter {
         // Another extension may move GNOME's clock to the bar's left or right (#62): it is then that extension's,
         // shown where it put it, and the island's room in the centre is kept by a spacer of NotchFolk's instead.
         this._clockParentSet = this._dateMenu.container.connect('parent-set', () => this._onClockMoved());
+        this._clockModeChanged = Main.sessionMode.connect('updated', () => {
+            this._syncKeptClock();
+            this._syncBarClock();
+        });
 
         this._settingsChanged = [
             ...['top-bar-style', 'top-bar-opacity', 'top-bar-color', 'top-bar-tone', 'island-theme'].map(key => settings.connect(`changed::${key}`, () => {
@@ -564,7 +568,7 @@ export class TopBar extends Signals.EventEmitter {
         try {
             const box = this._dateMenu.container;
             const action = keptClockAction({
-                keepGnomeClock: this._keepClock && !this._controlCenterClock,
+                keepGnomeClock: this._keepClock && !this._controlCenterClock && !Main.sessionMode?.isLocked,
                 clockShown: this._clockShown,
                 parent: box?.get_parent() ?? null,
                 centerBox: Main.panel._centerBox,
@@ -664,7 +668,8 @@ export class TopBar extends Signals.EventEmitter {
      * `again`: made anew, in its new place. */
     _syncBarClock({again = false} = {}) {
         const side = this._settings.get_string('top-bar-clock');
-        const wanted = !this._controlCenterClock && notchfolkBarClockWanted({
+        const wanted = Main.sessionMode.isPrimary && !Main.sessionMode.isLocked &&
+            !this._controlCenterClock && notchfolkBarClockWanted({
             side,
             clockShown: this._clockShown,
             keepGnomeClock: this._keepClock,
@@ -911,6 +916,7 @@ export class TopBar extends Signals.EventEmitter {
         if (this._clockParentSet)
             this._dateMenu.container.disconnect(this._clockParentSet);
         this._clockParentSet = 0;
+        Main.sessionMode.disconnect(this._clockModeChanged);
         if (this._closeLater)
             global.compositor.get_laters().remove(this._closeLater);
         this._closeLater = 0;
