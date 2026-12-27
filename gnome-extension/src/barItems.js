@@ -3,8 +3,6 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import Clutter from 'gi://Clutter';
-import GdkPixbuf from 'gi://GdkPixbuf';
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
@@ -18,6 +16,7 @@ import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.j
 
 import {fitCount, overflowRange} from './barRules.js';
 import {iconSize, maximize, NO_MENU_ANIMATION, unmaximize} from './compat.js';
+import {menuLogoIcon} from './logoIcons.js';
 import {MenuGlass} from './menuGlass.js';
 import {icon} from './widgets.js';
 
@@ -35,7 +34,7 @@ const GNOME_ROLES = ['quickSettings', 'screenRecording', 'screenSharing', 'keybo
     'activities'];
 const KEYS = ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces',
     'top-bar-assistant', 'standalone-island'];
-const LOGO_KEYS = ['top-bar-logo-custom', 'top-bar-logo-path', 'top-bar-logo-size'];
+const LOGO_KEYS = ['top-bar-logo-custom', 'top-bar-logo-path', 'top-bar-logo-preset', 'top-bar-logo-size'];
 const PRIMARY_BUTTON = 1;
 const LOGO_MENU_UUID = 'logomenu@aryan_k';
 const EXTENSION_ACTIVE = 1;
@@ -206,13 +205,7 @@ export class BarItems extends Signals.EventEmitter {
         if (!logo)
             return;
         logo.icon_size = iconSize(this._settings.get_int('top-bar-logo-size'));
-        logo.icon_name = 'start-here-symbolic';
-        const path = this._settings.get_string('top-bar-logo-path');
-        if (this._settings.get_boolean('top-bar-logo-custom') && GLib.file_test(path, GLib.FileTest.IS_REGULAR)) {
-            const [format] = GdkPixbuf.Pixbuf.get_file_info(path);
-            if (format)
-                logo.gicon = new Gio.FileIcon({file: Gio.File.new_for_path(path)});
-        }
+        logo.gicon = menuLogoIcon(this._settings, this._controller._extension.dir);
     }
 
     /** Desktop shortcuts and GNOME session actions, ordered as in Logo Menu. */

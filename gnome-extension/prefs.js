@@ -21,6 +21,7 @@ import {BMS_UUID} from './src/bmsRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
+import {keepLogoPresets, logoChoices, menuLogoIcon} from './src/logoIcons.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {prefsPageName} from './src/prefsLayout.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
@@ -1546,6 +1547,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         }
         page.add(items);
         const logo = new Adw.PreferencesGroup({title: 'Logo Menu'});
+        const preset = choiceRow(settings, 'top-bar-logo-preset', 'Logo preset', 'Choose an icon for the menu button', logoChoices());
+        settings.bind('top-bar-logo-custom', preset, 'sensitive',
+            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+        logo.add(preset);
         logo.add(switchRow(settings, 'top-bar-logo-custom', 'Use a custom logo', 'Show your own image on the menu button'));
         logo.add(spinRow(settings, 'top-bar-logo-size', 'Logo size', 'Size of the menu icon in pixels', 12, 48));
         const logoFile = new Adw.ActionRow({title: 'Logo image'});
@@ -1554,14 +1559,25 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const reset = new Gtk.Button({icon_name: 'edit-clear-symbolic', tooltip_text: 'Reset logo', valign: Gtk.Align.CENTER});
         const updateLogo = () => {
             const path = settings.get_string('top-bar-logo-path');
-            const exists = GLib.file_test(path, GLib.FileTest.IS_REGULAR);
-            logoFile.subtitle = path ? GLib.path_get_basename(path) : 'Default icon';
-            if (exists)
-                preview.set_from_file(path);
-            else
-                preview.set_from_icon_name('start-here-symbolic');
-            reset.sensitive = Boolean(path);
+            logoFile.subtitle = path ? GLib.path_get_basename(path) : 'No custom image selected';
+            preview.set_from_gicon(menuLogoIcon(settings, this.dir));
+            reset.sensitive = Boolean(path) || settings.get_string('top-bar-logo-preset') !== 'theme';
         };
+        const logoSignals = [
+            settings.connect('changed::top-bar-logo-preset', () => {
+                if (settings.get_string('top-bar-logo-preset').startsWith('local:')) {
+                    try {
+                        keepLogoPresets();
+                    } catch (error) {
+                        console.warn(`Could not save Logo Menu presets: ${error.message}`);
+                    }
+                }
+                updateLogo();
+            }),
+            settings.connect('changed::top-bar-logo-custom', updateLogo),
+            settings.connect('changed::top-bar-logo-path', updateLogo),
+        ];
+        logoFile.connect('destroy', () => logoSignals.forEach(id => settings.disconnect(id)));
         choose.connect('clicked', () => {
             const dialog = new Gtk.FileChooserNative({title: 'Choose a logo image', transient_for: window,
                 modal: true, action: Gtk.FileChooserAction.OPEN});
@@ -1573,7 +1589,6 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 if (path) {
                     settings.set_string('top-bar-logo-path', path);
                     settings.set_boolean('top-bar-logo-custom', true);
-                    updateLogo();
                 }
                 dialog.destroy();
             });
@@ -1582,7 +1597,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         reset.connect('clicked', () => {
             settings.reset('top-bar-logo-custom');
             settings.reset('top-bar-logo-path');
-            updateLogo();
+            settings.reset('top-bar-logo-preset');
         });
         logoFile.add_prefix(preview);
         logoFile.add_suffix(choose);

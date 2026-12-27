@@ -245,6 +245,10 @@
       <default>''</default>
       <summary>Path to the custom Logo Menu image</summary>
     </key>
+    <key name="top-bar-logo-preset" type="s">
+      <default>'theme'</default>
+      <summary>Selected Logo Menu preset</summary>
+    </key>
     <key name="top-bar-logo-size" type="i">
       <range min="12" max="48"/>
       <default>28</default>
