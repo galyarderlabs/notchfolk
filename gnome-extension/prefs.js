@@ -19,7 +19,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
-import {canImportProfile, DESKTOP_PROFILES, hasProfile, importDesktopProfile, profileMetadata, resolveDesktopProfile} from './src/desktopProfiles.js';
+import {canImportProfile, DESKTOP_PROFILES, importDesktopProfile, LEGACY_DESKTOP, profileMetadata, resolveDesktopProfile} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {keepLogoPresets, logoChoices, menuLogoIcon} from './src/logoIcons.js';
@@ -1542,7 +1542,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             settings.bind('desktop-control-center', row, 'visible', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         const rows = [
             switchRow(settings, 'top-bar-menu', 'Logo Menu', 'System shortcuts and session actions'),
-            switchRow(settings, 'top-bar-app', 'Focused app', 'App icon with its windows, Close Window, and Quit'),
+            switchRow(settings, 'top-bar-app', 'Focused app', 'App name and icon with its windows, Close Window, and Quit'),
             windowMenu,
             workspaceDots,
             switchRow(settings, 'top-bar-assistant', 'Assistant sparkle', 'Open Notchfolk’s assistant from the bar'),
@@ -1567,7 +1567,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             const path = settings.get_string('top-bar-logo-path');
             logoFile.subtitle = path ? GLib.path_get_basename(path) : 'No custom image selected';
             preview.set_from_gicon(menuLogoIcon(settings, this.dir));
-            reset.sensitive = Boolean(path) || settings.get_string('top-bar-logo-preset') !== 'theme';
+            reset.sensitive = Boolean(path) || settings.get_user_value('top-bar-logo-preset') !== null;
         };
         const logoSignals = [
             settings.connect('changed::top-bar-logo-preset', () => {
@@ -1611,26 +1611,33 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         updateLogo();
         logo.add(logoFile);
         page.add(logo);
-        const desktop = new Adw.PreferencesGroup({title: 'Desktop Profiles'});
+        const center = new Adw.PreferencesGroup({title: 'Control Center'});
         const dock = new Adw.PreferencesGroup({title: 'Dock'});
         const dockOn = switchRow(settings, 'dock', 'Show dock', 'Show the Notchfolk Dock');
         dock.add(dockOn);
-        const handoff = new Adw.ActionRow({title: 'Switch desktop',
-            subtitle: 'Use Notchfolk’s dock and Control Center and switch off the original extensions if present'});
-        const handoffButton = new Gtk.Button({label: 'Switch', valign: Gtk.Align.CENTER});
+        const shellSettings = new Gio.Settings({schema_id: 'org.gnome.shell'});
+        const handoff = new Adw.ActionRow({title: 'Replace old desktop extensions',
+            subtitle: 'Switch enabled dock, Control Center, and Logo Menu extensions over to Notchfolk'});
+        const handoffButton = new Gtk.Button({label: 'Replace', valign: Gtk.Align.CENTER});
         const refreshHandoff = () => {
+            const enabled = shellSettings.get_strv('enabled-extensions');
+            const disabled = shellSettings.get_strv('disabled-extensions');
+            handoff.visible = LEGACY_DESKTOP.some(uuid => enabled.includes(uuid) && !disabled.includes(uuid));
             handoffButton.sensitive = Object.values(DESKTOP_PROFILES)
                 .every(profile => resolveDesktopProfile(profile, this.dir));
         };
+        const legacySignals = ['enabled-extensions', 'disabled-extensions']
+            .map(key => shellSettings.connect(`changed::${key}`, refreshHandoff));
+        handoff.connect('destroy', () => legacySignals.forEach(id => shellSettings.disconnect(id)));
         handoffButton.connect('clicked', () => settings.set_boolean('desktop-imported-handoff', true));
         handoff.add_suffix(handoffButton);
-        const centerProfile = switchRow(settings, 'desktop-control-center', 'Use Control Center profile',
+        const centerProfile = switchRow(settings, 'desktop-control-center', 'Show Control Center',
             'System controls, panel indicators and Spotlight');
         for (const [profile, group] of [
             [DESKTOP_PROFILES.dock, dock],
-            [DESKTOP_PROFILES.controlCenter, desktop],
+            [DESKTOP_PROFILES.controlCenter, center],
         ]) {
-            const row = new Adw.ActionRow({title: profile === DESKTOP_PROFILES.dock ? 'Dock settings' : profile.label});
+            const row = new Adw.ActionRow({title: `${profile.label} settings`});
             const action = new Gtk.Button({label: 'Settings…', valign: Gtk.Align.CENTER});
             const importButton = new Gtk.Button({label: 'Import…', valign: Gtk.Align.CENTER});
             const refresh = () => {
@@ -1640,7 +1647,9 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 action.sensitive = available;
                 importButton.visible = canImportProfile(profile);
                 row.visible = available || importButton.visible;
-                row.subtitle = hasProfile(profile) ? 'Imported profile' : 'Included with Notchfolk';
+                row.subtitle = profile === DESKTOP_PROFILES.dock
+                    ? 'Position, size, behaviour and appearance'
+                    : 'Panel indicators, clock format and shortcuts';
             };
             importButton.connect('clicked', () => {
                 try {
@@ -1669,10 +1678,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             row.add_suffix(action);
             group.add(row);
         }
-        desktop.add(centerProfile);
+        center.add(centerProfile);
         refreshHandoff();
-        desktop.add(handoff);
-        page.add(desktop);
+        center.add(handoff);
+        page.add(center);
         const colour = new Adw.PreferencesGroup({title: 'Top Bar Colour'});
         colour.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
             'Turn off to let your theme or another extension style the bar'));

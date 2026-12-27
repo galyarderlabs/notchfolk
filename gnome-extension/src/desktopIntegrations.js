@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {alignImportedStatusArea, DESKTOP_PROFILES, hasProfile, profileMetadata, resolveDesktopProfile} from './desktopProfiles.js';
+import {alignImportedStatusArea, COMPETING_DOCKS, DESKTOP_PROFILES, hasProfile, LEGACY_DESKTOP, profileMetadata, resolveDesktopProfile} from './desktopProfiles.js';
 
 const LEGACY_ACTIVE = 1;
 const HANDOFF_KEY = 'desktop-imported-handoff';
@@ -26,7 +26,7 @@ export class DesktopIntegrations {
         this._themeContext = St.ThemeContext.get_for_stage(global.stage);
         this._themeSignal = this._themeContext.connect('changed', () => this._refreshThemes());
         this._legacy = Main.extensionManager.connect('extension-state-changed', (_manager, extension) => {
-            if (this._profiles.some(({profile}) => profile.legacy === extension.uuid))
+            if (LEGACY_DESKTOP.includes(extension.uuid))
                 this._queue();
         });
         this._queue();
@@ -62,11 +62,13 @@ export class DesktopIntegrations {
         if (this._destroyed || !this._settings.get_boolean(profile.switchKey) ||
             !resolveDesktopProfile(profile, this._extension.dir))
             return false;
-        if (Main.extensionManager.lookup(profile.legacy)?.state === LEGACY_ACTIVE)
+        const legacyIds = name === 'dock' ? COMPETING_DOCKS : [profile.legacy];
+        if (legacyIds.some(uuid => Main.extensionManager.lookup(uuid)?.state === LEGACY_ACTIVE))
             return false;
         // The new module may be enabled before the old extension finishes loading at session start.
-        if (this._shellSettings.get_strv('enabled-extensions').includes(profile.legacy) &&
-            !this._shellSettings.get_strv('disabled-extensions').includes(profile.legacy))
+        const enabled = this._shellSettings.get_strv('enabled-extensions');
+        const disabled = this._shellSettings.get_strv('disabled-extensions');
+        if (legacyIds.some(uuid => enabled.includes(uuid) && !disabled.includes(uuid)))
             return false;
         return !this._handoff?.waiting && !this._handoff?.remaining.length && Main.sessionMode.isPrimary &&
             (name !== 'controlCenter' || !this._settings.get_boolean('standalone-island'));
@@ -83,7 +85,7 @@ export class DesktopIntegrations {
                 settings: keys.map(key => [key, this._settings.get_boolean(key)]),
                 extras: ['top-bar-window', 'top-bar-workspaces', 'top-bar-assistant']
                     .filter(key => this._settings.get_user_value(key) === null),
-                remaining: [...this._profiles].reverse().map(entry => entry.profile.legacy),
+                remaining: [...LEGACY_DESKTOP],
                 waiting: null,
             };
         }

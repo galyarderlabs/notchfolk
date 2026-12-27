@@ -348,17 +348,19 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
   and the switch for asking GitHub once a day), help, a bug report to copy
   (`notchfolkd --report`), and resetting every setting.
 
-### Dock and Control Center profiles
+### Top Bar, Dock and Control Center
 
-Open **Bar & Dock → Desktop Profiles** and choose **Switch desktop** for
-Notchfolk’s Dock and Control Center. The bundled profile uses
-the reference dock dimensions, magnification, intellihide, glass settings,
-panel order and clock format. It uses GNOME theme icons for system controls.
+Notchfolk enables its top bar items, dock and Control Center on a new installation.
+The left side shows the Notchfolk logo and the name of the focused application
+when no Global Menu extension already shows it. On the right, the focused
+app icon opens its windows and sits beside the battery and Assistant sparkle.
+The dock uses the reference dimensions, magnification, glass and intellihide.
+Control Center uses GNOME theme icons and shows a 24-hour clock at the right edge.
 With this Control Center enabled, it owns the corner clock. Native clock
 placement controls are hidden and Assistant sparkle sits beside the battery.
 **Bar & Dock → Dock → Show dock** controls the dock, and **Dock settings**
-opens its appearance and behaviour preferences. With Control Center enabled,
-the panel uses **Focused app** and GNOME’s usual workspace controls.
+opens its appearance and behaviour preferences. Logo and panel controls are
+in **Logo Menu**, **Top Bar Items** and **Control Center** on the same page.
 
 If you already have GlideDock version 3 or macOS Control Center version 10,
 **Import…** keeps the installed version’s local patches, icons and
@@ -369,15 +371,10 @@ patches and uses separate settings so enabling the old extensions again
 restores their previous configuration. Imported profiles are edited from
 the **Settings…** button next to each profile.
 
-Use **Switch desktop** to enable the profiles. Notchfolk disables
-the original Control Center followed by GlideDock and starts the imported
-surfaces. If either profile cannot start it restores the previous enabled
-extensions. The
-Control Center button, Spotlight and the imported shortcuts come from the
-Control Center profile. The app icon and window menu use **Top Bar Items →
-Focused app**. To go back, turn off **Show dock** and the Control Center profile, then enable
-the old extensions. On Wayland, log out and back in after installing or
-updating Notchfolk so the Shell loads the new implementation.
+If a competing desktop extension is active, **Replace old desktop extensions**
+appears under **Control Center**. It switches to Notchfolk and restores the
+previous enabled extensions if the replacement fails. On Wayland, log out
+and back in after installing or updating Notchfolk so the Shell loads the new code.
 
 ## Troubleshooting
 

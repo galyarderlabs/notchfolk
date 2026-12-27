@@ -18,8 +18,8 @@ function key(name) {
     return match[0];
 }
 
-test('dock settings are opt-in and preserve independent look, colour, Trash, and magnification defaults', () => {
-    assert.match(key('dock'), /<default>false<\/default>/);
+test('the Dock is shown by default and preserves native fallback settings', () => {
+    assert.match(key('dock'), /<default>true<\/default>/);
     assert.match(key('dock-look'), /<default>'black'<\/default>/);
     for (const choice of ['black', 'glass', 'clear', 'crystal', 'color'])
         assert.match(key('dock-look'), new RegExp(`<choice value="${choice}"/>`));

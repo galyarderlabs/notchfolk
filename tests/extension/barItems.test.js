@@ -19,14 +19,15 @@ function key(name) {
     return match[0];
 }
 
-test('Task 7 settings are additive and the new-item master is off', () => {
-    assert.match(key('top-bar-items'), /<default>false<\/default>/);
-    for (const name of ['top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces', 'top-bar-assistant',
-        'island-clock-with-bar'])
+test('fresh installs show the branded top bar and keep one clock', () => {
+    for (const name of ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-assistant', 'desktop-control-center'])
         assert.match(key(name), /<default>true<\/default>/);
+    for (const name of ['top-bar-window', 'top-bar-workspaces', 'island-clock-with-bar', 'compact-top-bar'])
+        assert.match(key(name), /<default>false<\/default>/);
+    assert.match(key('top-bar-logo-preset'), /<default>'notchfolk'<\/default>/);
     assert.match(key('top-bar-tone'), /<choice value="dark"\/>/);
     assert.match(key('top-bar-tone'), /<choice value="light"\/>/);
-    assert.match(key('top-bar-tone'), /<default>'dark'<\/default>/);
+    assert.match(key('top-bar-tone'), /<default>'light'<\/default>/);
 });
 
 test('every new setting has one reviewed row and the item switches follow their master', () => {

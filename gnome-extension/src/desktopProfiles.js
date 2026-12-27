@@ -4,6 +4,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import {OTHER_DOCKS} from './dockRules.js';
+
 export const DESKTOP_PROFILES = {
     dock: {
         label: 'Dock',
@@ -26,6 +28,9 @@ export const DESKTOP_PROFILES = {
             'spotlight.js', 'lg', 'shaders', 'icons', 'icons-sfsymbols', 'locale', 'stylesheet.css', 'LICENSE'],
     },
 };
+
+export const COMPETING_DOCKS = [DESKTOP_PROFILES.dock.legacy, ...Object.keys(OTHER_DOCKS)];
+export const LEGACY_DESKTOP = [DESKTOP_PROFILES.controlCenter.legacy, ...COMPETING_DOCKS, 'logomenu@aryan_k'];
 
 /** Carry over the dock that was visible before both implementations shared one switch. */
 export function migrateDockSwitch(settings) {

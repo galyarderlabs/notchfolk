@@ -12,7 +12,7 @@ Desktop yang lagi dipakai jadi pembanding untuk tampilan dan perilaku. Ganti bag
 
 ## Implementasi profil desktop
 
-Instalasi baru membawa profil GlideDock dan Control Center langsung di paket. **Switch desktop** mengaktifkan keduanya dengan ukuran, gerakan dock, kaca dan urutan panel dari setup pembanding. Profil bawaan menggunakan ikon tema GNOME. Instalasi yang sudah mengimpor profil memakai salinan lokalnya dan tetap menyimpan pilihan ikon serta tema pribadi. Ikon app aktif ditempatkan di kanan sebelum baterai.
+Instalasi baru langsung menyalakan Logo Menu, nama app di kiri, ikon app di kanan, Dock, dan Control Center. Dock dan Control Center ikut paket dengan ukuran, gerakan dock, kaca dan urutan panel dari setup pembanding. Pengaturannya ada di bagian Logo Menu, Dock, dan Control Center. Profil bawaan menggunakan ikon tema GNOME. Instalasi yang sudah mengimpor profil memakai salinan lokalnya dan tetap menyimpan pilihan ikon serta tema pribadi. Ikon app aktif ditempatkan di kanan sebelum baterai.
 
 Notchfolk mengimpor salinan privat GlideDock v3 dan Control Center v10 yang terpasang, termasuk source patch, aset dan schema aslinya. Pengaturan disalin ke path milik Notchfolk. Salinan privat dimuat oleh lifecycle Notchfolk dan tetap bisa berjalan setelah folder ekstensi sumber dilepas. Repo menyimpan importer dan integrasi panel. Aset dari instalasi pengguna tetap di data lokal.
 
