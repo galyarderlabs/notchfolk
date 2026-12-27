@@ -348,18 +348,23 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
   and the switch for asking GitHub once a day), help, a bug report to copy
   (`notchfolkd --report`), and resetting every setting.
 
-### Bringing over an existing desktop
+### Dock and Control Center profiles
 
-In **Bar & Dock → Imported Desktop**, import GlideDock version 3 and macOS
-Control Center version 10 from their installed user-extension directories.
-Notchfolk copies the installed code, assets and user preferences to a private
+Open **Bar & Dock → Desktop Profiles** and choose **Switch desktop** for
+Notchfolk’s bundled GlideDock and Control Center. The bundled profile uses
+the reference dock dimensions, magnification, intellihide, glass settings,
+panel order and clock format. It uses GNOME theme icons for system controls.
+
+If you already have GlideDock version 3 or macOS Control Center version 10,
+**Import…** keeps the installed version’s local patches, icons and
+preferences. Notchfolk copies these to a private
 profile under `$XDG_DATA_HOME/notchfolk/desktop-profiles` (normally
 `~/.local/share/notchfolk/desktop-profiles`). The import retains local source
 patches and uses separate settings so enabling the old extensions again
 restores their previous configuration. Imported profiles are edited from
 the **Settings…** button next to each profile.
 
-Use **Switch to imported desktop** after both imports. Notchfolk disables
+Use **Switch desktop** to enable the profiles. Notchfolk disables
 the original Control Center followed by GlideDock and starts the imported
 surfaces. If either profile cannot start it restores the previous enabled
 extensions. The

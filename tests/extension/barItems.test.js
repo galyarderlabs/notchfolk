@@ -230,3 +230,27 @@ test('focused app menu lists task windows and keeps actions tied to the app show
     entries[2].activate();
     assert.equal(actions.length, 3);
 });
+
+test('the focused app is placed immediately before the Control Center battery on the right', () => {
+    const app = {};
+    const battery = {};
+    const wifi = {};
+    const quickSettings = {};
+    const children = [battery, wifi, app, quickSettings];
+    const right = {
+        get_children: () => [...children],
+        get_child_at_index: index => children[index],
+        set_child_at_index: (actor, index) => {
+            children.splice(children.indexOf(actor), 1);
+            children.splice(index, 0, actor);
+        },
+    };
+    const {_place} = runInNewContext(`({${activityMethod('_place')}})`, {
+        Main: {panel: {_rightBox: right, statusArea: {
+            'notchfolk-macos-control-center-battery': {container: battery},
+            quickSettings: {container: quickSettings},
+        }}},
+    });
+    _place.call({_items: {app: {container: app}}, _others: () => []});
+    assert.deepEqual(children, [app, battery, wifi, quickSettings]);
+});

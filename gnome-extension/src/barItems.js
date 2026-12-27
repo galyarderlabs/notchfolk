@@ -28,8 +28,8 @@ const ROLE = {
 };
 /** The left side's, in the order they stand; and in the order they stay where the island leaves them no room (the
  * last gives way first). */
-const LEFT = ['menu', 'app', 'window', 'workspaces'];
-const LEFT_KEEP = ['menu', 'workspaces', 'app', 'window'];
+const LEFT = ['menu', 'window', 'workspaces'];
+const LEFT_KEEP = ['menu', 'workspaces', 'window'];
 /** GNOME's own items on the right: never counted among other extensions', nor put behind "+n". */
 const GNOME_ROLES = ['quickSettings', 'screenRecording', 'screenSharing', 'keyboard', 'a11y', 'dwellClick', 'dateMenu',
     'activities'];
@@ -74,9 +74,9 @@ function barButton(name, child, {plain = false} = {}) {
     return button;
 }
 
-// Notchfolk's own items in GNOME's top bar (Settings → Bar and Dock): left of the island its menu, the focused app, that
-// app's window and the workspaces; right of it a line between other extensions' items and the system's, and the
-// assistant. Each is an item of Notchfolk's added to the bar; no other item is moved or removed: GNOME's workspace button
+// Notchfolk's own items in GNOME's top bar (Settings → Bar and Dock): left of the island its menu, Window and workspaces;
+// right of it the focused app, a line between other extensions' items and the system's, and the assistant.
+// Each is an item of Notchfolk's added to the bar; no other item is moved or removed: GNOME's workspace button
 // is hidden while Notchfolk's shows, and other extensions' items that do not fit beside the island wait behind "+n".
 // Gone, with everything as it was, while the bar is hidden, off the top or held by another extension's panel.
 export class BarItems extends Signals.EventEmitter {
@@ -137,8 +137,8 @@ export class BarItems extends Signals.EventEmitter {
         const left = LEFT.filter(name => this._on(name));
         if (left.includes('menu') && Main.extensionManager.lookup(LOGO_MENU_UUID)?.state !== EXTENSION_ACTIVE)
             this._add('menu', this._buildMenu(), 'left');
-        if (left.includes('app') && !Main.panel.statusArea[`${CONTROL_CENTER_UUID}-focused-app`])
-            this._add('app', this._buildApp(), 'left');
+        if (this._on('app') && !Main.panel.statusArea[`${CONTROL_CENTER_UUID}-focused-app`])
+            this._add('app', this._buildApp(), 'right');
         if (left.includes('window'))
             this._add('window', this._buildWindow(), 'left');
         if (left.includes('workspaces')) {
@@ -528,6 +528,15 @@ export class BarItems extends Signals.EventEmitter {
             const children = box.get_children().filter(item => item !== line);
             put(line, last ? children.indexOf(last) + 1 : 1);
         }
+        const app = this._items.app?.container;
+        if (app) {
+            const children = box.get_children().filter(item => item !== app);
+            const battery = Main.panel.statusArea['notchfolk-macos-control-center-battery']?.container;
+            const quickSettings = Main.panel.statusArea.quickSettings?.container;
+            const anchor = children.includes(battery) ? battery : quickSettings;
+            const index = children.indexOf(anchor);
+            put(app, index >= 0 ? index : children.length);
+        }
         const assistant = this._items.assistant?.container;
         const clock = Main.panel.statusArea['notchfolk-clock']?.container;
         if (assistant) {
@@ -556,6 +565,9 @@ export class BarItems extends Signals.EventEmitter {
             if (item && item.visible !== shown)
                 item.visible = shown;
         }
+        const app = this._items.app?.container;
+        if (app && app.visible !== has.app)
+            app.visible = has.app;
 
         // An item its own extension hides stays hidden: only those it shows are counted, or tucked away.
         const others = this._others().filter(item => item.get_first_child()?.visible ?? item.visible);

@@ -19,7 +19,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
-import {DESKTOP_PROFILES, hasProfile, importDesktopProfile, profileDir, profileMetadata} from './src/desktopProfiles.js';
+import {canImportProfile, DESKTOP_PROFILES, hasProfile, importDesktopProfile, profileMetadata, resolveDesktopProfile} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {keepLogoPresets, logoChoices, menuLogoIcon} from './src/logoIcons.js';
@@ -1606,48 +1606,50 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         updateLogo();
         logo.add(logoFile);
         page.add(logo);
-        const desktop = new Adw.PreferencesGroup({title: 'Imported Desktop'});
-        const handoff = new Adw.ActionRow({title: 'Switch to imported desktop',
-            subtitle: 'Use the imported dock and Control Center and disable the original extensions'});
+        const desktop = new Adw.PreferencesGroup({title: 'Desktop Profiles'});
+        const handoff = new Adw.ActionRow({title: 'Switch desktop',
+            subtitle: 'Use Notchfolk’s dock and Control Center and switch off the original extensions if present'});
         const handoffButton = new Gtk.Button({label: 'Switch', valign: Gtk.Align.CENTER});
         const refreshHandoff = () => {
-            handoffButton.sensitive = Object.values(DESKTOP_PROFILES).every(hasProfile);
+            handoffButton.sensitive = Object.values(DESKTOP_PROFILES)
+                .every(profile => resolveDesktopProfile(profile, this.dir));
         };
         handoffButton.connect('clicked', () => settings.set_boolean('desktop-imported-handoff', true));
         handoff.add_suffix(handoffButton);
-        const dockProfile = switchRow(settings, 'desktop-glide-dock', 'Use imported GlideDock',
-            'Starts after the original GlideDock is disabled');
-        const centerProfile = switchRow(settings, 'desktop-control-center', 'Use imported Control Center',
-            'Starts after the original Control Center is disabled');
+        const dockProfile = switchRow(settings, 'desktop-glide-dock', 'Use GlideDock profile',
+            'Reference dock with magnification, stacks and intellihide');
+        const centerProfile = switchRow(settings, 'desktop-control-center', 'Use Control Center profile',
+            'System controls, panel indicators and Spotlight');
         for (const [profile, enabled] of [
             [DESKTOP_PROFILES.dock, dockProfile],
             [DESKTOP_PROFILES.controlCenter, centerProfile],
         ]) {
             const row = new Adw.ActionRow({title: profile.label});
-            const action = new Gtk.Button({valign: Gtk.Align.CENTER});
+            const action = new Gtk.Button({label: 'Settings…', valign: Gtk.Align.CENTER});
+            const importButton = new Gtk.Button({label: 'Import…', valign: Gtk.Align.CENTER});
             const refresh = () => {
-                const available = hasProfile(profile);
+                const available = Boolean(resolveDesktopProfile(profile, this.dir));
                 enabled.sensitive = available;
-                action.label = available ? 'Settings…' : 'Import…';
-                row.subtitle = available ? 'Imported profile' : 'Import from the installed source extension';
+                action.sensitive = available;
+                importButton.visible = canImportProfile(profile);
+                row.subtitle = hasProfile(profile) ? 'Imported profile' : 'Included with Notchfolk';
             };
+            importButton.connect('clicked', () => {
+                try {
+                    importDesktopProfile(profile);
+                    refresh();
+                    refreshHandoff();
+                } catch (error) {
+                    row.subtitle = error.message;
+                }
+            });
             action.connect('clicked', async () => {
                 try {
-                    if (!hasProfile(profile)) {
-                        importDesktopProfile(profile);
-                        settings.set_boolean(profile.switchKey, true);
-                        if (profile === DESKTOP_PROFILES.controlCenter) {
-                            settings.set_boolean('top-bar-items', true);
-                            settings.set_boolean('top-bar-app', true);
-                        }
-                        refresh();
-                        refreshHandoff();
-                        return;
-                    }
-                    const dir = profileDir(profile);
+                    const {dir, settings: profileSettings} = resolveDesktopProfile(profile, this.dir);
                     const {default: ProfilePreferences} = await import(dir.get_child('prefs.js').get_uri());
                     const dialog = new Adw.PreferencesWindow({title: profile.label, transient_for: window, modal: true});
                     const preferences = new ProfilePreferences(profileMetadata(profile, dir));
+                    preferences.getSettings = profileSettings;
                     preferences.fillPreferencesWindow(dialog);
                     dialog.present();
                 } catch (error) {
@@ -1655,6 +1657,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 }
             });
             refresh();
+            row.add_suffix(importButton);
             row.add_suffix(action);
             desktop.add(row);
             desktop.add(enabled);

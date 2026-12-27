@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {DESKTOP_PROFILES, hasProfile, profileDir, profileMetadata, profileSettings} from './desktopProfiles.js';
+import {alignImportedAppIndicator, DESKTOP_PROFILES, hasProfile, profileMetadata, resolveDesktopProfile} from './desktopProfiles.js';
 
 const LEGACY_ACTIVE = 1;
 const HANDOFF_KEY = 'desktop-imported-handoff';
@@ -55,7 +55,8 @@ export class DesktopIntegrations {
     }
 
     _want({name, profile}) {
-        if (this._destroyed || !this._settings.get_boolean(profile.switchKey) || !hasProfile(profile))
+        if (this._destroyed || !this._settings.get_boolean(profile.switchKey) ||
+            !resolveDesktopProfile(profile, this._extension.dir))
             return false;
         if (Main.extensionManager.lookup(profile.legacy)?.state === LEGACY_ACTIVE)
             return false;
@@ -71,11 +72,13 @@ export class DesktopIntegrations {
         if (!Main.sessionMode.isPrimary || this._settings.get_boolean('standalone-island'))
             return;
         if (!this._handoff && this._settings.get_boolean(HANDOFF_KEY) &&
-            this._profiles.every(({profile}) => hasProfile(profile))) {
+            this._profiles.every(({profile}) => resolveDesktopProfile(profile, this._extension.dir))) {
             const keys = [...this._profiles.map(({profile}) => profile.switchKey), 'top-bar-items', 'top-bar-app'];
             this._handoff = {
                 enabled: this._shellSettings.get_strv('enabled-extensions'),
                 settings: keys.map(key => [key, this._settings.get_boolean(key)]),
+                extras: ['top-bar-window', 'top-bar-workspaces', 'top-bar-assistant']
+                    .filter(key => this._settings.get_user_value(key) === null),
                 remaining: [...this._profiles].reverse().map(entry => entry.profile.legacy),
                 waiting: null,
             };
@@ -97,6 +100,8 @@ export class DesktopIntegrations {
         }
         for (const [key] of handoff.settings)
             this._settings.set_boolean(key, true);
+        for (const key of handoff.extras)
+            this._settings.set_boolean(key, false);
         this._completeHandoff();
     }
 
@@ -115,6 +120,8 @@ export class DesktopIntegrations {
         this._settings.set_boolean(HANDOFF_KEY, false);
         for (const [key, value] of handoff.settings)
             this._settings.set_boolean(key, value);
+        for (const key of handoff.extras)
+            this._settings.reset(key);
         [...this._profiles].reverse().forEach(entry => this._stop(entry));
         this._shellSettings.set_strv('enabled-extensions', handoff.enabled);
     }
@@ -140,8 +147,10 @@ export class DesktopIntegrations {
             return;
         entry.loading = true;
         const {profile, name} = entry;
-        const dir = profileDir(profile);
+        const {dir, settings} = resolveDesktopProfile(profile, this._extension.dir);
         try {
+            if (name === 'controlCenter' && hasProfile(profile))
+                alignImportedAppIndicator(dir);
             const module = await import(dir.resolve_relative_path(name === 'dock' ? 'lib/dock.js' : 'extension.js').get_uri());
             // Settings or session mode may have changed while the module imported.
             if (!this._want(entry))
@@ -150,10 +159,11 @@ export class DesktopIntegrations {
             entry.stylesheet = dir.get_child('stylesheet.css');
             entry.theme.load_stylesheet(entry.stylesheet);
             if (name === 'dock') {
-                entry.resource = new module.Dock(profileSettings(dir, profile.schema), dir);
+                entry.resource = new module.Dock(settings(), dir);
                 this._extension._controller?._dock?.setExternalOwner(true);
             } else {
                 entry.resource = new module.default(profileMetadata(profile, dir));
+                entry.resource.getSettings = settings;
                 entry.resource.enable();
             }
             this._completeHandoff();

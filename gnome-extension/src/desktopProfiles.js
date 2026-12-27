@@ -64,6 +64,15 @@ function write(file, contents) {
     file.replace_contents(new TextEncoder().encode(contents), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
 }
 
+export function alignImportedAppIndicator(dir) {
+    const entry = dir.get_child('extension.js');
+    const original = read(entry);
+    const aligned = original.replace("            container('focused-app'),",
+        '            Main.panel.statusArea["notchfolk-app"]?.container,');
+    if (aligned !== original)
+        write(entry, aligned);
+}
+
 export function profileDir(profile) {
     return Gio.File.new_for_path(GLib.build_filenamev([
         GLib.get_user_data_dir(), 'notchfolk', 'desktop-profiles', profile.settingsPath,
@@ -93,6 +102,26 @@ export function profileSettings(dir, id) {
     return new Gio.Settings({settings_schema: schema});
 }
 
+/** Existing imports keep their original assets and settings. A fresh install can use the supplied profiles directly. */
+export function resolveDesktopProfile(profile, extensionDir) {
+    if (hasProfile(profile)) {
+        const dir = profileDir(profile);
+        return {dir, settings: (id = profile.schema) => profileSettings(dir, id)};
+    }
+    const dir = extensionDir.get_child('desktop').get_child(profile.settingsPath);
+    if (!dir.get_child('metadata.json').query_exists(null))
+        return null;
+    return {
+        dir,
+        settings: (id = profile.schema) => profileSettings(extensionDir,
+            id.replace('org.gnome.shell.extensions.', 'org.gnome.shell.extensions.notchfolk.')),
+    };
+}
+
+export function canImportProfile(profile) {
+    return !hasProfile(profile) && legacyDir(profile).get_child('metadata.json').query_exists(null);
+}
+
 function adaptControlCenter(dir) {
     const entry = dir.get_child('extension.js');
     const original = read(entry);
@@ -106,6 +135,7 @@ function adaptControlCenter(dir) {
         .replace('        group.push(this.#clockActor());',
             '        if (!Main.panel.statusArea["notchfolk-clock"]?.container.visible)\n            group.push(this.#clockActor());');
     write(entry, updated);
+    alignImportedAppIndicator(dir);
 
     // The dock's children can already be disposed when its root's destroy signal reaches the glass watcher.
     const glassFile = dir.get_child('dockGlass.js');
