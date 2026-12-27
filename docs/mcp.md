@@ -21,14 +21,14 @@ on the default key and its sharp tools behind their own scope:
 | **Skills** | The world knows how to do things: the skill trees on the machine | 7 | `skills:read` |
 | **Office** | The world makes documents | 1 | `office:write` |
 | **Composio** | The world reaches your accounts: mail and drive | 8 | `composio:read` / `composio:write` |
-| **Forge Anything** | An optional Forge MCP peer, reached through one generic forwarding tool | 1 | `forge:write` |
+| **Forge Anything** | The Forge installed on this machine, reached through one generic forwarding tool | 1 | `forge:write` |
 
 **153 tools in all** (57 island + 96 world). A domain whose backend is absent is not
 offered at all; a restricted tool is not even visible to a key without its scope. The
 domains' own configuration lives in `mcp.env` (Settings → MCP → The world): the
 browser backend and its CDP port, the Hindsight endpoint, the skill trees' roots, and
-the OfficeCLI path. The Forge bridge is always listed so a missing peer returns an
-actionable configuration error instead of changing the tool surface at startup.
+the OfficeCLI path. The Forge bridge is always listed so a missing Forge returns a
+plain not-installed error instead of changing the tool surface at startup.
 
 ## Current implementation boundary
 
@@ -74,19 +74,33 @@ NOTCHFOLK_MCP_PORT=8765
 NOTCHFOLK_MCP_WRITE_TOOLS=add_task,add_reminder,add_food_entry
 ```
 
-To bridge a Forge Anything HTTP MCP into Notchfolk, add its exact endpoint and bearer
-key. The bridge is a single generic tool, `forge_call(tool, arguments={})`, which
-forwards any existing Forge MCP tool by name with its arguments unchanged — the whole
-Forge MCP as one tool, not a set of typed wrappers, and with no allowlist to maintain.
-What may actually run is decided on the Forge side by the credential you configure
-here and its scopes; locally, `forge_call` requires `forge:write` (or `forge_call` in
+Forge Anything on the same machine needs no configuration at all. The bridge is a
+single generic tool, `forge_call(tool, arguments={})`, which forwards any existing
+Forge MCP tool by name with its arguments unchanged — the whole Forge MCP as one
+tool, not a set of typed wrappers, and with no allowlist to maintain. By default
+Notchfolk spawns the locally installed `forge-anything mcp` over stdio (found on
+`PATH`, in `~/.local/bin`, or in `~/.cargo/bin`) and keeps that subprocess warm
+across calls — no URL and no key. If Forge is not installed on this machine,
+`forge_call` returns a plain not-installed error naming where it looked.
+
+`forge_call` requires `forge:write` (or `forge_call` in
 `NOTCHFOLK_MCP_WRITE_TOOLS` for a keyless loopback client), because a forwarded call
-can do anything that credential allows, reads and writes alike:
+can do anything Forge on this machine allows, reads and writes alike.
+
+Two optional overrides, in `mcp.env`, for the cases the default does not cover —
+a Forge installed under a different command, or a Forge on another machine reached
+over HTTP with its bearer key:
 
 ```ini
-FORGE_MCP_URL=http://127.0.0.1:8931/mcp
+# Optional: run this command instead of the discovered forge-anything mcp
+FORGE_MCP_COMMAND=/path/to/forge-anything mcp
+# Optional remote override: both together replace the local spawn entirely
+FORGE_MCP_URL=https://forge.example.com/mcp
 FORGE_MCP_KEY=replace-with-the-forge-bearer-key
 ```
+
+With the remote override, what may actually run is decided on the Forge side by
+that credential and its scopes.
 
 For example, `forge_call("list_skills")` and
 `forge_call("read_skill", {"name": "…"})` reach Forge's own tools under their real
