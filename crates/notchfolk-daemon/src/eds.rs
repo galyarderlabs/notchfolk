@@ -310,7 +310,7 @@ async fn flag(bus: &Connection, name: &str, path: &str, property: &str) -> zbus:
     let reply =
         timed(bus.call_method(Some(name), path, properties, "Get", &(CALENDAR, property))).await?;
     let value: OwnedVariant = reply.body().deserialize()?;
-    Ok(bool::try_from(&*value)?)
+    bool::try_from(&*value)
 }
 
 /// The desktop's calendars a new event can go to, to choose from, by account and name: read only ones
