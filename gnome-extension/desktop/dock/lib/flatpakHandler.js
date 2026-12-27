@@ -164,7 +164,9 @@ function findAppInOutput(output, installed) {
     const ref = output.match(/\bapp\/([A-Za-z0-9_.-]+)\//);
     if (ref)
         return ref[1];
-    return installed.find(id => new RegExp(`(^|\\s)${id.replace(/\./g, '\\.')}(\\s|/|$)`, 'm').test(output)) ?? null;
+    const mentioned = new Set(Array.from(
+        output.matchAll(/(?:^|\s)([^\s/]+)(?=\s|\/|$)/g), match => match[1]));
+    return installed.find(id => mentioned.has(id)) ?? null;
 }
 
 /**

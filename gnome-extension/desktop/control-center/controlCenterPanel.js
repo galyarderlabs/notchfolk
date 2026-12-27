@@ -5075,18 +5075,6 @@ function unpackProperty(value) {
     return value instanceof GLib.Variant ? value.unpack() : value;
 }
 
-/** @returns {string} a fresh UUID, for the connection NetworkManager stores */
-function newUuid() {
-    if (typeof GLib.uuid_string_random === 'function')
-        return GLib.uuid_string_random();
-
-    let uuid = '';
-    for (let i = 0; i < 32; i++)
-        uuid += Math.floor(Math.random() * 16).toString(16);
-
-    return `${uuid.slice(0, 8)}-${uuid.slice(8, 12)}-4${uuid.slice(13, 16)}-8${uuid.slice(17, 20)}-${uuid.slice(20)}`;
-}
-
 /**
  * The signal glyph for a Wi-Fi strength: one, two or three bars. The boundaries
  * are the Shell's own (weak below 40, medium below 80), so the bars still agree
@@ -6671,7 +6659,7 @@ export class WifiStatusIndicator extends CCStatusIndicator {
         return {
             'connection': {
                 'id': new GLib.Variant('s', network.ssid),
-                'uuid': new GLib.Variant('s', newUuid()),
+                'uuid': new GLib.Variant('s', GLib.uuid_string_random()),
                 'type': new GLib.Variant('s', '802-11-wireless'),
             },
             '802-11-wireless': {
