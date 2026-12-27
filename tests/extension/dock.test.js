@@ -301,7 +301,6 @@ test('dock teardown explicitly disconnects window followers while overlap remain
 test('all Settings requests use one helper that activates an existing window or opens Preferences once', () => {
     assert.equal([...controller.matchAll(/this\._extension\.openPreferences\(\)/g)].length, 1,
         'only the helper fallback calls openPreferences directly');
-    assert.ok(controller.includes("this._barItems.connect('settings-requested', () => this._openSettings());"));
     const openSettings = runInNewContext(`({${method(controller, '_openSettings() {')}})._openSettings`, {
         global: {display: {list_all_windows: () => windows}},
         Main: {activateWindow: window => activated.push(window)},

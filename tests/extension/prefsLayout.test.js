@@ -48,7 +48,7 @@ const CUSTOM_ROW_KEYS = new Set([
     'voice-omp-thinking', 'voice-opencode-thinking', 'voice-vibe-thinking', 'voice-custom-instructions',
     'voice-router-url', 'voice-speech-url', 'voice-speech-cloud-model', 'voice-stt-path', 'voice-tts-path',
     'voice-tts-model', 'voice-tts-voice', 'bot-shape', 'bot-color', 'bot-glow', 'usage-order', 'router-base-url',
-    'prayer-city', 'prayer-country', 'dock-tint', 'dock-color', 'dock-opacity',
+    'prayer-city', 'prayer-country', 'dock-tint', 'dock-color', 'dock-opacity', 'top-bar-logo-path',
 ]);
 
 test('Settings has the nine reviewed top-level pages in order', () => {

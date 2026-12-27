@@ -52,7 +52,8 @@ test('bar items implement the native menus, overflow, and Notchfolk identifiers'
     assert.ok(source.includes('refresh()'));
     assert.ok(source.includes('this._skins.forEach(skin => skin.refresh())'));
     assert.ok(!source.includes('isle-'), 'upstream identifiers are adapted to Notchfolk');
-    for (const label of ['Settings', 'Lock', 'Suspend', 'Restart', 'Power Off', 'Minimize', 'Maximize',
+    for (const label of ['About My System', 'App Grid', 'System Monitor', 'Terminal', 'Extensions', 'Sleep',
+        'Restart', 'Shut Down', 'Lock Screen', 'Log Out', 'Minimize', 'Maximize',
         'Tile Left', 'Tile Right', 'Move to Workspace', 'Close', 'New Window', 'Quit'])
         assert.ok(source.includes(label), `${label} is available`);
 });
@@ -60,7 +61,6 @@ test('bar items implement the native menus, overflow, and Notchfolk identifiers'
 test('the controller and top bar wire items, tone, clock suppression, and cleanup', () => {
     assert.ok(controller.includes("import {BarItems} from './barItems.js'"));
     assert.ok(controller.includes('new BarItems(this._settings, this._topBar, this)'));
-    assert.ok(controller.includes("this._barItems.connect('settings-requested'"));
     assert.ok(controller.includes("this._barItems.connect('assistant-requested'"));
     assert.ok(controller.includes("this._topBar.connect('clock-changed'"));
     assert.ok(controller.includes("'island-clock-with-bar'"));
@@ -78,7 +78,7 @@ test('the controller and top bar wire items, tone, clock suppression, and cleanu
 
 test('bar items and their menus have local styling', () => {
     const css = read('stylesheet.css');
-    for (const selector of ['.notchfolk-bar-item', '.notchfolk-bar-pill', '.notchfolk-bar-app',
+    for (const selector of ['.notchfolk-bar-item', '.notchfolk-bar-app',
         '.notchfolk-bar-window', '.notchfolk-bar-more', '.notchfolk-bar-dots', '.notchfolk-bar-dot',
         '.notchfolk-bar-line', '.notchfolk-bar-menu'])
         assert.ok(css.includes(selector), `${selector} is styled`);

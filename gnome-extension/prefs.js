@@ -1534,7 +1534,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const items = new Adw.PreferencesGroup({title: 'Top Bar Items',
             description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
         const rows = [
-            switchRow(settings, 'top-bar-menu', 'Notchfolk menu', 'Settings, Lock, Suspend, Restart, and Power Off'),
+            switchRow(settings, 'top-bar-menu', 'Logo Menu', 'System shortcuts and session actions'),
             switchRow(settings, 'top-bar-app', 'Focused app', 'The app in use, with New Window and Quit'),
             switchRow(settings, 'top-bar-window', 'Window menu', 'Minimize, Maximize, Tile, Move to Workspace, and Close'),
             switchRow(settings, 'top-bar-workspaces', 'Workspace dots', 'Click or scroll to switch workspaces'),
@@ -1545,6 +1545,51 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             items.add(row);
         }
         page.add(items);
+        const logo = new Adw.PreferencesGroup({title: 'Logo Menu'});
+        logo.add(switchRow(settings, 'top-bar-logo-custom', 'Use a custom logo', 'Show your own image on the menu button'));
+        logo.add(spinRow(settings, 'top-bar-logo-size', 'Logo size', 'Size of the menu icon in pixels', 12, 48));
+        const logoFile = new Adw.ActionRow({title: 'Logo image'});
+        const preview = new Gtk.Image({pixel_size: 28});
+        const choose = new Gtk.Button({label: 'Choose image…', valign: Gtk.Align.CENTER});
+        const reset = new Gtk.Button({icon_name: 'edit-clear-symbolic', tooltip_text: 'Reset logo', valign: Gtk.Align.CENTER});
+        const updateLogo = () => {
+            const path = settings.get_string('top-bar-logo-path');
+            const exists = GLib.file_test(path, GLib.FileTest.IS_REGULAR);
+            logoFile.subtitle = path ? GLib.path_get_basename(path) : 'Default icon';
+            if (exists)
+                preview.set_from_file(path);
+            else
+                preview.set_from_icon_name('start-here-symbolic');
+            reset.sensitive = Boolean(path);
+        };
+        choose.connect('clicked', () => {
+            const dialog = new Gtk.FileChooserNative({title: 'Choose a logo image', transient_for: window,
+                modal: true, action: Gtk.FileChooserAction.OPEN});
+            const filter = new Gtk.FileFilter({name: 'Images'});
+            filter.add_pixbuf_formats();
+            dialog.add_filter(filter);
+            dialog.connect('response', (_dialog, response) => {
+                const path = response === Gtk.ResponseType.ACCEPT ? dialog.get_file()?.get_path() : null;
+                if (path) {
+                    settings.set_string('top-bar-logo-path', path);
+                    settings.set_boolean('top-bar-logo-custom', true);
+                    updateLogo();
+                }
+                dialog.destroy();
+            });
+            dialog.show();
+        });
+        reset.connect('clicked', () => {
+            settings.reset('top-bar-logo-custom');
+            settings.reset('top-bar-logo-path');
+            updateLogo();
+        });
+        logoFile.add_prefix(preview);
+        logoFile.add_suffix(choose);
+        logoFile.add_suffix(reset);
+        updateLogo();
+        logo.add(logoFile);
+        page.add(logo);
         const colour = new Adw.PreferencesGroup({title: 'Top Bar Colour'});
         colour.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
             'Turn off to let your theme or another extension style the bar'));

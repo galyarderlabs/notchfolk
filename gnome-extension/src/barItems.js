@@ -3,7 +3,10 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import Clutter from 'gi://Clutter';
+import GdkPixbuf from 'gi://GdkPixbuf';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -14,7 +17,7 @@ import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
 import {fitCount, overflowRange} from './barRules.js';
-import {iconSize, maximize, unmaximize} from './compat.js';
+import {iconSize, maximize, NO_MENU_ANIMATION, unmaximize} from './compat.js';
 import {MenuGlass} from './menuGlass.js';
 import {icon} from './widgets.js';
 
@@ -32,7 +35,34 @@ const GNOME_ROLES = ['quickSettings', 'screenRecording', 'screenSharing', 'keybo
     'activities'];
 const KEYS = ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces',
     'top-bar-assistant', 'standalone-island'];
+const LOGO_KEYS = ['top-bar-logo-custom', 'top-bar-logo-path', 'top-bar-logo-size'];
 const PRIMARY_BUTTON = 1;
+const LOGO_MENU_UUID = 'logomenu@aryan_k';
+const EXTENSION_ACTIVE = 1;
+
+const LogoButton = GObject.registerClass(class LogoButton extends PanelMenu.Button {
+    vfunc_event(event) {
+        switch (event.type()) {
+        case Clutter.EventType.BUTTON_PRESS:
+            if (event.get_button() === 2) {
+                this.menu.close();
+                Main.overview.toggle();
+            } else {
+                this.menu.toggle();
+            }
+            return Clutter.EVENT_STOP;
+        case Clutter.EventType.TOUCH_BEGIN:
+            this.menu.toggle();
+            return Clutter.EVENT_STOP;
+        case Clutter.EventType.KEY_PRESS:
+            if ([Clutter.KEY_Return, Clutter.KEY_KP_Enter, Clutter.KEY_space].includes(event.get_key_symbol())) {
+                this.menu.toggle();
+                return Clutter.EVENT_STOP;
+            }
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+});
 
 /** A bar button of Notchfolk's: `child` in it, a menu unless `plain`. A plain one acts on release: the bar's items moving
  * under a button still held (a workspace's app name, "+n" pages) would open as menus, GNOME handing the press on. */
@@ -62,8 +92,15 @@ export class BarItems extends Signals.EventEmitter {
         /** Other extensions' items Notchfolk keeps behind "+n" now. */
         this._tucked = new Set();
         this._page = 0;
-        this._settingsChanged = KEYS.map(key => settings.connect(`changed::${key}`, () => this._sync()));
+        this._settingsChanged = [
+            ...KEYS.map(key => settings.connect(`changed::${key}`, () => this._sync())),
+            ...LOGO_KEYS.map(key => settings.connect(`changed::${key}`, () => this._syncLogo())),
+        ];
         this._moved = topBar.connect('moved', () => this._sync());
+        this._logoExtensionChanged = Main.extensionManager.connect('extension-state-changed', (_manager, extension) => {
+            if (extension.uuid === LOGO_MENU_UUID)
+                this._sync();
+        });
         this._sync();
     }
 
@@ -97,7 +134,7 @@ export class BarItems extends Signals.EventEmitter {
         const listen = (source, signal, callback) => this._watch.push([source, source.connect(signal, callback)]);
 
         const left = LEFT.filter(name => this._on(name));
-        if (left.includes('menu'))
+        if (left.includes('menu') && Main.extensionManager.lookup(LOGO_MENU_UUID)?.state !== EXTENSION_ACTIVE)
             this._add('menu', this._buildMenu(), 'left');
         if (left.includes('app'))
             this._add('app', this._buildApp(), 'left');
@@ -165,23 +202,72 @@ export class BarItems extends Signals.EventEmitter {
         return item;
     }
 
-    /** Notchfolk's menu: its settings, and GNOME's own lock, suspend, restart and power off (it asks as it always does). */
+    _syncLogo(logo = this._items.menu?.get_first_child()) {
+        if (!logo)
+            return;
+        logo.icon_size = iconSize(this._settings.get_int('top-bar-logo-size'));
+        logo.icon_name = 'start-here-symbolic';
+        const path = this._settings.get_string('top-bar-logo-path');
+        if (this._settings.get_boolean('top-bar-logo-custom') && GLib.file_test(path, GLib.FileTest.IS_REGULAR)) {
+            const [format] = GdkPixbuf.Pixbuf.get_file_info(path);
+            if (format)
+                logo.gicon = new Gio.FileIcon({file: Gio.File.new_for_path(path)});
+        }
+    }
+
+    /** Desktop shortcuts and GNOME session actions, ordered as in Logo Menu. */
     _buildMenu() {
-        const button = barButton('Notchfolk', new St.Widget({style_class: 'notchfolk-bar-pill', y_align: Clutter.ActorAlign.CENTER}));
+        const button = new LogoButton(0, 'Logo Menu');
+        button._clickGesture?.set_enabled(false);
+        button.add_style_class_name('notchfolk-bar-item');
+        const logo = new St.Icon({y_align: Clutter.ActorAlign.CENTER});
+        this._syncLogo(logo);
+        button.add_child(logo);
+
+        const menu = button.menu;
+        const separator = () => menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const launch = (label, ids) => {
+            const apps = Shell.AppSystem.get_default();
+            const item = this._item(menu, label, () => ids.map(id => apps.lookup_app(id)).find(Boolean)?.activate());
+            menu.connect('open-state-changed', (_menu, open) => {
+                if (open)
+                    item.setSensitive(ids.some(id => Boolean(apps.lookup_app(id))));
+            });
+        };
+        this._item(menu, 'About My System', () => {
+            if (GLib.find_program_in_path('gnome-control-center'))
+                Gio.Subprocess.new(['gnome-control-center', 'system', 'about'], Gio.SubprocessFlags.NONE);
+        });
+        separator();
+        this._item(menu, 'App Grid', () => Main.overview.showApps());
+        separator();
+        launch('System Monitor', ['org.gnome.SystemMonitor.desktop', 'gnome-system-monitor.desktop']);
+        launch('Terminal', ['org.gnome.Terminal.desktop', 'org.gnome.Console.desktop', 'org.gnome.Ptyxis.desktop',
+            'com.mitchellh.ghostty.desktop', 'org.kde.konsole.desktop']);
+        launch('Extensions', ['org.gnome.Extensions.desktop', 'org.gnome.Shell.Extensions.desktop',
+            'com.mattjakeman.ExtensionManager.desktop']);
+        separator();
         const system = SystemActions.getDefault();
-        this._item(button.menu, 'Notchfolk Settings', () => this.emit('settings-requested'));
-        button.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const actions = [
-            ['Lock', 'can-lock-screen', () => system.activateLockScreen()],
-            ['Suspend', 'can-suspend', () => system.activateSuspend()],
-            ['Restart…', 'can-restart', () => system.activateRestart()],
-            ['Power Off…', 'can-power-off', () => system.activatePowerOff()],
+            ['Sleep', 'canSuspend', () => system.activateSuspend()],
+            ['Restart…', 'canRestart', () => system.activateRestart()],
+            ['Shut Down…', 'canPowerOff', () => system.activatePowerOff()],
+            null,
+            ['Lock Screen', 'canLockScreen', () => system.activateLockScreen()],
+            ['Log Out…', 'canLogout', () => system.activateLogout()],
         ];
-        // What this machine or session cannot do (a kiosk, no suspend) is left out, looked at as the menu opens.
-        const items = actions.map(([text, can, run]) => [this._item(button.menu, text, run), can]);
-        button.menu.connect('open-state-changed', (_menu, open) => {
+        const items = [];
+        for (const action of actions) {
+            if (action) {
+                const [label, capability, run] = action;
+                items.push([this._item(menu, label, run), capability]);
+            } else {
+                separator();
+            }
+        }
+        menu.connect('open-state-changed', (_menu, open) => {
             if (open)
-                items.forEach(([item, can]) => (item.visible = system[can.replace(/-(.)/g, (_all, letter) => letter.toUpperCase())]));
+                items.forEach(([item, capability]) => (item.visible = system[capability]));
         });
         return button;
     }
@@ -514,6 +600,7 @@ export class BarItems extends Signals.EventEmitter {
         if (this._window)
             this._window.disconnect(this._windowGone);
         this._window = this._app = null;
+        this._items.menu?.menu.close(NO_MENU_ANIMATION);
         this._skins.splice(0).forEach(skin => skin.destroy());
         Object.values(this._items).forEach(item => item.destroy());
         this._items = {};
@@ -533,6 +620,7 @@ export class BarItems extends Signals.EventEmitter {
         this.disconnectAll();
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         this._topBar.disconnect(this._moved);
+        Main.extensionManager.disconnect(this._logoExtensionChanged);
         this._clear();
     }
 }

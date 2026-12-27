@@ -497,7 +497,6 @@ export class Controller {
     _buildIsland() {
         this._otherBars = new OtherBars();
         this._barItems = new BarItems(this._settings, this._topBar, this);
-        this._barItems.connect('settings-requested', () => this._openSettings());
         this._barItems.connect('assistant-requested', () => this._onVoiceKey());
         this._dock = new Dock(this._settings, this._extension.uuid);
         this._shelf = this._expanded.pageNamed('shelf');
