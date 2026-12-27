@@ -499,6 +499,11 @@ export class Controller {
         this._otherBars = new OtherBars();
         this._barItems = new BarItems(this._settings, this._topBar, this);
         this._barItems.connect('assistant-requested', () => this._onVoiceKey());
+        const syncAssistant = () => {
+            this._expanded.assistantInBar = this._barItems.assistantShown;
+        };
+        this._barItems.connect('changed', syncAssistant);
+        syncAssistant();
         const packagedDock = Boolean(resolveDesktopProfile(DESKTOP_PROFILES.dock, this._extension.dir));
         this._dock = new Dock(this._settings, this._extension.uuid, packagedDock);
         this._expanded.connect('quick-settings-requested', () => {

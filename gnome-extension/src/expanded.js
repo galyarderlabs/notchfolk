@@ -122,6 +122,7 @@ export const ExpandedView = GObject.registerClass({
         this._call = call;
         this._settings = settings;
         this._pages = pages;
+        this._voiceEnabled = settings.get_boolean('voice-assistant');
         // Settings → Icon-only tabs: no tab says its name, the open one's pill round its icon alone.
         this._iconOnly = settings.get_boolean('icon-only-tabs');
         /** Whether the tabs leave out the open one's name: Settings asks for icons alone, or the named header would
@@ -311,6 +312,7 @@ export const ExpandedView = GObject.registerClass({
         // The assistant, as AI rather than a microphone: it listens, and it can be typed to.
         this._micButton = iconButton('notchfolk-sparkle-symbolic', 'notchfolk-button-flat notchfolk-header-mic',
             () => this.emit('voice-requested'), {size: 15, accessibleName: 'AI assistant'});
+        this._micButton.visible = this._voiceEnabled;
         status.add_child(this._micButton);
         this._captureButton = null;
         this._syncCaptureButton();
@@ -356,7 +358,6 @@ export const ExpandedView = GObject.registerClass({
         }
     }
 
-    /** Whether the voice assistant is on, to show its mic button. */
     /** The pin's state, and the telling of it: lit while the island stays open.
      * `resetPin` puts it back for the next opening - a pin lasts one opening. The Music page's lyrics pin is
      * this same pin asked for from the lyrics (see `pin-requested` in controller.js), so it is kept in step. */
@@ -372,8 +373,20 @@ export const ExpandedView = GObject.registerClass({
     }
 
     set voiceEnabled(enabled) {
-        this._micButton.visible = enabled;
-        // The header's width goes with it: an open island fits it now, as it would opened anew.
+        this._voiceEnabled = enabled;
+        this._syncAssistantButton();
+    }
+
+    set assistantInBar(shown) {
+        this._assistantInBar = shown;
+        this._syncAssistantButton();
+    }
+
+    _syncAssistantButton() {
+        const visible = this._voiceEnabled && !this._assistantInBar;
+        if (this._micButton.visible === visible)
+            return;
+        this._micButton.visible = visible;
         this._syncWidth();
     }
 

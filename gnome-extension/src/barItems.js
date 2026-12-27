@@ -123,6 +123,10 @@ export class BarItems extends Signals.EventEmitter {
         return Boolean(this._built);
     }
 
+    get assistantShown() {
+        return Boolean(this._items.assistant?.mapped);
+    }
+
     _on(name) {
         return this._settings.get_boolean(`top-bar-${name}`);
     }
@@ -130,8 +134,10 @@ export class BarItems extends Signals.EventEmitter {
     /** Builds, rebuilds or removes the items as Settings and the bar are. */
     _sync() {
         this._clear();
-        if (!this._wanted)
+        if (!this._wanted) {
+            this.emit('changed');
             return;
+        }
         this._built = true;
         const tracker = Shell.WindowTracker.get_default();
         const workspaces = global.workspace_manager;
@@ -178,8 +184,10 @@ export class BarItems extends Signals.EventEmitter {
         this._add('more', this._buildMore(), 'right');
         this._add('separator', barButton('', new St.Widget({style_class: 'notchfolk-bar-line', y_align: Clutter.ActorAlign.CENTER}), {plain: true}), 'right');
         this._items.separator.reactive = this._items.separator.can_focus = false;
-        if (this._on('assistant'))
+        if (this._on('assistant')) {
             this._add('assistant', this._buildAssistant(), 'right');
+            listen(this._items.assistant, 'notify::mapped', () => this.emit('changed'));
+        }
 
         // Either side laid out anew (an item added, gone, wider), or the island's room changed: fitted again.
         for (const box of [Main.panel._leftBox, Main.panel._rightBox]) {
@@ -659,7 +667,6 @@ export class BarItems extends Signals.EventEmitter {
         this._tucked.clear();
         this._page = 0;
         this._restoreActivities();
-        this.emit('changed');
     }
 
     destroy() {

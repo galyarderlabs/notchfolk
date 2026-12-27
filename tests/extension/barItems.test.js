@@ -276,6 +276,34 @@ test('the focused app and assistant stay together outside the system divider', (
     assert.deepEqual(children, [more, other, app, assistant, divider, battery, wifi, quickSettings]);
 });
 
+test('the island header offers Assistant when the bar button is unavailable', () => {
+    const source = read('src/expanded.js');
+    const methods = ['set voiceEnabled', 'set assistantInBar', '_syncAssistantButton']
+        .map(name => source.match(new RegExp(`    ${name}\\([^\\n]*\\n[\\s\\S]*?\\n    \\}`))[0]);
+    const barSource = read('src/barItems.js');
+    const getter = barSource.match(/    get assistantShown\(\) \{[\s\S]*?\n    \}/)[0];
+    const bar = runInNewContext(`({${getter}, _items: {}})`);
+    const header = runInNewContext(`({${methods.join(',')}})`);
+    let resized = 0;
+    header._micButton = {visible: true};
+    header._syncWidth = () => resized++;
+    header.voiceEnabled = true;
+    header.assistantInBar = bar.assistantShown;
+    assert.equal(header._micButton.visible, true);
+
+    bar._items.assistant = {mapped: true};
+    header.assistantInBar = bar.assistantShown;
+    assert.equal(header._micButton.visible, false);
+
+    bar._items.assistant.mapped = false;
+    header.assistantInBar = bar.assistantShown;
+    assert.equal(header._micButton.visible, true);
+    header.voiceEnabled = false;
+    header.assistantInBar = false;
+    assert.equal(header._micButton.visible, false);
+    assert.equal(resized, 3);
+});
+
 test('the Control Center corner clock stays outside the panel overflow menu', () => {
     const clock = {has_style_class_name: name => name === 'cc-panel-clock-label'};
     const thirdParty = {};
