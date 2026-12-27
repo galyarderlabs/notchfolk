@@ -18,8 +18,8 @@ function key(name) {
     return match[0];
 }
 
-test('dock settings are opt-in and preserve independent look, colour, Trash, and magnification defaults', () => {
-    assert.match(key('dock'), /<default>false<\/default>/);
+test('the Dock is shown by default and preserves native fallback settings', () => {
+    assert.match(key('dock'), /<default>true<\/default>/);
     assert.match(key('dock-look'), /<default>'black'<\/default>/);
     for (const choice of ['black', 'glass', 'clear', 'crystal', 'color'])
         assert.match(key('dock-look'), new RegExp(`<choice value="${choice}"/>`));
@@ -30,6 +30,27 @@ test('dock settings are opt-in and preserve independent look, colour, Trash, and
     assert.match(key('dock-magnify'), /<default>true<\/default>/);
     assert.match(key('dock-hidden-docks'), /<default>\[\]<\/default>/);
     assert.match(key('dock-blocked'), /<default>''<\/default>/);
+});
+
+test('a visible legacy dock moves to the single Dock switch only once', () => {
+    const source = read('src/desktopProfiles.js');
+    const migration = source.match(/export function migrateDockSwitch\(settings\) \{[\s\S]+?\n\}/)?.[0];
+    assert.ok(migration, 'dock migration exists');
+    const migrate = runInNewContext(`(${migration.replace('export ', '')})`);
+    const values = new Map([['desktop-glide-dock', true], ['dock', false]]);
+    const settings = {
+        get_boolean: key => values.get(key),
+        set_boolean: (key, value) => values.set(key, value),
+        reset: key => values.delete(key),
+    };
+    migrate(settings);
+    assert.equal(values.get('dock'), true);
+    assert.equal(values.has('desktop-glide-dock'), false);
+    settings.set_boolean('dock', false);
+    migrate(settings);
+    assert.equal(values.get('dock'), false);
+    assert.ok(source.includes("switchKey: 'dock'"));
+    assert.ok(!prefs.includes("switchRow(settings, 'desktop-glide-dock'"));
 });
 
 test('dock settings are reachable while blocked and hidden-dock state remains internal', () => {
@@ -66,7 +87,7 @@ test('the dock reuses GNOME Dash and asks before disabling another dock', () => 
 
 test('the controller refreshes and destroys the dock with a leaving-versus-reordering check', () => {
     assert.ok(controller.includes("import {Dock} from './dock.js'"));
-    assert.ok(controller.includes('new Dock(this._settings, this._extension.uuid)'));
+    assert.ok(controller.includes('new Dock(this._settings, this._extension.uuid, packagedDock)'));
     assert.ok(controller.includes('this._dock?.refresh()'));
     assert.ok(controller.includes('this._dock.destroy(this._leaving())'));
     assert.ok(controller.includes('this._dock?.destroy(this._leaving())'));
@@ -74,6 +95,18 @@ test('the controller refreshes and destroys the dock with a leaving-versus-reord
     assert.ok(controller.includes("global.settings.get_strv('enabled-extensions')"));
     assert.ok(controller.includes("global.settings.get_strv('disabled-extensions')"));
     assert.ok(controller.includes("global.settings.get_boolean('disable-user-extensions')"));
+});
+
+test('Notchfolk packages its desktop modules without standalone extension metadata', () => {
+    for (const [directory, entry] of [['dock', 'lib/dock.js'], ['control-center', 'controlCenter.js']]) {
+        const path = `desktop/${directory}`;
+        assert.ok(exists(`${path}/${entry}`));
+        assert.ok(exists(`${path}/prefs.js`));
+        assert.ok(exists(`${path}/LICENSE`));
+        assert.ok(!exists(`${path}/metadata.json`));
+    }
+    for (const legacy of ['glidedock', 'macos-control-center'])
+        assert.ok(!exists(`desktop/${legacy}`));
 });
 
 test('dock styling and the red Trash asset are packaged', () => {
@@ -180,7 +213,8 @@ test('overview restoration does not overwrite height recently changed by another
 
 test('a blocked dock temporarily restores other docks without forgetting approval', () => {
     const source = read('src/dock.js');
-    const sync = runInNewContext(`({${method(source, '_sync')}})._sync`);
+    const sessionMode = {isPrimary: true, isLocked: false};
+    const sync = runInNewContext(`({${method(source, '_sync')}})._sync`, {Main: {sessionMode}});
     const calls = [];
     const dock = {
         _blocked: 'panel',
@@ -194,6 +228,10 @@ test('a blocked dock temporarily restores other docks without forgetting approva
     };
     sync.call(dock);
     assert.deepEqual(calls, [['take'], ['restore', false]]);
+    calls.length = 0;
+    sessionMode.isLocked = true;
+    sync.call(dock);
+    assert.deepEqual(calls, [['take']], 'locking removes the dock without re-enabling competing ones');
 });
 
 test('restoring other docks enables only inactive ones and keeps approval while blocked', () => {
@@ -301,7 +339,6 @@ test('dock teardown explicitly disconnects window followers while overlap remain
 test('all Settings requests use one helper that activates an existing window or opens Preferences once', () => {
     assert.equal([...controller.matchAll(/this\._extension\.openPreferences\(\)/g)].length, 1,
         'only the helper fallback calls openPreferences directly');
-    assert.ok(controller.includes("this._barItems.connect('settings-requested', () => this._openSettings());"));
     const openSettings = runInNewContext(`({${method(controller, '_openSettings() {')}})._openSettings`, {
         global: {display: {list_all_windows: () => windows}},
         Main: {activateWindow: window => activated.push(window)},

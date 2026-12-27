@@ -38,6 +38,7 @@ import {paced} from './motion.js';
 import {AudioOutputs} from './audio.js';
 import {BarItems} from './barItems.js';
 import {Dock} from './dock.js';
+import {DESKTOP_PROFILES, resolveDesktopProfile} from './desktopProfiles.js';
 import {CallMonitor} from './call.js';
 import {FocusMode} from './focusMode.js';
 import * as Format from './format.js';
@@ -444,7 +445,7 @@ export class Controller {
 
     // Put the light, resting view on screen before constructing the pages behind it.
     _buildInitialIsland() {
-        this._topBar = new TopBar(this._settings);
+        this._topBar = new TopBar(this._settings, this._extension._desktopIntegrations?.ownsPanelClock ?? false);
         this._overviewBlur = new OverviewBlur(this._settings);
         // Follow the bar from its first layout on. NotchFolk builds the compact island before the open pages, so
         // until the first full geometry pass the pass itself reads the bar's current state instead of rendering half-built views.
@@ -497,9 +498,18 @@ export class Controller {
     _buildIsland() {
         this._otherBars = new OtherBars();
         this._barItems = new BarItems(this._settings, this._topBar, this);
-        this._barItems.connect('settings-requested', () => this._openSettings());
         this._barItems.connect('assistant-requested', () => this._onVoiceKey());
-        this._dock = new Dock(this._settings, this._extension.uuid);
+        const syncAssistant = () => {
+            this._expanded.assistantInBar = this._barItems.assistantShown;
+        };
+        this._barItems.connect('changed', syncAssistant);
+        syncAssistant();
+        const packagedDock = Boolean(resolveDesktopProfile(DESKTOP_PROFILES.dock, this._extension.dir));
+        this._dock = new Dock(this._settings, this._extension.uuid, packagedDock);
+        this._expanded.connect('quick-settings-requested', () => {
+            if (!this._standalone && !this._extension._desktopIntegrations?.toggleControlCenter())
+                Main.panel.toggleQuickSettings?.();
+        });
         this._shelf = this._expanded.pageNamed('shelf');
         this._shelfHelper = new ShelfHelper(this._island, this._shelf);
         this._syncDragDistance();

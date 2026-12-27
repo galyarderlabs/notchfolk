@@ -27,6 +27,8 @@ const INTERNAL_KEYS = new Map([
     ['prayer-alerted', 'prayer reminders already delivered'],
     ['dock-blocked', 'read-only reason written by the extension when another panel blocks the dock'],
     ['dock-hidden-docks', 'other dock UUIDs the user approved hiding, written only after confirmation'],
+    ['desktop-imported-handoff', 'one-time request written by Switch to imported desktop'],
+    ['desktop-glide-dock', 'legacy dock switch migrated to the main dock setting at startup'],
 ]);
 
 const GENERATED_ROW_KEYS = new Set([
@@ -48,7 +50,7 @@ const CUSTOM_ROW_KEYS = new Set([
     'voice-omp-thinking', 'voice-opencode-thinking', 'voice-vibe-thinking', 'voice-custom-instructions',
     'voice-router-url', 'voice-speech-url', 'voice-speech-cloud-model', 'voice-stt-path', 'voice-tts-path',
     'voice-tts-model', 'voice-tts-voice', 'bot-shape', 'bot-color', 'bot-glow', 'usage-order', 'router-base-url',
-    'prayer-city', 'prayer-country', 'dock-tint', 'dock-color', 'dock-opacity',
+    'prayer-city', 'prayer-country', 'dock-tint', 'dock-color', 'dock-opacity', 'top-bar-logo-path',
 ]);
 
 test('Settings has the nine reviewed top-level pages in order', () => {

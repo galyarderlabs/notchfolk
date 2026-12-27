@@ -3,7 +3,9 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -14,25 +16,55 @@ import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
 import {fitCount, overflowRange} from './barRules.js';
-import {iconSize, maximize, unmaximize} from './compat.js';
+import {iconSize, maximize, NO_MENU_ANIMATION, unmaximize} from './compat.js';
+import {menuLogoIcon} from './logoIcons.js';
 import {MenuGlass} from './menuGlass.js';
 import {icon} from './widgets.js';
 
 /** Notchfolk's items in the bar, by their role there; each has a switch in Settings (`top-bar-<name>`). */
 const ROLE = {
-    menu: 'notchfolk-menu', app: 'notchfolk-app', window: 'notchfolk-window', workspaces: 'notchfolk-workspaces',
+    menu: 'notchfolk-menu', appName: 'notchfolk-app-name', app: 'notchfolk-app', window: 'notchfolk-window', workspaces: 'notchfolk-workspaces',
     more: 'notchfolk-more', separator: 'notchfolk-separator', assistant: 'notchfolk-assistant',
 };
 /** The left side's, in the order they stand; and in the order they stay where the island leaves them no room (the
  * last gives way first). */
-const LEFT = ['menu', 'app', 'window', 'workspaces'];
-const LEFT_KEEP = ['menu', 'workspaces', 'app', 'window'];
+const LEFT = ['menu', 'appName', 'window', 'workspaces'];
+const LEFT_KEEP = ['menu', 'workspaces', 'appName', 'window'];
 /** GNOME's own items on the right: never counted among other extensions', nor put behind "+n". */
 const GNOME_ROLES = ['quickSettings', 'screenRecording', 'screenSharing', 'keyboard', 'a11y', 'dwellClick', 'dateMenu',
     'activities'];
 const KEYS = ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces',
-    'top-bar-assistant', 'standalone-island'];
+    'top-bar-assistant', 'standalone-island', 'desktop-control-center'];
+const LOGO_KEYS = ['top-bar-logo-custom', 'top-bar-logo-path', 'top-bar-logo-preset', 'top-bar-logo-size'];
 const PRIMARY_BUTTON = 1;
+const LOGO_MENU_UUID = 'logomenu@aryan_k';
+const CONTROL_CENTER_UUID = 'macos-control-center@keyunge.dev';
+const GLOBAL_MENU_UUID = 'global-menu@unmade.space';
+const EXTENSION_ACTIVE = 1;
+
+const DesktopMenuButton = GObject.registerClass(class DesktopMenuButton extends PanelMenu.Button {
+    vfunc_event(event) {
+        switch (event.type()) {
+        case Clutter.EventType.BUTTON_PRESS:
+            if (this.middleOpensOverview && event.get_button() === 2) {
+                this.menu.close();
+                Main.overview.toggle();
+            } else {
+                this.menu.toggle();
+            }
+            return Clutter.EVENT_STOP;
+        case Clutter.EventType.TOUCH_BEGIN:
+            this.menu.toggle();
+            return Clutter.EVENT_STOP;
+        case Clutter.EventType.KEY_PRESS:
+            if ([Clutter.KEY_Return, Clutter.KEY_KP_Enter, Clutter.KEY_space].includes(event.get_key_symbol())) {
+                this.menu.toggle();
+                return Clutter.EVENT_STOP;
+            }
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+});
 
 /** A bar button of Notchfolk's: `child` in it, a menu unless `plain`. A plain one acts on release: the bar's items moving
  * under a button still held (a workspace's app name, "+n" pages) would open as menus, GNOME handing the press on. */
@@ -43,9 +75,9 @@ function barButton(name, child, {plain = false} = {}) {
     return button;
 }
 
-// Notchfolk's own items in GNOME's top bar (Settings → Bar and Dock): left of the island its menu, the focused app, that
-// app's window and the workspaces; right of it a line between other extensions' items and the system's, and the
-// assistant. Each is an item of Notchfolk's added to the bar; no other item is moved or removed: GNOME's workspace button
+// Notchfolk's own items in GNOME's top bar (Settings → Bar and Dock): left of the island its menu, Window and workspaces;
+// right of it the focused app, a line between other extensions' items and the system's, and the assistant.
+// Each is an item of Notchfolk's added to the bar; no other item is moved or removed: GNOME's workspace button
 // is hidden while Notchfolk's shows, and other extensions' items that do not fit beside the island wait behind "+n".
 // Gone, with everything as it was, while the bar is hidden, off the top or held by another extension's panel.
 export class BarItems extends Signals.EventEmitter {
@@ -62,8 +94,16 @@ export class BarItems extends Signals.EventEmitter {
         /** Other extensions' items Notchfolk keeps behind "+n" now. */
         this._tucked = new Set();
         this._page = 0;
-        this._settingsChanged = KEYS.map(key => settings.connect(`changed::${key}`, () => this._sync()));
+        this._settingsChanged = [
+            ...KEYS.map(key => settings.connect(`changed::${key}`, () => this._sync())),
+            ...LOGO_KEYS.map(key => settings.connect(`changed::${key}`, () => this._syncLogo())),
+        ];
         this._moved = topBar.connect('moved', () => this._sync());
+        this._sessionChanged = Main.sessionMode.connect('updated', () => this._sync());
+        this._menuExtensionsChanged = Main.extensionManager.connect('extension-state-changed', (_manager, extension) => {
+            if ([LOGO_MENU_UUID, CONTROL_CENTER_UUID, GLOBAL_MENU_UUID].includes(extension.uuid))
+                this._sync();
+        });
         this._sync();
     }
 
@@ -73,13 +113,18 @@ export class BarItems extends Signals.EventEmitter {
 
     /** Whether the bar is one to put items in: shown, along the top, and GNOME's own (not within another's panel). */
     get _wanted() {
-        return this._settings.get_boolean('top-bar-items') && !this._settings.get_boolean('standalone-island') &&
+        return Main.sessionMode.isPrimary && !Main.sessionMode.isLocked &&
+            this._settings.get_boolean('top-bar-items') && !this._settings.get_boolean('standalone-island') &&
             this._topBar.isOn(Main.layoutManager.primaryMonitor) && Main.panel.get_parent() === Main.layoutManager.panelBox;
     }
 
     /** Whether Notchfolk's items are in the bar now. */
     get shown() {
         return Boolean(this._built);
+    }
+
+    get assistantShown() {
+        return Boolean(this._items.assistant?.mapped);
     }
 
     _on(name) {
@@ -89,18 +134,29 @@ export class BarItems extends Signals.EventEmitter {
     /** Builds, rebuilds or removes the items as Settings and the bar are. */
     _sync() {
         this._clear();
-        if (!this._wanted)
+        if (!this._wanted) {
+            this.emit('changed');
             return;
+        }
         this._built = true;
         const tracker = Shell.WindowTracker.get_default();
         const workspaces = global.workspace_manager;
         const listen = (source, signal, callback) => this._watch.push([source, source.connect(signal, callback)]);
 
-        const left = LEFT.filter(name => this._on(name));
-        if (left.includes('menu'))
+        const controlCenter = this._settings.get_boolean('desktop-control-center');
+        const left = (controlCenter ? ['menu'] : LEFT).filter(name => name !== 'appName' && this._on(name));
+        if (left.includes('menu') && Main.extensionManager.lookup(LOGO_MENU_UUID)?.state !== EXTENSION_ACTIVE)
             this._add('menu', this._buildMenu(), 'left');
-        if (left.includes('app'))
-            this._add('app', this._buildApp(), 'left');
+        if (this._on('app')) {
+            if (Main.extensionManager.lookup(GLOBAL_MENU_UUID)?.state !== EXTENSION_ACTIVE) {
+                const name = new St.Label({style_class: 'notchfolk-bar-app-name', y_align: Clutter.ActorAlign.CENTER});
+                const label = barButton('Focused application name', name, {plain: true});
+                label.reactive = label.can_focus = false;
+                this._add('appName', label, 'left');
+            }
+            if (!Main.panel.statusArea[`${CONTROL_CENTER_UUID}-focused-app`])
+                this._add('app', this._buildApp(), 'right');
+        }
         if (left.includes('window'))
             this._add('window', this._buildWindow(), 'left');
         if (left.includes('workspaces')) {
@@ -110,7 +166,7 @@ export class BarItems extends Signals.EventEmitter {
             // GNOME's own shows the same dots: one set, Notchfolk's. Given back only if no other extension changed it.
             this._hideActivities(Main.panel.statusArea.activities?.container);
         }
-        if (this._items.app || this._items.window) {
+        if (this._items.app || this._items.appName || this._items.window) {
             listen(tracker, 'notify::focus-app', () => this._syncApp());
             listen(global.display, 'notify::focus-window', () => this._syncApp());
             this._syncApp();
@@ -128,8 +184,10 @@ export class BarItems extends Signals.EventEmitter {
         this._add('more', this._buildMore(), 'right');
         this._add('separator', barButton('', new St.Widget({style_class: 'notchfolk-bar-line', y_align: Clutter.ActorAlign.CENTER}), {plain: true}), 'right');
         this._items.separator.reactive = this._items.separator.can_focus = false;
-        if (this._on('assistant'))
+        if (this._on('assistant')) {
             this._add('assistant', this._buildAssistant(), 'right');
+            listen(this._items.assistant, 'notify::mapped', () => this.emit('changed'));
+        }
 
         // Either side laid out anew (an item added, gone, wider), or the island's room changed: fitted again.
         for (const box of [Main.panel._leftBox, Main.panel._rightBox]) {
@@ -165,38 +223,108 @@ export class BarItems extends Signals.EventEmitter {
         return item;
     }
 
-    /** Notchfolk's menu: its settings, and GNOME's own lock, suspend, restart and power off (it asks as it always does). */
+    _syncLogo(logo = this._items.menu?.get_first_child()) {
+        if (!logo)
+            return;
+        logo.icon_size = iconSize(this._settings.get_int('top-bar-logo-size'));
+        logo.gicon = menuLogoIcon(this._settings, this._controller._extension.dir);
+    }
+
+    /** Desktop shortcuts and GNOME session actions, ordered as in Logo Menu. */
     _buildMenu() {
-        const button = barButton('Notchfolk', new St.Widget({style_class: 'notchfolk-bar-pill', y_align: Clutter.ActorAlign.CENTER}));
+        const button = new DesktopMenuButton(0, 'Logo Menu');
+        button.middleOpensOverview = true;
+        button._clickGesture?.set_enabled(false);
+        button.add_style_class_name('notchfolk-bar-item');
+        const logo = new St.Icon({y_align: Clutter.ActorAlign.CENTER});
+        this._syncLogo(logo);
+        button.add_child(logo);
+
+        const menu = button.menu;
+        const separator = () => menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const launch = (label, ids) => {
+            const apps = Shell.AppSystem.get_default();
+            const item = this._item(menu, label, () => ids.map(id => apps.lookup_app(id)).find(Boolean)?.activate());
+            menu.connect('open-state-changed', (_menu, open) => {
+                if (open)
+                    item.setSensitive(ids.some(id => Boolean(apps.lookup_app(id))));
+            });
+        };
+        this._item(menu, 'About My System', () => {
+            if (GLib.find_program_in_path('gnome-control-center'))
+                Gio.Subprocess.new(['gnome-control-center', 'system', 'about'], Gio.SubprocessFlags.NONE);
+        });
+        separator();
+        this._item(menu, 'App Grid', () => Main.overview.showApps());
+        separator();
+        launch('System Monitor', ['org.gnome.SystemMonitor.desktop', 'gnome-system-monitor.desktop']);
+        launch('Terminal', ['org.gnome.Terminal.desktop', 'org.gnome.Console.desktop', 'org.gnome.Ptyxis.desktop',
+            'com.mitchellh.ghostty.desktop', 'org.kde.konsole.desktop']);
+        launch('Extensions', ['org.gnome.Extensions.desktop', 'org.gnome.Shell.Extensions.desktop',
+            'com.mattjakeman.ExtensionManager.desktop']);
+        separator();
         const system = SystemActions.getDefault();
-        this._item(button.menu, 'Notchfolk Settings', () => this.emit('settings-requested'));
-        button.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const actions = [
-            ['Lock', 'can-lock-screen', () => system.activateLockScreen()],
-            ['Suspend', 'can-suspend', () => system.activateSuspend()],
-            ['Restart…', 'can-restart', () => system.activateRestart()],
-            ['Power Off…', 'can-power-off', () => system.activatePowerOff()],
+            ['Sleep', 'canSuspend', () => system.activateSuspend()],
+            ['Restart…', 'canRestart', () => system.activateRestart()],
+            ['Shut Down…', 'canPowerOff', () => system.activatePowerOff()],
+            null,
+            ['Lock Screen', 'canLockScreen', () => system.activateLockScreen()],
+            ['Log Out…', 'canLogout', () => system.activateLogout()],
         ];
-        // What this machine or session cannot do (a kiosk, no suspend) is left out, looked at as the menu opens.
-        const items = actions.map(([text, can, run]) => [this._item(button.menu, text, run), can]);
-        button.menu.connect('open-state-changed', (_menu, open) => {
+        const items = [];
+        for (const action of actions) {
+            if (action) {
+                const [label, capability, run] = action;
+                items.push([this._item(menu, label, run), capability]);
+            } else {
+                separator();
+            }
+        }
+        menu.connect('open-state-changed', (_menu, open) => {
             if (open)
-                items.forEach(([item, can]) => (item.visible = system[can.replace(/-(.)/g, (_all, letter) => letter.toUpperCase())]));
+                items.forEach(([item, capability]) => (item.visible = system[capability]));
         });
         return button;
     }
 
-    /** The focused app's name: a new window of it, or quit it. */
+    /** The focused app icon and its current windows. */
     _buildApp() {
-        this._appName = new St.Label({style_class: 'notchfolk-bar-app', y_align: Clutter.ActorAlign.CENTER});
-        const button = barButton('App', this._appName);
-        const fresh = this._item(button.menu, 'New Window', () => this._app?.open_new_window(-1));
-        this._item(button.menu, 'Quit', () => this._app?.request_quit());
-        button.menu.connect('open-state-changed', (_menu, open) => {
-            if (open)
-                fresh.visible = Boolean(this._app?.can_open_new_window());
-        });
+        const button = new DesktopMenuButton(0, 'Focused Application');
+        button._clickGesture?.set_enabled(false);
+        button.add_style_class_name('notchfolk-bar-item');
+        const {menu} = button;
+        const open = menu.open.bind(menu);
+        menu.open = (...args) => {
+            if (!menu.isOpen)
+                this._fillAppMenu(menu);
+            return open(...args);
+        };
         return button;
+    }
+
+    _fillAppMenu(menu) {
+        menu.removeAll();
+        const app = this._app;
+        if (!app)
+            return;
+        const windows = app.get_windows().filter(window => !window.skip_taskbar);
+        const focused = windows.includes(this._window) ? this._window : windows[0];
+        const name = app.get_name();
+        for (const window of windows) {
+            this._item(menu, window.get_title() || name, () => {
+                if (app.get_windows().includes(window))
+                    Main.activateWindow(window);
+            });
+        }
+        if (windows.length)
+            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const close = this._item(menu, 'Close Window', () => {
+            if (focused && app.get_windows().includes(focused) && focused.can_close())
+                focused.delete(global.get_current_time());
+        });
+        close.setSensitive(Boolean(focused?.can_close()));
+        this._item(menu, `Quit ${name}`, () => app.request_quit());
     }
 
     /** "Window": what GNOME does with the focused window. Apps' own File and Edit menus are not GNOME's to show. */
@@ -342,6 +470,18 @@ export class BarItems extends Signals.EventEmitter {
         const focused = global.display.focus_window;
         if (!app && global.stage.key_focus)
             return;
+        const button = this._items.app;
+        if (button && app !== this._app) {
+            button.menu.close(NO_MENU_ANIMATION);
+            button.get_first_child()?.destroy();
+            if (app)
+                button.add_child(app.create_icon_texture(iconSize(20)));
+            button.accessible_name = app?.get_name() ?? 'Focused Application';
+        }
+        const label = this._items.appName?.get_first_child();
+        const name = app?.get_name() ?? '';
+        if (label && label.text !== name)
+            label.text = name;
         this._app = app;
         const window = focused && !focused.skip_taskbar ? focused : null;
         if (window !== this._window) {
@@ -353,10 +493,7 @@ export class BarItems extends Signals.EventEmitter {
                 this._syncApp();
             });
         }
-        const name = app?.get_name() ?? '';
-        if (this._appName && this._appName.text !== name)
-            this._appName.text = name;
-        this._has = {app: Boolean(app), window: Boolean(app && this._window)};
+        this._has = {app: Boolean(app), appName: Boolean(app), window: Boolean(app && this._window)};
         this._fitLater();
     }
 
@@ -396,11 +533,11 @@ export class BarItems extends Signals.EventEmitter {
     _others() {
         const own = new Set([...Object.keys(Main.panel.statusArea).filter(role => role.startsWith('notchfolk-') || GNOME_ROLES.includes(role))
             .map(role => Main.panel.statusArea[role]?.container)]);
-        return Main.panel._rightBox.get_children().filter(item => !own.has(item));
+        return Main.panel._rightBox.get_children().filter(item =>
+            !own.has(item) && !item.has_style_class_name?.('cc-panel-clock-label'));
     }
 
-    /** Notchfolk's right-hand items where they belong among the others as these come and go: "+n" first, the line just
-     * before GNOME's system items, the assistant after them and before Notchfolk's clock. */
+    /** Keep app and assistant actions before the separator, outside the system indicator group. */
     _place() {
         const box = Main.panel._rightBox;
         const put = (item, index) => {
@@ -408,19 +545,18 @@ export class BarItems extends Signals.EventEmitter {
                 box.set_child_at_index(item, index);
         };
         put(this._items.more?.container, 0);
-        const others = this._others();
-        const last = others.at(-1);
-        const line = this._items.separator?.container;
-        if (line) {
-            const children = box.get_children().filter(item => item !== line);
-            put(line, last ? children.indexOf(last) + 1 : 1);
+        let previous = this._others().at(-1) ?? this._items.more?.container;
+        for (const name of ['app', 'assistant', 'separator']) {
+            const item = this._items[name]?.container;
+            if (!item)
+                continue;
+            const children = box.get_children().filter(child => child !== item);
+            put(item, children.indexOf(previous) + 1);
+            previous = item;
         }
-        const assistant = this._items.assistant?.container;
         const clock = Main.panel.statusArea['notchfolk-clock']?.container;
-        if (assistant) {
-            const children = box.get_children().filter(item => item !== assistant);
-            put(assistant, clock && children.includes(clock) ? children.indexOf(clock) : children.length);
-        }
+        if (clock?.get_parent() === box)
+            put(clock, box.get_n_children() - 1);
     }
 
     /** Shows what fits beside the island: on the left Notchfolk's own items, the last giving way first; on the right as
@@ -431,7 +567,7 @@ export class BarItems extends Signals.EventEmitter {
         const width = item => (item ? item.get_preferred_width(-1)[1] : 0);
         const room = Math.max(0, (Main.panel.width - Math.max(0, this._topBar.reserved)) / 2);
 
-        const has = this._has ?? {app: false, window: false};
+        const has = this._has ?? {app: false, appName: false, window: false};
         const mine = LEFT_KEEP.filter(name => this._items[name] && (has[name] ?? true));
         const containers = new Set(LEFT.map(name => this._items[name]?.container));
         const foreign = Main.panel._leftBox.get_children().filter(item => item.visible && !containers.has(item))
@@ -443,6 +579,9 @@ export class BarItems extends Signals.EventEmitter {
             if (item && item.visible !== shown)
                 item.visible = shown;
         }
+        const app = this._items.app?.container;
+        if (app && app.visible !== has.app)
+            app.visible = has.app;
 
         // An item its own extension hides stays hidden: only those it shows are counted, or tucked away.
         const others = this._others().filter(item => item.get_first_child()?.visible ?? item.visible);
@@ -451,7 +590,8 @@ export class BarItems extends Signals.EventEmitter {
         const fixed = Main.panel._rightBox.get_children()
             .filter(item => item !== more && item !== line && !others.includes(item) && (item.visible || item === Main.panel.statusArea['notchfolk-clock']?.container))
             .reduce((sum, item) => sum + width(item), 0);
-        const lineWidth = others.length ? width(line) || 9 : 0;
+        const lined = Boolean(others.length || app?.visible || this._items.assistant?.container.visible);
+        const lineWidth = lined ? width(line) || 9 : 0;
         if (this._moreLabel.text === '')
             this._moreLabel.text = '+9';
         const range = overflowRange(others.map(width), room - fixed - lineWidth, width(more), this._page);
@@ -469,7 +609,6 @@ export class BarItems extends Signals.EventEmitter {
             this._moreLabel.text = text;
         if (this._items.more.visible !== range.hidden > 0)
             this._items.more.visible = range.hidden > 0;
-        const lined = others.length > 0;
         if (this._items.separator.visible !== lined)
             this._items.separator.visible = lined;
     }
@@ -514,10 +653,12 @@ export class BarItems extends Signals.EventEmitter {
         if (this._window)
             this._window.disconnect(this._windowGone);
         this._window = this._app = null;
+        this._items.menu?.menu.close(NO_MENU_ANIMATION);
+        this._items.app?.menu.close(NO_MENU_ANIMATION);
         this._skins.splice(0).forEach(skin => skin.destroy());
         Object.values(this._items).forEach(item => item.destroy());
         this._items = {};
-        this._dots = this._appName = this._moreLabel = null;
+        this._dots = this._moreLabel = null;
         // Shown again as their own extensions have them.
         for (const item of this._tucked) {
             if (item.get_parent())
@@ -526,13 +667,14 @@ export class BarItems extends Signals.EventEmitter {
         this._tucked.clear();
         this._page = 0;
         this._restoreActivities();
-        this.emit('changed');
     }
 
     destroy() {
         this.disconnectAll();
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         this._topBar.disconnect(this._moved);
+        Main.sessionMode.disconnect(this._sessionChanged);
+        Main.extensionManager.disconnect(this._menuExtensionsChanged);
         this._clear();
     }
 }

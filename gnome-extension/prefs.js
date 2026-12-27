@@ -16,11 +16,15 @@ import PangoCairo from 'gi://PangoCairo';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {addDockPreferences} from './desktop/dock/prefs.js';
+import {addControlCenterPreferences} from './desktop/control-center/prefs.js';
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
+import {canImportProfile, DESKTOP_PROFILES, importDesktopProfile, LEGACY_DESKTOP, resolveDesktopProfile} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
+import {keepLogoPresets, logoChoices, menuLogoIcon} from './src/logoIcons.js';
 import {PROVIDER_ORDER, moveAmong, movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {prefsPageName} from './src/prefsLayout.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
@@ -1529,15 +1533,20 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
             'Let windows use the full display and open GNOME Quick Settings from the island'));
         bar.add(switchRow(settings, 'top-bar-items', 'Notchfolk items',
-            'Add the menu, focused app, Window menu, workspace dots, and assistant sparkle'));
+            'Add Logo Menu, the focused app, and Assistant sparkle'));
         page.add(bar);
         const items = new Adw.PreferencesGroup({title: 'Top Bar Items',
             description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
+        const windowMenu = switchRow(settings, 'top-bar-window', 'Window menu',
+            'Minimize, Maximize, Tile, Move to Workspace, and Close');
+        const workspaceDots = switchRow(settings, 'top-bar-workspaces', 'Workspace dots', 'Click or scroll to switch workspaces');
+        for (const row of [windowMenu, workspaceDots])
+            settings.bind('desktop-control-center', row, 'visible', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         const rows = [
-            switchRow(settings, 'top-bar-menu', 'Notchfolk menu', 'Settings, Lock, Suspend, Restart, and Power Off'),
-            switchRow(settings, 'top-bar-app', 'Focused app', 'The app in use, with New Window and Quit'),
-            switchRow(settings, 'top-bar-window', 'Window menu', 'Minimize, Maximize, Tile, Move to Workspace, and Close'),
-            switchRow(settings, 'top-bar-workspaces', 'Workspace dots', 'Click or scroll to switch workspaces'),
+            switchRow(settings, 'top-bar-menu', 'Logo Menu', 'System shortcuts and session actions'),
+            switchRow(settings, 'top-bar-app', 'Focused app', 'App name and icon with its windows, Close Window, and Quit'),
+            windowMenu,
+            workspaceDots,
             switchRow(settings, 'top-bar-assistant', 'Assistant sparkle', 'Open Notchfolk’s assistant from the bar'),
         ];
         for (const row of rows) {
@@ -1545,6 +1554,147 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             items.add(row);
         }
         page.add(items);
+        const logo = new Adw.PreferencesGroup({title: 'Logo Menu'});
+        const preset = choiceRow(settings, 'top-bar-logo-preset', 'Logo preset', 'Choose an icon for the menu button', logoChoices());
+        settings.bind('top-bar-logo-custom', preset, 'sensitive',
+            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+        logo.add(preset);
+        logo.add(switchRow(settings, 'top-bar-logo-custom', 'Use a custom logo', 'Show your own image on the menu button'));
+        logo.add(spinRow(settings, 'top-bar-logo-size', 'Logo size', 'Size of the menu icon in pixels', 12, 48));
+        const logoFile = new Adw.ActionRow({title: 'Logo image'});
+        const preview = new Gtk.Image({pixel_size: 28});
+        const choose = new Gtk.Button({label: 'Choose image…', valign: Gtk.Align.CENTER});
+        const reset = new Gtk.Button({icon_name: 'edit-clear-symbolic', tooltip_text: 'Reset logo', valign: Gtk.Align.CENTER});
+        const updateLogo = () => {
+            const path = settings.get_string('top-bar-logo-path');
+            logoFile.subtitle = path ? GLib.path_get_basename(path) : 'No custom image selected';
+            preview.set_from_gicon(menuLogoIcon(settings, this.dir));
+            reset.sensitive = Boolean(path) || settings.get_user_value('top-bar-logo-preset') !== null;
+        };
+        const logoSignals = [
+            settings.connect('changed::top-bar-logo-preset', () => {
+                if (settings.get_string('top-bar-logo-preset').startsWith('local:')) {
+                    try {
+                        keepLogoPresets();
+                    } catch (error) {
+                        console.warn(`Could not save Logo Menu presets: ${error.message}`);
+                    }
+                }
+                updateLogo();
+            }),
+            settings.connect('changed::top-bar-logo-custom', updateLogo),
+            settings.connect('changed::top-bar-logo-path', updateLogo),
+        ];
+        logoFile.connect('destroy', () => logoSignals.forEach(id => settings.disconnect(id)));
+        choose.connect('clicked', () => {
+            const dialog = new Gtk.FileChooserNative({title: 'Choose a logo image', transient_for: window,
+                modal: true, action: Gtk.FileChooserAction.OPEN});
+            const filter = new Gtk.FileFilter({name: 'Images'});
+            filter.add_pixbuf_formats();
+            dialog.add_filter(filter);
+            dialog.connect('response', (_dialog, response) => {
+                const path = response === Gtk.ResponseType.ACCEPT ? dialog.get_file()?.get_path() : null;
+                if (path) {
+                    settings.set_string('top-bar-logo-path', path);
+                    settings.set_boolean('top-bar-logo-custom', true);
+                }
+                dialog.destroy();
+            });
+            dialog.show();
+        });
+        reset.connect('clicked', () => {
+            settings.reset('top-bar-logo-custom');
+            settings.reset('top-bar-logo-path');
+            settings.reset('top-bar-logo-preset');
+        });
+        logoFile.add_prefix(preview);
+        logoFile.add_suffix(choose);
+        logoFile.add_suffix(reset);
+        updateLogo();
+        logo.add(logoFile);
+        page.add(logo);
+        const center = new Adw.PreferencesGroup({title: 'Control Center'});
+        const dock = new Adw.PreferencesGroup({title: 'Dock'});
+        const dockOn = switchRow(settings, 'dock', 'Show dock', 'Show the Notchfolk Dock');
+        dock.add(dockOn);
+        const shellSettings = new Gio.Settings({schema_id: 'org.gnome.shell'});
+        const handoff = new Adw.ActionRow({title: 'Replace old desktop extensions',
+            subtitle: 'Switch enabled dock, Control Center, and Logo Menu extensions over to Notchfolk'});
+        const handoffButton = new Gtk.Button({label: 'Replace', valign: Gtk.Align.CENTER});
+        const refreshHandoff = () => {
+            const enabled = shellSettings.get_strv('enabled-extensions');
+            const disabled = shellSettings.get_strv('disabled-extensions');
+            handoff.visible = LEGACY_DESKTOP.some(uuid => enabled.includes(uuid) && !disabled.includes(uuid));
+            handoffButton.sensitive = Object.values(DESKTOP_PROFILES)
+                .every(profile => resolveDesktopProfile(profile, this.dir));
+        };
+        const legacySignals = ['enabled-extensions', 'disabled-extensions']
+            .map(key => shellSettings.connect(`changed::${key}`, refreshHandoff));
+        handoff.connect('destroy', () => legacySignals.forEach(id => shellSettings.disconnect(id)));
+        handoffButton.connect('clicked', () => settings.set_boolean('desktop-imported-handoff', true));
+        handoff.add_suffix(handoffButton);
+        const centerProfile = switchRow(settings, 'desktop-control-center', 'Show Control Center',
+            'System controls, panel indicators and Spotlight');
+        for (const [profile, group] of [
+            [DESKTOP_PROFILES.dock, dock],
+            [DESKTOP_PROFILES.controlCenter, center],
+        ]) {
+            const isDock = profile === DESKTOP_PROFILES.dock;
+            const row = new Adw.ActionRow({
+                title: `${profile.label} settings`,
+                subtitle: isDock ? 'Position, size, behaviour and appearance' : 'Panel indicators, clock format and shortcuts',
+                activatable: true,
+            });
+            row.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
+            const importButton = new Gtk.Button({label: 'Import…', valign: Gtk.Align.CENTER});
+            const refresh = () => {
+                const available = Boolean(resolveDesktopProfile(profile, this.dir));
+                if (!isDock)
+                    centerProfile.sensitive = available;
+                row.activatable = available;
+                importButton.visible = canImportProfile(profile);
+                row.visible = available || importButton.visible;
+            };
+            importButton.connect('clicked', () => {
+                try {
+                    importDesktopProfile(profile);
+                    refresh();
+                    refreshHandoff();
+                } catch (error) {
+                    row.subtitle = error.message;
+                }
+            });
+            row.connect('activated', () => {
+                try {
+                    const {settings: profileSettings} = resolveDesktopProfile(profile, this.dir);
+                    const sections = new Adw.PreferencesPage();
+                    const choices = new Adw.PreferencesGroup();
+                    const addPage = contents => {
+                        const section = new Adw.ActionRow({title: contents.title, activatable: true, use_markup: false});
+                        section.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
+                        const subpage = desktopSettingsPage(contents.title, contents);
+                        section.connect('activated', () => window.push_subpage(subpage));
+                        choices.add(section);
+                    };
+                    const translate = this.gettext.bind(this);
+                    if (isDock)
+                        addDockPreferences(addPage, profileSettings(), translate);
+                    else
+                        addControlCenterPreferences(addPage, window, profileSettings, translate);
+                    sections.add(choices);
+                    window.push_subpage(desktopSettingsPage(profile.label, sections));
+                } catch (error) {
+                    row.subtitle = error.message;
+                }
+            });
+            refresh();
+            row.add_suffix(importButton);
+            group.add(row);
+        }
+        center.add(centerProfile);
+        refreshHandoff();
+        center.add(handoff);
+        page.add(center);
         const colour = new Adw.PreferencesGroup({title: 'Top Bar Colour'});
         colour.add(switchRow(settings, 'top-bar-color', 'Colour the top bar',
             'Turn off to let your theme or another extension style the bar'));
@@ -1560,20 +1710,23 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         controlledByBlur(settings, window, [colour]);
         page.add(colour);
         const clock = new Adw.PreferencesGroup({title: 'Top Bar Clock'});
-        clock.add(choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
+        const clockPosition = choiceRow(settings, 'top-bar-clock', 'Clock in the top bar',
             'An extra clock at the left or right end of the bar. Click it to open the calendar', [
                 ['off', 'Off'],
                 ['left', 'Left'],
                 ['right', 'Right'],
-            ]));
-        clock.add(barClockShowsRow(settings));
-        clock.add(switchRow(settings, 'keep-gnome-clock', 'Keep GNOME’s clock',
-            'Keep GNOME’s clock and calendar in the top bar, out from under the island; Notchfolk’s extra bar clock is suppressed while this is on'));
+            ]);
+        const clockFormat = barClockShowsRow(settings);
+        const nativeClock = switchRow(settings, 'keep-gnome-clock', 'Keep GNOME’s clock',
+            'Keep GNOME’s clock and calendar in the top bar, out from under the island; Notchfolk’s extra bar clock is suppressed while this is on');
+        for (const row of [clockPosition, clockFormat, nativeClock]) {
+            settings.bind('desktop-control-center', row, 'visible',
+                Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+            clock.add(row);
+        }
         clock.add(switchRow(settings, 'island-clock-with-bar', 'Keep the island’s clock too',
-            'Turn off for the time only once, in the top bar, while GNOME’s kept clock or Notchfolk’s bar clock is shown'));
+            'Hide the island’s clock when the top bar already displays one'));
         page.add(clock);
-        const dock = new Adw.PreferencesGroup({title: 'Dock'});
-        const dockOn = switchRow(settings, 'dock', 'Notchfolk’s dock', DOCK_ABOUT);
         const dockLook = choiceRow(settings, 'dock-look', 'Look', 'Black, glass that blurs what is behind it, or a colour of your own', [
             ['black', 'Black'],
             ['glass', 'Glass'],
@@ -1596,15 +1749,19 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 ['always', 'Always'],
             ]);
         const trash = switchRow(settings, 'dock-trash', 'Trash', 'At the end of the dock: a click opens it');
-        for (const row of [dockOn, dockLook, dockGlass, dockColor, dockOpacity, magnify, dockAutoHide, trash])
-            dock.add(row);
+        const packagedDock = Boolean(resolveDesktopProfile(DESKTOP_PROFILES.dock, this.dir));
+        for (const row of [dockLook, dockGlass, dockColor, dockOpacity, magnify, dockAutoHide, trash]) {
+            if (!packagedDock)
+                dock.add(row);
+        }
         controlledByBlur(settings, window, [dockLook, dockGlass, dockColor, dockOpacity], 'dock');
         const ownColour = () => {
             dockColor.visible = dockOpacity.visible = settings.get_string('dock-look') === 'color';
         };
         const lookChanged = settings.connect('changed::dock-look', ownColour);
         const sync = () => {
-            dockOn.subtitle = settings.get_string('dock-blocked') ? DOCK_BLOCKED : DOCK_ABOUT;
+            if (!packagedDock)
+                dockOn.subtitle = settings.get_string('dock-blocked') ? DOCK_BLOCKED : DOCK_ABOUT;
             magnify.sensitive = dockAutoHide.sensitive = settings.get_boolean('dock');
         };
         const changed = ['dock', 'dock-blocked'].map(key => settings.connect(`changed::${key}`, sync));
@@ -3112,6 +3269,12 @@ function useTwelveHour(settings, gnome = null) {
     if (format !== 'system')
         return format === '12h';
     return (gnome ?? new Gio.Settings({schema_id: 'org.gnome.desktop.interface'})).get_string('clock-format') === '12h';
+}
+
+function desktopSettingsPage(title, content) {
+    const view = new Adw.ToolbarView({content});
+    view.add_top_bar(new Adw.HeaderBar());
+    return new Adw.NavigationPage({title, child: view});
 }
 
 /** A dialog to search GNOME's list of cities; `onPick` gets the one chosen. */

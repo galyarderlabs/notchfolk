@@ -61,7 +61,7 @@ const WINDOW_SETTLE_MS = 400;
 // the island's page to open: 'clipboard', 'calendar', or null for its usual one).
 export class TopBar extends Signals.EventEmitter {
     /** Hides the clock at once; Super+V comes to Notchfolk, which opens what Settings say. */
-    constructor(settings) {
+    constructor(settings, controlCenterClock = false) {
         super();
         this._settings = settings;
         /** Every declaration Notchfolk has put in the bar's style, normalized: to tell them from another's. */
@@ -69,6 +69,7 @@ export class TopBar extends Signals.EventEmitter {
         this._toggle = () => this._onToggle();
         this._dateMenu = Main.panel.statusArea.dateMenu;
         this._keepClock = settings.get_boolean('keep-gnome-clock');
+        this._controlCenterClock = controlCenterClock;
         this._clockFocus = this._dateMenu.can_focus;
         this._clockShown = false;
         this._closeLater = 0;
@@ -86,6 +87,10 @@ export class TopBar extends Signals.EventEmitter {
         // Another extension may move GNOME's clock to the bar's left or right (#62): it is then that extension's,
         // shown where it put it, and the island's room in the centre is kept by a spacer of NotchFolk's instead.
         this._clockParentSet = this._dateMenu.container.connect('parent-set', () => this._onClockMoved());
+        this._clockModeChanged = Main.sessionMode.connect('updated', () => {
+            this._syncKeptClock();
+            this._syncBarClock();
+        });
 
         this._settingsChanged = [
             ...['top-bar-style', 'top-bar-opacity', 'top-bar-color', 'top-bar-tone', 'island-theme'].map(key => settings.connect(`changed::${key}`, () => {
@@ -469,6 +474,8 @@ export class TopBar extends Signals.EventEmitter {
 
     /** Whether the active bar-clock role shows in the bar now. */
     get barClockShown() {
+        if (this._controlCenterClock)
+            return true;
         return barClockVisible({
             keepGnomeClock: this._keepClock,
             gnomeClockShown: this._dateMenuShown,
@@ -561,7 +568,7 @@ export class TopBar extends Signals.EventEmitter {
         try {
             const box = this._dateMenu.container;
             const action = keptClockAction({
-                keepGnomeClock: this._keepClock,
+                keepGnomeClock: this._keepClock && !this._controlCenterClock && !Main.sessionMode?.isLocked,
                 clockShown: this._clockShown,
                 parent: box?.get_parent() ?? null,
                 centerBox: Main.panel._centerBox,
@@ -577,6 +584,14 @@ export class TopBar extends Signals.EventEmitter {
         } finally {
             this._syncingKeptClock = false;
         }
+    }
+
+    setControlCenterClock(active) {
+        if (this._controlCenterClock === active)
+            return;
+        this._controlCenterClock = active;
+        this._syncKeptClock();
+        this._syncBarClock();
     }
 
     _moveAside() {
@@ -653,7 +668,8 @@ export class TopBar extends Signals.EventEmitter {
      * `again`: made anew, in its new place. */
     _syncBarClock({again = false} = {}) {
         const side = this._settings.get_string('top-bar-clock');
-        const wanted = notchfolkBarClockWanted({
+        const wanted = Main.sessionMode.isPrimary && !Main.sessionMode.isLocked &&
+            !this._controlCenterClock && notchfolkBarClockWanted({
             side,
             clockShown: this._clockShown,
             keepGnomeClock: this._keepClock,
@@ -900,6 +916,7 @@ export class TopBar extends Signals.EventEmitter {
         if (this._clockParentSet)
             this._dateMenu.container.disconnect(this._clockParentSet);
         this._clockParentSet = 0;
+        Main.sessionMode.disconnect(this._clockModeChanged);
         if (this._closeLater)
             global.compositor.get_laters().remove(this._closeLater);
         this._closeLater = 0;

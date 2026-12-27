@@ -19,14 +19,15 @@ function key(name) {
     return match[0];
 }
 
-test('Task 7 settings are additive and the new-item master is off', () => {
-    assert.match(key('top-bar-items'), /<default>false<\/default>/);
-    for (const name of ['top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces', 'top-bar-assistant',
-        'island-clock-with-bar'])
+test('fresh installs show the branded top bar and keep one clock', () => {
+    for (const name of ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-assistant', 'desktop-control-center'])
         assert.match(key(name), /<default>true<\/default>/);
+    for (const name of ['top-bar-window', 'top-bar-workspaces', 'island-clock-with-bar', 'compact-top-bar'])
+        assert.match(key(name), /<default>false<\/default>/);
+    assert.match(key('top-bar-logo-preset'), /<default>'notchfolk'<\/default>/);
     assert.match(key('top-bar-tone'), /<choice value="dark"\/>/);
     assert.match(key('top-bar-tone'), /<choice value="light"\/>/);
-    assert.match(key('top-bar-tone'), /<default>'dark'<\/default>/);
+    assert.match(key('top-bar-tone'), /<default>'light'<\/default>/);
 });
 
 test('every new setting has one reviewed row and the item switches follow their master', () => {
@@ -52,15 +53,15 @@ test('bar items implement the native menus, overflow, and Notchfolk identifiers'
     assert.ok(source.includes('refresh()'));
     assert.ok(source.includes('this._skins.forEach(skin => skin.refresh())'));
     assert.ok(!source.includes('isle-'), 'upstream identifiers are adapted to Notchfolk');
-    for (const label of ['Settings', 'Lock', 'Suspend', 'Restart', 'Power Off', 'Minimize', 'Maximize',
-        'Tile Left', 'Tile Right', 'Move to Workspace', 'Close', 'New Window', 'Quit'])
+    for (const label of ['About My System', 'App Grid', 'System Monitor', 'Terminal', 'Extensions', 'Sleep',
+        'Restart', 'Shut Down', 'Lock Screen', 'Log Out', 'Minimize', 'Maximize',
+        'Tile Left', 'Tile Right', 'Move to Workspace', 'Close Window', 'Quit'])
         assert.ok(source.includes(label), `${label} is available`);
 });
 
 test('the controller and top bar wire items, tone, clock suppression, and cleanup', () => {
     assert.ok(controller.includes("import {BarItems} from './barItems.js'"));
     assert.ok(controller.includes('new BarItems(this._settings, this._topBar, this)'));
-    assert.ok(controller.includes("this._barItems.connect('settings-requested'"));
     assert.ok(controller.includes("this._barItems.connect('assistant-requested'"));
     assert.ok(controller.includes("this._topBar.connect('clock-changed'"));
     assert.ok(controller.includes("'island-clock-with-bar'"));
@@ -78,7 +79,7 @@ test('the controller and top bar wire items, tone, clock suppression, and cleanu
 
 test('bar items and their menus have local styling', () => {
     const css = read('stylesheet.css');
-    for (const selector of ['.notchfolk-bar-item', '.notchfolk-bar-pill', '.notchfolk-bar-app',
+    for (const selector of ['.notchfolk-bar-item',
         '.notchfolk-bar-window', '.notchfolk-bar-more', '.notchfolk-bar-dots', '.notchfolk-bar-dot',
         '.notchfolk-bar-line', '.notchfolk-bar-menu'])
         assert.ok(css.includes(selector), `${selector} is styled`);
@@ -181,4 +182,134 @@ test('Activities recently hidden by another extension are not forced visible', (
     actor.hide();
     bar._restoreActivities();
     assert.equal(actor.visible, false);
+});
+
+test('focused app menu lists task windows and keeps actions tied to the app shown', () => {
+    const actions = [];
+    const entries = [];
+    const window = {
+        get_title: () => 'Current window',
+        can_close: () => true,
+        delete: timestamp => actions.push(['close', timestamp]),
+    };
+    const alternate = {get_title: () => 'Second window'};
+    const hidden = {skip_taskbar: true};
+    let windows = [window, alternate, hidden];
+    const app = {
+        get_windows: () => windows,
+        get_name: () => 'Editor',
+        request_quit: () => actions.push('quit editor'),
+    };
+    const {_fillAppMenu} = runInNewContext(`({${activityMethod('_fillAppMenu')}})`, {
+        Main: {activateWindow: target => actions.push(['activate', target])},
+        PopupMenu: {PopupSeparatorMenuItem: class {}},
+        global: {get_current_time: () => 42},
+    });
+    const menu = {
+        removeAll: () => { entries.length = 0; },
+        addMenuItem: () => {},
+    };
+    const bar = {
+        _app: app,
+        _window: window,
+        _item: (_menu, label, activate) => {
+            entries.push({label, activate});
+            return {setSensitive: () => {}};
+        },
+    };
+    _fillAppMenu.call(bar, menu);
+    assert.deepEqual(entries.map(entry => entry.label),
+        ['Current window', 'Second window', 'Close Window', 'Quit Editor']);
+    bar._app = null;
+    bar._window = alternate;
+    entries[1].activate();
+    entries[2].activate();
+    entries[3].activate();
+    assert.deepEqual(actions, [['activate', alternate], ['close', 42], 'quit editor']);
+    windows = [];
+    entries[1].activate();
+    entries[2].activate();
+    assert.equal(actions.length, 3);
+});
+
+test('the focused app and assistant stay together outside the system divider', () => {
+    const app = {};
+    const battery = {};
+    const assistant = {};
+    const wifi = {};
+    const quickSettings = {};
+    const clock = {};
+    const divider = {};
+    const other = {};
+    const more = {};
+    const children = [divider, battery, wifi, app, other, quickSettings, clock, assistant, more];
+    const right = {
+        get_children: () => [...children],
+        get_child_at_index: index => children[index],
+        set_child_at_index: (actor, index) => {
+            children.splice(children.indexOf(actor), 1);
+            children.splice(index, 0, actor);
+        },
+    };
+    const {_place} = runInNewContext(`({${activityMethod('_place')}})`, {
+        Main: {panel: {_rightBox: right, statusArea: {
+            'notchfolk-macos-control-center-battery': {container: battery},
+            quickSettings: {container: quickSettings},
+        }}},
+    });
+    const bar = {
+        _items: {
+            app: {container: app},
+            assistant: {container: assistant},
+            separator: {container: divider},
+            more: {container: more},
+        },
+        _others: () => [other],
+    };
+    _place.call(bar);
+    assert.deepEqual(children, [more, battery, wifi, other, app, assistant, divider, quickSettings, clock]);
+    // The Control Center can move its indicators to the end after a panel item changes.
+    for (const indicator of [battery, wifi, quickSettings, clock])
+        right.set_child_at_index(indicator, children.length - 1);
+    children.pop();
+    _place.call(bar);
+    assert.deepEqual(children, [more, other, app, assistant, divider, battery, wifi, quickSettings]);
+});
+
+test('the island header offers Assistant when the bar button is unavailable', () => {
+    const source = read('src/expanded.js');
+    const methods = ['set voiceEnabled', 'set assistantInBar', '_syncAssistantButton']
+        .map(name => source.match(new RegExp(`    ${name}\\([^\\n]*\\n[\\s\\S]*?\\n    \\}`))[0]);
+    const barSource = read('src/barItems.js');
+    const getter = barSource.match(/    get assistantShown\(\) \{[\s\S]*?\n    \}/)[0];
+    const bar = runInNewContext(`({${getter}, _items: {}})`);
+    const header = runInNewContext(`({${methods.join(',')}})`);
+    let resized = 0;
+    header._micButton = {visible: true};
+    header._syncWidth = () => resized++;
+    header.voiceEnabled = true;
+    header.assistantInBar = bar.assistantShown;
+    assert.equal(header._micButton.visible, true);
+
+    bar._items.assistant = {mapped: true};
+    header.assistantInBar = bar.assistantShown;
+    assert.equal(header._micButton.visible, false);
+
+    bar._items.assistant.mapped = false;
+    header.assistantInBar = bar.assistantShown;
+    assert.equal(header._micButton.visible, true);
+    header.voiceEnabled = false;
+    header.assistantInBar = false;
+    assert.equal(header._micButton.visible, false);
+    assert.equal(resized, 3);
+});
+
+test('the Control Center corner clock stays outside the panel overflow menu', () => {
+    const clock = {has_style_class_name: name => name === 'cc-panel-clock-label'};
+    const thirdParty = {};
+    const {_others} = runInNewContext(`({${activityMethod('_others')}})`, {
+        Main: {panel: {statusArea: {}, _rightBox: {get_children: () => [thirdParty, clock]}}},
+        GNOME_ROLES: [],
+    });
+    assert.deepEqual(_others(), [thirdParty]);
 });

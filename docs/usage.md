@@ -348,6 +348,32 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
   and the switch for asking GitHub once a day), help, a bug report to copy
   (`notchfolkd --report`), and resetting every setting.
 
+### Top Bar, Dock and Control Center
+
+Notchfolk enables its top bar items, dock and Control Center on a new installation.
+The left side shows the Notchfolk logo and the name of the focused application
+when no Global Menu extension already shows it. On the right, the focused
+app icon opens its windows and sits beside Assistant sparkle before the divider.
+The dock uses the reference dimensions, magnification, glass and intellihide.
+Control Center uses GNOME theme icons and shows a 24-hour clock at the right edge.
+With this Control Center enabled, it owns the corner clock. Native clock
+placement controls are hidden. System indicators and the clock stay after the divider.
+**Bar & Dock → Dock → Show dock** controls the dock. Open **Dock settings**
+or **Control Center settings** for their options inside Notchfolk Settings.
+The **Logo Menu** and **Top Bar Items** groups are on the same page.
+
+If you already have GlideDock version 3 or macOS Control Center version 10,
+**Import…** copies your settings and any Control Center icon files to
+`$XDG_DATA_HOME/notchfolk/desktop-profiles` (normally
+`~/.local/share/notchfolk/desktop-profiles`). Notchfolk runs its bundled Dock
+and Control Center with those settings and keeps them separate from the old
+extensions' settings.
+
+If a competing desktop extension is active, **Replace old desktop extensions**
+appears under **Control Center**. It switches to Notchfolk and restores the
+previous enabled extensions if the replacement fails. On Wayland, log out
+and back in after installing or updating Notchfolk so the Shell loads the new code.
+
 ## Troubleshooting
 
 **The island does not appear after installing.** Log out and back in (on

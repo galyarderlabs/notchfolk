@@ -12,6 +12,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Controller} from './src/controller.js';
+import {DesktopIntegrations} from './src/desktopIntegrations.js';
+import {migrateDockSwitch} from './src/desktopProfiles.js';
 import {setMotionTime} from './src/motion.js';
 import {DISPLAY_KEYS, TAB_KEYS, applyZoom, wantedZoom} from './src/textSize.js';
 import {releaseIconTheme, setIconDir} from './src/widgets.js';
@@ -26,6 +28,7 @@ export default class NotchfolkExtension extends Extension {
     enable() {
         setIconDir(this.dir.get_child('icons'));
         this._settings = this.getSettings();
+        migrateDockSwitch(this._settings);
         this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         const motion = () => setMotionTime(this._settings.get_int('island-motion-ms'));
         motion();
@@ -56,14 +59,18 @@ export default class NotchfolkExtension extends Extension {
             ...TAB_KEYS.map(key => [this._settings, this._settings.connect(`changed::${key}`, resize)]),
             ...DISPLAY_KEYS.map(key => [this._settings, this._settings.connect(`changed::${key}`, resize)]),
         ];
+        this._desktopIntegrations = new DesktopIntegrations(this);
     }
 
     /** Takes the island down; GNOME also calls this when the screen locks, and takes the stylesheet off after. */
     disable() {
-        this._resizers.forEach(([source, id]) => source.disconnect(id));
+        this._resizers?.forEach(([source, id]) => source.disconnect(id));
+        this._resizers = null;
         if (this._rebuild)
             GLib.Source.remove(this._rebuild);
         this._rebuild = 0;
+        this._desktopIntegrations?.destroy();
+        this._desktopIntegrations = null;
         this._controller?.destroy();
         this._controller = null;
         // Turned off for good (not by GNOME at the lock screen): on again, a song playing then is new.

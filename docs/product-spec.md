@@ -525,7 +525,8 @@ name, and a red dot on Notifications while some are unseen. On the right a
 red "● 0:42" pill while the screen records (click to stop), a green "📞 1:15"
 pill during a call on any page but Call (click: the Call page), the privacy
 dots, the music bars, the assistant's sparkle, `[timer ring] Tue 20 Oct 12:26`, Quick Settings in
-standalone mode, and the gear. The first tab's pill, the gear's icon and the pages' contents share the same 20 px edges; every tab is 26 px
+standalone mode, and the gear. The header's sparkle is hidden whenever the top bar shows its own Assistant button.
+The first tab's pill, the gear's icon and the pages' contents share the same 20 px edges; every tab is 26 px
 tall, 3 px from the band's top and bottom, the open one's name on the clock's line. When the tabs and
 the status together need more than 600, the island grows to fit them, by the same amount on both
 sides so it stays centred. Room for the timer ring and music bars is reserved while they are away,

@@ -26,10 +26,22 @@
       <summary>Blur pill with Blur My Shell</summary>
       <description>Use Blur My Shell's Popups pipeline for eligible Glass and Clear Glass pills when it accepts them. Crystal and followed looks stay drawn by Notchfolk.</description>
     </key>
-    <key name="dock" type="b">
+    <key name="desktop-glide-dock" type="b">
       <default>false</default>
+      <summary>Previous dock switch, migrated to dock on startup</summary>
+    </key>
+    <key name="desktop-control-center" type="b">
+      <default>true</default>
+      <summary>Show Notchfolk’s Control Center</summary>
+    </key>
+    <key name="desktop-imported-handoff" type="b">
+      <default>false</default>
+      <summary>Switch the desktop to the imported profiles once</summary>
+    </key>
+    <key name="dock" type="b">
+      <default>true</default>
       <summary>Notchfolk's dock</summary>
-      <description>GNOME's own dash (favourites, running apps, Show Apps, their order and menus) shown on the desktop in a rounded shape at the bottom of the main display. Another extension's dock is disabled only after confirmation and restored afterwards.</description>
+      <description>Show the desktop dock with favourites, running apps, magnification and automatic hiding.</description>
     </key>
     <key name="dock-look" type="s">
       <choices>
@@ -223,32 +235,49 @@
         <choice value="dark"/>
         <choice value="light"/>
       </choices>
-      <default>'dark'</default>
+      <default>'light'</default>
       <summary>Whether the top bar is black or white at its opacity</summary>
       <description>Dark means a black bar with white text. Light means a white bar with dark text from 35% opacity upward and wallpaper-dependent text below it. The island keeps its own look; overview and black-beside-window exceptions still apply.</description>
     </key>
     <key name="top-bar-items" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Notchfolk's items in the top bar</summary>
       <description>Adds the Notchfolk menu, focused app, Window menu, workspace dots, and assistant sparkle. Each item has its own switch below this master. Existing clock and colour settings are independent.</description>
     </key>
     <key name="top-bar-menu" type="b">
       <default>true</default>
-      <summary>Notchfolk menu in the top bar</summary>
-      <description>Settings, Lock, Suspend, Restart, and Power Off.</description>
+      <summary>Logo Menu in the top bar</summary>
+      <description>System shortcuts and session actions.</description>
+    </key>
+    <key name="top-bar-logo-custom" type="b">
+      <default>false</default>
+      <summary>Use a custom image for Logo Menu</summary>
+    </key>
+    <key name="top-bar-logo-path" type="s">
+      <default>''</default>
+      <summary>Path to the custom Logo Menu image</summary>
+    </key>
+    <key name="top-bar-logo-preset" type="s">
+      <default>'notchfolk'</default>
+      <summary>Selected Logo Menu preset</summary>
+    </key>
+    <key name="top-bar-logo-size" type="i">
+      <range min="12" max="48"/>
+      <default>28</default>
+      <summary>Logo Menu icon size in pixels</summary>
     </key>
     <key name="top-bar-app" type="b">
       <default>true</default>
       <summary>Focused app in the top bar</summary>
-      <description>The focused app's name, with New Window and Quit actions.</description>
+      <description>The focused app icon opens its windows, with Close Window and Quit actions.</description>
     </key>
     <key name="top-bar-window" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Window menu in the top bar</summary>
       <description>Minimize, Maximize, Tile, Move to Workspace, and Close for the focused window.</description>
     </key>
     <key name="top-bar-workspaces" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Workspace dots in the top bar</summary>
       <description>Click or scroll through workspaces. GNOME's workspace button is hidden only while these dots replace it.</description>
     </key>
@@ -258,7 +287,7 @@
       <description>Opens Notchfolk's assistant from the top bar.</description>
     </key>
     <key name="island-clock-with-bar" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>The island's clock beside the top bar's</summary>
       <description>Off, the closed island suppresses its duplicate clock while Notchfolk's bar clock is visible, or while keep-gnome-clock is on and GNOME's kept clock is visible. The island clock returns whenever that bar-clock role is absent.</description>
     </key>
@@ -268,12 +297,12 @@
       <description>With a see-through or grey top bar: while an app's window reaches the bar (maximized, tiled to the top or moved up there), the bar turns black, so the wallpaper doesn't show above it. The island stays where it is.</description>
     </key>
     <key name="top-bar-dark-text" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Dark top bar text on a light wallpaper</summary>
       <description>With a see-through top bar, turn its text and one-colour icons dark while the wallpaper behind them is light. Brightness is read from the local wallpaper picture when it changes, never from the screen. Not in the overview, and restored when Notchfolk is disabled.</description>
     </key>
     <key name="compact-top-bar" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Compact top bar</summary>
       <description>Smaller text and spacing in the top bar; with the island below the bar, a slimmer bar too.</description>
     </key>

@@ -166,7 +166,7 @@ cp -a "$stage/." "%{buildroot}/"
 /usr/lib/systemd/user/notchfolk-mcp.service
 /usr/bin/notchfolk-charge-limit
 /usr/share/gnome-shell/extensions/$UUID
-/usr/share/glib-2.0/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml
+/usr/share/glib-2.0/schemas/org.gnome.shell.extensions.notchfolk*.gschema.xml
 /usr/share/dbus-1/services/io.galyarderlabs.notchfolk.Daemon.service
 /usr/share/dbus-1/services/io.galyarderlabs.notchfolk.ShelfWindow.service
 /usr/lib/systemd/user/notchfolkd.service

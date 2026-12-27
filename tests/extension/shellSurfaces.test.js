@@ -39,8 +39,9 @@ test('overview blur is cached, opt-in, yielded to BMS, and destroyed', () => {
     assert.ok(!overview.includes('after-paint'));
     assert.ok(!overview.includes('new-frame'));
     const schema = read('schemas/org.gnome.shell.extensions.notchfolk.gschema.xml');
-    for (const key of ['blur-my-shell', 'follow-blur-my-shell', 'overview-blur', 'top-bar-dark-text'])
+    for (const key of ['blur-my-shell', 'follow-blur-my-shell', 'overview-blur'])
         assert.match(schema, new RegExp(`<key name="${key}" type="b">\\s*<default>false</default>`));
+    assert.match(schema, /<key name="top-bar-dark-text" type="b">\s*<default>true<\/default>/);
 });
 
 test('the top bar yields its colour only while Blur My Shell is followed', () => {

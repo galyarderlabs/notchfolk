@@ -10,8 +10,12 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import {PACKAGE_VERSION} from 'resource:///org/gnome/shell/misc/config.js';
+import {PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 
 const SHELL_MAJOR = parseInt(PACKAGE_VERSION, 10);
+
+/** GNOME 51 changed popup menu animation flags into options. */
+export const NO_MENU_ANIMATION = SHELL_MAJOR >= 51 ? {animate: false} : PopupAnimation.NONE;
 
 /** GNOME 47 and later have an accent colour, which St's stylesheets read as -st-accent-color. */
 export const HAS_ACCENT = SHELL_MAJOR >= 47;
