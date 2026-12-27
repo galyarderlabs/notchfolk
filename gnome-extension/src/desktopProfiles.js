@@ -9,6 +9,8 @@ import {OTHER_DOCKS} from './dockRules.js';
 export const DESKTOP_PROFILES = {
     dock: {
         label: 'Dock',
+        directory: 'dock',
+        entry: 'lib/dock.js',
         legacy: 'glidedock@bquangthien25.github.io',
         version: 3,
         schema: 'org.gnome.shell.extensions.glidedock',
@@ -17,6 +19,8 @@ export const DESKTOP_PROFILES = {
     },
     controlCenter: {
         label: 'Control Center',
+        directory: 'control-center',
+        entry: 'controlCenter.js',
         legacy: 'macos-control-center@keyunge.dev',
         version: 10,
         schema: 'org.gnome.shell.extensions.macos-control-center',
@@ -100,15 +104,16 @@ export function profileSettings(dir, id) {
 
 /** Use Notchfolk's modules with imported settings and icon files when present. */
 export function resolveDesktopProfile(profile, extensionDir) {
-    const dir = extensionDir.get_child('desktop').get_child(profile.settingsPath);
-    if (!dir.get_child('metadata.json').query_exists(null))
+    const dir = extensionDir.get_child('desktop').get_child(profile.directory);
+    const entry = dir.resolve_relative_path(profile.entry);
+    if (!entry.query_exists(null))
         return null;
     if (hasProfile(profile)) {
         const imported = profileDir(profile);
-        return {dir, imported, settings: (id = profile.schema) => profileSettings(imported, id)};
+        return {dir, entry, imported, settings: (id = profile.schema) => profileSettings(imported, id)};
     }
     return {
-        dir,
+        dir, entry,
         settings: (id = profile.schema) => profileSettings(extensionDir,
             id.replace('org.gnome.shell.extensions.', 'org.gnome.shell.extensions.notchfolk.')),
     };

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// macOS Control Center — layout, backends and the arrange mode.
+// Notchfolk Control Center — layout, backends and the arrange mode.
 //
 // Layout tree (every node carries a style class for CSS targeting):
 //
@@ -120,7 +120,7 @@ import {
 } from './glassSurface.js';
 import {iconProps as namedIconProps, refreshIconTone, setIcon, setPanelIcon} from './icons.js';
 
-const LOG_PREFIX = '[macos-control-center]';
+const LOG_PREFIX = '[Notchfolk Control Center]';
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 const USER_THEME_SCHEMA = 'org.gnome.shell.extensions.user-theme';
 const _desktopInterfaceSettings = new Gio.Settings({schema_id: INTERFACE_SCHEMA});
@@ -1191,7 +1191,7 @@ class CCSliderRow extends St.BoxLayout {
                 'drag-end', () => this._holdThumb(false),
                 this);
         } catch (e) {
-            console.warn(`macos-control-center: no drag signals on the slider: ${e.message}`);
+            console.warn(`Notchfolk Control Center: no drag signals on the slider: ${e.message}`);
         }
     }
 

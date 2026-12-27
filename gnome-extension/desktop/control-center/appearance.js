@@ -64,7 +64,7 @@ export class AppearanceController {
 
     setDark(dark) {
         if (!this._interface?.settings_schema.has_key('color-scheme')) {
-            console.warn('[macos-control-center] GNOME color-scheme setting is unavailable');
+            console.warn('[Notchfolk Control Center] GNOME color-scheme setting is unavailable');
             return;
         }
 

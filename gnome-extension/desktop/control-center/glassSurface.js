@@ -29,7 +29,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-const LOG_PREFIX = '[macos-control-center/glass]';
+const LOG_PREFIX = '[notchfolk-control-center/glass]';
 
 /** Everything taken from ./lg, or null when it cannot be used. */
 let Lg = null;

@@ -16,8 +16,8 @@ import PangoCairo from 'gi://PangoCairo';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {addDockPreferences} from './desktop/glidedock/prefs.js';
-import {addControlCenterPreferences} from './desktop/macos-control-center/prefs.js';
+import {addDockPreferences} from './desktop/dock/prefs.js';
+import {addControlCenterPreferences} from './desktop/control-center/prefs.js';
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';

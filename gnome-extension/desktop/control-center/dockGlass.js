@@ -53,7 +53,7 @@ import {
     onGlassSettingsChanged,
 } from './glassSurface.js';
 
-const LOG_PREFIX = '[macos-control-center/dock]';
+const LOG_PREFIX = '[notchfolk-control-center/dock]';
 
 /** Room (px) the shader keeps around the glass for its edge effects. */
 const PADDING = 20;

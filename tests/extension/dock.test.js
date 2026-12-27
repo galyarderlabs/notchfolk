@@ -97,6 +97,18 @@ test('the controller refreshes and destroys the dock with a leaving-versus-reord
     assert.ok(controller.includes("global.settings.get_boolean('disable-user-extensions')"));
 });
 
+test('Notchfolk packages its desktop modules without standalone extension metadata', () => {
+    for (const [directory, entry] of [['dock', 'lib/dock.js'], ['control-center', 'controlCenter.js']]) {
+        const path = `desktop/${directory}`;
+        assert.ok(exists(`${path}/${entry}`));
+        assert.ok(exists(`${path}/prefs.js`));
+        assert.ok(exists(`${path}/LICENSE`));
+        assert.ok(!exists(`${path}/metadata.json`));
+    }
+    for (const legacy of ['glidedock', 'macos-control-center'])
+        assert.ok(!exists(`desktop/${legacy}`));
+});
+
 test('dock styling and the red Trash asset are packaged', () => {
     const css = read('stylesheet.css');
     for (const selector of ['.notchfolk-dock', '.notchfolk-dock-pale', '.notchfolk-dock-trash'])

@@ -51,7 +51,7 @@ export class DropZone {
 
         this._gjs = GLib.find_program_in_path('gjs');
         if (!this._gjs)
-            console.warn('GlideDock: gjs is not installed; dropping files on the dock will not work');
+            console.warn('Notchfolk Dock: gjs is not installed; dropping files on the dock will not work');
 
         const dnd = (global.backend ?? Meta.get_backend()).get_dnd();
         this._signals = [
@@ -157,7 +157,7 @@ export class DropZone {
                     this._stopHelper();
             });
         } catch (e) {
-            console.warn(`GlideDock: could not start the drop target: ${e.message}`);
+            console.warn(`Notchfolk Dock: could not start the drop target: ${e.message}`);
         }
     }
 

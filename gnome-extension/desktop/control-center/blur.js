@@ -26,7 +26,7 @@ import Shell from 'gi://Shell';
 import {glassAvailable, glassSetting} from './glassSurface.js';
 
 const EFFECT_NAME = 'cc-blur';
-const LOG_PREFIX = '[macos-control-center/blur]';
+const LOG_PREFIX = '[notchfolk-control-center/blur]';
 
 /** The GNOME Rounded Blur namespace when its typelib is installed, else null. */
 let Rounded = null;

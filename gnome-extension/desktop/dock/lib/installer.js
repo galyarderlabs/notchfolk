@@ -284,7 +284,7 @@ export class Installer {
                 Main.notify(_('Installation of %s was cancelled').format(fileName));
                 return;
             }
-            console.warn(`GlideDock: could not install ${path}: ${e.message}`);
+            console.warn(`Notchfolk Dock: could not install ${path}: ${e.message}`);
             Main.notify(_('Could not install %s').format(fileName), describeError(e, path));
         } finally {
             this._jobs = this._jobs.filter(other => other !== installing);

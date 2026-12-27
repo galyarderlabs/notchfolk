@@ -54,7 +54,7 @@ export class GlobalShortcut {
                 current.filter(value => value.toLowerCase() !== wanted));
             Gio.Settings.sync();
         } catch (e) {
-            console.warn(`[macos-control-center] could not free ${ALT_SPACE}: ${e.message}`);
+            console.warn(`[Notchfolk Control Center] could not free ${ALT_SPACE}: ${e.message}`);
         }
     }
 
@@ -71,7 +71,7 @@ export class GlobalShortcut {
                 saved.settings.reset(WM_KEY);
             Gio.Settings.sync();
         } catch (e) {
-            console.warn(`[macos-control-center] could not restore ${ALT_SPACE}: ${e.message}`);
+            console.warn(`[Notchfolk Control Center] could not restore ${ALT_SPACE}: ${e.message}`);
         }
     }
 
@@ -90,7 +90,7 @@ export class GlobalShortcut {
                         return GLib.SOURCE_REMOVE;
                     });
                 } else {
-                    console.warn(`[macos-control-center] ${this.#accelerator} is already in use; shortcut disabled`);
+                    console.warn(`[Notchfolk Control Center] ${this.#accelerator} is already in use; shortcut disabled`);
                 }
                 return;
             }
@@ -104,7 +104,7 @@ export class GlobalShortcut {
                         this.#activate?.();
                 });
         } catch (e) {
-            console.warn(`[macos-control-center] could not grab ${this.#accelerator}: ${e.message}`);
+            console.warn(`[Notchfolk Control Center] could not grab ${this.#accelerator}: ${e.message}`);
         }
     }
 
@@ -123,7 +123,7 @@ export class GlobalShortcut {
                 Main.wm.allowKeybinding(
                     Meta.external_binding_name_for_action(this.#action), Shell.ActionMode.NONE);
             } catch (e) {
-                console.warn(`[macos-control-center] could not release ${this.#accelerator}: ${e.message}`);
+                console.warn(`[Notchfolk Control Center] could not release ${this.#accelerator}: ${e.message}`);
             }
             this.#action = Meta.KeyBindingAction.NONE;
         }

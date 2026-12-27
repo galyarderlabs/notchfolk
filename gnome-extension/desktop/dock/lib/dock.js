@@ -455,7 +455,7 @@ export class Dock {
             this._syncBlur();
         } catch (e) {
             // Leave the dock merely translucent if this shell cannot do it.
-            console.warn(`GlideDock: blur is unavailable: ${e.message}`);
+            console.warn(`Notchfolk Dock: blur is unavailable: ${e.message}`);
             this._destroyBlur();
         }
     }
@@ -764,7 +764,7 @@ export class Dock {
                 this._appGridIdleId = 0;
                 Main.overview.showApps();
                 if (!Main.overview.visible) {
-                    console.warn('GlideDock: the app grid did not open' +
+                    console.warn('Notchfolk Dock: the app grid did not open' +
                         `${global.display.is_grabbed() ? '; input is grabbed by something else' : ''}`);
                 }
                 return GLib.SOURCE_REMOVE;
@@ -1305,7 +1305,7 @@ export class Dock {
                 getRect: () => this._dropRect(),
                 onChanged: () => this._onDropChanged(),
                 onDrop: paths => this._installer?.installFiles(paths).catch(e =>
-                    console.warn(`GlideDock: install failed: ${e.message}`)),
+                    console.warn(`Notchfolk Dock: install failed: ${e.message}`)),
             });
         } else {
             this._dropZone.destroy();

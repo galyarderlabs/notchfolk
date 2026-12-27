@@ -1,7 +1,9 @@
-# Desktop profiles shipped by Notchfolk
+# Notchfolk desktop modules
 
-The GlideDock v3 snapshot follows upstream at commit 609ef45 and includes the local symmetric backdrop patch. GlideDock uses GPL-2.0-or-later. Source and license are in the glidedock directory.
+[Notchfolk Dock](dock/) is based on [GlideDock v3](https://github.com/bquangthien25-hub/GlideDock) at commit `609ef45`, with the local symmetric backdrop patch. See the [Dock license](dock/LICENSE).
 
-The Control Center v10 snapshot is based on the macos-control-center@keyunge.dev package used for the desktop integration, with the local dock glass, panel clock and transfer-file fixes. Source files retain their SPDX identifiers. The package is distributed under GPL-2.0-or-later. The MIT notice for the Liquid Glass renderer and shaders is in macos-control-center/lg/LICENSE.
+[Notchfolk Control Center](control-center/) is based on [macOS Control Center v10](https://github.com/keyunge/macos-cc), with the local dock glass, panel clock and transfer-file fixes. The [package license](control-center/LICENSE) and [Liquid Glass MIT license](control-center/lg/LICENSE) cover the bundled source and renderer. Source files retain their SPDX identifiers.
+
+The original extension UUIDs identify sources for settings import. The existing schema IDs, settings paths and theme selectors preserve compatibility with installed profiles.
 
 Fresh installations use GNOME theme icons for Control Center. The original SF Symbols and other third-party image files are kept with local imports. Local profiles also retain the user's themes, wallpaper settings and icon choices. The bundled schemas use the reference dock dimensions, glass values and panel clock format.

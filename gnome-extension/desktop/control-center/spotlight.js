@@ -63,7 +63,7 @@ import {
     screenRect,
 } from './glassSurface.js';
 
-const LOG_PREFIX = '[macos-control-center/spotlight]';
+const LOG_PREFIX = '[notchfolk-control-center/spotlight]';
 
 // Neutral glass. Contrast follows each backdrop; keep its colour and saturation.
 const SPOTLIGHT_GLASS = {

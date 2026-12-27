@@ -227,7 +227,7 @@ export class GlassRenderer {
         const rTintG = new Array(MAX_GLASS_REGIONS).fill(1.0);
         const rTintB = new Array(MAX_GLASS_REGIONS).fill(1.0);
         const rBaseStrength = new Array(MAX_GLASS_REGIONS).fill(0.0);
-        // macos-control-center: a corner radius per region (0 = the surface's).
+        // Notchfolk Control Center: a corner radius per region (0 = the surface's).
         const rRadius = new Array(MAX_GLASS_REGIONS).fill(0.0);
         clamped.forEach((region, i) => {
             rx[i] = region.x;

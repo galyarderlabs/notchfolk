@@ -145,7 +145,7 @@ export async function installAppImage(sourcePath, {
             } catch (e) {
                 if (cancellable?.is_cancelled())
                     throw e;
-                console.warn(`GlideDock: could not read ${target.get_path()}: ${e.message}`);
+                console.warn(`Notchfolk Dock: could not read ${target.get_path()}: ${e.message}`);
                 id ??= launcherId(target.get_basename());
             }
 
@@ -171,7 +171,7 @@ export async function installAppImage(sourcePath, {
                 throw new InstallError('cancelled');
         } catch (e) {
             await rollBack().catch(err =>
-                console.warn(`GlideDock: could not put back ${sourcePath}: ${err.message}`));
+                console.warn(`Notchfolk Dock: could not put back ${sourcePath}: ${err.message}`));
             throw e;
         }
 
@@ -204,7 +204,7 @@ export async function installAppImage(sourcePath, {
                 await old.trash_async(PRIORITY, cancellable);
             } catch (e) {
                 if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
-                    console.warn(`GlideDock: could not move ${old.get_path()} to the trash: ${e.message}`);
+                    console.warn(`Notchfolk Dock: could not move ${old.get_path()} to the trash: ${e.message}`);
             }
         }
 

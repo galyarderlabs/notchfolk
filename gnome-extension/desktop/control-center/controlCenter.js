@@ -354,7 +354,7 @@ export class ControlCenter {
         try {
             setGlassSettings(this.getSettings('org.gnome.shell.extensions.macos-control-center.glass'));
         } catch (e) {
-            console.warn(`macos-control-center: the glass settings are not available: ${e.message}`);
+            console.warn(`Notchfolk Control Center: the glass settings are not available: ${e.message}`);
         }
 
         // Register global shortcuts before constructing the panel and Spotlight;
@@ -476,7 +476,7 @@ export class ControlCenter {
                         this.#shortcutSettings.get_string('control-center-shortcut'))),
             ];
         } catch (e) {
-            console.warn(`macos-control-center: configurable shortcuts are unavailable: ${e.message}`);
+            console.warn(`Notchfolk Control Center: configurable shortcuts are unavailable: ${e.message}`);
             this.#clearShortcuts();
         }
     }
@@ -520,7 +520,7 @@ export class ControlCenter {
                     this.#spotlight.toggle();
                 }
             } catch (e) {
-                console.error(`macos-control-center: Spotlight failed to start: ${e.message}`);
+                console.error(`Notchfolk Control Center: Spotlight failed to start: ${e.message}`);
                 this.#spotlight = null;
                 this.#pendingSpotlightToggle = false;
             }
@@ -531,7 +531,7 @@ export class ControlCenter {
                 this.#docks = new DockWatcher(this.path);
                 this.#docks.start();
             } catch (e) {
-                console.error(`macos-control-center: dock glass failed to start: ${e.message}`);
+                console.error(`Notchfolk Control Center: dock glass failed to start: ${e.message}`);
                 this.#docks = null;
             }
 
@@ -838,7 +838,7 @@ export class ControlCenter {
 
             settings.set_strv('disabled-extra-menus', [...disabled].sort());
         } catch (e) {
-            console.warn(`macos-control-center: could not opt Wi-Fi and battery menus out of Liquid Glass: ${e.message}`);
+            console.warn(`Notchfolk Control Center: could not opt Wi-Fi and battery menus out of Liquid Glass: ${e.message}`);
         }
     }
 
@@ -1005,7 +1005,7 @@ export class ControlCenter {
         this.#clockDisplay = dateMenu?._clockDisplay ?? null;
 
         if (!this.#clockDisplay) {
-            console.warn('macos-control-center: could not find GNOME panel clock label');
+            console.warn('Notchfolk Control Center: could not find GNOME panel clock label');
             return;
         }
 

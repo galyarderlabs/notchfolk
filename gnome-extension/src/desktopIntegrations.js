@@ -159,9 +159,9 @@ export class DesktopIntegrations {
             return;
         entry.loading = true;
         const {profile, name} = entry;
-        const {dir, imported, settings} = resolveDesktopProfile(profile, this._extension.dir);
+        const {dir, entry: moduleFile, imported, settings} = resolveDesktopProfile(profile, this._extension.dir);
         try {
-            const module = await import(dir.resolve_relative_path(name === 'dock' ? 'lib/dock.js' : 'extension.js').get_uri());
+            const module = await import(moduleFile.get_uri());
             // Settings or session mode may have changed while the module imported.
             if (!this._want(entry))
                 return;
