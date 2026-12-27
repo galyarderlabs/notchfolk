@@ -13,7 +13,7 @@ use futures_util::future::join_all;
 use log::{debug, warn};
 use serde::Serialize;
 use zbus::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 /// Each calendar service EDS has had, newest first.
 const FACTORIES: [&str; 2] = [
@@ -309,8 +309,8 @@ async fn flag(bus: &Connection, name: &str, path: &str, property: &str) -> zbus:
     let properties = Some("org.freedesktop.DBus.Properties");
     let reply =
         timed(bus.call_method(Some(name), path, properties, "Get", &(CALENDAR, property))).await?;
-    let value: OwnedValue = reply.body().deserialize()?;
-    Ok(bool::try_from(&*value)?)
+    let value: OwnedVariant = reply.body().deserialize()?;
+    bool::try_from(&*value)
 }
 
 /// The desktop's calendars a new event can go to, to choose from, by account and name: read only ones
@@ -412,7 +412,7 @@ async fn writable(bus: &Connection, target: &Target) -> bool {
 
 /// Every EDS source: its uid and its key file.
 async fn sources(bus: &Connection) -> zbus::Result<HashMap<String, String>> {
-    type Objects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
+    type Objects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedVariant>>>;
     let objects: Objects = bus
         .call_method(
             Some(SOURCES),
@@ -424,7 +424,7 @@ async fn sources(bus: &Connection) -> zbus::Result<HashMap<String, String>> {
         .await?
         .body()
         .deserialize()?;
-    let text = |value: Option<&OwnedValue>| {
+    let text = |value: Option<&OwnedVariant>| {
         value.and_then(|value| <&str>::try_from(&**value).ok().map(str::to_owned))
     };
     Ok(objects

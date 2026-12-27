@@ -13,7 +13,7 @@ use serde::Serialize;
 use zbus::fdo::PropertiesProxy;
 use zbus::names::InterfaceName;
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 /// One IPv4 network the computer is on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,8 +97,8 @@ pub async fn network_changed(lan: Lan) {
         zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
             .sender(NM)
-            .and_then(|rule| rule.member(member))
-            .map(|rule| rule.build())
+            .member(member)
+            .build()
     };
     let (Ok(states), Ok(properties)) = (rule("StateChanged"), rule("PropertiesChanged")) else {
         return std::future::pending().await;
@@ -318,8 +318,8 @@ async fn properties<'a>(
     path: &'a str,
 ) -> zbus::Result<PropertiesProxy<'a>> {
     PropertiesProxy::builder(bus)
-        .destination(NM)?
-        .path(path)?
+        .destination(NM)
+        .path(path)
         .cache_properties(CacheProperties::No)
         .build()
         .await
@@ -328,20 +328,20 @@ async fn properties<'a>(
 async fn get_all(
     proxy: &PropertiesProxy<'_>,
     interface: &'static str,
-) -> zbus::Result<HashMap<String, OwnedValue>> {
+) -> zbus::Result<HashMap<String, OwnedVariant>> {
     Ok(proxy
         .get_all(InterfaceName::from_static_str_unchecked(interface))
         .await?)
 }
 
-fn text(all: &HashMap<String, OwnedValue>, key: &str) -> String {
+fn text(all: &HashMap<String, OwnedVariant>, key: &str) -> String {
     all.get(key)
         .and_then(|v| String::try_from(v.try_clone().ok()?).ok())
         .unwrap_or_default()
 }
 
 /// An object path property; None for none or "/".
-fn path(all: &HashMap<String, OwnedValue>, key: &str) -> Option<OwnedObjectPath> {
+fn path(all: &HashMap<String, OwnedVariant>, key: &str) -> Option<OwnedObjectPath> {
     all.get(key)
         .and_then(|v| OwnedObjectPath::try_from(v.try_clone().ok()?).ok())
         .filter(|path| path.as_str() != "/")
