@@ -232,14 +232,17 @@ test('focused app menu lists task windows and keeps actions tied to the app show
     assert.equal(actions.length, 3);
 });
 
-test('the focused app and assistant flank the battery independently of the clock', () => {
+test('the focused app and assistant stay together outside the system divider', () => {
     const app = {};
     const battery = {};
     const assistant = {};
     const wifi = {};
     const quickSettings = {};
     const clock = {};
-    const children = [battery, wifi, app, quickSettings, clock, assistant];
+    const divider = {};
+    const other = {};
+    const more = {};
+    const children = [divider, battery, wifi, app, other, quickSettings, clock, assistant, more];
     const right = {
         get_children: () => [...children],
         get_child_at_index: index => children[index],
@@ -254,12 +257,23 @@ test('the focused app and assistant flank the battery independently of the clock
             quickSettings: {container: quickSettings},
         }}},
     });
-    const bar = {_items: {app: {container: app}, assistant: {container: assistant}}, _others: () => []};
+    const bar = {
+        _items: {
+            app: {container: app},
+            assistant: {container: assistant},
+            separator: {container: divider},
+            more: {container: more},
+        },
+        _others: () => [other],
+    };
     _place.call(bar);
-    assert.deepEqual(children, [app, battery, assistant, wifi, quickSettings, clock]);
+    assert.deepEqual(children, [more, battery, wifi, other, app, assistant, divider, quickSettings, clock]);
+    // The Control Center can move its indicators to the end after a panel item changes.
+    for (const indicator of [battery, wifi, quickSettings, clock])
+        right.set_child_at_index(indicator, children.length - 1);
     children.pop();
     _place.call(bar);
-    assert.deepEqual(children, [app, battery, assistant, wifi, quickSettings]);
+    assert.deepEqual(children, [more, other, app, assistant, divider, battery, wifi, quickSettings]);
 });
 
 test('the Control Center corner clock stays outside the panel overflow menu', () => {

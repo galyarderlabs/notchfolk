@@ -80,10 +80,11 @@ function write(file, contents) {
 export function alignImportedStatusArea(dir) {
     const entry = dir.get_child('extension.js');
     const original = read(entry);
+    // Older copies included Notchfolk's actions in the Control Center's own status group.
     const aligned = original
-        .replace("            container('focused-app'),", '            Main.panel.statusArea["notchfolk-app"]?.container,')
-        .replace("            container('battery'),\n            container('bluetooth'),",
-            '            container(\'battery\'),\n            Main.panel.statusArea["notchfolk-assistant"]?.container,\n            container(\'bluetooth\'),');
+        .replace("            container('focused-app'),\n", '')
+        .replace('            Main.panel.statusArea["notchfolk-app"]?.container,\n', '')
+        .replace('            Main.panel.statusArea["notchfolk-assistant"]?.container,\n', '');
     if (aligned !== original)
         write(entry, aligned);
 }

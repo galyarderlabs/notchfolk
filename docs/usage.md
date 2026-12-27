@@ -353,11 +353,11 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
 Notchfolk enables its top bar items, dock and Control Center on a new installation.
 The left side shows the Notchfolk logo and the name of the focused application
 when no Global Menu extension already shows it. On the right, the focused
-app icon opens its windows and sits beside the battery and Assistant sparkle.
+app icon opens its windows and sits beside Assistant sparkle before the divider.
 The dock uses the reference dimensions, magnification, glass and intellihide.
 Control Center uses GNOME theme icons and shows a 24-hour clock at the right edge.
 With this Control Center enabled, it owns the corner clock. Native clock
-placement controls are hidden and Assistant sparkle sits beside the battery.
+placement controls are hidden. System indicators and the clock stay after the divider.
 **Bar & Dock → Dock → Show dock** controls the dock, and **Dock settings**
 opens its appearance and behaviour preferences. Logo and panel controls are
 in **Logo Menu**, **Top Bar Items** and **Control Center** on the same page.

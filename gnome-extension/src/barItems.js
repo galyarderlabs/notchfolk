@@ -527,7 +527,7 @@ export class BarItems extends Signals.EventEmitter {
             !own.has(item) && !item.has_style_class_name?.('cc-panel-clock-label'));
     }
 
-    /** Anchor the app and assistant to the system indicators, independently of the clock. */
+    /** Keep app and assistant actions before the separator, outside the system indicator group. */
     _place() {
         const box = Main.panel._rightBox;
         const put = (item, index) => {
@@ -535,28 +535,14 @@ export class BarItems extends Signals.EventEmitter {
                 box.set_child_at_index(item, index);
         };
         put(this._items.more?.container, 0);
-        const others = this._others();
-        const last = others.at(-1);
-        const line = this._items.separator?.container;
-        if (line) {
-            const children = box.get_children().filter(item => item !== line);
-            put(line, last ? children.indexOf(last) + 1 : 1);
-        }
-        const app = this._items.app?.container;
-        const battery = Main.panel.statusArea['notchfolk-macos-control-center-battery']?.container;
-        const quickSettings = Main.panel.statusArea.quickSettings?.container;
-        if (app) {
-            const children = box.get_children().filter(item => item !== app);
-            const anchor = children.includes(battery) ? battery : quickSettings;
-            const index = children.indexOf(anchor);
-            put(app, index >= 0 ? index : children.length);
-        }
-        const assistant = this._items.assistant?.container;
-        if (assistant) {
-            const children = box.get_children().filter(item => item !== assistant);
-            const batteryAt = children.indexOf(battery);
-            const systemAt = children.indexOf(quickSettings ?? Main.panel.statusArea['notchfolk-clock']?.container);
-            put(assistant, batteryAt >= 0 ? batteryAt + 1 : systemAt >= 0 ? systemAt : children.length);
+        let previous = this._others().at(-1) ?? this._items.more?.container;
+        for (const name of ['app', 'assistant', 'separator']) {
+            const item = this._items[name]?.container;
+            if (!item)
+                continue;
+            const children = box.get_children().filter(child => child !== item);
+            put(item, children.indexOf(previous) + 1);
+            previous = item;
         }
         const clock = Main.panel.statusArea['notchfolk-clock']?.container;
         if (clock?.get_parent() === box)
@@ -594,7 +580,8 @@ export class BarItems extends Signals.EventEmitter {
         const fixed = Main.panel._rightBox.get_children()
             .filter(item => item !== more && item !== line && !others.includes(item) && (item.visible || item === Main.panel.statusArea['notchfolk-clock']?.container))
             .reduce((sum, item) => sum + width(item), 0);
-        const lineWidth = others.length ? width(line) || 9 : 0;
+        const lined = Boolean(others.length || app?.visible || this._items.assistant?.container.visible);
+        const lineWidth = lined ? width(line) || 9 : 0;
         if (this._moreLabel.text === '')
             this._moreLabel.text = '+9';
         const range = overflowRange(others.map(width), room - fixed - lineWidth, width(more), this._page);
@@ -612,7 +599,6 @@ export class BarItems extends Signals.EventEmitter {
             this._moreLabel.text = text;
         if (this._items.more.visible !== range.hidden > 0)
             this._items.more.visible = range.hidden > 0;
-        const lined = others.length > 0;
         if (this._items.separator.visible !== lined)
             this._items.separator.visible = lined;
     }
