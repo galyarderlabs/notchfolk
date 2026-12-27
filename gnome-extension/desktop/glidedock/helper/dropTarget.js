@@ -62,7 +62,7 @@ Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
     Gtk.STYLE_PROVIDER_PRIORITY_USER + 1);
 
 const window = new Gtk.Window({
-    title: 'GlideDock drop target',
+    title: 'Notchfolk Dock drop target',
     decorated: false,
     resizable: false,
     default_width: Math.max(1, Number(width) || 1),

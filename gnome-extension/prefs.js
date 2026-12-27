@@ -16,10 +16,12 @@ import PangoCairo from 'gi://PangoCairo';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {addDockPreferences} from './desktop/glidedock/prefs.js';
+import {addControlCenterPreferences} from './desktop/macos-control-center/prefs.js';
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
-import {canImportProfile, DESKTOP_PROFILES, importDesktopProfile, LEGACY_DESKTOP, profileMetadata, resolveDesktopProfile} from './src/desktopProfiles.js';
+import {canImportProfile, DESKTOP_PROFILES, importDesktopProfile, LEGACY_DESKTOP, resolveDesktopProfile} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
 import {keepLogoPresets, logoChoices, menuLogoIcon} from './src/logoIcons.js';
@@ -1637,19 +1639,21 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             [DESKTOP_PROFILES.dock, dock],
             [DESKTOP_PROFILES.controlCenter, center],
         ]) {
-            const row = new Adw.ActionRow({title: `${profile.label} settings`});
-            const action = new Gtk.Button({label: 'Settings…', valign: Gtk.Align.CENTER});
+            const isDock = profile === DESKTOP_PROFILES.dock;
+            const row = new Adw.ActionRow({
+                title: `${profile.label} settings`,
+                subtitle: isDock ? 'Position, size, behaviour and appearance' : 'Panel indicators, clock format and shortcuts',
+                activatable: true,
+            });
+            row.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
             const importButton = new Gtk.Button({label: 'Import…', valign: Gtk.Align.CENTER});
             const refresh = () => {
                 const available = Boolean(resolveDesktopProfile(profile, this.dir));
-                if (profile === DESKTOP_PROFILES.controlCenter)
+                if (!isDock)
                     centerProfile.sensitive = available;
-                action.sensitive = available;
+                row.activatable = available;
                 importButton.visible = canImportProfile(profile);
                 row.visible = available || importButton.visible;
-                row.subtitle = profile === DESKTOP_PROFILES.dock
-                    ? 'Position, size, behaviour and appearance'
-                    : 'Panel indicators, clock format and shortcuts';
             };
             importButton.connect('clicked', () => {
                 try {
@@ -1660,22 +1664,31 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                     row.subtitle = error.message;
                 }
             });
-            action.connect('clicked', async () => {
+            row.connect('activated', () => {
                 try {
-                    const {dir, settings: profileSettings} = resolveDesktopProfile(profile, this.dir);
-                    const {default: ProfilePreferences} = await import(dir.get_child('prefs.js').get_uri());
-                    const dialog = new Adw.PreferencesWindow({title: profile.label, transient_for: window, modal: true});
-                    const preferences = new ProfilePreferences(profileMetadata(profile, dir));
-                    preferences.getSettings = profileSettings;
-                    preferences.fillPreferencesWindow(dialog);
-                    dialog.present();
+                    const {settings: profileSettings} = resolveDesktopProfile(profile, this.dir);
+                    const sections = new Adw.PreferencesPage();
+                    const choices = new Adw.PreferencesGroup();
+                    const addPage = contents => {
+                        const section = new Adw.ActionRow({title: contents.title, activatable: true, use_markup: false});
+                        section.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
+                        const subpage = desktopSettingsPage(contents.title, contents);
+                        section.connect('activated', () => window.push_subpage(subpage));
+                        choices.add(section);
+                    };
+                    const translate = this.gettext.bind(this);
+                    if (isDock)
+                        addDockPreferences(addPage, profileSettings(), translate);
+                    else
+                        addControlCenterPreferences(addPage, window, profileSettings, translate);
+                    sections.add(choices);
+                    window.push_subpage(desktopSettingsPage(profile.label, sections));
                 } catch (error) {
                     row.subtitle = error.message;
                 }
             });
             refresh();
             row.add_suffix(importButton);
-            row.add_suffix(action);
             group.add(row);
         }
         center.add(centerProfile);
@@ -3256,6 +3269,12 @@ function useTwelveHour(settings, gnome = null) {
     if (format !== 'system')
         return format === '12h';
     return (gnome ?? new Gio.Settings({schema_id: 'org.gnome.desktop.interface'})).get_string('clock-format') === '12h';
+}
+
+function desktopSettingsPage(title, content) {
+    const view = new Adw.ToolbarView({content});
+    view.add_top_bar(new Adw.HeaderBar());
+    return new Adw.NavigationPage({title, child: view});
 }
 
 /** A dialog to search GNOME's list of cities; `onPick` gets the one chosen. */

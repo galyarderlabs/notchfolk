@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {alignImportedStatusArea, COMPETING_DOCKS, DESKTOP_PROFILES, hasProfile, LEGACY_DESKTOP, profileMetadata, resolveDesktopProfile} from './desktopProfiles.js';
+import {COMPETING_DOCKS, DESKTOP_PROFILES, LEGACY_DESKTOP, resolveDesktopProfile} from './desktopProfiles.js';
 
 const LEGACY_ACTIVE = 1;
 const HANDOFF_KEY = 'desktop-imported-handoff';
@@ -159,10 +159,8 @@ export class DesktopIntegrations {
             return;
         entry.loading = true;
         const {profile, name} = entry;
-        const {dir, settings} = resolveDesktopProfile(profile, this._extension.dir);
+        const {dir, imported, settings} = resolveDesktopProfile(profile, this._extension.dir);
         try {
-            if (name === 'controlCenter' && hasProfile(profile))
-                alignImportedStatusArea(dir);
             const module = await import(dir.resolve_relative_path(name === 'dock' ? 'lib/dock.js' : 'extension.js').get_uri());
             // Settings or session mode may have changed while the module imported.
             if (!this._want(entry))
@@ -174,8 +172,10 @@ export class DesktopIntegrations {
                 this._extension._controller?._dock?.setExternalOwner(true);
                 entry.resource = new module.Dock(settings(), dir);
             } else {
-                entry.resource = new module.default(profileMetadata(profile, dir));
-                entry.resource.getSettings = settings;
+                entry.resource = new module.ControlCenter({
+                    dir, getSettings: settings, iconDir: imported,
+                    gettext: this._extension.gettext.bind(this._extension),
+                });
                 this._extension._controller?._topBar?.setControlCenterClock(true);
                 entry.resource.enable();
             }

@@ -14,7 +14,6 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {QuickMenuToggle, QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
-import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -32,7 +31,7 @@ import {
 } from './controlCenterPanel.js';
 import {DockWatcher} from './dockGlass.js';
 import {setGlassSettings} from './glassSurface.js';
-import {setPanelIcon} from './icons.js';
+import {setIconsPath, setPanelIcon} from './icons.js';
 import {GlobalShortcut} from './shortcuts.js';
 import {Spotlight} from './spotlight.js';
 import {isActorValid} from './lg/actors/lifecycle.js';
@@ -303,7 +302,7 @@ class FocusedAppIndicator extends PanelMenu.Button {
     }
 });
 
-export default class ControlCenterExtension extends Extension {
+export class ControlCenter {
     #panel = null;
     #indicators = [];
     #clockHome = null;
@@ -335,29 +334,20 @@ export default class ControlCenterExtension extends Extension {
     #statusAreaBox = null;
     #statusAreaArrangeIdle = 0;
     #docks = null;
-    #sessionModeConnected = false;
-
-    enable() {
-        // GDM (login screen) is a separate session mode and is never touched.
-        // On the lock screen, keep the native Quick Settings hidden without
-        // adding any Liquid Glass layer to Wack Sonoma's lock screen.
-        if (Main.sessionMode?.isPrimary) {
-            this.#enablePrimary();
-            return;
-        }
-        if (this.#isLockScreen()) {
-            this.#hideNativeQuickSettings();
-            this.#arrangeStatusArea();
-            this.#connectSessionMode();
-        }
+    constructor({dir, getSettings, iconDir, gettext}) {
+        this.path = dir.get_path();
+        this.getSettings = getSettings;
+        this.iconDir = iconDir;
+        this.gettext = gettext;
+        this.role = 'notchfolk-macos-control-center';
     }
 
-    /** Builds the panel, glyphs, Spotlight and Quick Settings of the normal session. */
-    #enablePrimary() {
-        if (this.#panel)
+    enable() {
+        if (this.#panel || !Main.sessionMode.isPrimary || Main.sessionMode.isLocked)
             return;
 
-        const gettext = this.gettext.bind(this);
+        const gettext = this.gettext;
+        setIconsPath(this.iconDir?.get_path() ?? null);
 
         // The look of the glass, set in the preferences. Read before any surface is
         // made; a missing schema (not compiled yet) just leaves the defaults.
@@ -388,13 +378,13 @@ export default class ControlCenterExtension extends Extension {
 
         // A stale indicator of an earlier enable would still hold the role, and
         // addToStatusArea() throws on a taken role: hand its place over.
-        Main.panel.statusArea[this.uuid]?.destroy();
-        Main.panel.addToStatusArea(this.uuid, this.#panel, 0, 'right');
+        Main.panel.statusArea[this.role]?.destroy();
+        Main.panel.addToStatusArea(this.role, this.#panel, 0, 'right');
         for (const [name, indicator] of glyphs) {
-            // Roles are namespaced by the UUID, so the only realistic holder of
+            // Roles are namespaced by the Notchfolk Control Center role, so the only realistic holder of
             // one of these names is a stale indicator of an earlier enable that
             // never got its disable().
-            const role = `${this.uuid}-${name}`;
+            const role = `${this.role}-${name}`;
             Main.panel.statusArea[role]?.destroy();
 
             Main.panel.addToStatusArea(role, indicator, 0, 'right');
@@ -432,71 +422,9 @@ export default class ControlCenterExtension extends Extension {
         // Spotlight builds its search UI and starts provider discovery; dock
         // discovery also scans other extensions. Let the panel paint first.
         this.#scheduleDeferredStartup();
-
-        // The Shell moves the clock back to the centre box on every session
-        // mode change (lock, unlock, login screen), so the arrangement has to
-        // be re-applied. #arrangeStatusArea() handles both the normal session
-        // and the lock screen (without moving the lock clock).
-        this.#connectSessionMode();
-    }
-
-    /**
-     * One listener for the session mode. The Shell keeps an extension enabled
-     * across modes it allows, so this restores the panel after unlock.
-     */
-    #connectSessionMode() {
-        if (this.#sessionModeConnected)
-            return;
-        this.#sessionModeConnected = true;
-        Main.sessionMode.connectObject('updated',
-            () => {
-                this.#arrangeStatusArea();
-                this.#hideNativeQuickSettings();
-                this.#syncLockMode();
-            },
-            this);
-    }
-
-    /** @returns {boolean} whether the Shell is on the lock screen */
-    #isLockScreen() {
-        const mode = Main.sessionMode;
-        if (!mode)
-            return false;
-        return mode.currentMode === 'unlock-dialog' || mode.isLocked === true;
-    }
-
-    /**
-     * Entering and leaving the lock screen while the extension stays enabled.
-     * The native Quick Settings button remains hidden on the lock screen; Wack
-     * owns its clock visuals and receives no Liquid Glass layer from this add-on.
-     */
-    #syncLockMode() {
-        if (this.#isLockScreen()) {
-            // Replace the lock screen's Quick Settings with the extension's
-            // bar and Control Center: the buttons stay, the native menu goes.
-            this.#hideNativeQuickSettings();
-            this.#arrangeStatusArea();
-            this.#scheduleAdaptivePanelSizing();
-            return;
-        }
-
-        // The Shell can start in unlock-dialog; the normal session then has no
-        // panel yet, so build it now that the mode allows it.
-        if (!this.#panel)
-            this.#enablePrimary();
-        else {
-            // The Shell rebuilds parts of the panel during the lock transition.
-            // Reparent the indicators after unlock instead of retaining stale
-            // children from the lock-screen status area.
-            this.#arrangeStatusArea();
-            this.#scheduleAdaptivePanelSizing();
-        }
     }
 
     disable() {
-        Main.sessionMode.disconnectObject(this);
-        this.#sessionModeConnected = false;
-
         if (this.#deferredStartupId) {
             GLib.source_remove(this.#deferredStartupId);
             this.#deferredStartupId = 0;
@@ -526,6 +454,7 @@ export default class ControlCenterExtension extends Extension {
 
         // Last: every surface above has let go of the settings by now.
         setGlassSettings(null);
+        setIconsPath(null);
     }
 
     #setupShortcuts() {
@@ -796,7 +725,7 @@ export default class ControlCenterExtension extends Extension {
             return;
 
         const sequence = ++this.#quickToggleSequence;
-        const role = `${this.uuid}-quick-toggle-${sequence}`;
+        const role = `${this.role}-quick-toggle-${sequence}`;
         const indicator = new QuickTogglePanelIndicator({
             gettext,
             item,
@@ -900,9 +829,9 @@ export default class ControlCenterExtension extends Extension {
             const settings = new Gio.Settings({settings_schema: schema});
             const disabled = new Set(settings.get_strv('disabled-extra-menus'));
             const names = [
-                `${this.uuid}-wifi`,
-                `${this.uuid}-battery`,
-                `${this.uuid}-bluetooth`,
+                `${this.role}-wifi`,
+                `${this.role}-battery`,
+                `${this.role}-bluetooth`,
             ];
             for (const name of names)
                 disabled.add(name);
@@ -936,10 +865,8 @@ export default class ControlCenterExtension extends Extension {
     }
 
     /**
-     * The status area lays its items out in insertion order: the focused app at
-     * the far left of the group, the connectivity glyphs, Spotlight, active Quick
-     * Settings beside Control Center, then the clock at the far right so it stays
-     * beside the system indicators.
+     * The status area groups the connectivity glyphs, Spotlight, active Quick
+     * Settings and Control Center, followed by the clock at the far right.
      *
      * The clock is whichever one is actually drawn: GNOME's own date menu while it
      * is visible, our plain label when another extension has hidden it (Notchfolk
@@ -947,6 +874,8 @@ export default class ControlCenterExtension extends Extension {
      * lock screen the Shell's own layout is left alone.
      */
     #arrangeStatusArea() {
+        if (!Main.sessionMode.isPrimary || Main.sessionMode.isLocked)
+            return;
         const rightBox = Main.panel._rightBox;
         this.#watchStatusAreaBox(rightBox);
         if (!rightBox)
@@ -962,21 +891,6 @@ export default class ControlCenterExtension extends Extension {
                 .map(({indicator}) => indicator.container),
             this.#panel?.container,
         ];
-
-        if (this.#isLockScreen()) {
-            // The lock screen has its own layout and its own clock.
-            if (this.#clockLabel)
-                this.#clockLabel.hide();
-            for (const actor of group) {
-                if (!actor)
-                    continue;
-                this.#placeStatusActor(rightBox, actor);
-            }
-            return;
-        }
-
-        if (!Main.sessionMode?.isPrimary)
-            return;
 
         if (!Main.panel.statusArea["notchfolk-clock"]?.container.visible)
             group.push(this.#clockActor());

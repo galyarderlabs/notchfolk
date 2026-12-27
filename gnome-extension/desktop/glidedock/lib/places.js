@@ -20,7 +20,7 @@ export function openUri(uri) {
             try {
                 Gio.AppInfo.launch_default_for_uri_finish(result);
             } catch (e) {
-                Main.notifyError('GlideDock', e.message);
+                Main.notifyError('Notchfolk Dock', e.message);
             }
         });
 }
@@ -139,7 +139,7 @@ export class Trash {
                 file.delete_async(GLib.PRIORITY_DEFAULT, this._cancellable)));
         } catch (e) {
             if (!this._cancellable.is_cancelled())
-                Main.notifyError('GlideDock', e.message);
+                Main.notifyError('Notchfolk Dock', e.message);
         }
     }
 }

@@ -358,18 +358,16 @@ The dock uses the reference dimensions, magnification, glass and intellihide.
 Control Center uses GNOME theme icons and shows a 24-hour clock at the right edge.
 With this Control Center enabled, it owns the corner clock. Native clock
 placement controls are hidden. System indicators and the clock stay after the divider.
-**Bar & Dock → Dock → Show dock** controls the dock, and **Dock settings**
-opens its appearance and behaviour preferences. Logo and panel controls are
-in **Logo Menu**, **Top Bar Items** and **Control Center** on the same page.
+**Bar & Dock → Dock → Show dock** controls the dock. Open **Dock settings**
+or **Control Center settings** for their options inside Notchfolk Settings.
+The **Logo Menu** and **Top Bar Items** groups are on the same page.
 
 If you already have GlideDock version 3 or macOS Control Center version 10,
-**Import…** keeps the installed version’s local patches, icons and
-preferences. Notchfolk copies these to a private
-profile under `$XDG_DATA_HOME/notchfolk/desktop-profiles` (normally
-`~/.local/share/notchfolk/desktop-profiles`). The import retains local source
-patches and uses separate settings so enabling the old extensions again
-restores their previous configuration. Imported profiles are edited from
-the **Settings…** button next to each profile.
+**Import…** copies your settings and any Control Center icon files to
+`$XDG_DATA_HOME/notchfolk/desktop-profiles` (normally
+`~/.local/share/notchfolk/desktop-profiles`). Notchfolk runs its bundled Dock
+and Control Center with those settings and keeps them separate from the old
+extensions' settings.
 
 If a competing desktop extension is active, **Replace old desktop extensions**
 appears under **Control Center**. It switches to Notchfolk and restores the

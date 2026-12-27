@@ -357,7 +357,7 @@ function quoteIfNeeded(word) {
 function describeWarning(warning, fileName) {
     switch (warning.code) {
     case 'unmanaged-file':
-        return _('%s is already in %s, but was not installed by GlideDock. If you go on, it is moved to the Trash.')
+        return _('%s is already in %s, but was not installed by Notchfolk Dock. If you go on, it is moved to the Trash.')
             .format(GLib.path_get_basename(warning.path), tildePath(GLib.path_get_dirname(warning.path)));
     case 'unsigned':
         return _('Warning: %s is not signed, so there is no way to tell who made it.').format(fileName);

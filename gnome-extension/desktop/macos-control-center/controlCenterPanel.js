@@ -4328,7 +4328,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
     }
 
     _initVolume() {
-        this._mixerControl = new Gvc.MixerControl({name: 'macOS Control Center'});
+        this._mixerControl = new Gvc.MixerControl({name: 'Notchfolk Control Center'});
         this._mixerControl.connectObject(
             'state-changed', () => this._syncVolume(),
             'default-sink-changed', () => this._syncVolume(),
