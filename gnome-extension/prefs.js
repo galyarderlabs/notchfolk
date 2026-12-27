@@ -1531,15 +1531,20 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
             'Let windows use the full display and open GNOME Quick Settings from the island'));
         bar.add(switchRow(settings, 'top-bar-items', 'Notchfolk items',
-            'Add the menu, focused app, Window menu, workspace dots, and assistant sparkle'));
+            'Add Logo Menu, the focused app, and Assistant sparkle'));
         page.add(bar);
         const items = new Adw.PreferencesGroup({title: 'Top Bar Items',
             description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
+        const windowMenu = switchRow(settings, 'top-bar-window', 'Window menu',
+            'Minimize, Maximize, Tile, Move to Workspace, and Close');
+        const workspaceDots = switchRow(settings, 'top-bar-workspaces', 'Workspace dots', 'Click or scroll to switch workspaces');
+        for (const row of [windowMenu, workspaceDots])
+            settings.bind('desktop-control-center', row, 'visible', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         const rows = [
             switchRow(settings, 'top-bar-menu', 'Logo Menu', 'System shortcuts and session actions'),
             switchRow(settings, 'top-bar-app', 'Focused app', 'App icon with its windows, Close Window, and Quit'),
-            switchRow(settings, 'top-bar-window', 'Window menu', 'Minimize, Maximize, Tile, Move to Workspace, and Close'),
-            switchRow(settings, 'top-bar-workspaces', 'Workspace dots', 'Click or scroll to switch workspaces'),
+            windowMenu,
+            workspaceDots,
             switchRow(settings, 'top-bar-assistant', 'Assistant sparkle', 'Open Notchfolk’s assistant from the bar'),
         ];
         for (const row of rows) {
@@ -1607,6 +1612,9 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         logo.add(logoFile);
         page.add(logo);
         const desktop = new Adw.PreferencesGroup({title: 'Desktop Profiles'});
+        const dock = new Adw.PreferencesGroup({title: 'Dock'});
+        const dockOn = switchRow(settings, 'dock', 'Show dock', 'Show the Notchfolk Dock');
+        dock.add(dockOn);
         const handoff = new Adw.ActionRow({title: 'Switch desktop',
             subtitle: 'Use Notchfolk’s dock and Control Center and switch off the original extensions if present'});
         const handoffButton = new Gtk.Button({label: 'Switch', valign: Gtk.Align.CENTER});
@@ -1616,22 +1624,22 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         };
         handoffButton.connect('clicked', () => settings.set_boolean('desktop-imported-handoff', true));
         handoff.add_suffix(handoffButton);
-        const dockProfile = switchRow(settings, 'desktop-glide-dock', 'Use GlideDock profile',
-            'Reference dock with magnification, stacks and intellihide');
         const centerProfile = switchRow(settings, 'desktop-control-center', 'Use Control Center profile',
             'System controls, panel indicators and Spotlight');
-        for (const [profile, enabled] of [
-            [DESKTOP_PROFILES.dock, dockProfile],
-            [DESKTOP_PROFILES.controlCenter, centerProfile],
+        for (const [profile, group] of [
+            [DESKTOP_PROFILES.dock, dock],
+            [DESKTOP_PROFILES.controlCenter, desktop],
         ]) {
-            const row = new Adw.ActionRow({title: profile.label});
+            const row = new Adw.ActionRow({title: profile === DESKTOP_PROFILES.dock ? 'Dock settings' : profile.label});
             const action = new Gtk.Button({label: 'Settings…', valign: Gtk.Align.CENTER});
             const importButton = new Gtk.Button({label: 'Import…', valign: Gtk.Align.CENTER});
             const refresh = () => {
                 const available = Boolean(resolveDesktopProfile(profile, this.dir));
-                enabled.sensitive = available;
+                if (profile === DESKTOP_PROFILES.controlCenter)
+                    centerProfile.sensitive = available;
                 action.sensitive = available;
                 importButton.visible = canImportProfile(profile);
+                row.visible = available || importButton.visible;
                 row.subtitle = hasProfile(profile) ? 'Imported profile' : 'Included with Notchfolk';
             };
             importButton.connect('clicked', () => {
@@ -1659,9 +1667,9 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             refresh();
             row.add_suffix(importButton);
             row.add_suffix(action);
-            desktop.add(row);
-            desktop.add(enabled);
+            group.add(row);
         }
+        desktop.add(centerProfile);
         refreshHandoff();
         desktop.add(handoff);
         page.add(desktop);
@@ -1697,8 +1705,6 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         clock.add(switchRow(settings, 'island-clock-with-bar', 'Keep the island’s clock too',
             'Hide the island’s clock when the top bar already displays one'));
         page.add(clock);
-        const dock = new Adw.PreferencesGroup({title: 'Dock'});
-        const dockOn = switchRow(settings, 'dock', 'Notchfolk’s dock', DOCK_ABOUT);
         const dockLook = choiceRow(settings, 'dock-look', 'Look', 'Black, glass that blurs what is behind it, or a colour of your own', [
             ['black', 'Black'],
             ['glass', 'Glass'],
@@ -1721,15 +1727,19 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 ['always', 'Always'],
             ]);
         const trash = switchRow(settings, 'dock-trash', 'Trash', 'At the end of the dock: a click opens it');
-        for (const row of [dockOn, dockLook, dockGlass, dockColor, dockOpacity, magnify, dockAutoHide, trash])
-            dock.add(row);
+        const packagedDock = Boolean(resolveDesktopProfile(DESKTOP_PROFILES.dock, this.dir));
+        for (const row of [dockLook, dockGlass, dockColor, dockOpacity, magnify, dockAutoHide, trash]) {
+            if (!packagedDock)
+                dock.add(row);
+        }
         controlledByBlur(settings, window, [dockLook, dockGlass, dockColor, dockOpacity], 'dock');
         const ownColour = () => {
             dockColor.visible = dockOpacity.visible = settings.get_string('dock-look') === 'color';
         };
         const lookChanged = settings.connect('changed::dock-look', ownColour);
         const sync = () => {
-            dockOn.subtitle = settings.get_string('dock-blocked') ? DOCK_BLOCKED : DOCK_ABOUT;
+            if (!packagedDock)
+                dockOn.subtitle = settings.get_string('dock-blocked') ? DOCK_BLOCKED : DOCK_ABOUT;
             magnify.sensitive = dockAutoHide.sensitive = settings.get_boolean('dock');
         };
         const changed = ['dock', 'dock-blocked'].map(key => settings.connect(`changed::${key}`, sync));

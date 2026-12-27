@@ -38,6 +38,7 @@ import {paced} from './motion.js';
 import {AudioOutputs} from './audio.js';
 import {BarItems} from './barItems.js';
 import {Dock} from './dock.js';
+import {DESKTOP_PROFILES, resolveDesktopProfile} from './desktopProfiles.js';
 import {CallMonitor} from './call.js';
 import {FocusMode} from './focusMode.js';
 import * as Format from './format.js';
@@ -498,8 +499,8 @@ export class Controller {
         this._otherBars = new OtherBars();
         this._barItems = new BarItems(this._settings, this._topBar, this);
         this._barItems.connect('assistant-requested', () => this._onVoiceKey());
-        this._dock = new Dock(this._settings, this._extension.uuid);
-        this._dock.setExternalOwner(this._extension._desktopIntegrations?.ownsDock ?? false);
+        const packagedDock = Boolean(resolveDesktopProfile(DESKTOP_PROFILES.dock, this._extension.dir));
+        this._dock = new Dock(this._settings, this._extension.uuid, packagedDock);
         this._expanded.connect('quick-settings-requested', () => {
             if (!this._standalone && !this._extension._desktopIntegrations?.toggleControlCenter())
                 Main.panel.toggleQuickSettings?.();

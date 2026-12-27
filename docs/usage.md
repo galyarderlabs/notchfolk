@@ -351,11 +351,14 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
 ### Dock and Control Center profiles
 
 Open **Bar & Dock → Desktop Profiles** and choose **Switch desktop** for
-Notchfolk’s bundled GlideDock and Control Center. The bundled profile uses
+Notchfolk’s Dock and Control Center. The bundled profile uses
 the reference dock dimensions, magnification, intellihide, glass settings,
 panel order and clock format. It uses GNOME theme icons for system controls.
 With this Control Center enabled, it owns the corner clock. Native clock
 placement controls are hidden and Assistant sparkle sits beside the battery.
+**Bar & Dock → Dock → Show dock** controls the dock, and **Dock settings**
+opens its appearance and behaviour preferences. With Control Center enabled,
+the panel uses **Focused app** and GNOME’s usual workspace controls.
 
 If you already have GlideDock version 3 or macOS Control Center version 10,
 **Import…** keeps the installed version’s local patches, icons and
@@ -372,7 +375,7 @@ surfaces. If either profile cannot start it restores the previous enabled
 extensions. The
 Control Center button, Spotlight and the imported shortcuts come from the
 Control Center profile. The app icon and window menu use **Top Bar Items →
-Focused app**. To go back, switch off the two imported profiles and enable
+Focused app**. To go back, turn off **Show dock** and the Control Center profile, then enable
 the old extensions. On Wayland, log out and back in after installing or
 updating Notchfolk so the Shell loads the new implementation.
 

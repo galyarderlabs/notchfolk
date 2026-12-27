@@ -32,6 +32,27 @@ test('dock settings are opt-in and preserve independent look, colour, Trash, and
     assert.match(key('dock-blocked'), /<default>''<\/default>/);
 });
 
+test('a visible legacy dock moves to the single Dock switch only once', () => {
+    const source = read('src/desktopProfiles.js');
+    const migration = source.match(/export function migrateDockSwitch\(settings\) \{[\s\S]+?\n\}/)?.[0];
+    assert.ok(migration, 'dock migration exists');
+    const migrate = runInNewContext(`(${migration.replace('export ', '')})`);
+    const values = new Map([['desktop-glide-dock', true], ['dock', false]]);
+    const settings = {
+        get_boolean: key => values.get(key),
+        set_boolean: (key, value) => values.set(key, value),
+        reset: key => values.delete(key),
+    };
+    migrate(settings);
+    assert.equal(values.get('dock'), true);
+    assert.equal(values.has('desktop-glide-dock'), false);
+    settings.set_boolean('dock', false);
+    migrate(settings);
+    assert.equal(values.get('dock'), false);
+    assert.ok(source.includes("switchKey: 'dock'"));
+    assert.ok(!prefs.includes("switchRow(settings, 'desktop-glide-dock'"));
+});
+
 test('dock settings are reachable while blocked and hidden-dock state remains internal', () => {
     assert.ok(prefs.includes("switchRow(settings, 'dock'"));
     assert.ok(prefs.includes("choiceRow(settings, 'dock-look'"));
@@ -66,7 +87,7 @@ test('the dock reuses GNOME Dash and asks before disabling another dock', () => 
 
 test('the controller refreshes and destroys the dock with a leaving-versus-reordering check', () => {
     assert.ok(controller.includes("import {Dock} from './dock.js'"));
-    assert.ok(controller.includes('new Dock(this._settings, this._extension.uuid)'));
+    assert.ok(controller.includes('new Dock(this._settings, this._extension.uuid, packagedDock)'));
     assert.ok(controller.includes('this._dock?.refresh()'));
     assert.ok(controller.includes('this._dock.destroy(this._leaving())'));
     assert.ok(controller.includes('this._dock?.destroy(this._leaving())'));

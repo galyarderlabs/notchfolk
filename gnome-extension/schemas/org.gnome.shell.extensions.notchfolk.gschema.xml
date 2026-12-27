@@ -28,7 +28,7 @@
     </key>
     <key name="desktop-glide-dock" type="b">
       <default>false</default>
-      <summary>Use the imported GlideDock profile</summary>
+      <summary>Previous dock switch, migrated to dock on startup</summary>
     </key>
     <key name="desktop-control-center" type="b">
       <default>false</default>

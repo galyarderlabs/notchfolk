@@ -221,9 +221,10 @@ const DockBox = GObject.registerClass(class DockBox extends St.Widget {
 // in the overview only while Notchfolk's is off: Notchfolk's stands in for it there too.
 export class Dock {
     /** `uuid`: Notchfolk's, to tell it removed from turned off and on (see `destroy`). */
-    constructor(settings, uuid) {
+    constructor(settings, uuid, externalOwner = false) {
         this._settings = settings;
         this._uuid = uuid;
+        this._externalOwner = externalOwner;
         this._changed = KEYS.map(key => settings.connect(`changed::${key}`, () => this._sync()));
         this._extensions = Main.extensionManager.connect('extension-state-changed', () => this._syncLater());
         this._parented = Main.panel.connect('parent-set', () => this._syncLater());

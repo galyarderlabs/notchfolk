@@ -163,8 +163,8 @@ export class DesktopIntegrations {
             entry.stylesheet = dir.get_child('stylesheet.css');
             entry.theme.load_stylesheet(entry.stylesheet);
             if (name === 'dock') {
-                entry.resource = new module.Dock(settings(), dir);
                 this._extension._controller?._dock?.setExternalOwner(true);
+                entry.resource = new module.Dock(settings(), dir);
             } else {
                 entry.resource = new module.default(profileMetadata(profile, dir));
                 entry.resource.getSettings = settings;
@@ -175,6 +175,8 @@ export class DesktopIntegrations {
         } catch (error) {
             console.error(`Notchfolk: could not start ${profile.label}: ${error.message}`);
             this._stop(entry);
+            if (name === 'dock')
+                this._extension._controller?._dock?.setExternalOwner(false);
             this._recoverHandoff();
         } finally {
             entry.loading = false;
@@ -187,8 +189,6 @@ export class DesktopIntegrations {
         try {
             if (name === 'dock') {
                 resource?.destroy();
-                if (resource && !this._destroyed)
-                    this._extension._controller?._dock?.setExternalOwner(false);
             } else {
                 resource?.disable();
             }

@@ -6,12 +6,12 @@ import GLib from 'gi://GLib';
 
 export const DESKTOP_PROFILES = {
     dock: {
-        label: 'GlideDock',
+        label: 'Dock',
         legacy: 'glidedock@bquangthien25.github.io',
         version: 3,
         schema: 'org.gnome.shell.extensions.glidedock',
         settingsPath: 'glidedock',
-        switchKey: 'desktop-glide-dock',
+        switchKey: 'dock',
         files: ['lib', 'helper', 'icons', 'locale', 'prefs.js', 'stylesheet.css', 'LICENSE'],
     },
     controlCenter: {
@@ -26,6 +26,14 @@ export const DESKTOP_PROFILES = {
             'spotlight.js', 'lg', 'shaders', 'icons', 'icons-sfsymbols', 'locale', 'stylesheet.css', 'LICENSE'],
     },
 };
+
+/** Carry over the dock that was visible before both implementations shared one switch. */
+export function migrateDockSwitch(settings) {
+    if (settings.get_boolean('desktop-glide-dock')) {
+        settings.set_boolean('dock', true);
+        settings.reset('desktop-glide-dock');
+    }
+}
 
 const children = (directory, callback) => {
     const files = directory.enumerate_children('standard::name,standard::type', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);

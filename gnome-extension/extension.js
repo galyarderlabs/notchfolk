@@ -13,6 +13,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Controller} from './src/controller.js';
 import {DesktopIntegrations} from './src/desktopIntegrations.js';
+import {migrateDockSwitch} from './src/desktopProfiles.js';
 import {setMotionTime} from './src/motion.js';
 import {DISPLAY_KEYS, TAB_KEYS, applyZoom, wantedZoom} from './src/textSize.js';
 import {releaseIconTheme, setIconDir} from './src/widgets.js';
@@ -27,6 +28,7 @@ export default class NotchfolkExtension extends Extension {
     enable() {
         setIconDir(this.dir.get_child('icons'));
         this._settings = this.getSettings();
+        migrateDockSwitch(this._settings);
         this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         const motion = () => setMotionTime(this._settings.get_int('island-motion-ms'));
         motion();

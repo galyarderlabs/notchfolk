@@ -34,7 +34,7 @@ const LEFT_KEEP = ['menu', 'workspaces', 'window'];
 const GNOME_ROLES = ['quickSettings', 'screenRecording', 'screenSharing', 'keyboard', 'a11y', 'dwellClick', 'dateMenu',
     'activities'];
 const KEYS = ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces',
-    'top-bar-assistant', 'standalone-island'];
+    'top-bar-assistant', 'standalone-island', 'desktop-control-center'];
 const LOGO_KEYS = ['top-bar-logo-custom', 'top-bar-logo-path', 'top-bar-logo-preset', 'top-bar-logo-size'];
 const PRIMARY_BUTTON = 1;
 const LOGO_MENU_UUID = 'logomenu@aryan_k';
@@ -134,7 +134,8 @@ export class BarItems extends Signals.EventEmitter {
         const workspaces = global.workspace_manager;
         const listen = (source, signal, callback) => this._watch.push([source, source.connect(signal, callback)]);
 
-        const left = LEFT.filter(name => this._on(name));
+        const controlCenter = this._settings.get_boolean('desktop-control-center');
+        const left = (controlCenter ? ['menu'] : LEFT).filter(name => this._on(name));
         if (left.includes('menu') && Main.extensionManager.lookup(LOGO_MENU_UUID)?.state !== EXTENSION_ACTIVE)
             this._add('menu', this._buildMenu(), 'left');
         if (this._on('app') && !Main.panel.statusArea[`${CONTROL_CENTER_UUID}-focused-app`])
