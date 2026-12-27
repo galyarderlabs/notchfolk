@@ -42,6 +42,9 @@ test('GNOME Text Size is applied once, not once in compat and again in the style
     assert.ok(compat.includes('return displayScale() * zoom;'));
     assert.ok(compat.includes('return Math.round(n * zoom);'));
     assert.ok(!compat.includes('textScale()'));
+    assert.deepEqual([...extension.matchAll(/this\._desktop\s*=\s*new\s+([\w.]+)\(/g)].map(match => match[1]),
+        ['Gio.Settings']);
+    assert.ok(extension.includes('this._desktopIntegrations = new DesktopIntegrations(this)'));
     assert.ok(extension.includes("this._desktop.connect('changed::text-scaling-factor', resize)"));
     const textSize = readFileSync(resolve(root, 'gnome-extension/src/textSize.js'), 'utf8');
     assert.ok(textSize.includes("export const DISPLAY_KEYS = ['island-monitor']"));

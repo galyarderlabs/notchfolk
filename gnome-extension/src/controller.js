@@ -499,9 +499,9 @@ export class Controller {
         this._barItems = new BarItems(this._settings, this._topBar, this);
         this._barItems.connect('assistant-requested', () => this._onVoiceKey());
         this._dock = new Dock(this._settings, this._extension.uuid);
-        this._dock.setExternalOwner(this._extension._desktop?.ownsDock ?? false);
+        this._dock.setExternalOwner(this._extension._desktopIntegrations?.ownsDock ?? false);
         this._expanded.connect('quick-settings-requested', () => {
-            if (!this._standalone && !this._extension._desktop?.toggleControlCenter())
+            if (!this._standalone && !this._extension._desktopIntegrations?.toggleControlCenter())
                 Main.panel.toggleQuickSettings?.();
         });
         this._shelf = this._expanded.pageNamed('shelf');

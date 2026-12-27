@@ -32,7 +32,6 @@ export default class NotchfolkExtension extends Extension {
         motion();
         this._zoom = wantedZoom(this._settings, this._desktop);
         applyZoom(this, this._zoom);
-        this._desktop = new DesktopIntegrations(this);
         this._controller = new Controller(this);
         // Text Size, a display or Settings → Size changed what fits: at a new zoom the island is built anew, as
         // after unlocking. Icons and what code measures take the size they are built with (compat.js).
@@ -58,16 +57,18 @@ export default class NotchfolkExtension extends Extension {
             ...TAB_KEYS.map(key => [this._settings, this._settings.connect(`changed::${key}`, resize)]),
             ...DISPLAY_KEYS.map(key => [this._settings, this._settings.connect(`changed::${key}`, resize)]),
         ];
+        this._desktopIntegrations = new DesktopIntegrations(this);
     }
 
     /** Takes the island down; GNOME also calls this when the screen locks, and takes the stylesheet off after. */
     disable() {
-        this._resizers.forEach(([source, id]) => source.disconnect(id));
+        this._resizers?.forEach(([source, id]) => source.disconnect(id));
+        this._resizers = null;
         if (this._rebuild)
             GLib.Source.remove(this._rebuild);
         this._rebuild = 0;
-        this._desktop?.destroy();
-        this._desktop = null;
+        this._desktopIntegrations?.destroy();
+        this._desktopIntegrations = null;
         this._controller?.destroy();
         this._controller = null;
         // Turned off for good (not by GNOME at the lock screen): on again, a song playing then is new.
