@@ -164,7 +164,7 @@ export function HomePage() {
   return (
     <div className="notchfolk-home">
       <div><MusicCard /><NotificationsCard /></div>
-      <div><TimerCard />{!narrow && <CalendarCard />}<VitalsCard /></div>
+      <div>{!narrow && <CalendarCard />}</div>
       {narrow && <div><CalendarCard /></div>}
     </div>
   );
