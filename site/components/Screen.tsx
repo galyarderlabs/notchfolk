@@ -17,8 +17,9 @@ const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon', 'coast'];
 
 const NARROW_BELOW = 640;
 
-export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 584, framed = false, children}: {
-  wallpaper: Wallpaper; width?: number; height?: number; narrowHeight?: number; framed?: boolean; children: ReactNode;
+export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 584, framed = false, showWidgets = true, children}: {
+  wallpaper: Wallpaper; width?: number; height?: number; narrowHeight?: number; framed?: boolean;
+  showWidgets?: boolean; children: ReactNode;
 }) {
   const api = useNotchfolkApi();
   const presentation = useNotchfolk(s => s.presentation);
@@ -50,7 +51,8 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
             <span key={name} aria-hidden className={`wallpaper ${name === wallpaper ? 'on' : ''}`}
               style={{backgroundImage: `url(${asset(`/sea/${name}.${name === 'coast' ? 'jpg' : 'png'}`)})`, filter: `brightness(${brightness / 85})`}} />
           ))}
-          <DesktopChrome compactBar={false} reserveBar={framed} brightness={brightness} onBrightness={setBrightness} />
+          <DesktopChrome compactBar={false} reserveBar={framed} brightness={brightness}
+            onBrightness={setBrightness} showWidgets={showWidgets} />
           <div className="screen-island pointer-events-none absolute inset-x-0 top-0">{children}</div>
         </div>
       </div>

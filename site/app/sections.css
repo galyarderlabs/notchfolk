@@ -100,6 +100,8 @@
 .desktop-dock-item[data-tone="rose"] { --dock-icon: linear-gradient(#ff6684, #b51b5a); }
 .desktop-dock-item[data-tone="paper"] { --dock-icon: linear-gradient(#ff7474 26%, #f2edf0 26%); color: #962440; }
 .desktop-dock-item[data-tone="green"] { --dock-icon: linear-gradient(#427b6c, #1d3734); }
+.desktop-dock-item.desktop-dock-item-themed { background: transparent; box-shadow: none; }
+.desktop-dock-item-themed img { display: block; filter: drop-shadow(0 2px 2px #07101966); }
 .desktop-dock-item:hover, .desktop-dock-item:focus-visible { transform: translateY(-3px) scale(1.2); }
 .desktop-dock-item[aria-pressed="true"]::after {
   content: ""; position: absolute; top: calc(100% + 3px); left: calc(50% - 2px);
@@ -146,16 +148,6 @@
 
 
 .desktop-chrome-compact .desktop-dock-extra { display: none; }
-.desktop-download-folder {
-  position: relative; display: grid; place-items: center; width: 29px; height: 19px;
-  margin-top: 4px; border-radius: 3px; color: #126198;
-  background: linear-gradient(#cdf2ff, #91d1ef); box-shadow: 0 1px 2px #183d6780;
-}
-.desktop-download-folder::before {
-  content: ""; position: absolute; top: -4px; left: 1px;
-  width: 12px; height: 5px; background: #a7ddf7; border-radius: 2px 3px 0 0;
-}
-.desktop-dock-item[data-tone="glass"] { --dock-icon: linear-gradient(#ffffff30, #52657750); }
 .desktop-popover-trash { top: auto; bottom: 82px; right: 20%; }
 .desktop-popover.desktop-popover-controls {
   --cc-row: 38px;

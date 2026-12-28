@@ -30,8 +30,13 @@ const AGENTS = [
   {label: 'Mistral Vibe', icon: 'mistral', tone: 'paper'},
 ] as const;
 
-export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}: {
-  compactBar: boolean; reserveBar: boolean; brightness: number; onBrightness: (value: number) => void;
+const DOCK_ART: Partial<Record<Tab, string>> = {
+  terminal: 'terminal', music: 'music', calendar: 'calendar', vitals: 'monitor',
+  weather: 'weather', reminders: 'reminders', camera: 'camera',
+};
+
+export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness, showWidgets}: {
+  compactBar: boolean; reserveBar: boolean; brightness: number; onBrightness: (value: number) => void; showWidgets: boolean;
 }) {
   const api = useNotchfolkApi();
   const tab = useNotchfolk(s => s.tab);
@@ -66,6 +71,7 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
   }
 
   const icon = (name: string, size = 17) => <Icon name={`notchfolk-${name}`} size={size} />;
+  const dockArt = (name: string) => <img src={asset(`/dock/${name}.svg`)} alt="" width={44} height={44} draggable={false} />;
   const isDesktopMenu = panel !== null && Object.hasOwn(MENU_LABELS, panel);
 
   return (
@@ -129,7 +135,7 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           </button>
         </div>
       </div>
-      <div className="desktop-widgets" aria-label="Desktop widgets">
+      {showWidgets && <div className="desktop-widgets" aria-label="Desktop widgets">
         <button type="button" className="desktop-widget desktop-widget-calendar" onClick={() => open('calendar')}>
           <small>{now.toLocaleDateString('en-US', {weekday: 'long'})} · {now.toLocaleDateString('en-US', {month: 'short'})}</small>
           <strong>{now.getDate()}</strong>
@@ -183,18 +189,25 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           aria-expanded={panel === 'notes'} onClick={event => toggle('notes', event.currentTarget)}>
           <small>Notes</small><span>{note || 'Click to write a note'}</span>
         </button>
-      </div>
+      </div>}
       <div className="screen-dock" role="group" aria-label="Notchfolk Dock">
         <button type="button" className="desktop-dock-item" data-tone="graphite" aria-label="App Grid" title="App Grid"
           aria-expanded={panel === 'search'} onClick={event => toggle('search', event.currentTarget)}>
           {icon('apps-fill', 23)}
         </button>
-        {LAUNCHERS.map(app => (
-          <button key={app.page} type="button" className={`desktop-dock-item${app.extra ? ' desktop-dock-extra' : ''}`} data-tone={app.tone} aria-label={app.label} title={app.label}
-            aria-pressed={presentation === 'expanded' && tab === app.page} onClick={() => open(app.page)}>
-            {icon(app.icon, 23)}
-          </button>
-        ))}
+        <button type="button" className="desktop-dock-item desktop-dock-item-themed" aria-label="Files" title="Files"
+          onClick={() => open('shelf')}>{dockArt('files')}</button>
+        {LAUNCHERS.map(app => {
+          const artwork = DOCK_ART[app.page];
+          return (
+            <button key={app.page} type="button"
+              className={`desktop-dock-item${app.extra ? ' desktop-dock-extra' : ''}${artwork ? ' desktop-dock-item-themed' : ''}`}
+              data-tone={app.tone} aria-label={app.label} title={app.label}
+              aria-pressed={presentation === 'expanded' && tab === app.page} onClick={() => open(app.page)}>
+              {artwork ? dockArt(artwork) : icon(app.icon, 23)}
+            </button>
+          );
+        })}
         {AGENTS.map(agent => (
           <button key={agent.label} type="button" className="desktop-dock-item desktop-dock-extra" data-tone={agent.tone}
             aria-label={agent.label} title={agent.label} onClick={() => {
@@ -205,17 +218,17 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
             {icon(agent.icon, 25)}
           </button>
         ))}
-        <button type="button" className="desktop-dock-item desktop-dock-files" data-tone="sky" aria-label="Downloads" title="Downloads"
+        <button type="button" className="desktop-dock-item desktop-dock-item-themed desktop-dock-files" aria-label="Downloads" title="Downloads"
           aria-pressed={presentation === 'expanded' && tab === 'shelf'} onClick={() => open('shelf')}>
-          <span aria-hidden className="desktop-download-folder">{icon('shelf', 16)}</span>
+          {dockArt('downloads')}
         </button>
-        <button type="button" className="desktop-dock-item" data-tone="glass" aria-label="Trash" title="Trash"
-          aria-expanded={panel === 'trash'} onClick={event => toggle('trash', event.currentTarget)}>{icon('trash', 24)}</button>
+        <button type="button" className="desktop-dock-item desktop-dock-item-themed" aria-label="Trash" title="Trash"
+          aria-expanded={panel === 'trash'} onClick={event => toggle('trash', event.currentTarget)}>{dockArt('trash')}</button>
       </div>
       {panel && panel !== 'controls' && <section className={`desktop-popover desktop-popover-${panel}`}
         style={isDesktopMenu ? {left: menuLeft, right: 'auto'} : undefined}
         aria-label={PANEL_LABELS[panel]}>
-        {panel === 'notes' && <form onSubmit={event => {
+        {panel === 'notes' && showWidgets && <form onSubmit={event => {
           event.preventDefault();
           setNote(String(new FormData(event.currentTarget).get('note') ?? '').trim());
           setPanel(null);

@@ -9,6 +9,23 @@ REPO="${REPO:-$SITE/..}"
 WALLPAPERS="${WALLPAPERS:-/usr/share/backgrounds}"
 
 cp "$REPO"/gnome-extension/icons/*.svg "$SITE/public/icons/"
+TAHOE="$REPO/gnome-extension/appearance/icons/MacTahoe"
+mkdir -p "$SITE/public/dock"
+while read -r icon source; do
+  cp -L "$TAHOE/$source.svg" "$SITE/public/dock/$icon.svg"
+done <<'DOCK'
+files apps/scalable/org.gnome.Nautilus
+terminal apps/scalable/org.gnome.Console
+music apps/scalable/org.gnome.Music
+calendar apps/scalable/org.gnome.Calendar
+monitor apps/scalable/org.gnome.SystemMonitor
+weather apps/scalable/org.gnome.Weather
+reminders apps/scalable/org.gnome.Todo
+camera apps/scalable/org.gnome.Snapshot
+downloads places/scalable/folder-download
+trash places/scalable/user-trash
+DOCK
+cp "$REPO"/gnome-extension/appearance/licenses/MacTahoe-icon-{AUTHORS,COPYING} "$SITE/public/dock/"
 mkdir -p "$SITE/public/sounds"
 cp "$REPO"/gnome-extension/sounds/{open,close,tab}.wav "$SITE/public/sounds/"
 cp "$REPO/data/fonts/Inter-LICENSE.txt" "$SITE/public/fonts/"

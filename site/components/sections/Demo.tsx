@@ -32,6 +32,7 @@ export function Demo() {
   const soundOn = useIslandSounds(s => s.on);
   const toggleSound = useIslandSounds(s => s.toggle);
   const [more, setMore] = useState(false);
+  const [showWidgets, setShowWidgets] = useState(true);
   const act = (fn: (s: NotchfolkStore) => void) => {
     if (api.getState().presentation === 'voice')
       api.getState().closeVoice();
@@ -39,7 +40,7 @@ export function Demo() {
   };
   return (
     <section id="demo" className="wrap">
-      <Reveal><Screen wallpaper="coast" framed narrowHeight={860}><Island areaHeight={580} /></Screen></Reveal>
+      <Reveal><Screen wallpaper="coast" framed narrowHeight={860} showWidgets={showWidgets}><Island areaHeight={580} /></Screen></Reveal>
       <Reveal className="mt-7 flex flex-col items-center gap-5 text-center">
         <p data-quiet className="max-w-[19rem] text-[15px] text-soft sm:max-w-none">
           <span className="font-semibold text-foam">Try the top bar, dock, and island with demo data.</span>{' '}
@@ -71,6 +72,10 @@ export function Demo() {
           <button type="button" aria-pressed={soundOn} onClick={toggleSound}
             className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${soundOn ? 'btn-light' : 'btn-dark'}`}>
             <Icon name={soundOn ? 'notchfolk-speaker-2-symbolic' : 'notchfolk-speaker-off-symbolic'} size={14} /> Sound
+          </button>
+          <button type="button" aria-pressed={showWidgets} onClick={() => setShowWidgets(visible => !visible)}
+            className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${showWidgets ? 'btn-light' : 'btn-dark'}`}>
+            <Icon name="notchfolk-apps" size={14} /> Widgets
           </button>
         </div>
       </Reveal>

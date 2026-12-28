@@ -7,6 +7,7 @@ The site's code is GPL-3.0-or-later, like Notchfolk. It also uses:
 - **Logos** of the AIs Notchfolk works with, via [Simple Icons](https://simpleicons.org): CC0.
 - **The bot**'s shapes and expressions, after [bloub](https://github.com/jeremy-prt/bloub) by Jérémy Perret: MIT.
 - **The island sounds** (`public/sounds/`), Notchfolk's own syntheses, copied from the product: CC0.
+- **Dock app icons** from the bundled MacTahoe icon theme. See `public/dock/MacTahoe-icon-AUTHORS` and `public/dock/MacTahoe-icon-COPYING`.
 
 ## Pictures
 
