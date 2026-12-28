@@ -138,12 +138,28 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           <small className="desktop-widget-title">Weather</small><strong>29°</strong><span>Bogor · Partly cloudy</span>
         </button>
         <div className="desktop-widget desktop-widget-clock" aria-label="Clock">
-          <span className="desktop-clock-face" aria-hidden>
-            <b className="desktop-clock-12">12</b><b className="desktop-clock-3">3</b>
-            <b className="desktop-clock-6">6</b><b className="desktop-clock-9">9</b>
-            <i className="desktop-clock-hour" style={{transform: `rotate(${(now.getHours() % 12) * 30 + now.getMinutes() / 2}deg)`}} />
-            <i className="desktop-clock-minute" style={{transform: `rotate(${now.getMinutes() * 6}deg)`}} />
-          </span>
+          <svg className="desktop-clock-face" viewBox="-62 -62 124 124" aria-hidden>
+            <circle r="61" fill="rgba(255,255,255,.11)" />
+            {Array.from({length: 60}, (_, i) => {
+              const major = i % 5 === 0;
+              const a = Math.PI * 2 * i / 60 - Math.PI / 2;
+              const inner = major ? 53 : 56;
+              return <line key={i} x1={inner * Math.cos(a)} y1={inner * Math.sin(a)}
+                x2={58 * Math.cos(a)} y2={58 * Math.sin(a)}
+                stroke="#fff" strokeOpacity={major ? .9 : .36} strokeWidth={major ? 2 : 1} strokeLinecap="round" />;
+            })}
+            {[['12', 0, -43], ['3', 44, 0], ['6', 0, 44], ['9', -44, 0]].map(([n, x, y]) => (
+              <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central"
+                fill="#fff" fontSize="10" fontWeight="700">{n}</text>
+            ))}
+            <line x1="0" y1="0" stroke="#fff" strokeWidth="5" strokeLinecap="round"
+              x2={29 * Math.cos(Math.PI * 2 * ((now.getHours() % 12) + now.getMinutes() / 60) / 12 - Math.PI / 2)}
+              y2={29 * Math.sin(Math.PI * 2 * ((now.getHours() % 12) + now.getMinutes() / 60) / 12 - Math.PI / 2)} />
+            <line x1="0" y1="0" stroke="#fff" strokeWidth="3" strokeLinecap="round"
+              x2={47 * Math.cos(Math.PI * 2 * now.getMinutes() / 60 - Math.PI / 2)}
+              y2={47 * Math.sin(Math.PI * 2 * now.getMinutes() / 60 - Math.PI / 2)} />
+            <circle r="4" fill="#fff" />
+          </svg>
         </div>
         <button type="button" className="desktop-widget desktop-widget-battery" onClick={() => open('vitals')}>
           <small className="desktop-widget-title">Battery &amp; Devices</small><strong>79%</strong><span>Discharging</span>

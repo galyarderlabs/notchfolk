@@ -327,3 +327,4 @@
 .desktop-widget-calendar small { font-size: 10px; }
 .desktop-widget-calendar span { color: #342725; }
 .desktop-widget-title { font-size: 11px !important; }
+.desktop-clock-face { width: 92px; height: 92px; border: none; }
