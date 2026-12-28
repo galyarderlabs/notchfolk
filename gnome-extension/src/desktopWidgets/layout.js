@@ -89,9 +89,11 @@ export function placeCards(cards, monitors) {
     const placed = [];
     const displaced = [];
     for (const card of cards) {
-        const monitor = monitors.find(item => item.id === card.monitor);
-        if (fits(card, monitor?.grid, placed))
-            placed.push(card);
+        // The starter cards follow the primary display until moved to a specific display.
+        const monitor = card.monitor === '@primary' ? monitors[0] : monitors.find(item => item.id === card.monitor);
+        const position = monitor && card.monitor !== monitor.id ? {...card, monitor: monitor.id} : card;
+        if (fits(position, monitor?.grid, placed))
+            placed.push(position);
         else
             displaced.push(card);
     }

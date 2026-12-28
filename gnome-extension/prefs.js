@@ -1776,7 +1776,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         page.add(dock);
         const widgets = new Adw.PreferencesGroup({title: 'Desktop Widgets'});
         widgets.add(switchRow(settings, 'desktop-widgets', 'Show Desktop Widgets',
-            'Enable cards on the desktop and add them with Edit Desktop Widgets'));
+            'Show the saved layout or the four starter widgets'));
         widgets.add(switchRow(settings, 'desktop-widgets-monochrome', 'Monochrome',
             'Use the same surface color for every card'));
         widgets.add(shortcutRow(settings, 'shortcut-desktop-widgets', 'Edit Desktop Widgets',
@@ -1831,7 +1831,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             dialog.set_response_appearance('reset', Adw.ResponseAppearance.DESTRUCTIVE);
             dialog.connect('response', (_dialog, response) => {
                 if (response === 'reset')
-                    settings.reset('desktop-widgets-layout');
+                    settings.set_string('desktop-widgets-layout', '{"version":1,"cards":[]}');
             });
             dialog.present();
         });

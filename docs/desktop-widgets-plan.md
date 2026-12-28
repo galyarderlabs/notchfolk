@@ -5,12 +5,13 @@
 Let users glance at the calendar, weather, playback and AI usage on
 the GNOME desktop without opening the island. Take visual cues from macOS
 Tahoe's translucent cards while respecting GNOME's scale, input and accessibility
-settings. Ship inside the existing extension, off by default.
+settings. Desktop Widgets starts on with Calendar, Weather, Clock and
+Battery & Devices in a two-by-two grid at the upper left of the primary display.
 
 ## First use
 
-1. Enable Desktop Widgets in Preferences. Open **Edit Widgets** from the
-   desktop menu or a configurable shortcut. The gallery also opens with an empty layout.
+1. Open **Edit Desktop Widgets** from the desktop menu or the shortcut.
+   The gallery also opens with an empty layout.
 2. Search the gallery at the bottom of the display or pick a category. Each
    preview uses the widget’s desktop rendering with sample data. Drag onto the
    wallpaper, or click a preview to use the first free cell.

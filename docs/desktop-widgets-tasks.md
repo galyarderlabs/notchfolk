@@ -36,7 +36,7 @@ Done, Cancel, Overview, the Shell unlock-dialog mode and repeated toggles.
 
 ## DW-02 — Build the lifecycle and layout model
 
-- [x] Add the opt-in preference, manager and Shell adapter. Repeated toggles
+- [x] Add the enable switch, manager and Shell adapter. Repeated toggles
       must leave one layer when enabled and zero actors or listeners when off.
 - [ ] Define provider registration, supported sizes, preview data, update and
       cleanup. Test two instances sharing a source and one failing independently.

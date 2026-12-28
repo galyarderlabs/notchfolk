@@ -31,11 +31,11 @@
       <summary>Previous dock switch, migrated to dock on startup</summary>
     </key>
     <key name="desktop-widgets" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Show Desktop Widgets</summary>
     </key>
     <key name="desktop-widgets-layout" type="s">
-      <default>'{"version":1,"cards":[]}'</default>
+      <default>'{"version":1,"cards":[{"id":"starter-calendar","type":"calendar","size":"small","monitor":"@primary","column":0,"row":0},{"id":"starter-weather","type":"weather","size":"small","monitor":"@primary","column":1,"row":0},{"id":"starter-clock","type":"clock","size":"small","monitor":"@primary","column":0,"row":1},{"id":"starter-battery","type":"battery","size":"small","monitor":"@primary","column":1,"row":1}]}'</default>
       <summary>Desktop widget positions and sizes</summary>
     </key>
     <key name="desktop-widget-photo-source" type="s">

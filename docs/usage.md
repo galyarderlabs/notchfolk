@@ -376,7 +376,10 @@ and back in after installing or updating Notchfolk so the Shell loads the new co
 
 ### Desktop Widgets
 
-Enable **Show Desktop Widgets** under **Bar & Dock → Desktop Widgets**.
+Desktop Widgets starts on with four Small cards at the upper left of the
+primary display. Calendar and Weather sit above Clock and Battery & Devices.
+The widget switch is under **Bar & Dock → Desktop Widgets**. Saved layouts
+and an explicitly disabled widget switch are preserved.
 Press **Super+Shift+W** or right-click the wallpaper and choose **Edit Desktop
 Widgets**. The shortcut is configurable in the same settings group.
 

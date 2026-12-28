@@ -3147,7 +3147,7 @@
 .notchfolk-desktop-widget.usage {
   background-gradient-direction: vertical;
 }
-.notchfolk-desktop-widget.calendar { color: #342725; background-color: #fff5e8; }
+.notchfolk-desktop-widget.calendar { margin: 0; color: #342725; background-color: #fff5e8; }
 .notchfolk-desktop-widget.weather {
   color: #fff8ed;
   background-gradient-start: #174658;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
 import {bounds, dropPosition, firstFree, fits, gridFor, parseLayout, placeCards} from '../../gnome-extension/src/desktopWidgets/layout.js';
@@ -67,4 +68,24 @@ test('desktop drops center new cards and preserve the grab point of a moved card
         {...medium, monitor: 'external', column: 0, row: 2});
     assert.equal(dropPosition(medium, monitor, 360, 272, null, [clock('other', 'external', 1, 1)]), null);
     assert.equal(dropPosition(medium, monitor, 748, 700, null, []), null);
+});
+
+
+test('default widgets are enabled in a two-by-two Small group on the primary display', () => {
+    const schema = readFileSync(new URL('../../gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml',
+        import.meta.url), 'utf8');
+    assert.match(schema, /<key name="desktop-widgets" type="b">\s*<default>true<\/default>/);
+    const raw = schema.match(/<key name="desktop-widgets-layout" type="s">\s*<default>'([^']+)'<\/default>/)[1];
+    const types = Object.fromEntries(['calendar', 'weather', 'clock', 'battery'].map(type => [type, {sizes: ['small']}]));
+    const {cards} = parseLayout(raw, types);
+    const monitors = [display('built-in', 1280, 720), display('external', 1920, 1080)];
+    assert.deepEqual(placeCards(cards, monitors).placed.map(({type, size, monitor, column, row}) =>
+        [type, size, monitor, column, row]), [
+        ['calendar', 'small', 'built-in', 0, 0], ['weather', 'small', 'built-in', 1, 0],
+        ['clock', 'small', 'built-in', 0, 1], ['battery', 'small', 'built-in', 1, 1],
+    ]);
+    const narrow = display('portrait', 192, 720);
+    assert.deepEqual(placeCards(cards, [narrow]).placed.map(({column, row}) => [column, row]),
+        [[0, 0], [0, 1], [0, 2], [0, 3]]);
+    assert.deepEqual(placeCards(parseLayout('{"version":1,"cards":[]}', types).cards, monitors).placed, []);
 });
