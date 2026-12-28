@@ -325,3 +325,5 @@
 .desktop-widget { height: 112px; overflow: hidden; }
 .desktop-widget small, .desktop-widget span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .desktop-widget-calendar small { font-size: 10px; }
+.desktop-widget-calendar span { color: #342725; }
+.desktop-widget-title { font-size: 11px !important; }
