@@ -18,24 +18,31 @@ const LAUNCHERS: {label: string; icon: string; tone: string; page: Tab; extra?: 
   {label: 'Files', icon: 'shelf-fill', tone: 'sky', page: 'shelf'},
 ];
 
-type Panel = 'logo' | 'focused' | 'search' | 'controls';
+const MENU_LABELS = {file: 'File', edit: 'Edit', go: 'Go', window: 'Window', system: 'System'} as const;
+type DesktopMenu = keyof typeof MENU_LABELS;
+type Panel = 'logo' | 'focused' | 'search' | 'controls' | DesktopMenu;
+const DESKTOP_MENUS = Object.keys(MENU_LABELS) as DesktopMenu[];
+const PANEL_LABELS = {logo: 'Logo Menu', focused: 'Focused app', search: 'Spotlight', controls: 'Control Center', ...MENU_LABELS};
 
-export function DesktopChrome({compactBar}: {compactBar: boolean}) {
+export function DesktopChrome({compactBar, reserveBar}: {compactBar: boolean; reserveBar: boolean}) {
   const api = useNotchfolkApi();
   const tab = useNotchfolk(s => s.tab);
   const presentation = useNotchfolk(s => s.presentation);
+  const locked = useNotchfolk(s => s.locked);
   const now = new Date(useNow());
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [menuLeft, setMenuLeft] = useState(0);
   const [query, setQuery] = useState('');
   const [wifi, setWifi] = useState(true);
   const [bluetooth, setBluetooth] = useState(true);
   const trigger = useRef<HTMLButtonElement>(null);
-  const tight = compactBar || presentation === 'expanded' || presentation === 'voice';
+  const tight = compactBar || (!reserveBar && (presentation === 'expanded' || presentation === 'voice'));
   const focused = presentation === 'expanded' || tab !== 'home' ? LAUNCHERS.find(app => app.page === tab) : undefined;
   const results = LAUNCHERS.filter(app => app.label.toLowerCase().includes(query.trim().toLowerCase()));
 
   function toggle(next: Panel, button: HTMLButtonElement) {
     trigger.current = button;
+    setMenuLeft(button.offsetLeft);
     setQuery('');
     setPanel(panel === next ? null : next);
   }
@@ -48,6 +55,7 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
   }
 
   const icon = (name: string, size = 17) => <Icon name={`notchfolk-${name}`} size={size} />;
+  const isDesktopMenu = panel !== null && Object.hasOwn(MENU_LABELS, panel);
 
   return (
     <div className={`desktop-chrome${tight ? ' desktop-chrome-compact' : ''}`}
@@ -69,6 +77,14 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
             <img src={asset('/logo.png')} width={22} height={22} alt="" />
           </button>
           <span className="desktop-app-name">{focused?.label ?? 'Desktop'}</span>
+          <div className="desktop-app-menus" role="group" aria-label="Desktop menus">
+            {DESKTOP_MENUS.map(menu => (
+              <button key={menu} type="button" className="desktop-bar-action"
+                aria-expanded={panel === menu} onClick={event => toggle(menu, event.currentTarget)}>
+                {MENU_LABELS[menu]}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="desktop-bar-group">
           {focused && <button type="button" className="desktop-bar-action desktop-focused-app" aria-label={`Focused app: ${focused.label}`}
@@ -107,7 +123,8 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
         ))}
       </div>
       {panel && <section className={`desktop-popover desktop-popover-${panel}`}
-        aria-label={{logo: 'Logo Menu', focused: 'Focused app', search: 'Spotlight', controls: 'Control Center'}[panel]}>
+        style={isDesktopMenu ? {left: menuLeft, right: 'auto'} : undefined}
+        aria-label={PANEL_LABELS[panel]}>
         {panel === 'logo' && <>
           <button type="button" onClick={() => open('home')}>{icon('home')} Home</button>
           <button type="button" onClick={() => setPanel('search')}>{icon('apps')} App Grid</button>
@@ -117,6 +134,40 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
         {panel === 'focused' && focused && <button type="button" onClick={() => open(focused.page)}>
           {icon(focused.icon)} Open {focused.label}
         </button>}
+        {panel === 'file' && <>
+          <button type="button" onClick={() => open('shelf')}>{icon('shelf')} Open Files</button>
+          <button type="button" onClick={() => setPanel('search')}>{icon('apps')} App Grid</button>
+        </>}
+        {panel === 'edit' && <>
+          <button type="button" onClick={() => open('reminders')}>{icon('tasks')} Edit reminders</button>
+          <button type="button" onClick={() => open('focus')}>{icon('timer')} Edit focus timer</button>
+        </>}
+        {panel === 'go' && <>
+          <button type="button" onClick={() => open('home')}>{icon('home')} Home</button>
+          <button type="button" onClick={() => open('calendar')}>{icon('calendar')} Calendar</button>
+          <button type="button" onClick={() => open('music')}>{icon('music')} Music</button>
+        </>}
+        {panel === 'window' && <>
+          <button type="button" onClick={() => {
+            open(tab);
+            api.getState().set({locked: !locked});
+          }}>{icon('pin')} {locked ? 'Unpin notch' : 'Pin notch open'}</button>
+          <button type="button" onClick={() => {
+            setPanel(null);
+            const demo = api.getState();
+            demo.set({locked: false});
+            if (demo.presentation === 'voice')
+              demo.closeVoice();
+            else
+              demo.close();
+          }}>
+            {icon('close-symbolic')} Close notch
+          </button>
+        </>}
+        {panel === 'system' && <>
+          <button type="button" onClick={() => setPanel('controls')}>{icon('settings')} Control Center</button>
+          <button type="button" onClick={() => open('vitals')}>{icon('gauge')} System Monitor</button>
+        </>}
         {panel === 'search' && <>
           <input type="search" autoFocus aria-label="Search apps" placeholder="Search apps" value={query} onChange={event => setQuery(event.target.value)} />
           {results.map(app => <button key={app.page} type="button" onClick={() => open(app.page)}>

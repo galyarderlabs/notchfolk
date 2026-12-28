@@ -52,6 +52,7 @@
   padding-inline: 10px; background: #28374060;
   backdrop-filter: blur(16px) saturate(1.2); font-size: 13px; font-weight: 600;
 }
+.screen-framed.screen-open .screen-island { top: 32px; }
 .desktop-bar-group, .desktop-bar-indicators { display: flex; align-items: center; gap: 4px; }
 .desktop-bar-indicators { padding-inline: 4px; gap: 10px; }
 .desktop-bar-action {
@@ -60,10 +61,13 @@
 }
 .desktop-bar-action:hover, .desktop-bar-action[aria-expanded="true"] { background: #ffffff26; }
 .desktop-app-name { margin-inline-start: 4px; }
+.desktop-app-menus { display: flex; align-items: center; gap: 2px; margin-inline-start: 5px; font-weight: 400; }
+.desktop-app-menus .desktop-bar-action { padding-inline: 7px; }
 .desktop-focused-app > span { filter: drop-shadow(0 1px 2px #000b); }
 .desktop-bar-divider { height: 14px; width: 1px; background: #ffffff43; margin-inline: 3px; }
 .desktop-bar-clock { padding-inline: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .desktop-chrome-compact .desktop-bar-date,
+.desktop-chrome-compact .desktop-app-menus,
 .desktop-chrome-compact .desktop-focused-app,
 .desktop-chrome-compact .desktop-bar-indicators { display: none; }
 

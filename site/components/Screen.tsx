@@ -49,7 +49,7 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
             <span key={name} aria-hidden className={`wallpaper ${name === wallpaper ? 'on' : ''}`}
               style={{backgroundImage: `url(${asset(`/sea/${name}.png`)})`}} />
           ))}
-          <DesktopChrome compactBar={width < 900 || fit.scale < 0.55} />
+          <DesktopChrome compactBar={width < 900 || fit.scale < 0.55} reserveBar={framed} />
           <div className="screen-island pointer-events-none absolute inset-x-0 top-0">{children}</div>
         </div>
       </div>
