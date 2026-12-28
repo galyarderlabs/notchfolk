@@ -42,7 +42,8 @@ test('configured fonts apply and disabling appearance restores the baseline', ()
         BACKGROUND_SCHEMA: 'org.gnome.desktop.background',
         USER_THEME_SCHEMA: 'org.gnome.shell.extensions.user-theme',
     });
-    const restore = runInNewContext(`({${method('_restoreApplied(shellOnly = false) {')}})._restoreApplied`, {});
+    const restore = runInNewContext(`({${method('_restoreApplied() {')}})._restoreApplied`, {});
+    const restoreShell = runInNewContext(`({${method('_restoreShell() {')}})._restoreShell`, {});
     const settings = fakeSettings({
         'appearance-enabled': true,
         'dark-gtk-theme': 'MacTahoe-Dark',
@@ -73,6 +74,7 @@ test('configured fonts apply and disabling appearance restores the baseline', ()
         _appliedValues: new Map(),
         _appliedShell: null,
         _restoreApplied: restore,
+        _restoreShell: restoreShell,
         _shellStylesheetPath: '',
         _userThemeActive: false,
         _baseline: {
@@ -165,4 +167,123 @@ test('an active User Themes extension remains the Shell theme owner', () => {
     };
     apply.call(view, 'MacTahoe-Dark');
     assert.equal(shell.values.name, 'MacTahoe-Dark');
+});
+
+test('a missing appearance-enabled key defaults to disabled', () => {
+    const apply = runInNewContext(`({${method('_applyCurrent() {')}})._applyCurrent`, {});
+    const settings = fakeSettings({'dark-gtk-theme': 'MacTahoe-Dark'});
+    const interfaceSettings = fakeSettings({
+        'gtk-theme': 'Adwaita',
+        'icon-theme': 'Adwaita',
+        'cursor-theme': 'Adwaita',
+        'font-name': 'Sans 11',
+        'document-font-name': 'Sans 11',
+        'monospace-font-name': 'Monospace 10',
+    });
+    const view = {
+        _destroyed: false,
+        _restoring: false,
+        isDark: true,
+        _settings: settings,
+        _interface: interfaceSettings,
+        _background: fakeSettings({}),
+        _shellTheme: null,
+        _appliedValues: new Map(),
+        _appliedShell: null,
+        _restoreApplied() { this.restoreCalled = true; },
+        _shellStylesheetPath: '',
+        _userThemeActive: false,
+        _baseline: {
+            gtkTheme: 'Adwaita', iconTheme: 'Adwaita', cursorTheme: 'Adwaita', shellTheme: '',
+            lightWallpaper: '', darkWallpaper: '', fontName: 'Sans 11',
+            documentFont: 'Sans 11', monospaceFont: 'Monospace 10',
+        },
+        _applyShellTheme() { return false; },
+    };
+    apply.call(view);
+    assert.equal(interfaceSettings.values['gtk-theme'], 'Adwaita');
+    assert.equal(view.restoreCalled, true);
+});
+
+test('empty profile values never overwrite a newer user choice', () => {
+    const apply = runInNewContext(`({${method('_applyCurrent() {')}})._applyCurrent`, {});
+    const restore = runInNewContext(`({${method('_restoreApplied() {')}})._restoreApplied`, {});
+    const restoreShell = runInNewContext(`({${method('_restoreShell() {')}})._restoreShell`, {});
+    const run = current => {
+        const settings = fakeSettings({'appearance-enabled': true, 'dark-gtk-theme': ''});
+        const interfaceSettings = fakeSettings({
+            'gtk-theme': current,
+            'icon-theme': 'Adwaita',
+            'cursor-theme': 'Adwaita',
+            'font-name': 'Sans 11',
+            'document-font-name': 'Sans 11',
+            'monospace-font-name': 'Monospace 10',
+        });
+        const view = {
+            _destroyed: false,
+            _restoring: false,
+            isDark: true,
+            _settings: settings,
+            _interface: interfaceSettings,
+            _background: fakeSettings({}),
+            _shellTheme: null,
+            _appliedValues: new Map([[interfaceSettings, new Map([
+                ['gtk-theme', {applied: 'MacTahoe-Dark', baseline: 'Adwaita'}],
+            ])]]),
+            _appliedShell: null,
+            _restoreApplied: restore,
+            _restoreShell: restoreShell,
+            _shellStylesheetPath: '',
+            _userThemeActive: false,
+            _baseline: {
+                gtkTheme: 'Adwaita', iconTheme: 'Adwaita', cursorTheme: 'Adwaita', shellTheme: '',
+                lightWallpaper: '', darkWallpaper: '', fontName: 'Sans 11',
+                documentFont: 'Sans 11', monospaceFont: 'Monospace 10',
+            },
+            _applyShellTheme() { return false; },
+        };
+        apply.call(view);
+        return {interfaceSettings, view};
+    };
+
+    const changed = run('UserChoice');
+    assert.equal(changed.interfaceSettings.values['gtk-theme'], 'UserChoice');
+    assert.equal(changed.view._appliedValues.size, 0);
+
+    const owned = run('MacTahoe-Dark');
+    assert.equal(owned.interfaceSettings.values['gtk-theme'], 'Adwaita');
+    assert.equal(owned.view._appliedValues.size, 0);
+});
+
+test('unsafe shell theme names are rejected before path construction', () => {
+    let pathReads = 0;
+    let loads = 0;
+    const apply = runInNewContext(`({${method('_applyShellTheme(name) {')}})._applyShellTheme`, {
+        Gio: {
+            File: {
+                new_for_path(path) {
+                    pathReads++;
+                    return {get_path: () => path, query_exists: () => true};
+                },
+            },
+        },
+    });
+    const view = {
+        _userThemeActive: false,
+        _themeDirs: ['/safe'],
+        _shellStylesheet: null,
+        _shellStylesheetPath: '',
+        _theme: {
+            load_stylesheet() { loads++; },
+            unload_stylesheet() {},
+        },
+    };
+    for (const name of ['../outside', '/tmp/evil', 'bad\0name', 'foo..bar'])
+        apply.call(view, name);
+    assert.equal(pathReads, 0);
+    assert.equal(loads, 0);
+});
+
+test('restoreApplied has no dead shellOnly parameter', () => {
+    assert.doesNotMatch(source, /_restoreApplied\(shellOnly/);
 });

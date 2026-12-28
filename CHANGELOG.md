@@ -24,6 +24,9 @@ Isle's changelog from before the fork, kept for reference.
 
 - Desktop profile settings fall back to system-compiled schemas when a package does not ship `gschemas.compiled` inside the extension.
 - Appearance updates no longer replay the preset, restores preserve changes made outside Notchfolk, and imported Control Center profiles keep their own settings.
+- A missing appearance enable key now defaults to off, leaving older imported profiles unchanged.
+- Empty appearance values no longer overwrite newer user choices, and unsafe Shell theme names are rejected before filesystem access.
+- Debian and RPM packages declare the dconf CLI required by their post-install scripts.
 
 ## [1.11.0] - 2026-12-28
 

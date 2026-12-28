@@ -204,7 +204,7 @@ test('destroy does not restore anything after appearance was disabled', () => {
 });
 
 test('restore only writes values still owned by the controller', () => {
-    const restore = runInNewContext(`({${jsMethod(controllerSource, '_restoreApplied(shellOnly = false) {')}})._restoreApplied`, {});
+    const restore = runInNewContext(`({${jsMethod(controllerSource, '_restoreApplied() {')}})._restoreApplied`, {});
     const owned = fakeSettings({'gtk-theme': 'MacTahoe-Dark'});
     const changed = fakeSettings({'gtk-theme': 'UserChoice'});
     const view = {
@@ -213,9 +213,10 @@ test('restore only writes values still owned by the controller', () => {
             [changed, new Map([['gtk-theme', {applied: 'MacTahoe-Dark', baseline: 'Adwaita'}]])],
         ]),
         _appliedShell: null,
+        _restoreShell() {},
         _applyShellTheme() {},
     };
-    restore.call(view, false);
+    restore.call(view);
     assert.equal(owned.values['gtk-theme'], 'Adwaita');
     assert.equal(changed.values['gtk-theme'], 'UserChoice');
     assert.equal(view._appliedValues.size, 0);
@@ -344,4 +345,11 @@ test('the autostart desktop entry quotes and escapes the install path', () => {
     assert.match(read('gnome-extension/appearance/notchfolk-appearance.desktop'),
         /Exec="@BINDIR@\/notchfolk-appearance"/);
     assert.match(read('install.sh'), /BINDIR_SED/);
+});
+
+test('system packages declare the dconf CLI required by their postinst', () => {
+    const packaging = read('scripts/package-system.sh');
+    assert.match(packaging, /Depends:.*dconf-cli/, 'Debian Depends must include dconf-cli');
+    assert.match(packaging, /Requires: dconf\b/, 'RPM Requires must include dconf');
+    assert.match(read('packaging/aur/PKGBUILD'), /'dconf'/, 'AUR depends must include dconf');
 });

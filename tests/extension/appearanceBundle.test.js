@@ -187,6 +187,7 @@ test('Appearance Settings and the runtime controller expose the bundle switch an
     assert.match(controller, /font-name/);
     assert.match(controller, /monospace-font-name/);
     assert.match(controller, /document-font-name/);
+    assert.match(prefs, /Appearance controls unavailable/);
 });
 
 test('uninstall removes only symlinks owned by the appearance bundle', () => {

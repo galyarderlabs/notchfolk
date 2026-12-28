@@ -206,6 +206,12 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
         clockSettings.bind('appearance-enabled', row, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(row);
         appearancePage.add(group);
+    } else {
+        const group = new Adw.PreferencesGroup({
+            title: _('Appearance controls unavailable'),
+            description: _('This profile uses an older schema. Appearance changes are left unchanged.'),
+        });
+        appearancePage.add(group);
     }
 
     const themeLists = {

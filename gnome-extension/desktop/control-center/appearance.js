@@ -136,10 +136,10 @@ export class AppearanceController {
         const mode = this.isDark ? 'dark' : 'light';
         const hasKey = key => this._settings.settings_schema.has_key(key);
         const readString = key => hasKey(key) ? this._settings.get_string(key) : '';
-        const enabled = !this._restoring &&
-            (!hasKey('appearance-enabled') || this._settings.get_boolean('appearance-enabled'));
+        const enabled = !this._restoring && hasKey('appearance-enabled') &&
+            this._settings.get_boolean('appearance-enabled');
         if (!enabled) {
-            this._restoreApplied(false);
+            this._restoreApplied();
             return;
         }
 
@@ -148,14 +148,30 @@ export class AppearanceController {
                 this._appliedValues.set(settings, new Map());
             this._appliedValues.get(settings).set(key, {applied, baseline});
         };
+        const restore = (settings, key) => {
+            const keys = this._appliedValues.get(settings);
+            const record = keys?.get(key);
+            if (!record)
+                return;
+            keys.delete(key);
+            if (keys.size === 0)
+                this._appliedValues.delete(settings);
+            if (settings.get_string(key) === record.applied &&
+                settings.get_string(key) !== record.baseline)
+                settings.set_string(key, record.baseline);
+        };
         const applyString = (settings, schemaKey, extensionKey, baseline) => {
             if (!settings?.settings_schema.has_key(schemaKey))
                 return;
-            const value = readString(`${mode}-${extensionKey}`) || baseline;
-            if (settings.get_string(schemaKey) === value)
+            const configured = readString(`${mode}-${extensionKey}`);
+            if (!configured) {
+                restore(settings, schemaKey);
                 return;
-            settings.set_string(schemaKey, value);
-            remember(settings, schemaKey, value, baseline);
+            }
+            if (settings.get_string(schemaKey) === configured)
+                return;
+            settings.set_string(schemaKey, configured);
+            remember(settings, schemaKey, configured, baseline);
         };
 
         applyString(this._interface, 'gtk-theme', 'gtk-theme', this._baseline.gtkTheme);
@@ -166,58 +182,70 @@ export class AppearanceController {
         applyString(this._interface, 'monospace-font-name', 'monospace-font',
             this._baseline.monospaceFont);
 
-        const shellBaseline = this._baseline.shellTheme;
-        const shellValue = readString(`${mode}-shell-theme`) || shellBaseline;
-        if (this._applyShellTheme(shellValue)) {
+        const shellConfigured = readString(`${mode}-shell-theme`);
+        if (!shellConfigured) {
+            this._restoreShell();
+        } else if (this._applyShellTheme(shellConfigured)) {
             this._appliedShell = {
-                value: shellValue,
-                baseline: shellBaseline,
+                value: shellConfigured,
+                baseline: this._baseline.shellTheme,
                 path: this._shellStylesheetPath,
                 userTheme: this._userThemeActive,
             };
         }
 
         for (const wallpaperMode of ['light', 'dark']) {
-            const baseline = this._baseline[`${wallpaperMode}Wallpaper`];
-            const uri = readString(`${wallpaperMode}-wallpaper`) || baseline;
             const key = wallpaperMode === 'dark' ? 'picture-uri-dark' : 'picture-uri';
-            if (!this._background?.settings_schema.has_key(key) ||
-                this._background.get_string(key) === uri)
+            if (!this._background?.settings_schema.has_key(key))
                 continue;
-            this._background.set_string(key, uri);
-            remember(this._background, key, uri, baseline);
+            const configured = readString(`${wallpaperMode}-wallpaper`);
+            if (!configured) {
+                restore(this._background, key);
+                continue;
+            }
+            if (this._background.get_string(key) === configured)
+                continue;
+            this._background.set_string(key, configured);
+            remember(this._background, key, configured,
+                this._baseline[`${wallpaperMode}Wallpaper`]);
         }
     }
 
-    _restoreApplied(shellOnly = false) {
-        if (!shellOnly) {
-            for (const [settings, keys] of this._appliedValues) {
-                for (const [key, record] of keys) {
-                    // A value changed outside this controller is the user's new
-                    // choice, not something restore may overwrite.
-                    if (settings.get_string(key) !== record.applied)
-                        continue;
-                    if (settings.get_string(key) !== record.baseline)
-                        settings.set_string(key, record.baseline);
-                }
-            }
-            this._appliedValues.clear();
-        }
-
+    _restoreShell() {
         const applied = this._appliedShell;
-        if (applied) {
-            if (applied.userTheme) {
-                if (this._shellTheme?.settings_schema.has_key('name') &&
-                    this._shellTheme.get_string('name') === applied.value)
-                    this._applyShellTheme(applied.baseline);
-            } else if (this._shellStylesheetPath === applied.path) {
+        if (!applied)
+            return;
+        this._appliedShell = null;
+        if (applied.userTheme) {
+            if (this._shellTheme?.settings_schema.has_key('name') &&
+                this._shellTheme.get_string('name') === applied.value)
                 this._applyShellTheme(applied.baseline);
-            }
-            this._appliedShell = null;
+        } else if (this._shellStylesheetPath === applied.path) {
+            this._applyShellTheme(applied.baseline);
         }
+    }
+
+    _restoreApplied() {
+        for (const [settings, keys] of this._appliedValues) {
+            for (const [key, record] of keys) {
+                // A value changed outside this controller is the user's new
+                // choice, not something restore may overwrite.
+                if (settings.get_string(key) !== record.applied)
+                    continue;
+                if (settings.get_string(key) !== record.baseline)
+                    settings.set_string(key, record.baseline);
+            }
+        }
+        this._appliedValues.clear();
+        this._restoreShell();
     }
 
     _applyShellTheme(name) {
+        if (name.includes('/') || name.includes('\\') || name.includes('\0') || name.includes('..')) {
+            console.warn('[Notchfolk Control Center] Ignoring unsafe shell theme name');
+            return false;
+        }
+
         if (this._userThemeActive) {
             if (!this._shellTheme?.settings_schema.has_key('name') ||
                 this._shellTheme.get_string('name') === name)
@@ -251,7 +279,7 @@ export class AppearanceController {
 
     destroy() {
         if (!this._destroyed) {
-            const enabled = !this._settings.settings_schema.has_key('appearance-enabled') ||
+            const enabled = this._settings.settings_schema.has_key('appearance-enabled') &&
                 this._settings.get_boolean('appearance-enabled');
             if (enabled) {
                 this._restoring = true;

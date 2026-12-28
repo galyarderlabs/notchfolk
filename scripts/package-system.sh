@@ -133,7 +133,7 @@ Version: $VERSION
 Architecture: amd64
 Maintainer: $MAINTAINER
 Installed-Size: $(du -sk --exclude=DEBIAN "$root" | cut -f1)
-Depends: $depends, gnome-shell (>= 46), dbus-user-session | default-dbus-session-bus, tmux
+Depends: $depends, gnome-shell (>= 46), dbus-user-session | default-dbus-session-bus, tmux, dconf-cli
 Recommends: libvulkan1
 Section: gnome
 Priority: optional
@@ -188,6 +188,7 @@ URL: https://github.com/galyarderlabs/notchfolk
 Packager: $MAINTAINER
 Requires: gnome-shell >= 46
 Requires: tmux
+Requires: dconf
 # Speech recognition on the graphics card; without it, on the processor.
 Recommends: vulkan-loader
 # Built by package.sh already, and stripped there.
