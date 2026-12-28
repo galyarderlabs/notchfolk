@@ -160,12 +160,9 @@ function CalendarCard() {
 /** Two rows, as Notchfolk lays out more than three cards (homeRules.js); on a phone the month
  * takes its own full-width row under the others instead of being dropped. */
 export function HomePage() {
-  const narrow = useNotchfolk(s => s.narrow && !s.framed);
   return (
     <div className="notchfolk-home">
-      <div><MusicCard /><NotificationsCard /></div>
-      <div>{!narrow && <CalendarCard />}</div>
-      {narrow && <div><CalendarCard /></div>}
+      <div><MusicCard /><NotificationsCard /><CalendarCard /></div>
     </div>
   );
 }
