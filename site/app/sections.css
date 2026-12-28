@@ -321,3 +321,7 @@
 .desktop-clock-3 { right: 5px; top: 50%; transform: translateY(-50%); }
 .desktop-clock-6 { bottom: 3px; left: 50%; transform: translateX(-50%); }
 .desktop-clock-9 { left: 5px; top: 50%; transform: translateY(-50%); }
+.desktop-widgets { grid-template-columns: repeat(2, 112px); }
+.desktop-widget { height: 112px; overflow: hidden; }
+.desktop-widget small, .desktop-widget span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desktop-widget-calendar small { font-size: 10px; }
