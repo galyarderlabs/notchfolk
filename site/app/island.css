@@ -146,7 +146,7 @@
 [aria-checked="true"] > .notchfolk-switch::before { transform: translateX(12px); background: #fff; }
 
 /* Home: each row's cards share what is left alike, past the width each would like. */
-.notchfolk-home { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.notchfolk-home { display: flex; flex-direction: column; gap: 8px; height: 150px; }
 .notchfolk-home > div { display: flex; gap: 8px; flex: 1; min-height: 0; }
 .notchfolk-home-card { position: relative; flex: 1 1 168px; display: flex; flex-direction: column; min-width: 0; padding: 12px; cursor: pointer; transition: background-color 150ms; }
 .notchfolk-home-card:hover { background-color: var(--card-hover); }
