@@ -242,3 +242,26 @@
 .desktop-spot-head input { padding-left: 0; }
 .desktop-popover-search input { background: transparent; outline: none; border: none; }
 .desktop-popover-search input:focus-visible { outline: none; }
+.desktop-popover-search { background: none; border: none; backdrop-filter: none; overflow: visible; width: min(640px, 94%); }
+.desktop-spot-wrap { display: flex; gap: 12px; align-items: flex-start; }
+.desktop-spot-main {
+  flex: 1; border-radius: 28px; overflow: hidden;
+  background: rgba(255,255,255,.14); backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid rgba(255,255,255,.45);
+}
+.desktop-spot-main:has(.desktop-spot-results) { border-radius: 20px; }
+.desktop-spot-ghost { color: rgba(255,255,255,.45); font-size: 18px; padding-right: 18px; white-space: nowrap; }
+.desktop-spot-circles { display: flex; gap: 12px; opacity: 0; transition: opacity .15s; }
+.desktop-spot-wrap:hover .desktop-spot-circles { opacity: 1; }
+.desktop-spot-circles button {
+  width: 52px; height: 52px; border-radius: 50%; justify-content: center; padding: 0;
+  background: rgba(255,255,255,.14); backdrop-filter: blur(18px);
+  border: 1px solid rgba(255,255,255,.45); color: rgba(255,255,255,.85);
+}
+.desktop-spot-chips { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid #ffffff30; }
+.desktop-spot-chips button { width: auto; padding: 4px 14px; border-radius: 999px; background: #ffffff26; color: #fff; font-size: 13px; }
+.desktop-spot-chips button.on { background: #0a84ff; }
+.desktop-spot-results { padding: 4px 10px 10px; max-height: 320px; overflow: auto; }
+.desktop-spot-results button { gap: 12px; padding: 8px 12px; border-radius: 12px; color: #fff; }
+.desktop-spot-results button:first-child { background: #ffffff38; }
+.desktop-spot-results small { display: block; color: #ffffffa6; font-size: 11px; }

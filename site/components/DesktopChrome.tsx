@@ -198,13 +198,33 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           <button type="button" onClick={() => setPanel('controls')}>{icon('settings')} Control Center</button>
           <button type="button" onClick={() => open('vitals')}>{icon('gauge')} System Monitor</button>
         </>}
-        {panel === 'search' && <>
-          <div className="desktop-spot-head">{icon('search', 18)}<input type="search" autoFocus aria-label="Spotlight Search" placeholder="Spotlight Search" value={query} onChange={event => setQuery(event.target.value)} /></div>
-          {query.trim() && results.map(app => <button key={app.page} type="button" onClick={() => open(app.page)}>
-            {icon(app.icon)} {app.label}
-          </button>)}
-          {query.trim() && results.length === 0 && <p>No apps found</p>}
-        </>}
+        {panel === 'search' && <div className="desktop-spot-wrap">
+          <div className="desktop-spot-main">
+            <div className="desktop-spot-head">{icon('search', 18)}
+              <input type="search" autoFocus aria-label="Spotlight Search" placeholder="Spotlight Search" value={query} onChange={event => setQuery(event.target.value)} />
+              {query.trim() && <span className="desktop-spot-ghost">— Open</span>}
+            </div>
+            {query.trim() && <>
+              <div className="desktop-spot-chips">
+                {['All', 'Applications', 'Actions', 'Settings', 'Characters'].map((chip, i) => (
+                  <button key={chip} type="button" className={i === 0 ? 'on' : ''}>{chip}</button>
+                ))}
+              </div>
+              <div className="desktop-spot-results">
+                {results.map(app => <button key={app.page} type="button" onClick={() => open(app.page)}>
+                  {icon(app.icon, 22)}<span>{app.label}<small>Applications</small></span>
+                </button>)}
+                {results.length === 0 && <p>No results</p>}
+              </div>
+            </>}
+          </div>
+          {!query.trim() && <div className="desktop-spot-circles">
+            <button type="button" aria-label="Applications" title="Applications">{icon('apps-fill', 22)}</button>
+            <button type="button" aria-label="Files" title="Files" onClick={() => open('shelf')}>{icon('shelf', 22)}</button>
+            <button type="button" aria-label="Actions" title="Actions">{icon('settings', 22)}</button>
+            <button type="button" aria-label="Clipboard" title="Clipboard">{icon('tasks', 22)}</button>
+          </div>}
+        </div>}
         {panel === 'wifi' && <>
           <div className="desktop-glyph-head"><strong>Wi-Fi</strong>
             <button type="button" role="switch" aria-checked={wifi} aria-label="Wi-Fi" className={`desktop-switch${wifi ? ' on' : ''}`} onClick={() => setWifi(!wifi)} /></div>
