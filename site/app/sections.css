@@ -275,3 +275,11 @@
 }
 .desktop-spot-wrap:hover .desktop-spot-circles { width: 244px; opacity: 1; }
 .desktop-spot-main { transition: flex .2s ease; min-width: 0; }
+.desktop-popover-logo, .desktop-popover-file, .desktop-popover-edit, .desktop-popover-go,
+.desktop-popover-window, .desktop-popover-system, .desktop-popover-focused {
+  width: 176px; padding: 6px; font-size: 13px; border-radius: 14px;
+}
+.desktop-popover-logo button, .desktop-popover-file button, .desktop-popover-edit button,
+.desktop-popover-go button, .desktop-popover-window button, .desktop-popover-system button {
+  padding: 5px 8px;
+}
