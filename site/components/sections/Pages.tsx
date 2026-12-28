@@ -34,6 +34,10 @@ const PAGES: Page[] = [
   {art: 'phone', title: 'Shelf on your phone', body: 'Scan the QR, carry the shelf on your own Wi-Fi. No cloud in between.', open: s => s.open('phone')},
   {art: 'headphones', title: 'Devices', body: 'Earbuds, phone battery, ring-my-phone and clipboard hand-off, without a settings hunt.', open: s => s.open('devices')},
   {art: 'pulse', title: 'Vitals', body: 'CPU, memory, GPU, network, disk, swap, load, uptime — and per-fan RPM since 1.10. Only the metrics you pick get sampled.', wide: 'lg:col-span-2', open: s => s.open('vitals')},
+  {art: 'widgets', title: 'Desktop widgets', body: 'Calendar, weather, analog clock and battery on the desktop itself, in their own card styles.'},
+  {art: 'menubar', title: 'Menu bar', body: 'Logo, app menus — File, Edit, Go, Window, System — then assistant, battery, Bluetooth, Wi-Fi, Spotlight, Control Center, clock.'},
+  {art: 'dock', title: 'Dock', body: 'Glass, magnifying under your pointer, hiding when a window needs the space.'},
+  {art: 'appearance', title: 'Appearance', body: 'GNOME styled like a Mac, MacTahoe theme, icons and cursor bundled — applied once, restorable in Settings.'},
   {art: 'camera', title: 'Camera', body: 'Check the frame before the call: live preview, photo, record, last shot kept.', open: s => s.open('camera')},
 ];
 
@@ -87,7 +91,7 @@ function Faces() {
 export function Pages() {
   return (
     <section id="pages" className="wrap section">
-      <Opening lead="Twenty-three pages." dim="Zero extra windows.">
+      <Opening lead="Twenty-three pages, a whole desktop." dim="Zero extra windows.">
         Order them your way; every card below opens on the demo above. The numbers there are fixture data — on your desktop they are yours.
       </Opening>
       <ul data-quiet className="mt-12 grid grid-cols-2 gap-3 sm:mt-16 md:grid-cols-3 lg:grid-cols-4">

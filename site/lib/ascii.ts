@@ -415,4 +415,64 @@ const apps: Art = (x, y, t) => {
   return row * 3 + col === Math.floor(fract(t / 4.5) * 9) ? LIT : 0.45 + 0.08 * ((row + col) % 3);
 };
 
-export const ARTS = {house, record, microphone, sparkle, bell, timer, ticks, calendar, clipboard, tray, headphones, gauge, bars, graph, lock, run, code, weather, prayer, droplet, bowl, camera, router, pulse, terminal, phone, apps};
+
+/** Four desktop widgets in their grid, the clock's hand turning. */
+const widgets: Art = (x, y, t) => {
+  const cells: [number, number][] = [[-0.52, -0.48], [0.52, -0.48], [-0.52, 0.48], [0.52, 0.48]];
+  for (let i = 0; i < 4; i++) {
+    const [cx, cy] = cells[i], d = box(x - cx, y - cy, 0.46, 0.42, 0.14);
+    if (d < 0) {
+      if (i === 2) {
+        const a = t * 0.8 - Math.PI / 2;
+        if (line(x, y, cx, cy, cx + 0.3 * Math.cos(a), cy + 0.3 * Math.sin(a)) < 0.05) return LIT;
+        return far(x - cx, y - cy) < 0.34 ? 0.55 : 0.3;
+      }
+      if (Math.abs(y - cy + 0.22) < 0.05 && Math.abs(x - cx) < 0.3) return LIT;
+      return 0.35 + 0.3 * clamp(1 - (y - cy + 0.42) / 0.84);
+    }
+    if (d < 0.04) return 0.8;
+  }
+  return 0;
+};
+
+/** A menu bar across the top, menus dropping from it. */
+const menubar: Art = (x, y, t) => {
+  if (Math.abs(y + 0.82) < 0.13 && Math.abs(x) < 1.25) {
+    const slot = Math.floor((x + 1.25) / 0.42);
+    return Math.abs(fract((x + 1.25) / 0.42) - 0.5) < 0.32 && Math.abs(y + 0.82) < 0.05 ? LIT : 0.45;
+  }
+  const open = Math.floor(t / 2.4) % 3, mx = -0.83 + open * 0.42;
+  if (box(x - mx, y - 0.05, 0.34, 0.58, 0.08) < 0) {
+    const row = Math.floor((y + 0.55) / 0.24);
+    return Math.abs(fract((y + 0.55) / 0.24) - 0.5) < 0.3 && Math.abs(x - mx) < 0.24 ? (row === 1 ? LIT : 0.75) : 0.32;
+  }
+  return 0;
+};
+
+/** A glass dock, icons swelling under a travelling pointer. */
+const dock: Art = (x, y, t) => {
+  if (box(x, y - 0.45, 1.18, 0.34, 0.16) < 0 && box(x, y - 0.45, 1.18, 0.34, 0.16) > -0.05) return 0.7;
+  const px = 0.95 * Math.sin(t * 0.9);
+  for (let i = 0; i < 6; i++) {
+    const cx = -0.92 + i * 0.37, lift = Math.max(0, 1 - Math.abs(cx - px) / 0.55);
+    const r = 0.13 + 0.09 * lift, cy = 0.45 - 0.16 * lift;
+    if (box(x - cx, y - cy, r, r, r * 0.4) < 0) return 0.45 + 0.65 * lift;
+  }
+  return box(x, y - 0.45, 1.18, 0.34, 0.16) < 0 ? 0.22 : 0;
+};
+
+/** Theme swatches and a cursor, the appearance picker. */
+const appearance: Art = (x, y, t) => {
+  const cx = 0.55 + 0.3 * Math.sin(t * 1.1), cy = 0.35 + 0.25 * Math.cos(t * 1.4);
+  if (line(x, y, cx, cy, cx, cy + 0.42) < 0.045 || line(x, y, cx, cy + 0.42, cx + 0.16, cy + 0.3) < 0.045 ||
+      line(x, y, cx + 0.16, cy + 0.3, cx + 0.3, cy + 0.3) < 0.045 || line(x, y, cx + 0.3, cy + 0.3, cx, cy) < 0.045)
+    return LIT;
+  for (let i = 0; i < 3; i++) {
+    const sx = -0.85 + i * 0.62, d = box(x - sx, y + 0.25, 0.27, 0.5, 0.1);
+    if (d < 0) return y < -0.25 ? 0.85 - i * 0.18 : 0.3 + i * 0.12;
+    if (d < 0.04) return 0.75;
+  }
+  return 0;
+};
+
+export const ARTS = {widgets, menubar, dock, appearance, house, record, microphone, sparkle, bell, timer, ticks, calendar, clipboard, tray, headphones, gauge, bars, graph, lock, run, code, weather, prayer, droplet, bowl, camera, router, pulse, terminal, phone, apps};
