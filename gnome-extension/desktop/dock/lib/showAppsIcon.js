@@ -8,22 +8,25 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const STYLE_CLASS = 'glidedock-show-apps';
 
 /**
- * The one Show Apps icon, for the dock and for the shell's own dash.
+ * Show Apps artwork for GlideDock and the shell's own dash.
  *
  * Looking 'view-app-grid' up in the icon theme gives a different picture
  * depending on the theme and on the size asked for, and shell themes such as
  * WhiteSur go further and paint a coloured image over the dash's button from
- * their stylesheet. So the icon is a file of ours, and it never carries the
- * style class those themes target.
+ * their stylesheet. Use explicit files so the dock keeps the bundled MacTahoe
+ * artwork and the dash keeps its symbolic icon.
  */
 export class ShowAppsIcon {
     /**
      * @param {Gio.File} extensionDir - where the extension's own files are
      */
     constructor(extensionDir) {
-        this._gicon = new Gio.FileIcon({
+        this._dashGicon = new Gio.FileIcon({
             file: extensionDir.get_child('icons').get_child('glidedock-show-apps-symbolic.svg'),
         });
+        const themeIcon = extensionDir.get_parent().get_parent()
+            .resolve_relative_path('appearance/icons/MacTahoe/apps/scalable/view-app-grid.svg');
+        this._dockGicon = themeIcon.query_exists(null) ? new Gio.FileIcon({file: themeIcon}) : this._dashGicon;
         this._dashIcon = null;
         this._createDashIcon = null;
     }
@@ -33,11 +36,11 @@ export class ShowAppsIcon {
      * @returns {St.Icon}
      */
     create(size) {
-        return this._restyle(new St.Icon({icon_size: size}));
+        return this._restyle(new St.Icon({icon_size: size}), this._dockGicon);
     }
 
-    _restyle(icon) {
-        icon.gicon = this._gicon;
+    _restyle(icon, gicon) {
+        icon.gicon = gicon;
         icon.style_class = STYLE_CLASS;
         return icon;
     }
@@ -52,7 +55,7 @@ export class ShowAppsIcon {
 
         this._dashIcon = dashIcon;
         this._createDashIcon = dashIcon.createIcon;
-        dashIcon.createIcon = size => this._restyle(this._createDashIcon(size));
+        dashIcon.createIcon = size => this._restyle(this._createDashIcon(size), this._dashGicon);
         dashIcon.update();
     }
 
