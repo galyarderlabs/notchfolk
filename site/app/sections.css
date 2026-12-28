@@ -312,3 +312,6 @@
 .desktop-clock-face { width: 92px; height: 92px; border: none; }
 @media (max-width: 639px) {
 }
+@media (max-width: 639px) {
+  .desktop-widgets { top: 150px; }
+}
