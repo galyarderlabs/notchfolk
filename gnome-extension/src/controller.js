@@ -1355,8 +1355,7 @@ export class Controller {
         this._expanded.topInset = this._onBar && !this._pill ? this._topBar.height : px(HEADER_WITHOUT_BAR);
         // A copy of the island in the bar keeps the clock away as the island does.
         this._topBar.clockShown = !this._onBar && !this._mirrors.some(mirror => this._isOnBar(mirror.monitor));
-        // Settings → Clock in the island off: the closed island, and its copies, keep their size with no clock (#62).
-        // Nor while the bar-clock role shows in the bar the island is in, unless Settings keep both.
+        // Hide the compact clock when disabled or when its bar already shows a clock, unless Settings keep both.
         const inBar = this._topBar.barClockShown && !this._standalone &&
             !this._settings.get_boolean('island-clock-with-bar');
         const clockAway = monitor => !this._settings.get_boolean('island-clock') || inBar && this._isOnBar(monitor);

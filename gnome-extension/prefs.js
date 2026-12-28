@@ -1713,7 +1713,12 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         page.add(dock);
         const widgets = new Adw.PreferencesGroup({title: 'Desktop Widgets'});
         widgets.add(switchRow(settings, 'desktop-widgets', 'Show Desktop Widgets',
-            'Show the saved layout or the four starter widgets'));
+            'Show the saved layout or the starter widgets'));
+        const material = choiceRow(settings, 'desktop-widgets-material', 'Material',
+            'Blur the desktop wallpaper or use each widget’s own colors', [['crystal', 'Crystal'], ['color', 'Color']]);
+        settings.bind('desktop-widgets-monochrome', material, 'sensitive',
+            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+        widgets.add(material);
         widgets.add(switchRow(settings, 'desktop-widgets-monochrome', 'Monochrome',
             'Use the same surface color for every card'));
         widgets.add(shortcutRow(settings, 'shortcut-desktop-widgets', 'Edit Desktop Widgets',

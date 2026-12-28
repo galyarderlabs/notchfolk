@@ -10,6 +10,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
+import {GlassBackdrop} from '../glass.js';
+import {lookOf} from '../theme.js';
 import {buildCard, TYPES} from './cards.js';
 import {NOTE_KEY} from './essentials.js';
 import {WidgetEditor} from './editor.js';
@@ -19,7 +21,9 @@ import {bounds, parseLayout, placeCards} from './layout.js';
 const ENABLED = 'desktop-widgets';
 const LAYOUT = 'desktop-widgets-layout';
 const STYLE = 'desktop-widgets-monochrome';
+const MATERIAL = 'desktop-widgets-material';
 const SHORTCUT = 'shortcut-desktop-widgets';
+const CRYSTAL = {...lookOf('crystal').blur, radius: 24, lo: 0.04, span: 0.82, grain: 0.035};
 
 export class DesktopWidgets {
     constructor(settings, desktop, daemon, openPage, onVitalsVisible) {
@@ -83,6 +87,7 @@ export class DesktopWidgets {
         this._connect(this._a11y, 'changed::high-contrast', () => this._render());
         this._connect(this._settings, `changed::${LAYOUT}`, () => this._render());
         this._connect(this._settings, `changed::${STYLE}`, () => this._render());
+        this._connect(this._settings, `changed::${MATERIAL}`, () => this._render());
         this._connect(this._desktop, 'changed::color-scheme', () => this._render());
         Main.wm.addKeybinding(SHORTCUT, this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
             Shell.ActionMode.NORMAL, () => this.openEditor());
@@ -152,9 +157,14 @@ export class DesktopWidgets {
 
     _clearCards() {
         this._setVitalsVisible(false);
-        for (const {actor} of this._cards.values())
-            actor.destroy();
+        for (const card of this._cards.values())
+            this._destroyCard(card);
         this._cards.clear();
+    }
+
+    _destroyCard({actor, backdrop}) {
+        backdrop?.destroy();
+        actor.destroy();
     }
 
     _render() {
@@ -164,16 +174,16 @@ export class DesktopWidgets {
         const {cards} = parseLayout(this._settings.get_string(LAYOUT), TYPES);
         const {placed} = placeCards(cards, displays);
         const ids = new Set(placed.map(card => card.id));
-        for (const [id, {actor}] of this._cards) {
+        for (const [id, card] of this._cards) {
             if (!ids.has(id)) {
-                actor.destroy();
+                this._destroyCard(card);
                 this._cards.delete(id);
             }
         }
         for (const card of placed) {
             let existing = this._cards.get(card.id);
             if (existing && (existing.type !== card.type || existing.size !== card.size)) {
-                existing.actor.destroy();
+                this._destroyCard(existing);
                 this._cards.delete(card.id);
                 existing = null;
             }
@@ -192,22 +202,44 @@ export class DesktopWidgets {
             const {area} = displays.find(monitor => monitor.id === card.monitor);
             existing.actor.set_position(area.x + x, area.y + y);
             existing.actor.set_size(width, height);
-            this._styleCard(existing.actor);
+            const crystal = this._styleCard(existing.actor);
+            if (crystal) {
+                if (!existing.backdrop) {
+                    existing.backdrop = new GlassBackdrop({wallpaperOnly: true});
+                    this._layer.actor.insert_child_below(existing.backdrop, existing.actor);
+                    existing.backdrop.look = CRYSTAL;
+                }
+                const stageX = area.x + x;
+                const stageY = area.y + y;
+                const radius = 24 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
+                existing.backdrop.set_position(stageX, stageY);
+                existing.backdrop.place({stageX, stageY, width, height, left: 0, right: width,
+                    radius, crown: radius, reach: 4, open: 1});
+            } else if (existing.backdrop) {
+                existing.backdrop.destroy();
+                existing.backdrop = null;
+            }
         }
         this._setVitalsVisible([...this._cards.values()].some(card => card.type === 'vitals'));
     }
 
     _styleCard(actor) {
+        const monochrome = this._settings.get_boolean(STYLE);
+        const highContrast = this._a11y.get_boolean('high-contrast');
+        const crystal = !monochrome && !highContrast && !actor.has_style_class_name('photos') &&
+            this._settings.get_string(MATERIAL) === 'crystal';
         for (const [name, enabled] of [
             ['dark', this._desktop.get_string('color-scheme') === 'prefer-dark'],
-            ['monochrome', this._settings.get_boolean(STYLE)],
-            ['high-contrast', this._a11y.get_boolean('high-contrast')],
+            ['monochrome', monochrome],
+            ['high-contrast', highContrast],
+            ['crystal', crystal],
         ]) {
             if (enabled)
                 actor.add_style_class_name(name);
             else
                 actor.remove_style_class_name(name);
         }
+        return crystal;
     }
 
     _buildCard(card, preview = false) {

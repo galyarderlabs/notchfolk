@@ -347,9 +347,8 @@ export const CompactView = GObject.registerClass({
         this._refresh();
     }
 
-    /** The clock and its date kept clear, their room kept, with Settings' Clock in the island off (#62): the island
-     * as wide as ever, with nothing in it but what comes and goes. One label each here, not upstream's split time
-     * and AM/PM labels; the open island's header keeps its clock. */
+    /** Hide the compact clock and date when the clock is off or already in the bar. Their room is kept when
+     * other signs are visible. The open island keeps its own clock. */
     set clockAway(away) {
         if (away === Boolean(this._clockAway))
             return;
@@ -389,6 +388,15 @@ export const CompactView = GObject.registerClass({
         // The bars sit in the right corner, the cover's opposite, past the privacy dots.
         const rightItems = [this._restDate, this._rightStatuses, this._privacyDots, this._vitalLabel,
             this._musicStatus, this._splitMicOff].filter(item => item.visible);
+        const faceOnly = this._clockAway && !this._showsSong && !this._karaokeActive && !this.splitWidth &&
+            leftItems.every(item => item === this._clockBox) && rightItems.every(item => item === this._restDate);
+        this._left.visible = this._right.visible = this._rowPad.visible = this._rowEndPad.visible = !faceOnly;
+        if (faceOnly) {
+            this._row.x_align = Clutter.ActorAlign.CENTER;
+            this._row.width = -1;
+            this._row.margin_right = 0;
+            return Math.ceil(px(size.center + 40));
+        }
         const rightWidth = rightItems.reduce((total, item) => total + item.get_preferred_width(-1)[1], 0) +
             gap * Math.max(0, rightItems.length - 1);
         const clockOnly = !this._clockAway && !this._showsSong && !this._karaokeActive && !this.splitWidth &&

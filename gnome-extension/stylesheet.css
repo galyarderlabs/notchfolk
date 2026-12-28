@@ -3350,6 +3350,18 @@
   border: 2px solid white;
 }
 
+.notchfolk-desktop-widget.crystal,
+.notchfolk-desktop-widget.dark.crystal {
+  color: #f5f7fa;
+  background-gradient-direction: none;
+  background-color: rgba(15, 20, 29, 0.42);
+  border: 1px solid rgba(226, 238, 255, 0.34);
+  box-shadow: inset 0 1px 1px rgba(232, 244, 255, 0.15);
+}
+.notchfolk-desktop-widget.crystal .notchfolk-widget-calendar-weekday { color: #ffb6a8; }
+.notchfolk-desktop-widget.crystal.medium .notchfolk-widget-note-body,
+.notchfolk-desktop-widget.crystal.large .notchfolk-widget-note-body { font-size: 19px; }
+
 .notchfolk-desktop-widget.monochrome .notchfolk-widget-calendar-weekday,
 .notchfolk-desktop-widget.monochrome .notchfolk-widget-weather-symbol,
 .notchfolk-desktop-widget.high-contrast .notchfolk-widget-calendar-weekday,

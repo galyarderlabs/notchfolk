@@ -364,8 +364,9 @@ class AreaClone extends Clutter.Clone {
  * radius larger all round (its edges blur what is there); the cut on this actor, so its shader's pixels are the shape's. */
 export const GlassBackdrop = GObject.registerClass(
 class GlassBackdrop extends St.Widget {
-    _init() {
+    _init({wallpaperOnly = false} = {}) {
         super._init({visible: false, clip_to_allocation: true});
+        this._wallpaperOnly = wallpaperOnly;
         this._pad = 0;
         this._shrink = 1;
         this._on = false;
@@ -454,9 +455,11 @@ class GlassBackdrop extends St.Widget {
             return;
         this._on = true;
         this._wallpaper = new AreaClone(Main.layoutManager._backgroundGroup);
+        this._layers.add_child(this._wallpaper);
+        if (this._wallpaperOnly)
+            return;
         // The bar alone, not its box: Blur my Shell puts its blur there, and copied it flickers (#31, as #23).
         this._bar = new AreaClone(Main.panel);
-        this._layers.add_child(this._wallpaper);
         this._layers.add_child(this._bar);
         // Each let go of when either side goes, so nothing is left behind as the shell shuts down.
         const later = () => this._queueSync();
@@ -637,6 +640,10 @@ class GlassBackdrop extends St.Widget {
     _syncWindows() {
         if (!this._on)
             return;
+        if (this._wallpaperOnly) {
+            this._placeCopies();
+            return;
+        }
         const places = this._windowPlaces();
         const rect = this._frameRect();
         // None in the overview: it shows them itself, where it has them.
@@ -705,6 +712,8 @@ class GlassBackdrop extends St.Widget {
             clone.paintArea = {x: rect.x - x, y: rect.y - y, width: rect.width, height: rect.height};
         };
         place(this._wallpaper, 0, 0);
+        if (this._wallpaperOnly)
+            return;
         if (this._overview) {
             // It asks for no size of its own (GNOME gives it the screen's): the copy takes the one it has.
             const overview = Main.layoutManager.overviewGroup;

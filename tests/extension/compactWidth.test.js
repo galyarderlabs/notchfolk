@@ -18,7 +18,7 @@ const scale = {value: 1};
 const compact = read('src/compact.js');
 const api = runInNewContext('({' + method(compact, 'get preferredWidth() {') + '})', {
     px: value => value * scale.value,
-    Clutter: {ActorAlign: {START: 'start', FILL: 'fill'}},
+    Clutter: {ActorAlign: {START: 'start', FILL: 'fill', CENTER: 'center'}},
 });
 const preferredWidth = Object.getOwnPropertyDescriptor(api, 'preferredWidth');
 const item = (width, visible = true) => ({visible, get_preferred_width: () => [0, width * scale.value]});
@@ -84,6 +84,20 @@ test('the tighter clock-only rule follows display scale', () => {
     assert.equal(widthOf(view({date: true}), 1.5), 267);
     assert.equal(widthOf(view(), 2), 268);
     assert.equal(widthOf(view({date: true}), 2), 356);
+});
+
+test('a hidden clock takes no space when only the assistant is shown', () => {
+    const idle = view({date: true, inBar: true});
+    idle._clockAway = true;
+    assert.equal(widthOf(idle), 70);
+    assert.equal(idle._row.x_align, 'center');
+    assert.equal(idle._left.visible, false);
+    assert.equal(idle._right.visible, false);
+    idle._rightStatuses.visible = true;
+    assert.ok(idle.preferredWidth > 70);
+    assert.equal(idle._row.x_align, 'fill');
+    assert.equal(idle._left.visible, true);
+    assert.equal(idle._right.visible, true);
 });
 
 test('split, song-title, and karaoke layouts keep the normal outer gap', () => {

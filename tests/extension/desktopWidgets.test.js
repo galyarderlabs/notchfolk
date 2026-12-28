@@ -71,18 +71,21 @@ test('desktop drops center new cards and preserve the grab point of a moved card
 });
 
 
-test('default widgets are enabled in a two-by-two Small group on the primary display', () => {
+test('default Crystal widgets place four Small cards above a wide note on the primary display', () => {
     const schema = readFileSync(new URL('../../gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml',
         import.meta.url), 'utf8');
     assert.match(schema, /<key name="desktop-widgets" type="b">\s*<default>true<\/default>/);
+    assert.match(schema, /<key name="desktop-widgets-material" type="s">[\s\S]*?<default>'crystal'<\/default>/);
     const raw = schema.match(/<key name="desktop-widgets-layout" type="s">\s*<default>'([^']+)'<\/default>/)[1];
     const types = Object.fromEntries(['calendar', 'weather', 'clock', 'battery'].map(type => [type, {sizes: ['small']}]));
+    types.notes = {sizes: ['small', 'medium', 'large']};
     const {cards} = parseLayout(raw, types);
     const monitors = [display('built-in', 1280, 720), display('external', 1920, 1080)];
     assert.deepEqual(placeCards(cards, monitors).placed.map(({type, size, monitor, column, row}) =>
         [type, size, monitor, column, row]), [
         ['calendar', 'small', 'built-in', 0, 0], ['weather', 'small', 'built-in', 1, 0],
         ['clock', 'small', 'built-in', 0, 1], ['battery', 'small', 'built-in', 1, 1],
+        ['notes', 'medium', 'built-in', 0, 2],
     ]);
     const narrow = display('portrait', 192, 720);
     assert.deepEqual(placeCards(cards, [narrow]).placed.map(({column, row}) => [column, row]),

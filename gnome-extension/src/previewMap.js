@@ -100,6 +100,7 @@ export const PREVIEWS = {
         'desktop-widget-note',
         'desktop-widget-photo-source',
         'desktop-widgets-monochrome',
+        'desktop-widgets-material',
         'follow-blur-my-shell',
         'overview-blur',
         'capture-button',

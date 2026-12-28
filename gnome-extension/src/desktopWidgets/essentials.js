@@ -143,7 +143,10 @@ function notes(card, _size, {settings, preview}) {
     body.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
     body.clutter_text.ellipsize = Pango.EllipsizeMode.END;
     const update = () => {
-        body.text = (preview ? NOTE_SAMPLE : settings.get_string(NOTE_KEY)).trim() || 'Click to write a note';
+        const note = (preview ? NOTE_SAMPLE : settings.get_string(NOTE_KEY)).trim();
+        body.text = note || 'Click to write a note';
+        body.y_expand = !note;
+        body.y_align = note ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
     };
     if (!preview)
         watch(card, settings, `changed::${NOTE_KEY}`, update);

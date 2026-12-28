@@ -385,6 +385,7 @@ and back in after installing or updating Notchfolk so the Shell loads the new co
 
 Desktop Widgets starts on with four Small cards at the upper left of the
 primary display. Calendar and Weather sit above Clock and Battery & Devices.
+One wide Notes card sits below the group.
 The widget switch is under **Bar & Dock → Desktop Widgets**. Saved layouts
 and an explicitly disabled widget switch are preserved.
 Press **Super+Shift+W** or right-click the wallpaper and choose **Edit Desktop
@@ -396,8 +397,9 @@ free spot. Drag an existing card or use its arrow keys to move it. Select a
 card to remove it or choose another supported size. If the gallery covers a
 card, use **Hide Gallery** to reveal that part of the desktop. **Done** saves
 the draft. **Cancel** and **Escape** discard it. Calendar uses the Small size.
-Weather, Now Playing and AI Usage also offer Medium and Large. The
-**Monochrome** switch uses a shared palette for the cards.
+Weather, Now Playing and AI Usage also offer Medium and Large.
+**Crystal** uses the blurred wallpaper behind each card. Choose **Color** to
+use the cards’ individual palettes or **Monochrome** for a shared palette.
 
 The gallery also offers an analog Clock, Battery & Devices, Notes, Reminders,
 Focus Timer, System Vitals, Water, Calories, Prayer Times and Photos. Click Notes to
