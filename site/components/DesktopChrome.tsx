@@ -4,6 +4,7 @@ import {useRef, useState} from 'react';
 import {asset} from '@/lib/asset';
 import {useNotchfolk, useNotchfolkApi, type Tab} from './island/store';
 import {clock, Icon, useNow} from './island/widgets';
+import {DesktopControlCenter} from './DesktopControlCenter';
 
 const LAUNCHERS: {label: string; icon: string; tone: string; page: Tab; extra?: boolean}[] = [
   {label: 'Home', icon: 'home-fill', tone: 'sky', page: 'home', extra: true},
@@ -15,16 +16,23 @@ const LAUNCHERS: {label: string; icon: string; tone: string; page: Tab; extra?: 
   {label: 'Vitals', icon: 'gauge-fill', tone: 'green', page: 'vitals'},
   {label: 'Camera', icon: 'camera-fill', tone: 'violet', page: 'camera', extra: true},
   {label: 'Devices', icon: 'devices-fill', tone: 'blue', page: 'devices', extra: true},
-  {label: 'Files', icon: 'shelf-fill', tone: 'sky', page: 'shelf'},
 ];
 
 const MENU_LABELS = {file: 'File', edit: 'Edit', go: 'Go', window: 'Window', system: 'System'} as const;
 type DesktopMenu = keyof typeof MENU_LABELS;
-type Panel = 'logo' | 'focused' | 'search' | 'controls' | DesktopMenu;
+type Panel = 'logo' | 'focused' | 'search' | 'controls' | 'trash' | DesktopMenu;
 const DESKTOP_MENUS = Object.keys(MENU_LABELS) as DesktopMenu[];
-const PANEL_LABELS = {logo: 'Logo Menu', focused: 'Focused app', search: 'Spotlight', controls: 'Control Center', ...MENU_LABELS};
+const PANEL_LABELS = {logo: 'Logo Menu', focused: 'Focused app', search: 'Spotlight', controls: 'Control Center', trash: 'Trash', ...MENU_LABELS};
 
-export function DesktopChrome({compactBar, reserveBar}: {compactBar: boolean; reserveBar: boolean}) {
+const AGENTS = [
+  {label: 'Claude Code', icon: 'claude', tone: 'paper'},
+  {label: 'Codex', icon: 'openai', tone: 'graphite'},
+  {label: 'Mistral Vibe', icon: 'mistral', tone: 'paper'},
+] as const;
+
+export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}: {
+  compactBar: boolean; reserveBar: boolean; brightness: number; onBrightness: (value: number) => void;
+}) {
   const api = useNotchfolkApi();
   const tab = useNotchfolk(s => s.tab);
   const presentation = useNotchfolk(s => s.presentation);
@@ -34,7 +42,7 @@ export function DesktopChrome({compactBar, reserveBar}: {compactBar: boolean; re
   const [menuLeft, setMenuLeft] = useState(0);
   const [query, setQuery] = useState('');
   const [wifi, setWifi] = useState(true);
-  const [bluetooth, setBluetooth] = useState(true);
+  const [bluetooth, setBluetooth] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const tight = compactBar || (!reserveBar && (presentation === 'expanded' || presentation === 'voice'));
   const focused = presentation === 'expanded' || tab !== 'home' ? LAUNCHERS.find(app => app.page === tab) : undefined;
@@ -76,7 +84,7 @@ export function DesktopChrome({compactBar, reserveBar}: {compactBar: boolean; re
             onClick={event => toggle('logo', event.currentTarget)}>
             <img src={asset('/logo.png')} width={22} height={22} alt="" />
           </button>
-          <span className="desktop-app-name">{focused?.label ?? 'Desktop'}</span>
+          <span className="desktop-app-name">{focused?.label ?? (presentation === 'expanded' && tab === 'shelf' ? 'Downloads' : 'Desktop')}</span>
           <div className="desktop-app-menus" role="group" aria-label="Desktop menus">
             {DESKTOP_MENUS.map(menu => (
               <button key={menu} type="button" className="desktop-bar-action"
@@ -116,13 +124,29 @@ export function DesktopChrome({compactBar, reserveBar}: {compactBar: boolean; re
           {icon('apps-fill', 23)}
         </button>
         {LAUNCHERS.map(app => (
-          <button key={app.page} type="button" className={`desktop-dock-item${app.extra ? ' desktop-dock-extra' : ''}${app.page === 'shelf' ? ' desktop-dock-files' : ''}`} data-tone={app.tone} aria-label={app.label} title={app.label}
+          <button key={app.page} type="button" className={`desktop-dock-item${app.extra ? ' desktop-dock-extra' : ''}`} data-tone={app.tone} aria-label={app.label} title={app.label}
             aria-pressed={presentation === 'expanded' && tab === app.page} onClick={() => open(app.page)}>
             {icon(app.icon, 23)}
           </button>
         ))}
+        {AGENTS.map(agent => (
+          <button key={agent.label} type="button" className="desktop-dock-item desktop-dock-extra" data-tone={agent.tone}
+            aria-label={agent.label} title={agent.label} onClick={() => {
+              setPanel(null);
+              api.getState().set({engine: agent.label});
+              api.getState().openVoice();
+            }}>
+            {icon(agent.icon, 25)}
+          </button>
+        ))}
+        <button type="button" className="desktop-dock-item desktop-dock-files" data-tone="sky" aria-label="Downloads" title="Downloads"
+          aria-pressed={presentation === 'expanded' && tab === 'shelf'} onClick={() => open('shelf')}>
+          <span aria-hidden className="desktop-download-folder">{icon('shelf', 16)}</span>
+        </button>
+        <button type="button" className="desktop-dock-item" data-tone="glass" aria-label="Trash" title="Trash"
+          aria-expanded={panel === 'trash'} onClick={event => toggle('trash', event.currentTarget)}>{icon('trash', 24)}</button>
       </div>
-      {panel && <section className={`desktop-popover desktop-popover-${panel}`}
+      {panel && panel !== 'controls' && <section className={`desktop-popover desktop-popover-${panel}`}
         style={isDesktopMenu ? {left: menuLeft, right: 'auto'} : undefined}
         aria-label={PANEL_LABELS[panel]}>
         {panel === 'logo' && <>
@@ -175,16 +199,13 @@ export function DesktopChrome({compactBar, reserveBar}: {compactBar: boolean; re
           </button>)}
           {results.length === 0 && <p>No apps found</p>}
         </>}
-        {panel === 'controls' && <>
-          <button type="button" aria-pressed={wifi} onClick={() => setWifi(!wifi)}>
-            {icon(wifi ? 'wifi-symbolic' : 'wifi-off-symbolic')} Wi-Fi <span>{wifi ? 'On' : 'Off'}</span>
-          </button>
-          <button type="button" aria-pressed={bluetooth} onClick={() => setBluetooth(!bluetooth)}>
-            {icon(bluetooth ? 'bluetooth-symbolic' : 'bluetooth-off-symbolic')} Bluetooth <span>{bluetooth ? 'On' : 'Off'}</span>
-          </button>
-          <button type="button" onClick={() => open('devices')}>{icon('battery-symbolic')} Devices</button>
-        </>}
+        {panel === 'trash' && <p>Trash is empty.</p>}
       </section>}
+      <section className="desktop-popover desktop-popover-controls" aria-label="Control Center" hidden={panel !== 'controls'}>
+        <DesktopControlCenter wifi={wifi} bluetooth={bluetooth} brightness={brightness}
+          onWifi={() => setWifi(!wifi)} onBluetooth={() => setBluetooth(!bluetooth)}
+          onBrightness={onBrightness} open={open} />
+      </section>
     </div>
   );
 }

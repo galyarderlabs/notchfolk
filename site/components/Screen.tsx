@@ -22,6 +22,7 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
 }) {
   const api = useNotchfolkApi();
   const presentation = useNotchfolk(s => s.presentation);
+  const [brightness, setBrightness] = useState(85);
   const outer = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({width, height, scale: 1});
 
@@ -47,9 +48,9 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
           {/* Every wallpaper stays loaded, so changing one is a dissolve and never a flash. */}
           {WALLPAPERS.map(name => (
             <span key={name} aria-hidden className={`wallpaper ${name === wallpaper ? 'on' : ''}`}
-              style={{backgroundImage: `url(${asset(`/sea/${name}.png`)})`}} />
+              style={{backgroundImage: `url(${asset(`/sea/${name}.png`)})`, filter: `brightness(${brightness / 85})`}} />
           ))}
-          <DesktopChrome compactBar={width < 900 || fit.scale < 0.55} reserveBar={framed} />
+          <DesktopChrome compactBar={width < 900 || fit.scale < 0.55} reserveBar={framed} brightness={brightness} onBrightness={setBrightness} />
           <div className="screen-island pointer-events-none absolute inset-x-0 top-0">{children}</div>
         </div>
       </div>
