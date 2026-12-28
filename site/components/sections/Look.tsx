@@ -77,7 +77,7 @@ const PLAYING: NotchfolkInit = {presentation: 'expanded', tab: 'home', locked: t
 const WAYS = [
   {title: 'Pin it open', body: 'Reading vitals or lyrics? Pin the island and it stays until you let go — pointer elsewhere, work uninterrupted.'},
   {title: 'Hello, then gone', body: 'A handwritten hello greets you, then folds into a clock. The assistant’s eyes follow your cursor while it waits.'},
-  {title: 'Every display, one dock', body: 'The island comes to the screen you point at. The optional dock hides itself when a window needs the room (new in 1.10).'},
+  {title: 'Top bar and dock', body: 'Open Spotlight or Control Center from the bar. The dock magnifies under your pointer and can hide when a window needs the space.'},
   {title: 'Motion at your speed', body: 'Open and close in 250 to 1000 ms, your choice. Alerts keep their own timing, so nothing feels rushed or late.'},
 ];
 

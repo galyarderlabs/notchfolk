@@ -7,7 +7,6 @@ import * as m from 'motion/react-m';
 import {useRef, type ReactNode} from 'react';
 import {timerShare, useNotchfolk, useNotchfolkApi, type Tab} from './store';
 import {Icon, MusicBars, Ring, clock, dateID, useNow} from './widgets';
-import {BotCanvas} from './BotCanvas';
 import {MusicPage} from './pages/Music';
 import {CallPage} from './pages/Call';
 import {HomePage} from './pages/Home';
@@ -104,7 +103,6 @@ export function Expanded() {
   const unseen = useNotchfolk(s => s.unseen);
   const recording = useNotchfolk(s => s.recording);
   const told = useNotchfolk(s => s.clock);
-  const bot = useNotchfolk(s => s.bot);
   const locked = useNotchfolk(s => s.locked);
   const framed = useNotchfolk(s => s.framed);
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
@@ -210,10 +208,6 @@ export function Expanded() {
             style={locked ? {color: '#fff', background: 'var(--tab)'} : undefined}
             onClick={e => { e.stopPropagation(); api.getState().set({locked: !api.getState().locked}); }}>
             <Icon name={locked ? 'notchfolk-pin-fill' : 'notchfolk-pin'} size={15} />
-          </button>
-          <button type="button" className="notchfolk-header-mic" aria-label="Ask the assistant" title="Ask (Super+I)"
-            onClick={e => { e.stopPropagation(); api.getState().openVoice(); }}>
-            <BotCanvas size={30} shape={bot.shape} color={bot.color} form="listening" />
           </button>
           <span className="notchfolk-header-gear" aria-hidden><Icon name="notchfolk-settings" size={15} /></span>
         </div>

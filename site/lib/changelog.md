@@ -8,6 +8,53 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-28
+
+### Added
+
+- Notchfolk Desktop brings Logo Menu, Notchfolk Dock, and Notchfolk Control Center into one GNOME extension. The desktop layout is enabled by default for new installations. Bar & Dock settings include logo presets, a custom logo picker, and import options for compatible settings and artwork.
+- Notchfolk MCP can call Forge Anything through the optional `forge_call` tool, using a local Forge installation or a configured remote endpoint.
+
+### Changed
+
+- Spotlight, system indicators, and the corner clock share the right side of the top bar. The expanded notch shows its Assistant sparkle when the top bar button is unavailable.
+- Building the core and daemon from source requires Rust 1.89.
+
+### Fixed
+
+- Desktop controls are removed on lock and restored after the session unlocks.
+- RPM packages include the schemas for the bundled desktop modules.
+
+### Security
+
+- Upgrade the D-Bus library to zbus 6.9.0 to address [RUSTSEC-2026-0724](https://github.com/RustSec/advisory-db/blob/main/crates/zbus/RUSTSEC-2026-0724.md).
+
+## [1.10.2] - 2026-12-27
+
+### Added
+
+- External MCP clients can list current GNOME notifications or get a text-free summary by app with the `notifications:read` scope.
+
+### Fixed
+
+- The main karaoke pill shrinks for short lyrics and expands for longer ones, with cover art at the left edge and the wave at the right. The focus timer retains its separate split pill.
+- AI Usage shows the Mistral logo and reports the Vibe subscription tier when Mistral provides one. Weekly and monthly allowance figures still appear when the tier is unavailable.
+
+## [1.10.1] - 2026-12-27
+
+### Added
+
+- AI Usage shows Mistral Vibe's monthly allowance and weekly limit when available, with reset times and threshold alerts.
+
+### Changed
+
+- Vitals displays per-fan RPM and compact history sparklines alongside the More metrics, with no oversized standalone Fans card. The section fits up to three fans before scrolling and shrinks when fans are absent.
+
+### Fixed
+
+- Resolve a Clippy lint in the Mistral Vibe dotenv parser.
+- Split Pills keeps the focus timer ring centered in its capsule as karaoke lines change width.
+
 ## [1.10.0] - 2026-12-26
 
 ### Added
