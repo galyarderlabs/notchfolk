@@ -265,3 +265,6 @@
 .desktop-spot-results button { gap: 12px; padding: 8px 12px; border-radius: 12px; color: #fff; }
 .desktop-spot-results button:first-child { background: #ffffff38; }
 .desktop-spot-results small { display: block; color: #ffffffa6; font-size: 11px; }
+.desktop-spot-wrap { position: relative; }
+.desktop-spot-circles { position: absolute; left: calc(100% + 12px); top: 0; }
+.desktop-popover-search { width: min(520px, 80%); }
