@@ -380,13 +380,14 @@ Enable **Show Desktop Widgets** under **Bar & Dock → Desktop Widgets**.
 Press **Super+Shift+W** or right-click the wallpaper and choose **Edit Desktop
 Widgets**. The shortcut is configurable in the same settings group.
 
-Choose Calendar, Weather, Now Playing or AI Usage, select a
-size and choose **Add to Display**. Drag a card in the layout preview or focus
-it and press the arrow keys. Select a card to resize, move it to another
-display or remove it. **Done** saves the draft. **Cancel** and **Escape** discard
-it. Calendar uses the Small size. Weather, Now
-Playing and AI Usage also offer Medium and Large. The **Monochrome** switch
-uses a shared palette for the cards.
+Search the gallery or pick a category to see cards in its available sizes.
+Drag a preview straight onto the wallpaper, or click to add it to the first
+free spot. Drag an existing card or use its arrow keys to move it. Select a
+card to remove it or choose another supported size. If the gallery covers a
+card, use **Hide Gallery** to reveal that part of the desktop. **Done** saves
+the draft. **Cancel** and **Escape** discard it. Calendar uses the Small size.
+Weather, Now Playing and AI Usage also offer Medium and Large. The
+**Monochrome** switch uses a shared palette for the cards.
 
 Click a Calendar, Weather or AI Usage card to open its available page in the
 island. Calendar opens to today. Click a track’s cover or title to open Music.

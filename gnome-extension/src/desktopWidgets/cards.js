@@ -65,13 +65,13 @@ function calendar(card, daemon) {
             detail.text = todayEvents.length > 1 ? `${time} · +${todayEvents.length - 1} more` : time;
         }
     };
-    card.connect('destroy', watchClock(update));
+    if (daemon.connect)
+        card.connect('destroy', watchClock(update));
     watchState(card, daemon, 'events', update);
 }
 
-function weather(card, size, settings, surface) {
-    const lease = acquireWeather(settings);
-    const {watcher} = lease;
+function weather(card, size, settings, surface, preview) {
+    const lease = preview ? null : acquireWeather(settings);
     // Disconnect the card signal before the final lease disposes the watcher.
     const medium = size === 'medium';
     const body = medium ? new St.BoxLayout({style_class: 'notchfolk-widget-weather-split', y_expand: true}) : card;
@@ -107,8 +107,8 @@ function weather(card, size, settings, surface) {
         const high = text(column, '', 'notchfolk-widget-note');
         return {column, day, symbol, high};
     });
-    const update = () => {
-        const {temperature: current, locationName, summary, iconName, daily, forecast: hours} = watcher.state;
+    const update = state => {
+        const {temperature: current, locationName, summary, iconName, daily, forecast: hours} = state;
         const now = GLib.DateTime.new_now_local();
         const today = daily.find(day => day.date === now.format('%F'));
         location.text = locationName.split(',')[0] || 'Weather';
@@ -135,17 +135,21 @@ function weather(card, size, settings, surface) {
         else
             surface.remove_style_class_name('night');
     };
-    watch(card, watcher, 'changed', update);
-    card.connect('destroy', () => lease.release());
-    lease.setActive(true);
-    update();
+    if (lease) {
+        watch(card, lease.watcher, 'changed', () => update(lease.watcher.state));
+        card.connect('destroy', () => lease.release());
+        lease.setActive(true);
+    }
+    update(preview ? sampleWeather() : lease.watcher.state);
 }
 
 function watchState(card, daemon, key, update) {
-    watch(card, daemon, 'changed', (_source, changed) => {
-        if (changed === key)
-            update(daemon.state[key]);
-    });
+    if (daemon.connect) {
+        watch(card, daemon, 'changed', (_source, changed) => {
+            if (changed === key)
+                update(daemon.state[key]);
+        });
+    }
     update(daemon.state[key]);
 }
 
@@ -206,7 +210,7 @@ function media(card, size, daemon, settings, activate) {
     watchState(card, daemon, 'nowPlaying', update);
 }
 
-function usage(card, size, daemon, settings) {
+function usage(card, size, daemon, settings, preview) {
     const small = size === 'small';
     const empty = text(card, '', 'notchfolk-widget-note');
     const list = new St.BoxLayout({...VERTICAL, y_expand: true, style_class: 'notchfolk-widget-usage-list'});
@@ -237,10 +241,10 @@ function usage(card, size, daemon, settings) {
         return {box, title, percent, detail, caption, ring, badge, providerId: null};
     });
     const update = state => {
-        const enabled = settings.get_boolean('usage-enabled');
+        const enabled = preview || settings.get_boolean('usage-enabled');
         const providers = enabled ? (state?.providers ?? []).filter(({id}) => {
             const key = USAGE_SWITCHES[providerOwn(id)];
-            return !key || settings.get_boolean(key);
+            return preview || !key || settings.get_boolean(key);
         }) : [];
         providers.sort((a, b) => PROVIDER_ORDER.indexOf(providerOwn(a.id)) -
             PROVIDER_ORDER.indexOf(providerOwn(b.id)));
@@ -279,7 +283,37 @@ function usage(card, size, daemon, settings) {
     watchState(card, daemon, 'usage', update);
 }
 
-export function buildCard(type, size, {daemon, settings, openPage}) {
+function sampleWeather() {
+    const now = GLib.DateTime.new_now_local();
+    return {temperature: '24°C', locationName: 'Bandung', summary: 'Partly cloudy',
+        iconName: 'weather-few-clouds-symbolic',
+        daily: [26, 25, 27, 25, 24].map((high, i) => {
+            const day = now.add_days(i);
+            return {name: day.format('%a'), date: day.format('%F'), high, low: 18,
+                iconName: 'weather-few-clouds-symbolic'};
+        }),
+        forecast: ['15', '16', '17'].map((hour, i) =>
+            ({hour, temperature: `${25 - i}°`, iconName: 'weather-few-clouds-symbolic'}))};
+}
+
+function sampleDaemon() {
+    return {
+        state: {
+            events: [{date: dayKey(new Date()), title: 'Design review', start: '14:30'}],
+            nowPlaying: {title: 'Morning Light', artist: 'Demo Artist', available: true, status: 'Playing',
+                can_play_pause: true, can_go_next: true, can_go_previous: true},
+            usage: {providers: [
+                {id: 'codex', name: 'Codex', plan: 'Pro', windows: [{label: '5-hour limit', percent: 34}]},
+                {id: 'vibe', name: 'Mistral Vibe', plan: 'Pro', windows: [{label: 'Monthly', percent: 62}]},
+            ]},
+        },
+        call() {},
+    };
+}
+
+export function buildCard(type, size, {daemon, settings, openPage, preview = false}) {
+    if (preview)
+        daemon = sampleDaemon();
     const activate = () => openPage(TYPES[type].page);
     const content = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true,
         style_class: 'notchfolk-widget-content'});
@@ -296,9 +330,9 @@ export function buildCard(type, size, {daemon, settings, openPage}) {
     try {
         switch (type) {
         case 'calendar': calendar(content, daemon); break;
-        case 'weather': weather(content, size, settings, card); break;
+        case 'weather': weather(content, size, settings, card, preview); break;
         case 'media': media(content, size, daemon, settings, activate); break;
-        case 'usage': usage(content, size, daemon, settings); break;
+        case 'usage': usage(content, size, daemon, settings, preview); break;
         }
         return card;
     } catch (error) {

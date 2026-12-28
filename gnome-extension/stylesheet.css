@@ -3242,26 +3242,60 @@
 .notchfolk-widget-control:focus { box-shadow: inset 0 0 0 2px #d5b6d7; }
 .notchfolk-widget-control:insensitive { color: rgba(184,166,181,0.6); }
 
-.notchfolk-widget-editor-title { font-size: 18pt; font-weight: 700; }
-.notchfolk-widget-editor-row { spacing: 8px; }
-.notchfolk-widget-editor-sidebar { spacing: 5px; }
-.notchfolk-widget-editor .button { padding: 4px 8px; }
-.notchfolk-widget-editor .button:checked { background-color: rgba(95, 141, 215, 0.40); }
-.notchfolk-widget-grid-preview { border-radius: 12px; background-color: rgba(124, 138, 171, 0.22); }
-.notchfolk-widget-grid-card {
-  font-size: 9pt;
-  border-radius: 8px;
-  border: 1px solid rgba(180, 203, 245, 0.5);
-  background-color: #39547b;
-  color: white;
+.notchfolk-widget-gallery {
+  spacing: 9px;
+  padding: 13px;
+  border-radius: 22px;
+  border: 1px solid rgba(202,227,245,0.33);
+  background-color: rgba(27,37,53,0.96);
+  color: #f1f6ff;
+  box-shadow: 0 14px 42px rgba(4,12,22,0.48);
 }
-.notchfolk-widget-grid-card.calendar { background-color: #733e53; }
-.notchfolk-widget-grid-card.weather { background-color: #275d70; }
-.notchfolk-widget-grid-card.media { background-color: #564179; }
-.notchfolk-widget-grid-card.usage { background-color: #31596a; }
-.notchfolk-widget-grid-card:checked,
-.notchfolk-widget-grid-card:focus { border: 2px solid white; }
-.notchfolk-widget-grid-drop { border-radius: 8px; border: 2px solid #a2c6ff; }
+.notchfolk-gallery-header, .notchfolk-gallery-footer { spacing: 8px; }
+.notchfolk-gallery-title { font-size: 16pt; font-weight: 700; }
+.notchfolk-gallery-body { spacing: 18px; }
+.notchfolk-gallery-sidebar { width: 158px; spacing: 7px; }
+.notchfolk-gallery-search {
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(207,226,255,0.26);
+  background-color: rgba(0,0,0,0.22);
+  color: #f1f6ff;
+}
+.notchfolk-gallery-search:focus { border-color: #94c8ff; }
+.notchfolk-gallery-categories { spacing: 3px; }
+.notchfolk-gallery-row { spacing: 8px; }
+.notchfolk-gallery-main { spacing: 7px; }
+.notchfolk-gallery-heading { font-size: 10pt; font-weight: 700; }
+.notchfolk-gallery-samples { spacing: 12px; }
+.notchfolk-gallery-item { spacing: 5px; }
+.notchfolk-widget-gallery StScrollBar StBin#trough { background-color: transparent; border: none; }
+.notchfolk-widget-gallery StScrollBar StButton#hhandle,
+.notchfolk-widget-gallery StScrollBar StButton#vhandle { background-color: rgba(183,207,233,0.34); }
+.notchfolk-gallery-caption, .notchfolk-gallery-status { font-size: 9pt; color: #d2dfed; }
+.notchfolk-gallery-button {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background-color: rgba(205,224,250,0.11);
+  color: #f1f6ff;
+  font-size: 9pt;
+}
+.notchfolk-gallery-category { padding: 6px; background-color: transparent; }
+.notchfolk-gallery-button:hover, .notchfolk-gallery-button:checked { background-color: rgba(155,201,255,0.25); }
+.notchfolk-gallery-done { color: #102238; background-color: #acd5ff; font-weight: 700; padding: 5px 17px; }
+.notchfolk-gallery-done:hover { background-color: #cfebff; }
+.notchfolk-gallery-reveal { background-color: #263c55; }
+.notchfolk-gallery-sample:focus, .notchfolk-gallery-button:focus { outline: 2px solid #acd5ff; }
+.notchfolk-gallery-sample:hover { background-color: rgba(205,224,250,0.11); border-radius: 12px; }
+.notchfolk-widget-edit-card:checked, .notchfolk-widget-edit-card:focus {
+  outline: 2px solid #b3daff;
+  border-radius: 24px;
+}
+.notchfolk-widget-grid-drop {
+  border-radius: 24px;
+  background-color: rgba(122,183,255,0.24);
+  border: 2px solid #b3daff;
+}
 .notchfolk-desktop-widget.high-contrast {
   background-gradient-direction: none;
   background-color: white;

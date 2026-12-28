@@ -10,12 +10,13 @@ settings. Ship inside the existing extension, off by default.
 ## First use
 
 1. Enable Desktop Widgets in Preferences. Open **Edit Widgets** from the
-   desktop menu or a configurable shortcut. The empty layout offers **Add Widget**.
-2. Pick a gallery preview and size. The editor highlights the first free spot
-   on the active monitor. A full grid offers a smaller size or another monitor.
-3. Drag or use arrow keys to move a card. Show its proposed footprint before
-   dropping. An invalid drop restores the last valid position. Resizing follows
-   the same rule. Removing a card affects the draft only.
+   desktop menu or a configurable shortcut. The gallery also opens with an empty layout.
+2. Search the gallery at the bottom of the display or pick a category. Each
+   preview uses the widget’s desktop rendering with sample data. Drag onto the
+   wallpaper, or click a preview to use the first free cell.
+3. Drag existing cards or move them with arrow keys. The gallery steps aside
+   while dragging and an outline shows where the card fits. Cancelling a drag
+   preserves the last valid position. Resizing and removal affect the draft.
 4. **Done** saves the draft and locks positions. **Escape** discards it and
    restores focus. Outside edit mode, playback controls still work and empty
    desktop space retains GNOME's normal clicks and gestures.

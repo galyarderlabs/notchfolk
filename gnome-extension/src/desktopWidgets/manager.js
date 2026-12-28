@@ -31,6 +31,7 @@ export class DesktopWidgets {
     }
 
     setDaemon(daemon) {
+        this._editor?.destroy();
         this._clearCards();
         this._daemon = daemon;
         this._render();
@@ -153,9 +154,6 @@ export class DesktopWidgets {
                 this._cards.delete(id);
             }
         }
-        const dark = this._desktop.get_string('color-scheme') === 'prefer-dark';
-        const monochrome = this._settings.get_boolean(STYLE);
-        const highContrast = this._a11y.get_boolean('high-contrast');
         for (const card of placed) {
             let existing = this._cards.get(card.id);
             if (existing && (existing.type !== card.type || existing.size !== card.size)) {
@@ -165,11 +163,7 @@ export class DesktopWidgets {
             }
             if (!existing) {
                 try {
-                    const actor = buildCard(card.type, card.size,
-                        {daemon: this._daemon, settings: this._settings, openPage: page => {
-                            if (!this._editor)
-                                this._openPage(page);
-                        }});
+                    const actor = this._buildCard(card);
                     this._layer.actor.add_child(actor);
                     existing = {actor, type: card.type, size: card.size};
                     this._cards.set(card.id, existing);
@@ -182,17 +176,37 @@ export class DesktopWidgets {
             const {area} = displays.find(monitor => monitor.id === card.monitor);
             existing.actor.set_position(area.x + x, area.y + y);
             existing.actor.set_size(width, height);
-            for (const [name, enabled] of [['dark', dark], ['monochrome', monochrome], ['high-contrast', highContrast]]) {
-                if (enabled)
-                    existing.actor.add_style_class_name(name);
-                else
-                    existing.actor.remove_style_class_name(name);
-            }
+            this._styleCard(existing.actor);
         }
     }
 
+    _styleCard(actor) {
+        for (const [name, enabled] of [
+            ['dark', this._desktop.get_string('color-scheme') === 'prefer-dark'],
+            ['monochrome', this._settings.get_boolean(STYLE)],
+            ['high-contrast', this._a11y.get_boolean('high-contrast')],
+        ]) {
+            if (enabled)
+                actor.add_style_class_name(name);
+            else
+                actor.remove_style_class_name(name);
+        }
+    }
+
+    _buildCard(card, preview = false) {
+        const actor = buildCard(card.type, card.size, {
+            daemon: this._daemon, settings: this._settings, preview,
+            openPage: page => {
+                if (!this._editor)
+                    this._openPage(page);
+            },
+        });
+        this._styleCard(actor);
+        return actor;
+    }
+
     openEditor() {
-        if (!this._layer || this._editor || !this._monitorIds)
+        if (!this._layer || this._editor || !this._monitorIds || !this._daemon)
             return;
         const displays = monitors(this._monitorIds);
         const raw = this._settings.get_string(LAYOUT);
@@ -205,12 +219,18 @@ export class DesktopWidgets {
             return;
         this._editor = new WidgetEditor({
             cards, monitors: displays, monitorIndex: global.display.get_current_monitor(),
+            buildCard: (card, preview) => this._buildCard(card, preview),
             commit: draft => this._settings.get_string(LAYOUT) === raw &&
                 this._settings.set_string(LAYOUT, JSON.stringify({version: 1, cards: [...draft, ...unknown]})),
-            closed: () => (this._editor = null),
+            closed: () => {
+                this._editor = null;
+                this._layer?.actor.show();
+            },
         });
-        if (!this._editor.open())
-            this._editor?.destroy();
+        if (this._editor.open())
+            this._layer.actor.hide();
+        else
+            this._editor.destroy();
     }
 
     _stop() {

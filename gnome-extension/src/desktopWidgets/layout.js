@@ -63,6 +63,15 @@ export function fits(card, grid, placed) {
     });
 }
 
+/** Snaps a pointer in monitor-local coordinates. New cards are centered on the drop point. */
+export function dropPosition(card, monitor, x, y, offset, placed) {
+    const {width, height} = bounds({...card, column: 0, row: 0});
+    const [offsetX, offsetY] = offset ?? [width / 2, height / 2];
+    const target = {...card, monitor: monitor.id, column: Math.round((x - offsetX - GAP) / STEP),
+        row: Math.round((y - offsetY - GAP) / STEP)};
+    return fits(target, monitor.grid, placed) ? target : null;
+}
+
 export function firstFree(card, grid, placed) {
     if (!grid)
         return null;

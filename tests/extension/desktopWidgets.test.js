@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {bounds, firstFree, fits, gridFor, parseLayout, placeCards} from '../../gnome-extension/src/desktopWidgets/layout.js';
+import {bounds, dropPosition, firstFree, fits, gridFor, parseLayout, placeCards} from '../../gnome-extension/src/desktopWidgets/layout.js';
 
 const display = (id, width, height) => ({id, grid: gridFor({width, height})});
 const clock = (id, monitor, column = 0, row = 0, size = 'small') =>
@@ -55,4 +55,16 @@ test('older layouts hide removed types and keep the Calendar at its original pos
     const {cards, unknown} = parseLayout(JSON.stringify({version: 1, cards: saved}), types);
     assert.deepEqual(cards, [{...calendar, size: 'small'}, media]);
     assert.deepEqual(unknown, retired);
+});
+
+
+test('desktop drops center new cards and preserve the grab point of a moved card', () => {
+    const monitor = display('external', 750, 720);
+    const medium = {...clock('sample', 'primary', 0, 0, 'medium'), type: 'media'};
+    assert.deepEqual(dropPosition(medium, monitor, 360, 272, null, []),
+        {...medium, monitor: 'external', column: 1, row: 1});
+    assert.deepEqual(dropPosition(medium, monitor, 42, 435, [26, 67], []),
+        {...medium, monitor: 'external', column: 0, row: 2});
+    assert.equal(dropPosition(medium, monitor, 360, 272, null, [clock('other', 'external', 1, 1)]), null);
+    assert.equal(dropPosition(medium, monitor, 748, 700, null, []), null);
 });
