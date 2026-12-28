@@ -475,4 +475,20 @@ const appearance: Art = (x, y, t) => {
   return 0;
 };
 
-export const ARTS = {widgets, menubar, dock, appearance, house, record, microphone, sparkle, bell, timer, ticks, calendar, clipboard, tray, headphones, gauge, bars, graph, lock, run, code, weather, prayer, droplet, bowl, camera, router, pulse, terminal, phone, apps};
+
+/** Control Center bubbles: pills and rounds of smoked glass. */
+const controlcenter: Art = (x, y, t) => {
+  const pills: [number, number, number][] = [[-0.55, -0.55, 0.5], [0.55, -0.55, 0.5], [-0.55, 0.05, 0.5], [0.55, 0.05, 0.5], [0, 0.62, 1.05]];
+  for (let i = 0; i < pills.length; i++) {
+    const [cx, cy, w] = pills[i], d = box(x - cx, y - cy, w, 0.22, 0.22);
+    if (d < 0) {
+      const on = Math.floor(t / 1.6) % pills.length === i;
+      if (far(x - (cx - w + 0.24), y - cy) < 0.11) return on ? LIT : 0.8;
+      return on ? 0.62 : 0.34;
+    }
+    if (d < 0.035) return 0.75;
+  }
+  return 0;
+};
+
+export const ARTS = {controlcenter, widgets, menubar, dock, appearance, house, record, microphone, sparkle, bell, timer, ticks, calendar, clipboard, tray, headphones, gauge, bars, graph, lock, run, code, weather, prayer, droplet, bowl, camera, router, pulse, terminal, phone, apps};
