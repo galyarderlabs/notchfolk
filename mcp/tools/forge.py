@@ -9,8 +9,7 @@ to FigCraft. There are no typed wrappers and no allowlist.
 
 Same machine is the default: Notchfolk spawns the locally installed
 ``forge-anything mcp`` over stdio — no URL, no key, nothing to configure —
-and keeps that subprocess warm across calls, like the Office domain does
-with OfficeCLI. ``FORGE_MCP_COMMAND`` overrides the local command.
+and keeps that subprocess warm across calls.
 ``FORGE_MCP_URL`` + ``FORGE_MCP_KEY`` remain only as an optional remote
 override for a Forge on another machine. Locally ``forge_call`` itself is
 gated behind ``forge:write``, because a forwarded call can do anything

@@ -1,20 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Galyarder Labs
 
-"""The world domains of Notchfolk's MCP: the values around the notch.
+"""The one bridge domain of Notchfolk's MCP: Forge Anything.
 
-Each domain module registers its tools on the shared FastMCP instance and
-declares its scopes; a domain whose backend is absent is not offered at all
-(the spec's availability rule). The internal data tools stay in server.py.
+The island's own data tools stay in server.py. Everything beyond the island
+(system, browser, memory, notes, skills, office, accounts) is Forge's job,
+reached through the single generic `forge_call` tool instead of duplicated
+world domains here.
 """
 
-from . import browser, composio, forge, hindsight, office, obsidian, skills, system
+from . import forge
 
-DOMAINS = [browser, composio, forge, hindsight, office, obsidian, skills, system]
+DOMAINS = [forge]
 
 
 def register(mcp, authorize, write):
-    """Registers every present domain's tools; absent backends stay unoffered."""
+    """Registers the Forge bridge; a missing Forge errors plainly per call."""
     for domain in DOMAINS:
         domain.register(mcp, authorize, write)
 

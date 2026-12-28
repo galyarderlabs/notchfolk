@@ -8,6 +8,13 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Removed
+
+- The world MCP domains (System, Browser, Memory, Notes, Skills, Office, and
+  Composio) and their Settings group and scopes. Beyond the island, the single
+  `forge_call` tool reaches the Forge Anything installed on this machine, which
+  owns that ground; duplicating it here is no longer needed.
+
 ## [1.11.0] - 2026-12-28
 
 ### Added

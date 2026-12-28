@@ -6,29 +6,17 @@ Antigravity, or Codex) point to this service; this is not a provider or internal
 the assistant inside Notchfolk. This page documents the external service that is
 currently implemented.
 
-## The world domains
+## Beyond the island: Forge Anything
 
-Beyond the island's own data, the MCP carries the world around it - seven domains,
-each offered only when its own backend is on the machine, each with its read-only tools
-on the default key and its sharp tools behind their own scope:
+Beyond the island's own data there are no duplicated world domains here.
+System, browser, memory, notes, skills, office, and accounts are Forge
+Anything's job, reached through one generic forwarding tool, `forge_call`
+(scope `forge:write`): the whole Forge MCP on this machine as a single tool.
+The bridge is always listed so a missing Forge returns a plain not-installed
+error instead of changing the tool surface at startup.
 
-| Domain | Value | Tools | Scope |
-|---|---|---|---|
-| **System** | The machine itself: stats, logs, files, processes, updates | 14 | `system:read` / `system:write` |
-| **Browser** | The web through a real browser: Camoufox or your own Chromium over CDP | 10 | `browser:read` / `browser:write` |
-| **Memory** | The world remembers: the Hindsight engine's 39 tools | 39 | `memory:read` / `memory:write` |
-| **Notes** | Your own vault of Markdown notes, and memory's fallback | 16 | `notes:read` / `notes:write` |
-| **Skills** | The world knows how to do things: the skill trees on the machine | 7 | `skills:read` |
-| **Office** | The world makes documents | 1 | `office:write` |
-| **Composio** | The world reaches your accounts: mail and drive | 8 | `composio:read` / `composio:write` |
-| **Forge Anything** | The Forge installed on this machine, reached through one generic forwarding tool | 1 | `forge:write` |
-
-**153 tools in all** (57 island + 96 world). A domain whose backend is absent is not
-offered at all; a restricted tool is not even visible to a key without its scope. The
-domains' own configuration lives in `mcp.env` (Settings → MCP → The world): the
-browser backend and its CDP port, the Hindsight endpoint, the skill trees' roots, and
-the OfficeCLI path. The Forge bridge is always listed so a missing Forge returns a
-plain not-installed error instead of changing the tool surface at startup.
+**58 tools in all** (57 island + 1 Forge bridge). A restricted tool is not
+even visible to a key without its scope.
 
 ## Current implementation boundary
 
