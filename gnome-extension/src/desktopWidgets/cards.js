@@ -13,11 +13,9 @@ import {acquireWeather} from '../weather.js';
 import {watchClock} from '../wallClock.js';
 
 export const TYPES = {
-    clock: {name: 'Clock', icon: 'preferences-system-time-symbolic', sizes: ['small']},
     calendar: {name: 'Calendar', icon: 'x-office-calendar-symbolic', sizes: ['small']},
     weather: {name: 'Weather', icon: 'weather-few-clouds-symbolic', sizes: ['small', 'medium', 'large']},
     media: {name: 'Now Playing', icon: 'audio-x-generic-symbolic', sizes: ['small', 'medium', 'large']},
-    battery: {name: 'Battery & Devices', icon: 'battery-good-symbolic', sizes: ['small']},
     usage: {name: 'AI Usage', icon: 'utilities-system-monitor-symbolic', sizes: ['small', 'medium', 'large']},
 };
 
@@ -30,20 +28,6 @@ function text(box, value, style = '') {
 function watch(actor, source, signal, callback) {
     const id = source.connect(signal, callback);
     actor.connect('destroy', () => source.disconnect(id));
-}
-
-function clock(card, desktop) {
-    const time = text(card, '', 'notchfolk-widget-value');
-    spacer(card);
-    const date = text(card, '', 'notchfolk-widget-clock-date');
-    const update = () => {
-        const now = GLib.DateTime.new_now_local();
-        const twelve = desktop.get_string('clock-format') === '12h';
-        time.text = now.format(twelve ? '%-I:%M' : '%H:%M');
-        date.text = [twelve ? now.format('%p') : '', now.format('%a, %d %b')].filter(Boolean).join(' · ');
-    };
-    card.connect('destroy', watchClock(update));
-    update();
 }
 
 function spacer(box) {
@@ -206,29 +190,6 @@ function media(card, size, daemon, settings) {
     watchState(card, daemon, 'nowPlaying', update);
 }
 
-function battery(card, daemon) {
-    const reading = text(card, '', 'notchfolk-widget-value');
-    const detail = text(card, '', 'notchfolk-widget-detail');
-    const bar = meter(card);
-    spacer(card);
-    const devices = text(card, '', 'notchfolk-widget-note');
-    watchState(card, daemon, 'system', system => {
-        const battery = system?.battery;
-        bar.show(battery?.percent);
-        reading.text = Number.isFinite(battery?.percent) ? `${Math.round(battery.percent)}%` : '—';
-        detail.text = !Number.isFinite(battery?.percent) ? 'No battery data' :
-            battery.charging ? 'Charging' : battery.plugged ? 'Connected to power' : 'System battery';
-        const connected = [...(system?.bluetooth ?? []), ...(system?.devices ?? [])]
-            .filter(device => device.connected !== false && Number.isFinite(device.battery));
-        const [device] = connected;
-        devices.visible = Boolean(device);
-        if (device) {
-            const more = connected.length > 1 ? ` · +${connected.length - 1}` : '';
-            devices.text = `${Math.round(device.battery)}% · ${device.name || 'Device'}${more}`;
-        }
-    });
-}
-
 /** A small meter whose theme color and proportions follow the card. */
 function meter(box) {
     const area = new St.DrawingArea({style_class: 'notchfolk-widget-meter', x_expand: true});
@@ -303,18 +264,16 @@ function usage(card, size, daemon, settings) {
     watchState(card, daemon, 'usage', update);
 }
 
-export function buildCard(type, size, {daemon, desktop, settings}) {
+export function buildCard(type, size, {daemon, settings}) {
     const card = new St.BoxLayout({...VERTICAL, clip_to_allocation: true,
         accessible_name: TYPES[type].name, style_class: `notchfolk-desktop-widget ${type} ${size}`});
     if (type !== 'calendar' && type !== 'weather')
         text(card, TYPES[type].name, 'notchfolk-widget-kicker');
     try {
         switch (type) {
-        case 'clock': clock(card, desktop); break;
         case 'calendar': calendar(card, daemon); break;
         case 'weather': weather(card, size, settings); break;
         case 'media': media(card, size, daemon, settings); break;
-        case 'battery': battery(card, daemon); break;
         case 'usage': usage(card, size, daemon, settings); break;
         }
         return card;

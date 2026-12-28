@@ -380,17 +380,17 @@ Enable **Show Desktop Widgets** under **Bar & Dock → Desktop Widgets**.
 Press **Super+Shift+W** or right-click the wallpaper and choose **Edit Desktop
 Widgets**. The shortcut is configurable in the same settings group.
 
-Choose Clock, Calendar, Weather, Now Playing, Battery & Devices or AI Usage, select a
+Choose Calendar, Weather, Now Playing or AI Usage, select a
 size and choose **Add to Display**. Drag a card in the layout preview or focus
 it and press the arrow keys. Select a card to resize, move it to another
 display or remove it. **Done** saves the draft. **Cancel** and **Escape** discard
-it. Clock, Calendar and Battery & Devices use the Small size. Weather, Now
+it. Calendar uses the Small size. Weather, Now
 Playing and AI Usage also offer Medium and Large. The **Monochrome** switch
 uses a shared palette for the cards.
 
 Widgets sit behind application windows and hide in Overview and on the lock
 screen. Disabling the feature keeps your saved layout. **Reset widget layout**
-removes it after confirmation. Now Playing, Battery & Devices and AI Usage
+removes it after confirmation. Now Playing and AI Usage
 use the same local Notchfolk daemon data as the island. AI Usage shows the
 reported percentage used. Calendar shows events saved in Notchfolk. Weather
 uses the same location and units as the Weather page. Set these in Notchfolk

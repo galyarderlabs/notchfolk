@@ -29,7 +29,7 @@ export class WidgetEditor {
         this.cards = cards.slice();
         this._monitors = monitors;
         this._monitor = monitors.find(monitor => monitor.index === monitorIndex) ?? monitors[0];
-        this._type = 'clock';
+        this._type = 'calendar';
         this._size = 'small';
         this._selected = null;
         this._dialog = new ModalDialog.ModalDialog({styleClass: 'notchfolk-widget-editor', destroyOnClose: true});

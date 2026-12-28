@@ -2,7 +2,7 @@
 
 **Release target pending · [Implementation checklist](desktop-widgets-tasks.md)**
 
-Let users glance at the time, calendar, weather, playback, batteries and AI usage on
+Let users glance at the calendar, weather, playback and AI usage on
 the GNOME desktop without opening the island. Take visual cues from macOS
 Tahoe's translucent cards while respecting GNOME's scale, input and accessibility
 settings. Ship inside the existing extension, off by default.
@@ -30,7 +30,7 @@ radius. Let GNOME apply display scaling once.
 
 | Size | Cells | Logical pixels | Example |
 | --- | --- | --- | --- |
-| Small | 1 × 1 | 160 × 160 | Local time and date |
+| Small | 1 × 1 | 160 × 160 | Date and today’s agenda |
 | Medium | 2 × 1 | 336 × 160 | Artwork, track and controls |
 | Large | 2 × 2 | 336 × 336 | Artwork and playback controls |
 
@@ -82,16 +82,14 @@ Reuse data and rules while giving each card its own actors.
 
 | Provider | Sizes | Starting point | Required behavior |
 | --- | --- | --- | --- |
-| Clock | S | `wallClock.js`, `clockRules.js` | Follow GNOME time format, timezone and resume. |
 | Calendar | S | `calendarRules.js`, daemon state | Show the date and first event of the day. |
 | Weather | S, M, L | `weather.js` shared watcher | Show the configured location and conditions, with forecast on wider cards. |
 | Now Playing | S, M, L | `playback.js`, `pages/media.js` | Follow the island's player, show idle state and enable only supported controls. |
-| Battery & Devices | S | `batteryRules.js`, daemon state | Identify charging and disconnected devices. Distinguish missing data from 0%. |
 | AI Usage | S, M, L | `pages/usage.js`, daemon state | Label percent used, plan and reset when available. Never infer a plan or quota. |
 
 ## Delivery boundary
 
-The first milestone ends with the six providers, editor, persistence and
+The first milestone ends with the four providers, editor, persistence and
 compatibility checks in the [task list](desktop-widgets-tasks.md). The proposed
 version depends on the prototype results. System monitoring, focus,
 notifications, quick controls, GitHub activity, notes, per-workspace layouts,

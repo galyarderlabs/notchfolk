@@ -165,7 +165,7 @@ export class DesktopWidgets {
             if (!existing) {
                 try {
                     const actor = buildCard(card.type, card.size,
-                        {daemon: this._daemon, desktop: this._desktop, settings: this._settings});
+                        {daemon: this._daemon, settings: this._settings});
                     this._layer.actor.add_child(actor);
                     existing = {actor, type: card.type, size: card.size};
                     this._cards.set(card.id, existing);

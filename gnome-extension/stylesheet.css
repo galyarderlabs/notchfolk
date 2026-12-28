@@ -3138,16 +3138,10 @@
   border: 1px solid rgba(255,255,255,0.77);
   box-shadow: inset 0 1px 1px rgba(255,255,255,0.48), 0 6px 18px rgba(14,27,43,0.25);
 }
-.notchfolk-desktop-widget.clock,
 .notchfolk-desktop-widget.media,
 .notchfolk-desktop-widget.weather,
 .notchfolk-desktop-widget.usage {
   background-gradient-direction: vertical;
-}
-.notchfolk-desktop-widget.clock {
-  color: #eafff7;
-  background-gradient-start: #234749;
-  background-gradient-end: #11292f;
 }
 .notchfolk-desktop-widget.calendar { color: #342725; background-color: #fff5e8; }
 .notchfolk-desktop-widget.weather {
@@ -3166,7 +3160,6 @@
   background-gradient-end: #302633;
   border-color: rgba(255,235,232,0.43);
 }
-.notchfolk-desktop-widget.battery { color: #153a2c; background-color: #d8f0e0; }
 .notchfolk-desktop-widget.usage {
   color: #edfcf7;
   background-gradient-start: #283b37;
@@ -3174,7 +3167,6 @@
   border-color: rgba(198,247,213,0.36);
 }
 .notchfolk-desktop-widget.dark.calendar { color: #fff0de; background-color: #3b2e2e; }
-.notchfolk-desktop-widget.dark.battery { color: #eafaf0; background-color: #1c382e; }
 .notchfolk-desktop-widget.monochrome {
   color: #24252b;
   background-gradient-direction: none;
@@ -3182,15 +3174,9 @@
 }
 .notchfolk-desktop-widget.dark.monochrome { color: #f5f5f7; background-color: #292b30; }
 .notchfolk-widget-kicker { font-size: 12px; font-weight: 700; }
-.notchfolk-widget-value { font-size: 39px; font-weight: 700; }
 .notchfolk-widget-title { font-size: 15px; font-weight: 700; }
 .notchfolk-widget-detail { font-size: 13px; }
 .notchfolk-widget-note { font-size: 12px; }
-.notchfolk-widget-clock-date {
-  font-size: 13px;
-  padding-top: 7px;
-  border-top: 1px solid rgba(166,186,183,0.4);
-}
 .notchfolk-widget-calendar-weekday { font-size: 13px; font-weight: 700; color: #a43e29; }
 .notchfolk-desktop-widget.dark .notchfolk-widget-calendar-weekday { color: #ffc292; }
 .notchfolk-widget-calendar-day { font-weight: 700; font-size: 48px; }
@@ -3218,9 +3204,7 @@
 .notchfolk-widget-usage-provider { spacing: 4px; }
 .notchfolk-widget-usage-line { spacing: 5px; }
 .notchfolk-widget-used { font-size: 12px; font-weight: 700; }
-.notchfolk-widget-meter { height: 5px; color: #317b58; }
-.notchfolk-desktop-widget.usage .notchfolk-widget-meter,
-.notchfolk-desktop-widget.dark .notchfolk-widget-meter { color: #8ce0ac; }
+.notchfolk-widget-meter { height: 5px; color: #8ce0ac; }
 .notchfolk-widget-media-header { spacing: 13px; }
 .notchfolk-widget-media-content { spacing: 5px; }
 .notchfolk-widget-transport { spacing: 4px; }
@@ -3250,7 +3234,6 @@
 .notchfolk-widget-grid-card.calendar { background-color: #733e53; }
 .notchfolk-widget-grid-card.weather { background-color: #275d70; }
 .notchfolk-widget-grid-card.media { background-color: #564179; }
-.notchfolk-widget-grid-card.battery { background-color: #315c4d; }
 .notchfolk-widget-grid-card.usage { background-color: #31596a; }
 .notchfolk-widget-grid-card:checked,
 .notchfolk-widget-grid-card:focus { border: 2px solid white; }

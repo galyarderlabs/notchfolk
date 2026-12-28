@@ -73,12 +73,9 @@ Done, Cancel, Overview, the Shell unlock-dialog mode and repeated toggles.
 
 Test every size listed in the plan with fixtures and a live Shell session.
 
-- [ ] Clock — change 12/24-hour format and timezone, then suspend and resume.
 - [ ] Calendar — verify day rollover, leap day and the compact agenda layout.
 - [ ] Now Playing — switch players, test play/pause and skip, then close the
       player. Verify the island stays in sync and missing artwork has a fallback.
-- [ ] Battery & Devices — test AC power, charging, device removal, no battery
-      and a real zero reading.
 - [ ] AI Usage — verify multiple providers, missing plan, unavailable quota,
       stale data and reset times. Confirm 30% used stays labeled as used.
 - [ ] Restart the daemon and verify recovery without duplicate subscriptions
@@ -101,10 +98,10 @@ Test every size listed in the plan with fixtures and a live Shell session.
 
 ### Desktop card styling
 
-The six desktop cards now use distinct surfaces and layouts. Calendar shows
+The four desktop cards now use distinct surfaces and layouts. Calendar shows
 Notchfolk events. Weather shares the island’s configured forecast and shows
 current conditions, today’s range when available, and a forecast on wider cards.
-AI Usage and Battery & Devices show meters for live values.
+AI Usage shows meters for reported quota.
 The desktop showcase uses fixture data.
 
 ## Follow-up backlog — outside the first milestone
