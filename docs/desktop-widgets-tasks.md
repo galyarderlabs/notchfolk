@@ -99,9 +99,17 @@ Test every size listed in the plan with fixtures and a live Shell session.
 - [ ] Document setup, editing, reset, supported environments and known limits.
       Update release notes only after the compatibility results are reviewed.
 
+### Desktop card styling
+
+The six desktop cards now use distinct surfaces and layouts. Calendar shows
+Notchfolk events. Weather shares the island’s configured forecast and shows
+current conditions, today’s range when available, and a forecast on wider cards.
+AI Usage and Battery & Devices show meters for live values.
+The desktop showcase uses fixture data.
+
 ## Follow-up backlog — outside the first milestone
 
-- [ ] Weather, System Monitor and Timer & Focus — audit existing data sources,
+- [ ] System Monitor and Timer & Focus — audit existing data sources,
       refresh intervals and location consent before adding providers.
 - [ ] Notifications and Quick Controls — define redaction and action permissions.
 - [ ] GitHub Activity and Sticky Notes — decide account access and local storage.

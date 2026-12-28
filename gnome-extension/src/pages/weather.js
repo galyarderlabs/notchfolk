@@ -16,7 +16,7 @@ import {VERTICAL, onUiScale, px, uiScale} from '../compat.js';
 import {label} from '../widgets.js';
 import {QuakeWatcher} from '../quake.js';
 import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT} from '../expanded.js';
-import {WeatherWatcher} from '../weather.js';
+import {acquireWeather} from '../weather.js';
 import {Page} from './page.js';
 
 /** The sky disc's size, in CSS pixels (see `px`). */
@@ -205,7 +205,8 @@ export const WeatherPage = GObject.registerClass({
         this._scroll.set_child(column);
         this.add_child(this._scroll);
 
-        this._weather = new WeatherWatcher(settings);
+        this._weatherLease = acquireWeather(settings);
+        this._weather = this._weatherLease.watcher;
         this._weatherChanged = this._weather.connect('changed', () => this._update());
         this._quakeWatcher = new QuakeWatcher(settings);
         this._quakesChanged = this._quakeWatcher.connect('changed', () => this._updateQuakes());
@@ -401,17 +402,17 @@ export const WeatherPage = GObject.registerClass({
         if (shown === Boolean(this._homeShown))
             return;
         this._homeShown = shown;
-        this._weather.active = this.active || shown;
+        this._weatherLease.setActive(this.active || shown);
     }
 
     /** The page on screen is when the sky is worth fetching; off it, the watchers rest. */
     onActivate() {
-        this._weather.active = true;
+        this._weatherLease.setActive(true);
         this._quakeWatcher.active = true;
     }
 
     onDeactivate() {
-        this._weather.active = Boolean(this._homeShown);
+        this._weatherLease.setActive(Boolean(this._homeShown));
         this._quakeWatcher.active = false;
     }
 
@@ -510,7 +511,7 @@ export const WeatherPage = GObject.registerClass({
 
     destroy() {
         this._weather.disconnect(this._weatherChanged);
-        this._weather.destroy();
+        this._weatherLease.release();
         this._quakeWatcher.disconnect(this._quakesChanged);
         this._quakeWatcher.destroy();
         super.destroy();

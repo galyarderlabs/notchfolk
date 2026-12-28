@@ -2,7 +2,7 @@
 
 **Release target pending · [Implementation checklist](desktop-widgets-tasks.md)**
 
-Let users glance at the time, calendar, playback, batteries and AI usage on
+Let users glance at the time, calendar, weather, playback, batteries and AI usage on
 the GNOME desktop without opening the island. Take visual cues from macOS
 Tahoe's translucent cards while respecting GNOME's scale, input and accessibility
 settings. Ship inside the existing extension, off by default.
@@ -84,15 +84,16 @@ Reuse data and rules while giving each card its own actors.
 | --- | --- | --- | --- |
 | Clock | S, M | `wallClock.js`, `clockRules.js` | Follow GNOME time format, timezone and resume. |
 | Calendar | S, M, L | `calendarRules.js`, `monthGrid.js` | Show date or month, respect locale and first weekday. |
+| Weather | S, M, L | `weather.js` shared watcher | Show the configured location and conditions, with forecast on wider cards. |
 | Now Playing | S, M, L | `playback.js`, `pages/media.js` | Follow the island's player, show idle state and enable only supported controls. |
 | Battery & Devices | S, M | `batteryRules.js`, daemon state | Identify charging and disconnected devices. Distinguish missing data from 0%. |
 | AI Usage | S, M, L | `pages/usage.js`, daemon state | Label percent used, plan and reset when available. Never infer a plan or quota. |
 
 ## Delivery boundary
 
-The first milestone ends with the five providers, editor, persistence and
+The first milestone ends with the six providers, editor, persistence and
 compatibility checks in the [task list](desktop-widgets-tasks.md). The proposed
-version depends on the prototype results. Weather, system monitoring, focus,
+version depends on the prototype results. System monitoring, focus,
 notifications, quick controls, GitHub activity, notes, per-workspace layouts,
 MCP and third-party providers are follow-ups with separate privacy and
 permission decisions.

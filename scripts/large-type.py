@@ -14,7 +14,7 @@ CSS = pathlib.Path(__file__).resolve().parent.parent / 'gnome-extension' / 'styl
 BEGIN = '/* Large type: begin (written by scripts/large-type.py, not by hand) */'
 END = '/* Large type: end */'
 LAST = '/* ── Glass theme '
-REGIONS = [('/* ── Music ', LAST), ('/* Devices page:', None)]
+REGIONS = [('/* ── Music ', LAST), ('/* Devices page:', '/* Desktop Widgets')]
 SHARED = ['.notchfolk-entry', '.notchfolk-pill', '.notchfolk-pill-small', '.notchfolk-empty-title',
           '.notchfolk-empty-hint', '.notchfolk-segment']
 

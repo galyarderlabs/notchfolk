@@ -271,3 +271,33 @@ export const WeatherWatcher = GObject.registerClass({
             this._clocks.disconnect(this._clocksId);
     }
 });
+
+const sharedWatchers = new WeakMap();
+
+/** The island and desktop cards share a forecast, active while any view needs it. */
+export function acquireWeather(settings) {
+    let shared = sharedWatchers.get(settings);
+    if (!shared) {
+        shared = {watcher: new WeatherWatcher(settings), views: new Map()};
+        sharedWatchers.set(settings, shared);
+    }
+    const view = {};
+    shared.views.set(view, false);
+    const sync = () => (shared.watcher.active = [...shared.views.values()].some(Boolean));
+    return {
+        watcher: shared.watcher,
+        setActive(active) {
+            shared.views.set(view, Boolean(active));
+            sync();
+        },
+        release() {
+            shared.views.delete(view);
+            if (shared.views.size) {
+                sync();
+            } else {
+                sharedWatchers.delete(settings);
+                shared.watcher.destroy();
+            }
+        },
+    };
+}
