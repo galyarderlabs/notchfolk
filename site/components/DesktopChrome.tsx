@@ -44,6 +44,7 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
   const [wifi, setWifi] = useState(true);
   const [bluetooth, setBluetooth] = useState(false);
   const [workspace, setWorkspace] = useState(0);
+  const [powerMode, setPowerMode] = useState('Balanced');
   const trigger = useRef<HTMLButtonElement>(null);
   const tight = compactBar || (!reserveBar && (presentation === 'expanded' || presentation === 'voice'));
   const focused = presentation === 'expanded' || tab !== 'home' ? LAUNCHERS.find(app => app.page === tab) : undefined;
@@ -205,21 +206,33 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           {query.trim() && results.length === 0 && <p>No apps found</p>}
         </>}
         {panel === 'wifi' && <>
-          <button type="button" aria-pressed={wifi} onClick={() => setWifi(!wifi)}>{icon(wifi ? 'wifi-symbolic' : 'wifi-off-symbolic')} Wi-Fi {wifi ? 'On' : 'Off'}</button>
-          <p>Known Networks</p>
-          <button type="button" onClick={() => setPanel(null)}>Demo network</button>
+          <div className="desktop-glyph-head"><strong>Wi-Fi</strong>
+            <button type="button" role="switch" aria-checked={wifi} aria-label="Wi-Fi" className={`desktop-switch${wifi ? ' on' : ''}`} onClick={() => setWifi(!wifi)} /></div>
+          <p>Wi-Fi: {wifi ? 'Demo network' : 'Off'}</p>
+          <hr />
+          {wifi && <button type="button" onClick={() => setPanel(null)}>{icon('wifi-symbolic')} Demo network <span className="desktop-check">✓</span></button>}
+          <button type="button" onClick={() => setPanel(null)}>Network Settings…</button>
+          <button type="button" onClick={() => setPanel(null)}>Wi-Fi Settings…</button>
         </>}
         {panel === 'bluetooth' && <>
-          <button type="button" aria-pressed={bluetooth} onClick={() => setBluetooth(!bluetooth)}>{icon(bluetooth ? 'bluetooth-symbolic' : 'bluetooth-off-symbolic')} Bluetooth {bluetooth ? 'On' : 'Off'}</button>
-          <p>My Devices</p>
+          <div className="desktop-glyph-head"><strong>Bluetooth</strong>
+            <button type="button" role="switch" aria-checked={bluetooth} aria-label="Bluetooth" className={`desktop-switch${bluetooth ? ' on' : ''}`} onClick={() => setBluetooth(!bluetooth)} /></div>
+          <p>Bluetooth: {bluetooth ? 'On' : 'Off'}</p>
+          <hr />
           <p>{bluetooth ? 'No devices connected' : 'Bluetooth is off'}</p>
+          <button type="button" onClick={() => setPanel(null)}>Bluetooth Settings…</button>
         </>}
         {panel === 'battery' && <>
-          <p>{icon('battery-symbolic', 24)} 82% · Discharging</p>
-          <p>Power Mode</p>
-          <button type="button" onClick={() => setPanel(null)}>Power Saver</button>
-          <button type="button" onClick={() => setPanel(null)}>Balanced</button>
-          <button type="button" onClick={() => setPanel(null)}>Performance</button>
+          <div className="desktop-glyph-head"><strong>Battery</strong><strong>79%</strong></div>
+          <p>Power Source: Battery</p>
+          <hr />
+          <p><strong>Power Mode</strong></p>
+          {['Power Saver', 'Balanced', 'Performance'].map(mode => (
+            <button key={mode} type="button" className={powerMode === mode ? 'desktop-mode-on' : ''}
+              onClick={() => setPowerMode(mode)}>{mode}{powerMode === mode && <span className="desktop-check">✓</span>}</button>
+          ))}
+          <hr />
+          <button type="button" onClick={() => setPanel(null)}>Battery Settings…</button>
         </>}
         {panel === 'trash' && <p>Trash is empty.</p>}
       </section>}

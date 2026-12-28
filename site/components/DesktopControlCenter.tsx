@@ -73,12 +73,12 @@ export function DesktopControlCenter({wifi, bluetooth, brightness, onWifi, onBlu
       <button type="button" className="desktop-cc-pill" onClick={() => open('focus')}>
         <i>{icon('moon')}</i><span>Focus</span>
       </button>
-      <button type="button" className="desktop-cc-round" aria-label="Timer" title="Timer" onClick={() => open('focus')}>{icon('timer')}</button>
-      <button type="button" className="desktop-cc-round" aria-label="Calculator" title="Calculator" onClick={() => open('terminal')}>{icon('apps')}</button>
-      <button type="button" className="desktop-cc-round" aria-label="Night Light" title="Night Light"
-        aria-pressed={enabled.includes('Night Light')} onClick={() => toggle('Night Light')}>{icon('sunset-symbolic')}</button>
-      <button type="button" className="desktop-cc-round" aria-label="Airplane Mode" title="Airplane Mode"
-        aria-pressed={enabled.includes('Airplane Mode')} onClick={() => toggle('Airplane Mode')}>{icon('airplane-symbolic')}</button>
+      {EXTRAS.map(({label, icon: name}) => (
+        <button key={label} type="button" className="desktop-cc-pill" aria-pressed={enabled.includes(label)}
+          onClick={() => toggle(label)}>
+          <i>{icon(name)}</i><span>{label}</span>
+        </button>
+      ))}
     </div>
     <label className="desktop-cc-slider">
       <span>Display</span>
