@@ -1,11 +1,33 @@
+appearance_dconf() {
+  if [ ! -f /etc/dconf/profile/user ]; then
+    mkdir -p /etc/dconf/profile
+    printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+  elif ! grep -q '^system-db:local$' /etc/dconf/profile/user; then
+    printf 'system-db:local\n' >> /etc/dconf/profile/user
+  fi
+  dconf update
+}
+
+appearance_caches() {
+  fc-cache -f >/dev/null 2>&1 || true
+  gtk-update-icon-cache -q -t -f /usr/share/icons >/dev/null 2>&1 || true
+}
+
 post_install() {
-  echo 'Log out and back in, then turn Notchfolk on once as each user (in the Extensions app, or):'
-  echo '  gnome-extensions enable io.galyarderlabs.notchfolk'
+  appearance_dconf
+  appearance_caches
+  echo 'Log out and back in once; the bundled appearance and extension are enabled automatically at login.'
   echo 'For the voice assistant, each user also runs notchfolk-setup-voice once.'
   echo 'Upgrading from Isle? Run notchfolk-migrate-from-isle once to carry settings and data over.'
 }
 
 post_upgrade() {
+  appearance_dconf
+  appearance_caches
   echo 'Log out and back in so GNOME Shell loads the new Notchfolk.'
 }
 
+post_remove() {
+  dconf update
+  appearance_caches
+}

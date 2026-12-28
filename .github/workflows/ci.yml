@@ -134,6 +134,10 @@ jobs:
           # their defaults, from a settings store that starts empty.
           sudo apt-get update && sudo apt-get install -y libglib2.0-bin gjs gsettings-desktop-schemas
           glib-compile-schemas --strict --dry-run gnome-extension/schemas
+          mkdir -p /tmp/notchfolk-desktop-profiles-schemas
+          cp gnome-extension/schemas/*.gschema.xml /tmp/notchfolk-desktop-profiles-schemas/
+          glib-compile-schemas /tmp/notchfolk-desktop-profiles-schemas
+          GSETTINGS_SCHEMA_DIR=/tmp/notchfolk-desktop-profiles-schemas gjs -m tests/extension/desktopProfiles.gjs.js
           GSETTINGS_BACKEND=memory gjs -m tests/extension/format.gjs.js
           gjs -m tests/extension/downloads.gjs.js
           gjs -m tests/extension/shellProxy.gjs.js

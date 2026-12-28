@@ -6,6 +6,8 @@ pkgbase = notchfolk-bin
 	install = notchfolk-bin.install
 	arch = x86_64
 	license = GPL-3.0-or-later
+	license = MIT
+	license = GPL-3.0
 	license = OFL-1.1
 	depends = gnome-shell>=1:46
 	depends = dconf

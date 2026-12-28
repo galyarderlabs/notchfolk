@@ -8,12 +8,25 @@ Isle's changelog from before the fork, kept for reference.
 
 ## [Unreleased]
 
+### Added
+
+- The extension bundles the MacTahoe GTK and Shell themes, icon and cursor themes, Inter, and JetBrains Mono, with license notices and checksums. User installs apply the appearance once; system packages provide non-locking dconf defaults and enable Notchfolk at login.
+- Settings → Control Center → Appearance now has an apply/restore switch and light/dark application and monospace font pickers alongside the existing theme and wallpaper choices.
+
 ### Removed
 
 - The world MCP domains (System, Browser, Memory, Notes, Skills, Office, and
   Composio) and their Settings group and scopes. Beyond the island, the single
   `forge_call` tool reaches the Forge Anything installed on this machine, which
   owns that ground; duplicating it here is no longer needed.
+
+### Fixed
+
+- Desktop profile settings fall back to system-compiled schemas when a package does not ship `gschemas.compiled` inside the extension.
+- Appearance updates no longer replay the preset, restores preserve changes made outside Notchfolk, and imported Control Center profiles keep their own settings.
+- A missing appearance enable key now defaults to off, leaving older imported profiles unchanged.
+- Empty appearance values no longer overwrite newer user choices, and unsafe Shell theme names are rejected before filesystem access.
+- Debian and RPM packages declare the dconf CLI required by their post-install scripts.
 
 ## [1.11.0] - 2026-12-28
 

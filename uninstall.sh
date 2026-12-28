@@ -9,6 +9,30 @@ set -uo pipefail
 UUID="io.galyarderlabs.notchfolk"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+# Remove only links created by install.sh. A real file or directory that replaced
+# a link is user property and is deliberately left alone.
+remove_bundled_appearance_links() {
+    local record="$DATA/notchfolk/appearance-links" link candidate target
+    if [ ! -f "$record" ]; then
+        for candidate in "$HOME/.themes"/MacTahoe-* "$DATA/icons"/MacTahoe* "$DATA/fonts/notchfolk"/*; do
+            [ -L "$candidate" ] || continue
+            target=$(readlink "$candidate")
+            case "$target" in
+                *"/gnome-shell/extensions/$UUID/appearance/"*) rm -f "$candidate" ;;
+            esac
+        done
+        return 0
+    fi
+    while IFS= read -r link; do
+        [ -n "$link" ] || continue
+        if [ -L "$link" ]; then
+            rm -f "$link"
+        fi
+    done < "$record"
+    rm -f "$record"
+}
+
 # A system-wide package (.deb, .rpm, AUR) stays in use: it keeps the extension on and the voice set-up.
 SYSTEM=0
 [ -d "/usr/share/gnome-shell/extensions/$UUID" ] && SYSTEM=1
@@ -29,6 +53,7 @@ systemctl --user disable --now notchfolkd.service 2>/dev/null
 pkill -u "$(id -u)" -x notchfolkd 2>/dev/null
 pkill -x notchfolk-shelf 2>/dev/null
 
+remove_bundled_appearance_links
 rm -rf "$DATA/gnome-shell/extensions/$UUID" "$DATA/doc/notchfolk" "$DATA/fonts/notchfolk"
 fc-cache "$DATA/fonts" >/dev/null 2>&1
 if [ "$SYSTEM" = 0 ]; then
@@ -56,6 +81,7 @@ fi
 rm -f "$HOME/.local/bin/notchfolkd" "$HOME/.local/bin/notchfolk-shelf" "$HOME/.local/bin/notchfolk-terminal" \
       "$HOME/.local/bin/notchfolk-whisper" "$HOME/.local/bin/notchfolk-charge-limit" \
       "$HOME/.local/bin/notchfolk-setup-voice" "$HOME/.local/bin/notchfolk-uninstall" \
+      "$HOME/.local/bin/notchfolk-appearance" "$CONFIG/autostart/notchfolk-appearance.desktop" \
       "$DATA/dbus-1/services/io.galyarderlabs.notchfolk.Daemon.service" \
       "$DATA/dbus-1/services/io.galyarderlabs.notchfolk.ShelfWindow.service" \
       "$DATA/dbus-1/services/io.github.notchfolk.Daemon.service" \

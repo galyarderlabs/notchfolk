@@ -1,0 +1,44 @@
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+gtk-theme='MacTahoe-Dark'
+icon-theme='MacTahoe-dark'
+cursor-theme='MacTahoe-dark'
+font-name='Inter 11'
+document-font-name='Inter 11'
+monospace-font-name='JetBrains Mono 10'
+clock-format='24h'
+clock-show-date=true
+clock-show-seconds=true
+show-battery-percentage=true
+
+[org/gnome/desktop/wm/preferences]
+theme='MacTahoe-Dark'
+button-layout='close,minimize,maximize:'
+
+[org/gnome/shell/extensions/notchfolk]
+top-bar-style='glass'
+compact-top-bar=false
+island-in-top-bar=true
+island-theme='crystal'
+island-shape='pill'
+split-pills=true
+icon-only-tabs=true
+overview-blur=true
+dock=true
+dock-look='crystal'
+desktop-control-center=true
+
+[org/gnome/shell/extensions/notchfolk/imported/macos-control-center]
+appearance-enabled=true
+light-shell-theme='MacTahoe-Light'
+dark-shell-theme='MacTahoe-Dark'
+light-gtk-theme='MacTahoe-Light'
+dark-gtk-theme='MacTahoe-Dark'
+light-icon-theme='MacTahoe-light'
+dark-icon-theme='MacTahoe-dark'
+light-cursor-theme='MacTahoe-light'
+dark-cursor-theme='MacTahoe-dark'
+light-font='Inter 11'
+dark-font='Inter 11'
+light-monospace-font='JetBrains Mono 10'
+dark-monospace-font='JetBrains Mono 10'

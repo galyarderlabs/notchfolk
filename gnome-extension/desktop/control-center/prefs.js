@@ -8,9 +8,9 @@ import Gio from 'gi://Gio';
 import Gdk from 'gi://Gdk';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
+import Pango from 'gi://Pango';
 
 const GLASS_SCHEMA = 'org.gnome.shell.extensions.macos-control-center.glass';
-const USER_THEME_SCHEMA = 'org.gnome.shell.extensions.user-theme';
 
 function hasDirectory(path) {
     return Gio.File.new_for_path(path).query_file_type(
@@ -70,11 +70,6 @@ function installedThemes(type) {
         }
     }
     return [...names].sort((a, b) => a.localeCompare(b));
-}
-
-function optionalSettings(schemaId) {
-    const schema = Gio.SettingsSchemaSource.get_default()?.lookup(schemaId, true);
-    return schema ? new Gio.Settings({settings_schema: schema}) : null;
 }
 
 export function addControlCenterPreferences(addPage, window, getSettings, _) {
@@ -199,8 +194,26 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
     });
     addPage(appearancePage);
 
-    const shellSettings = optionalSettings(USER_THEME_SCHEMA);
-    const shellThemeAvailable = Boolean(shellSettings?.settings_schema.has_key('name'));
+    if (clockSettings.settings_schema.has_key('appearance-enabled')) {
+        const group = new Adw.PreferencesGroup({
+            title: _('Bundled appearance'),
+            description: _('Apply the selected themes and fonts, or restore the desktop values captured when Control Center started.'),
+        });
+        const row = new Adw.SwitchRow({
+            title: _('Apply appearance'),
+            subtitle: _('Turn off to restore the previous desktop appearance'),
+        });
+        clockSettings.bind('appearance-enabled', row, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(row);
+        appearancePage.add(group);
+    } else {
+        const group = new Adw.PreferencesGroup({
+            title: _('Appearance controls unavailable'),
+            description: _('This profile uses an older schema. Appearance changes are left unchanged.'),
+        });
+        appearancePage.add(group);
+    }
+
     const themeLists = {
         shell: installedThemes('shell'),
         gtk: installedThemes('gtk'),
@@ -232,6 +245,51 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
             if (selected >= 0 && row.selected !== selected)
                 row.selected = selected;
         });
+        group.add(row);
+    };
+
+    const addFontChoice = (group, title, key) => {
+        if (!clockSettings.settings_schema.has_key(key))
+            return;
+        const row = new Adw.ActionRow({
+            title,
+            subtitle: _('Choose an installed font and point size'),
+        });
+        const font = new Gtk.FontDialogButton({
+            dialog: new Gtk.FontDialog({title}),
+            level: Gtk.FontLevel.FONT,
+            valign: Gtk.Align.CENTER,
+            tooltip_text: _('Choose an installed font and point size'),
+        });
+        const clear = new Gtk.Button({
+            icon_name: 'edit-clear-symbolic',
+            tooltip_text: _('Keep system setting'),
+            valign: Gtk.Align.CENTER,
+        });
+        let syncing = false;
+        const sync = () => {
+            const value = clockSettings.get_string(key);
+            const description = Pango.FontDescription.from_string(value || 'Sans 11');
+            if (!font.font_desc?.equal(description)) {
+                syncing = true;
+                font.font_desc = description;
+                syncing = false;
+            }
+            clear.sensitive = Boolean(value);
+        };
+        font.connect('notify::font-desc', () => {
+            if (syncing || !font.font_desc)
+                return;
+            const value = font.font_desc.to_string();
+            if (value !== clockSettings.get_string(key))
+                clockSettings.set_string(key, value);
+        });
+        clear.connect('clicked', () => clockSettings.set_string(key, ''));
+        watch(row, key, sync);
+        row.add_suffix(font);
+        row.add_suffix(clear);
+        row.activatable_widget = font;
+        sync();
         group.add(row);
     };
 
@@ -300,25 +358,27 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
 
     const lightAppearance = new Adw.PreferencesGroup({
         title: _('Light mode'),
-        description: _('Themes and wallpaper used when Dark Mode is off.'),
+        description: _('Themes, fonts, and wallpaper used when Dark Mode is off.'),
     });
-    addThemeChoice(lightAppearance, _('GNOME Shell theme'), 'light-shell-theme',
-        themeLists.shell, shellThemeAvailable);
+    addThemeChoice(lightAppearance, _('GNOME Shell theme'), 'light-shell-theme', themeLists.shell);
     addThemeChoice(lightAppearance, _('Applications theme'), 'light-gtk-theme', themeLists.gtk);
     addThemeChoice(lightAppearance, _('Icon theme'), 'light-icon-theme', themeLists.icons);
     addThemeChoice(lightAppearance, _('Pointer theme'), 'light-cursor-theme', themeLists.cursor);
+    addFontChoice(lightAppearance, _('Application font'), 'light-font');
+    addFontChoice(lightAppearance, _('Monospace font'), 'light-monospace-font');
     addWallpaperChoice(lightAppearance, 'light', _('Wallpaper'));
     appearancePage.add(lightAppearance);
 
     const darkAppearance = new Adw.PreferencesGroup({
         title: _('Dark mode'),
-        description: _('Themes and wallpaper used when Dark Mode is on.'),
+        description: _('Themes, fonts, and wallpaper used when Dark Mode is on.'),
     });
-    addThemeChoice(darkAppearance, _('GNOME Shell theme'), 'dark-shell-theme',
-        themeLists.shell, shellThemeAvailable);
+    addThemeChoice(darkAppearance, _('GNOME Shell theme'), 'dark-shell-theme', themeLists.shell);
     addThemeChoice(darkAppearance, _('Applications theme'), 'dark-gtk-theme', themeLists.gtk);
     addThemeChoice(darkAppearance, _('Icon theme'), 'dark-icon-theme', themeLists.icons);
     addThemeChoice(darkAppearance, _('Pointer theme'), 'dark-cursor-theme', themeLists.cursor);
+    addFontChoice(darkAppearance, _('Application font'), 'dark-font');
+    addFontChoice(darkAppearance, _('Monospace font'), 'dark-monospace-font');
     addWallpaperChoice(darkAppearance, 'dark', _('Wallpaper'));
     appearancePage.add(darkAppearance);
 

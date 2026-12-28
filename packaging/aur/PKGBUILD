@@ -8,7 +8,7 @@ pkgrel=1
 pkgdesc='Notchfolk (formerly Isle): a living dynamic island and AI companion for the GNOME Shell top bar, with a built-in MCP server and local Whisper voice'
 arch=('x86_64')
 url='https://github.com/galyarderlabs/notchfolk'
-license=('GPL-3.0-or-later' 'OFL-1.1')
+license=('GPL-3.0-or-later' 'MIT' 'GPL-3.0' 'OFL-1.1')
 depends=('gnome-shell>=1:46' 'dconf' 'gtk4' 'vte4' 'tmux' 'glib2' 'pango' 'gdk-pixbuf2' 'gcc-libs' 'glibc' 'bash')
 optdepends=('vulkan-icd-loader: speech recognition on the graphics card, else on the processor'
             'python>=3.11: the optional MCP server for AI agents')
@@ -47,6 +47,25 @@ package() {
   rm -r "$ext/schemas"
   chmod -R u=rwX,go=rX "$ext"
 
+  if [[ -d "$ext/appearance" ]]; then
+    install -Dm755 "$ext/appearance/apply.sh" "$pkgdir/usr/bin/notchfolk-appearance"
+    sed 's|@BINDIR@|/usr/bin|' "$ext/appearance/notchfolk-appearance.desktop" > "$srcdir/notchfolk-appearance.desktop"
+    install -Dm644 "$srcdir/notchfolk-appearance.desktop" "$pkgdir/etc/xdg/autostart/notchfolk-appearance.desktop"
+    install -Dm644 "$ext/appearance/dconf-defaults" "$pkgdir/etc/dconf/db/local.d/00-notchfolk-appearance"
+    local appearance="$ext/appearance" name
+    mkdir -p "$pkgdir/usr/share/themes" "$pkgdir/usr/share/icons"
+    for name in "$appearance"/themes/*; do
+      [ -d "$name" ] || continue
+      ln -s "../gnome-shell/extensions/$uuid/appearance/themes/${name##*/}" \
+        "$pkgdir/usr/share/themes/${name##*/}"
+    done
+    for name in "$appearance"/icons/*; do
+      [ -d "$name" ] || continue
+      ln -s "../gnome-shell/extensions/$uuid/appearance/icons/${name##*/}" \
+        "$pkgdir/usr/share/icons/${name##*/}"
+    done
+  fi
+
   local service
   for service in io.galyarderlabs.notchfolk.Daemon.service io.galyarderlabs.notchfolk.ShelfWindow.service notchfolkd.service notchfolk-mcp.service; do
     sed -e 's|@BINDIR@|/usr/bin|' -e 's|file://%h/.local/share/doc/notchfolk|file:///usr/share/doc/notchfolk|' \
@@ -59,7 +78,11 @@ package() {
   install -Dm644 -t "$pkgdir/usr/lib/notchfolk/mcp" mcp/server.py mcp/notchfolk_oauth.py
   install -Dm644 -t "$pkgdir/usr/share/notchfolk/mcp" mcp/requirements.txt
 
-  install -Dm644 -t "$pkgdir/usr/share/fonts/notchfolk" data/fonts/InterVariable.ttf
-  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE data/fonts/Inter-LICENSE.txt
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
+  if [[ -d gnome-extension/appearance ]]; then
+    install -Dm644 -t "$pkgdir/usr/share/fonts/notchfolk" gnome-extension/appearance/fonts/*.ttf
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" gnome-extension/appearance/licenses/*
+    install -Dm644 gnome-extension/appearance/sources.json "$pkgdir/usr/share/doc/notchfolk/appearance-sources.json"
+  fi
   install -Dm644 -t "$pkgdir/usr/share/doc/notchfolk" README.md CHANGELOG.md
 }

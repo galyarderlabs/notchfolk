@@ -224,11 +224,13 @@ updating, uninstalling, installing offline and what to do if the island does
 not appear.
 
 > [!NOTE]
-> The installer never changes other extensions. When one would fight with
-> the island (Blur my Shell's top bar blur, or an extension that takes the
-> same place in the top bar), it says so and how to turn that off. Notchfolk's
-> look is the same on every desktop: a slim top bar with no colour of its
-> own, and the island as a black notch.
+> On a first install, Notchfolk applies its bundled MacTahoe appearance:
+> GTK and Shell themes, icons, cursors, Inter, and JetBrains Mono. User installs
+> apply the preset once; system packages use non-locking dconf defaults, so
+> explicit choices always win. Updates keep your settings. Change or turn off each part
+> in Settings → Control Center → Appearance. Other extensions are not changed:
+> when one would fight with the island, the installer explains how to turn it
+> off. SF Pro, SF Mono, and SF Symbols are not bundled because of their licenses.
 
 ## Documentation
 

@@ -184,9 +184,12 @@ read even when the separate dark-text switch is off. All the way to black, bar a
 the shoulders then curve out of the bar's lower edge instead of the screen's
 top. That band above the shoulders goes and comes back with the bar: under a
 full-screen app, or with the bar hidden by another extension, no black block
-stays above the island with no bar behind it. The installer sets glass (and
-the slim bar) on every install, turns off Blur my Shell's top bar blur (it
-darkens the bar), and turns off extensions that take the island's place.
+stays above the island with no bar behind it. On a first install, the bundled
+appearance sets glass and the slim bar once per user on user installs; system
+packages use non-locking dconf defaults, and updates do not replay the preset. Blur My Shell and extensions that take the island's place are
+reported rather than changed. Settings → Control Center → Appearance selects
+the bundled MacTahoe themes, icons, cursors, Inter, and JetBrains Mono, or
+restores the desktop baseline.
 Notchfolk's colour is one declaration in the bar's own style: it writes it only
 when it is not in effect (however another extension spells or orders the style),
 keeps other extensions' declarations as they are, puts its colour back if

@@ -1,0 +1,32 @@
+{
+  "gtk": {
+    "upstream": "https://github.com/vinceliuice/MacTahoe-gtk-theme",
+    "license": "MIT",
+    "notice": "licenses/MacTahoe-gtk-COPYING"
+  },
+  "icons": {
+    "upstream": "https://github.com/vinceliuice/MacTahoe-icon-theme",
+    "license": "GPL-3.0",
+    "notice": "licenses/MacTahoe-icon-COPYING",
+    "authors": "licenses/MacTahoe-icon-AUTHORS"
+  },
+  "fonts": {
+    "inter": {
+      "upstream": "https://github.com/rsms/inter",
+      "license": "OFL-1.1",
+      "notice": "licenses/Inter-OFL.txt"
+    },
+    "jetbrainsMono": {
+      "upstream": "https://github.com/JetBrains/JetBrainsMono",
+      "rev": "19371302b95d218af43299bce79ddbddd0bc364d",
+      "license": "OFL-1.1",
+      "notice": "licenses/JetBrainsMono-OFL.txt"
+    }
+  },
+  "appleFontsAndSymbolsIncluded": false,
+  "substitutes": {
+    "SF Pro": "Inter",
+    "SF Mono": "JetBrains Mono",
+    "SF Symbols": "GNOME and Notchfolk icons"
+  }
+}

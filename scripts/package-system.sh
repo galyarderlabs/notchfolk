@@ -58,10 +58,33 @@ stage() {
     rm -rf "$ext/schemas"
     chmod -R u=rwX,go=rX "$ext"
 
+    install -Dm755 "$ext/appearance/apply.sh" "$root/usr/bin/notchfolk-appearance"
+    sed "s|@BINDIR@|/usr/bin|" "$ext/appearance/notchfolk-appearance.desktop" > "$WORK/notchfolk-appearance.desktop"
+    install -Dm644 "$WORK/notchfolk-appearance.desktop" "$root/etc/xdg/autostart/notchfolk-appearance.desktop"
+    install -Dm644 "$ext/appearance/dconf-defaults" "$root/etc/dconf/db/local.d/00-notchfolk-appearance"
+    local appearance="$ext/appearance" name
+    mkdir -p "$root/usr/share/themes" "$root/usr/share/icons"
+    for name in "$appearance"/themes/*; do
+        [ -d "$name" ] || continue
+        ln -s "../gnome-shell/extensions/$UUID/appearance/themes/${name##*/}" \
+            "$root/usr/share/themes/${name##*/}"
+    done
+    for name in "$appearance"/icons/*; do
+        [ -d "$name" ] || continue
+        ln -s "../gnome-shell/extensions/$UUID/appearance/icons/${name##*/}" \
+            "$root/usr/share/icons/${name##*/}"
+    done
+
     service io.galyarderlabs.notchfolk.Daemon.service "$root/usr/share/dbus-1/services"
     service io.galyarderlabs.notchfolk.ShelfWindow.service "$root/usr/share/dbus-1/services"
     service notchfolkd.service "$root/usr/lib/systemd/user"
-    install -Dm644 -t "$fonts" "$SRC/data/fonts/InterVariable.ttf" "$SRC/data/fonts/Inter-LICENSE.txt"
+    install -Dm644 -t "$fonts" "$SRC/gnome-extension/appearance/fonts/"*.ttf
+    install -Dm644 -t "$fonts" "$SRC/gnome-extension/appearance/licenses/Inter-OFL.txt" \
+        "$SRC/gnome-extension/appearance/licenses/JetBrainsMono-OFL.txt"
+    install -Dm644 -t "$root/usr/share/doc/notchfolk/appearance-licenses" \
+        "$SRC/gnome-extension/appearance/licenses/"*
+    install -Dm644 "$SRC/gnome-extension/appearance/sources.json" \
+        "$root/usr/share/doc/notchfolk/appearance-sources.json"
     install -Dm644 -t "$root/usr/share/doc/notchfolk" "$SRC/README.md" "$SRC/CHANGELOG.md"
     install -Dm644 "$SRC/docs/mcp.md" "$root/usr/share/doc/notchfolk/mcp.md"
 }
@@ -81,10 +104,20 @@ Copyright: Notchfolk contributors
 License: GPL-3.0-or-later
  On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.
 
+Files: usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/themes/*
+Copyright: WhiteSur Developers and the MacTahoe contributors
+License: MIT
+ The full text is in /usr/share/doc/notchfolk/appearance-licenses/MacTahoe-gtk-COPYING.
+
+Files: usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/icons/*
+Copyright: The MacTahoe icon theme contributors
+License: GPL-3.0
+ The full text is in /usr/share/doc/notchfolk/appearance-licenses/MacTahoe-icon-COPYING.
+
 Files: usr/share/fonts/truetype/notchfolk/*
-Copyright: The Inter Project Authors
+Copyright: The Inter Project Authors and the JetBrains Mono Project Authors
 License: OFL-1.1
- The full text is in /usr/share/fonts/truetype/notchfolk/Inter-LICENSE.txt.
+ The full texts are in /usr/share/fonts/truetype/notchfolk/Inter-OFL.txt and JetBrainsMono-OFL.txt.
 EOF
     # The libraries the programs link, as package names and versions (libc6, libgtk-4-1, …).
     mkdir -p "$WORK/shlibs/debian"
@@ -100,7 +133,7 @@ Version: $VERSION
 Architecture: amd64
 Maintainer: $MAINTAINER
 Installed-Size: $(du -sk --exclude=DEBIAN "$root" | cut -f1)
-Depends: $depends, gnome-shell (>= 46), dbus-user-session | default-dbus-session-bus, tmux
+Depends: $depends, gnome-shell (>= 46), dbus-user-session | default-dbus-session-bus, tmux, dconf-cli
 Recommends: libvulkan1
 Section: gnome
 Priority: optional
@@ -110,8 +143,31 @@ Description: $SUMMARY
  with synced lyrics, calls, a focus timer, reminders, a calendar, a file shelf,
  app usage, charging and system alerts, and an optional voice assistant.
  .
- Each user logs out and back in, then turns the extension on once: gnome-extensions enable $UUID
+ Each user logs out and back in once; the bundled appearance and extension are enabled automatically at login.
 EOF
+    cat > "$root/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+if [ ! -f /etc/dconf/profile/user ]; then
+    mkdir -p /etc/dconf/profile
+    printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+elif ! grep -q '^system-db:local$' /etc/dconf/profile/user; then
+    printf 'system-db:local\n' >> /etc/dconf/profile/user
+fi
+dconf update
+fc-cache -f >/dev/null 2>&1 || true
+gtk-update-icon-cache -q -t -f /usr/share/icons >/dev/null 2>&1 || true
+exit 0
+EOF
+    cat > "$root/DEBIAN/postrm" <<'EOF'
+#!/bin/sh
+set -e
+dconf update
+fc-cache -f >/dev/null 2>&1 || true
+gtk-update-icon-cache -q -t -f /usr/share/icons >/dev/null 2>&1 || true
+exit 0
+EOF
+    chmod 755 "$root/DEBIAN/postinst" "$root/DEBIAN/postrm"
     dpkg-deb --root-owner-group -Zxz --build "$root" "dist/notchfolk_${VERSION}_amd64.deb" >/dev/null
     echo "dist/notchfolk_${VERSION}_amd64.deb"
 }
@@ -127,11 +183,12 @@ Name: notchfolk
 Version: ${VERSION//-/\~}
 Release: 1
 Summary: $SUMMARY
-License: GPL-3.0-or-later AND OFL-1.1
+License: GPL-3.0-or-later AND MIT AND GPL-3.0 AND OFL-1.1
 URL: https://github.com/galyarderlabs/notchfolk
 Packager: $MAINTAINER
 Requires: gnome-shell >= 46
 Requires: tmux
+Requires: dconf
 # Speech recognition on the graphics card; without it, on the processor.
 Recommends: vulkan-loader
 # Built by package.sh already, and stripped there.
@@ -143,7 +200,23 @@ Notchfolk turns the middle of the GNOME Shell top bar into a notch-style island:
 with synced lyrics, calls, a focus timer, reminders, a calendar, a file shelf,
 app usage, charging and system alerts, and an optional voice assistant.
 
-Each user logs out and back in, then turns the extension on once: gnome-extensions enable $UUID
+Each user logs out and back in once; the bundled appearance and extension are enabled automatically at login.
+
+%post
+if [ ! -f /etc/dconf/profile/user ]; then
+    mkdir -p /etc/dconf/profile
+    printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+elif ! grep -q '^system-db:local$' /etc/dconf/profile/user; then
+    printf 'system-db:local\n' >> /etc/dconf/profile/user
+fi
+dconf update
+fc-cache -f >/dev/null 2>&1 || true
+gtk-update-icon-cache -q -t -f /usr/share/icons >/dev/null 2>&1 || true
+
+%postun
+dconf update
+fc-cache -f >/dev/null 2>&1 || true
+gtk-update-icon-cache -q -t -f /usr/share/icons >/dev/null 2>&1 || true
 
 %install
 cp -a "$stage/." "%{buildroot}/"
@@ -165,6 +238,14 @@ cp -a "$stage/." "%{buildroot}/"
 /usr/share/notchfolk/mcp/requirements.txt
 /usr/lib/systemd/user/notchfolk-mcp.service
 /usr/bin/notchfolk-charge-limit
+/usr/bin/notchfolk-appearance
+/etc/xdg/autostart/notchfolk-appearance.desktop
+/etc/dconf/db/local.d/00-notchfolk-appearance
+/usr/share/themes/MacTahoe-Dark
+/usr/share/themes/MacTahoe-Light
+/usr/share/icons/MacTahoe
+/usr/share/icons/MacTahoe-dark
+/usr/share/icons/MacTahoe-light
 /usr/share/gnome-shell/extensions/$UUID
 /usr/share/glib-2.0/schemas/org.gnome.shell.extensions.notchfolk*.gschema.xml
 /usr/share/dbus-1/services/io.galyarderlabs.notchfolk.Daemon.service
