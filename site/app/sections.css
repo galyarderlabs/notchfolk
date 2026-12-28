@@ -49,8 +49,8 @@
 }
 .screen-topbar {
   position: absolute; inset: 0 0 auto; height: 32px; display: flex; justify-content: space-between;
-  padding-inline: 10px; background: #28374060;
-  backdrop-filter: blur(16px) saturate(1.2); font-size: 13px; font-weight: 600;
+  padding-inline: 10px; background: #ffffff08;
+  backdrop-filter: blur(18px) saturate(1.05); box-shadow: inset 0 -1px 0 #ffffff1f; font-size: 13px; font-weight: 600;
 }
 .desktop-bar-group, .desktop-bar-indicators { display: flex; align-items: center; gap: 4px; }
 .desktop-bar-indicators { padding-inline: 4px; gap: 10px; }
