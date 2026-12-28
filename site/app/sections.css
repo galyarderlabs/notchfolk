@@ -266,7 +266,7 @@
   padding: 5px 8px;
 }
 .desktop-widgets {
-  position: absolute; top: 52px; left: 16px; z-index: 3;
+  position: absolute; top: 48px; left: 16px; z-index: 3;
   display: grid; grid-template-columns: repeat(2, 92px); gap: 10px;
 }
 .desktop-widget {

@@ -50,7 +50,7 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
             <span key={name} aria-hidden className={`wallpaper ${name === wallpaper ? 'on' : ''}`}
               style={{backgroundImage: `url(${asset(`/sea/${name}.${name === 'coast' ? 'jpg' : 'png'}`)})`, filter: `brightness(${brightness / 85})`}} />
           ))}
-          <DesktopChrome compactBar={width < 900 || fit.scale < 0.55} reserveBar={framed} brightness={brightness} onBrightness={setBrightness} />
+          <DesktopChrome compactBar={false} reserveBar={framed} brightness={brightness} onBrightness={setBrightness} />
           <div className="screen-island pointer-events-none absolute inset-x-0 top-0">{children}</div>
         </div>
       </div>
