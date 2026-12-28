@@ -2,6 +2,7 @@
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {VERTICAL} from '../compat.js';
@@ -164,7 +165,7 @@ function openButton(child, name, activate, styleClass = 'notchfolk-widget-open')
 }
 
 function media(card, size, daemon, settings, activate) {
-    const art = size === 'small' ? null : new Art({size: size === 'large' ? 166 : 88, radius: 12});
+    const art = size === 'small' ? null : new Art({size: size === 'large' ? 166 : 116, radius: 16});
     const cover = art ? openButton(art, 'Open Music from cover', activate,
         'notchfolk-widget-open notchfolk-widget-open-cover') : null;
     if (cover)
@@ -185,6 +186,8 @@ function media(card, size, daemon, settings, activate) {
     metadata.add_child(trackLink);
     const title = text(description, '', 'notchfolk-widget-title');
     const artist = text(description, '', 'notchfolk-widget-detail');
+    for (const label of [title, artist])
+        label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
     const controls = new St.BoxLayout({style_class: 'notchfolk-widget-transport'});
     metadata.add_child(controls);
     const buttons = [
@@ -193,7 +196,8 @@ function media(card, size, daemon, settings, activate) {
         ['Next', 'media-skip-forward-symbolic', 'Next track', 'can_go_next'],
     ].map(([method, icon, name, capability]) => {
         const image = new St.Icon({icon_name: icon, style_class: 'notchfolk-widget-icon'});
-        const button = new St.Button({child: image, style_class: 'notchfolk-widget-control',
+        const button = new St.Button({child: image, style_class: method === 'PlayPause'
+            ? 'notchfolk-widget-control notchfolk-widget-play' : 'notchfolk-widget-control',
             accessible_name: name});
         controls.add_child(button);
         button.connect('clicked', () => daemon.call('media', method));
@@ -342,7 +346,8 @@ export function buildCard(type, size, {daemon, settings, openPage, preview = fal
     card.clip_to_allocation = true;
     if (!interactive)
         card.accessible_name = name;
-    if (!['calendar', 'weather', 'clock'].includes(type) && !(type === 'battery' && size === 'small'))
+    if (!['calendar', 'weather', 'clock'].includes(type) &&
+        !(type === 'battery' && size === 'small') && !(type === 'media' && size === 'medium'))
         text(content, name, 'notchfolk-widget-kicker');
     try {
         switch (type) {

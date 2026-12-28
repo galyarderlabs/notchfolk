@@ -86,18 +86,16 @@ test('the tighter clock-only rule follows display scale', () => {
     assert.equal(widthOf(view({date: true}), 2), 356);
 });
 
-test('a hidden clock takes no space when only the assistant is shown', () => {
-    const idle = view({date: true, inBar: true});
+test('hidden clock and date retain balanced space around the idle assistant', () => {
+    const idle = view({inBar: true});
     idle._clockAway = true;
-    assert.equal(widthOf(idle), 70);
-    assert.equal(idle._row.x_align, 'center');
-    assert.equal(idle._left.visible, false);
-    assert.equal(idle._right.visible, false);
-    idle._rightStatuses.visible = true;
-    assert.ok(idle.preferredWidth > 70);
+    assert.equal(widthOf(idle), 198);
+    assert.equal(idle._rowPad.width, 20);
+    assert.equal(idle._rowEndPad.width, 60);
+    idle._restDate.visible = true;
+    assert.equal(idle.preferredWidth, 198);
+    assert.equal(idle._rowEndPad.width, 0);
     assert.equal(idle._row.x_align, 'fill');
-    assert.equal(idle._left.visible, true);
-    assert.equal(idle._right.visible, true);
 });
 
 test('split, song-title, and karaoke layouts keep the normal outer gap', () => {

@@ -347,8 +347,7 @@ export const CompactView = GObject.registerClass({
         this._refresh();
     }
 
-    /** Hide the compact clock and date when the clock is off or already in the bar. Their room is kept when
-     * other signs are visible. The open island keeps its own clock. */
+    /** Hide the compact clock and date while keeping their space. The open island keeps its own clock. */
     set clockAway(away) {
         if (away === Boolean(this._clockAway))
             return;
@@ -388,15 +387,8 @@ export const CompactView = GObject.registerClass({
         // The bars sit in the right corner, the cover's opposite, past the privacy dots.
         const rightItems = [this._restDate, this._rightStatuses, this._privacyDots, this._vitalLabel,
             this._musicStatus, this._splitMicOff].filter(item => item.visible);
-        const faceOnly = this._clockAway && !this._showsSong && !this._karaokeActive && !this.splitWidth &&
+        const reserveClockSpace = this._clockAway && !this._showsSong && !this._karaokeActive && !this.splitWidth &&
             leftItems.every(item => item === this._clockBox) && rightItems.every(item => item === this._restDate);
-        this._left.visible = this._right.visible = this._rowPad.visible = this._rowEndPad.visible = !faceOnly;
-        if (faceOnly) {
-            this._row.x_align = Clutter.ActorAlign.CENTER;
-            this._row.width = -1;
-            this._row.margin_right = 0;
-            return Math.ceil(px(size.center + 40));
-        }
         const rightWidth = rightItems.reduce((total, item) => total + item.get_preferred_width(-1)[1], 0) +
             gap * Math.max(0, rightItems.length - 1);
         const clockOnly = !this._clockAway && !this._showsSong && !this._karaokeActive && !this.splitWidth &&
@@ -410,13 +402,16 @@ export const CompactView = GObject.registerClass({
         }
         const outerGap = px(clockOnly ? 4 : 12);
         const imbalance = Math.abs(leftWidth - rightWidth);
-        const sides = 4 * outerGap + leftWidth + rightWidth + imbalance;
+        const flank = reserveClockSpace
+            ? Math.max(leftWidth, rightWidth, this._restDate.get_preferred_width(-1)[1]) : 0;
+        const sides = 4 * outerGap + (reserveClockSpace ? 2 * flank : leftWidth + rightWidth + imbalance);
         // In karaoke the cover and wave keep their edge insets. Balance the centre with space
         // inside the narrower side, so that space cannot push either sign away from its edge.
         this._left.margin_right = this._karaokeActive ? Math.max(0, rightWidth - leftWidth) : 0;
         this._right.margin_left = this._karaokeActive ? Math.max(0, leftWidth - rightWidth) : 0;
-        this._rowPad.width = this._karaokeActive ? 0 : Math.ceil(imbalance / 2);
-        this._rowEndPad.width = this._karaokeActive ? 0 : imbalance - this._rowPad.width;
+        this._rowPad.width = reserveClockSpace ? flank - leftWidth : this._karaokeActive ? 0 : Math.ceil(imbalance / 2);
+        this._rowEndPad.width = reserveClockSpace ? flank - rightWidth :
+            this._karaokeActive ? 0 : imbalance - this._rowPad.width;
         // Keep the row clear of the right-aligned capsules and leave a gap after the row.
         const extra = this.splitWidth ? this.splitWidth + px(12) : 0;
         const room = this._screenWidth ? Math.max(0, this._screenWidth - sides - extra - 2 * px(24)) : Infinity;

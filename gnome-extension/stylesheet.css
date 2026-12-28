@@ -3276,6 +3276,13 @@
 .notchfolk-widget-control:hover { background-color: rgba(192,165,183,0.4); }
 .notchfolk-widget-control:focus { box-shadow: inset 0 0 0 2px #d5b6d7; }
 .notchfolk-widget-control:insensitive { color: rgba(184,166,181,0.6); }
+.notchfolk-desktop-widget.media.medium .notchfolk-widget-media-header { spacing: 16px; }
+.notchfolk-desktop-widget.media.medium .notchfolk-widget-title { font-size: 19px; }
+.notchfolk-desktop-widget.media.medium .notchfolk-widget-detail { color: rgba(245,247,250,0.78); }
+.notchfolk-desktop-widget.media.medium .notchfolk-widget-transport { spacing: 7px; padding-top: 4px; }
+.notchfolk-desktop-widget.media.medium .notchfolk-widget-control { border-radius: 999px; background-color: transparent; }
+.notchfolk-desktop-widget.media.medium .notchfolk-widget-play { background-color: rgba(245,247,250,0.19); }
+.notchfolk-desktop-widget.media.medium .notchfolk-widget-control:hover { background-color: rgba(245,247,250,0.27); }
 
 .notchfolk-widget-gallery {
   spacing: 9px;
