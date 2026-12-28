@@ -492,7 +492,7 @@ test('Calendar controls gain press feedback without replacing Notchfolk sounds a
     const calendar = read('src/pages/calendar.js');
     assert.equal([...calendar.matchAll(/pressable\(new St\.Button\(/g)].length, 7);
     assert.ok(calendar.includes('this._worldStrip = pressable(new St.Button({'));
-    assert.ok(calendar.includes('soundOnClick(titleButton, () => this._goToToday());'));
+    assert.ok(calendar.includes('soundOnClick(titleButton, () => this.goToToday());'));
     assert.ok(calendar.includes("label: 'Add calendars in Online Accounts'"));
     assert.ok(calendar.includes('soundOnClick(this._noAccounts'));
 });

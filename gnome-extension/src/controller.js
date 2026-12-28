@@ -3228,6 +3228,20 @@ export class Controller {
         this._render();
     }
 
+    /** Opens a page from its desktop widget and keeps the island open while the pointer travels to it. */
+    openWidgetPage(name) {
+        const page = this._expanded?.pageNamed(name);
+        if (this._destroying || Main.sessionMode.isLocked || Main.overview.visible || !page?.available ||
+            !this._alertsAllowed)
+            return;
+        if (name === 'calendar')
+            page.goToToday();
+        else if (name === 'music')
+            page.showMode('player');
+        this.expand(name);
+        this._holdOpen();
+    }
+
     _previewSetting(key) {
         if (this._destroying || !this._settings.get_boolean('preview-settings'))
             return;

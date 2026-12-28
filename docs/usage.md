@@ -388,6 +388,11 @@ it. Calendar uses the Small size. Weather, Now
 Playing and AI Usage also offer Medium and Large. The **Monochrome** switch
 uses a shared palette for the cards.
 
+Click a Calendar, Weather or AI Usage card to open its available page in the
+island. Calendar opens to today. Click a track’s cover or title to open Music.
+The playback buttons control playback from the desktop. In the editor, clicks
+select a widget for placement and sizing.
+
 Widgets sit behind application windows and hide in Overview and on the lock
 screen. Disabling the feature keeps your saved layout. **Reset widget layout**
 removes it after confirmation. Now Playing and AI Usage

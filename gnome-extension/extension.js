@@ -63,7 +63,8 @@ export default class NotchfolkExtension extends Extension {
             ...DISPLAY_KEYS.map(key => [this._settings, this._settings.connect(`changed::${key}`, resize)]),
         ];
         this._desktopIntegrations = new DesktopIntegrations(this);
-        this._desktopWidgets = new DesktopWidgets(this._settings, this._desktop, this._controller.daemon);
+        this._desktopWidgets = new DesktopWidgets(this._settings, this._desktop, this._controller.daemon,
+            page => this._controller?.openWidgetPage(page));
     }
 
     /** Takes the island down; GNOME also calls this when the screen locks, and takes the stylesheet off after. */

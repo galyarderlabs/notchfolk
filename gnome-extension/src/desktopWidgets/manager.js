@@ -18,10 +18,11 @@ const STYLE = 'desktop-widgets-monochrome';
 const SHORTCUT = 'shortcut-desktop-widgets';
 
 export class DesktopWidgets {
-    constructor(settings, desktop, daemon) {
+    constructor(settings, desktop, daemon, openPage) {
         this._settings = settings;
         this._desktop = desktop;
         this._daemon = daemon;
+        this._openPage = openPage;
         this._signals = [];
         this._menuItems = new Map();
         this._cards = new Map();
@@ -165,7 +166,10 @@ export class DesktopWidgets {
             if (!existing) {
                 try {
                     const actor = buildCard(card.type, card.size,
-                        {daemon: this._daemon, settings: this._settings});
+                        {daemon: this._daemon, settings: this._settings, openPage: page => {
+                            if (!this._editor)
+                                this._openPage(page);
+                        }});
                     this._layer.actor.add_child(actor);
                     existing = {actor, type: card.type, size: card.size};
                     this._cards.set(card.id, existing);

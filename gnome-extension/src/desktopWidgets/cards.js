@@ -15,10 +15,10 @@ import {acquireWeather} from '../weather.js';
 import {watchClock} from '../wallClock.js';
 
 export const TYPES = {
-    calendar: {name: 'Calendar', icon: 'x-office-calendar-symbolic', sizes: ['small']},
-    weather: {name: 'Weather', icon: 'weather-few-clouds-symbolic', sizes: ['small', 'medium', 'large']},
-    media: {name: 'Now Playing', icon: 'audio-x-generic-symbolic', sizes: ['small', 'medium', 'large']},
-    usage: {name: 'AI Usage', icon: 'utilities-system-monitor-symbolic', sizes: ['small', 'medium', 'large']},
+    calendar: {page: 'calendar', name: 'Calendar', icon: 'x-office-calendar-symbolic', sizes: ['small']},
+    weather: {page: 'weather', name: 'Weather', icon: 'weather-few-clouds-symbolic', sizes: ['small', 'medium', 'large']},
+    media: {page: 'music', name: 'Now Playing', icon: 'audio-x-generic-symbolic', sizes: ['small', 'medium', 'large']},
+    usage: {page: 'usage', name: 'AI Usage', icon: 'utilities-system-monitor-symbolic', sizes: ['small', 'medium', 'large']},
 };
 
 function text(box, value, style = '') {
@@ -69,7 +69,7 @@ function calendar(card, daemon) {
     watchState(card, daemon, 'events', update);
 }
 
-function weather(card, size, settings) {
+function weather(card, size, settings, surface) {
     const lease = acquireWeather(settings);
     const {watcher} = lease;
     // Disconnect the card signal before the final lease disposes the watcher.
@@ -131,9 +131,9 @@ function weather(card, size, settings) {
             high.text = slice.temperature ?? `${Math.round(slice.high)}°`;
         });
         if (iconName?.includes('night'))
-            card.add_style_class_name('night');
+            surface.add_style_class_name('night');
         else
-            card.remove_style_class_name('night');
+            surface.remove_style_class_name('night');
     };
     watch(card, watcher, 'changed', update);
     card.connect('destroy', () => lease.release());
@@ -149,21 +149,34 @@ function watchState(card, daemon, key, update) {
     update(daemon.state[key]);
 }
 
-function media(card, size, daemon, settings) {
+function openButton(child, name, activate, styleClass = 'notchfolk-widget-open') {
+    const button = new St.Button({child, accessible_name: name, style_class: styleClass, can_focus: true});
+    button.connect('clicked', activate);
+    return button;
+}
+
+function media(card, size, daemon, settings, activate) {
     const art = size === 'small' ? null : new Art({size: size === 'large' ? 166 : 88, radius: 12});
+    const cover = art ? openButton(art, 'Open Music from cover', activate,
+        'notchfolk-widget-open notchfolk-widget-open-cover') : null;
+    if (cover)
+        cover.y_align = Clutter.ActorAlign.CENTER;
     let metadata = card;
     if (size === 'medium') {
         const header = new St.BoxLayout({style_class: 'notchfolk-widget-media-header', y_expand: true});
         metadata = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-media-content',
             x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        header.add_child(art);
+        header.add_child(cover);
         header.add_child(metadata);
         card.add_child(header);
-    } else if (art) {
-        card.add_child(art);
+    } else if (cover) {
+        card.add_child(cover);
     }
-    const title = text(metadata, '', 'notchfolk-widget-title');
-    const artist = text(metadata, '', 'notchfolk-widget-detail');
+    const description = new St.BoxLayout({...VERTICAL, x_expand: true});
+    const trackLink = openButton(description, 'Open Music', activate, 'notchfolk-widget-open notchfolk-widget-open-track');
+    metadata.add_child(trackLink);
+    const title = text(description, '', 'notchfolk-widget-title');
+    const artist = text(description, '', 'notchfolk-widget-detail');
     const controls = new St.BoxLayout({style_class: 'notchfolk-widget-transport'});
     metadata.add_child(controls);
     const buttons = [
@@ -181,6 +194,7 @@ function media(card, size, daemon, settings) {
     const update = current => {
         const track = hasTrack(current) ? current : null;
         title.text = track?.title || 'Nothing playing';
+        trackLink.accessible_name = track ? `Open Music: ${track.title}` : 'Open Music';
         artist.text = track?.artist || track?.identity || '';
         art?.setPath(settings.get_boolean('album-covers') ? track?.art_path ?? '' : '');
         for (const {button, capability} of buttons)
@@ -265,17 +279,26 @@ function usage(card, size, daemon, settings) {
     watchState(card, daemon, 'usage', update);
 }
 
-export function buildCard(type, size, {daemon, settings}) {
-    const card = new St.BoxLayout({...VERTICAL, clip_to_allocation: true,
-        accessible_name: TYPES[type].name, style_class: `notchfolk-desktop-widget ${type} ${size}`});
+export function buildCard(type, size, {daemon, settings, openPage}) {
+    const activate = () => openPage(TYPES[type].page);
+    const content = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true,
+        style_class: 'notchfolk-widget-content'});
+    const name = TYPES[type].name;
+    const card = type === 'media' ? content : openButton(content, `Open ${name}`, activate);
+    card.add_style_class_name('notchfolk-desktop-widget');
+    card.add_style_class_name(type);
+    card.add_style_class_name(size);
+    card.clip_to_allocation = true;
+    if (type === 'media')
+        card.accessible_name = name;
     if (type !== 'calendar' && type !== 'weather')
-        text(card, TYPES[type].name, 'notchfolk-widget-kicker');
+        text(content, name, 'notchfolk-widget-kicker');
     try {
         switch (type) {
-        case 'calendar': calendar(card, daemon); break;
-        case 'weather': weather(card, size, settings); break;
-        case 'media': media(card, size, daemon, settings); break;
-        case 'usage': usage(card, size, daemon, settings); break;
+        case 'calendar': calendar(content, daemon); break;
+        case 'weather': weather(content, size, settings, card); break;
+        case 'media': media(content, size, daemon, settings, activate); break;
+        case 'usage': usage(content, size, daemon, settings); break;
         }
         return card;
     } catch (error) {
