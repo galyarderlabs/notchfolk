@@ -87,6 +87,31 @@
       <description>Global keyboard shortcut used to open or close Control Center. Set to an empty string to disable it.</description>
     </key>
 
+    <key name="appearance-enabled" type="b">
+      <default>true</default>
+      <summary>Apply the configured appearance</summary>
+      <description>Apply the selected themes, fonts, and wallpapers. Turn off to restore the desktop values captured when Control Center started.</description>
+    </key>
+    <key name="light-font" type="s">
+      <default>''</default>
+      <summary>Application font for light mode</summary>
+      <description>Optional Pango font description used for applications and documents in light mode.</description>
+    </key>
+    <key name="dark-font" type="s">
+      <default>''</default>
+      <summary>Application font for dark mode</summary>
+      <description>Optional Pango font description used for applications and documents in dark mode.</description>
+    </key>
+    <key name="light-monospace-font" type="s">
+      <default>''</default>
+      <summary>Monospace font for light mode</summary>
+      <description>Optional Pango font description used for monospace text in light mode.</description>
+    </key>
+    <key name="dark-monospace-font" type="s">
+      <default>''</default>
+      <summary>Monospace font for dark mode</summary>
+      <description>Optional Pango font description used for monospace text in dark mode.</description>
+    </key>
     <key name="light-shell-theme" type="s">
       <default>''</default>
       <summary>Shell theme for light mode</summary>

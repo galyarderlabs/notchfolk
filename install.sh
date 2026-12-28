@@ -96,6 +96,7 @@ put() {
     install -Dm755 "$1" "$2.new"
     mv -f "$2.new" "$2"
 }
+
 VERSION="$(grep -oE '"version-name": *"[^"]*"' gnome-extension/metadata.json | cut -d'"' -f4)"
 
 # Installs a service file from data/, pointing it at the installed binaries.
@@ -263,6 +264,16 @@ cp -r gnome-extension/. "$STAGE/"
 glib-compile-schemas "$STAGE/schemas"
 rm -rf "$DEST"
 mv "$STAGE" "$DEST"
+# shellcheck source=/dev/null
+source "$DEST/appearance/apply.sh"
+if [ -d "$DEST/appearance" ]; then
+    step "Installing the bundled appearance"
+    install_bundled_appearance
+    ln -sfn "$DEST/appearance/apply.sh" "$BINDIR/notchfolk-appearance"
+    BINDIR_SED=$(printf '%s' "$BINDIR" | sed 's/[\\&|"]/\\&/g')
+    sed "s|@BINDIR@|$BINDIR_SED|" "$DEST/appearance/notchfolk-appearance.desktop" > "$WORK/notchfolk-appearance.desktop"
+    install -Dm644 "$WORK/notchfolk-appearance.desktop" "$CONFIG/autostart/notchfolk-appearance.desktop"
+fi
 
 step "Starting notchfolkd"
 # Let the session bus see the new activation files.
@@ -314,10 +325,10 @@ if [ "$FIRST" = 1 ]; then
 step "Setting up the top bar"
 # Notchfolk's look: a slim glass top bar with the island hanging from it like a notch.
 # Only on a first install; an update keeps what the user chose since.
-gsettings --schemadir "$DEST/schemas" set org.gnome.shell.extensions.notchfolk top-bar-style glass
-gsettings --schemadir "$DEST/schemas" set org.gnome.shell.extensions.notchfolk compact-top-bar true
-gsettings --schemadir "$DEST/schemas" set org.gnome.shell.extensions.notchfolk island-in-top-bar true
+apply_appearance_preset
 fi
+# Updates record that the preset was already handled without applying it again.
+mark_appearance_preset_applied
 
 # Other extensions are never changed; ones that fight with the island get a recommendation.
 ENABLED="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || true)"

@@ -95,8 +95,18 @@ export function hasProfile(profile) {
 }
 
 export function profileSettings(dir, id) {
-    const source = Gio.SettingsSchemaSource.new_from_directory(dir.get_child('schemas').get_path(), null, false);
-    const schema = source.lookup(id, false);
+    const schemaDir = dir.get_child('schemas');
+    if (schemaDir.get_child('gschemas.compiled').query_exists(null)) {
+        const source = Gio.SettingsSchemaSource.new_from_directory(schemaDir.get_path(), null, false);
+        const schema = source.lookup(id, false);
+        if (!schema)
+            throw new Error(`Missing desktop profile schema ${id}`);
+        return new Gio.Settings({settings_schema: schema});
+    }
+
+    // System packages compile schemas into the default system source instead of
+    // keeping a compiled file inside the extension directory.
+    const schema = Gio.SettingsSchemaSource.get_default()?.lookup(id, true);
     if (!schema)
         throw new Error(`Missing desktop profile schema ${id}`);
     return new Gio.Settings({settings_schema: schema});

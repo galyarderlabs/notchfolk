@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MIT
 
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 const BACKGROUND_SCHEMA = 'org.gnome.desktop.background';
 const USER_THEME_SCHEMA = 'org.gnome.shell.extensions.user-theme';
+const USER_THEME_UUID = 'user-theme@gnome-shell-extensions.gcampax.github.com';
 
 function optionalSettings(schemaId) {
     const source = Gio.SettingsSchemaSource.get_default();
@@ -32,19 +37,63 @@ export class AppearanceController {
                 ? this._background.get_string('picture-uri') : '',
             darkWallpaper: this._background?.settings_schema.has_key('picture-uri-dark')
                 ? this._background.get_string('picture-uri-dark') : '',
+            fontName: this._interface?.settings_schema.has_key('font-name')
+                ? this._interface.get_string('font-name') : '',
+            documentFont: this._interface?.settings_schema.has_key('document-font-name')
+                ? this._interface.get_string('document-font-name') : '',
+            monospaceFont: this._interface?.settings_schema.has_key('monospace-font-name')
+                ? this._interface.get_string('monospace-font-name') : '',
         };
         this._onModeChanged = onModeChanged;
         this._signalIds = [];
         this._modeSignal = 0;
         this._destroyed = false;
+        this._restoring = false;
+        this._appliedValues = new Map();
+        this._appliedShell = null;
+        this._extensionStateSignal = 0;
+
+        this._themeContext = St.ThemeContext.get_for_stage(global.stage);
+        this._theme = this._themeContext.get_theme();
+        this._shellStylesheet = null;
+        this._shellStylesheetPath = '';
+        this._userThemeActive = Main.extensionManager.lookup(USER_THEME_UUID)?.state === 1;
+        this._themeDirs = [
+            GLib.build_filenamev([extension.path, '..', '..', 'appearance', 'themes']),
+            GLib.build_filenamev([GLib.get_home_dir(), '.themes']),
+            GLib.build_filenamev([GLib.get_user_data_dir(), 'themes']),
+            ...GLib.get_system_data_dirs().map(dir => GLib.build_filenamev([dir, 'themes'])),
+        ];
+        this._extensionStateSignal = Main.extensionManager.connect('extension-state-changed',
+            (_manager, extension) => {
+                if (extension.uuid !== USER_THEME_UUID)
+                    return;
+                const active = extension.state === 1;
+                if (active === this._userThemeActive)
+                    return;
+                if (this._shellStylesheet) {
+                    this._theme.unload_stylesheet(this._shellStylesheet);
+                    this._shellStylesheet = null;
+                    this._shellStylesheetPath = '';
+                }
+                this._userThemeActive = active;
+                this._appliedShell = null;
+                this._applyCurrent();
+            });
 
         for (const key of [
+            'appearance-enabled',
             'light-shell-theme', 'dark-shell-theme',
             'light-gtk-theme', 'dark-gtk-theme',
             'light-icon-theme', 'dark-icon-theme',
             'light-cursor-theme', 'dark-cursor-theme',
+            'light-font', 'dark-font',
+            'light-monospace-font', 'dark-monospace-font',
             'light-wallpaper', 'dark-wallpaper',
         ]) {
+            // Imported profiles made by older versions do not have the new keys.
+            if (!this._settings.settings_schema.has_key(key))
+                continue;
             const id = this._settings.connect(`changed::${key}`, () => this._applyCurrent());
             this._signalIds.push(id);
         }
@@ -85,35 +134,131 @@ export class AppearanceController {
             return;
 
         const mode = this.isDark ? 'dark' : 'light';
-        const applyString = (settings, schema, schemaKey, extensionKey, baseline) => {
+        const hasKey = key => this._settings.settings_schema.has_key(key);
+        const readString = key => hasKey(key) ? this._settings.get_string(key) : '';
+        const enabled = !this._restoring &&
+            (!hasKey('appearance-enabled') || this._settings.get_boolean('appearance-enabled'));
+        if (!enabled) {
+            this._restoreApplied(false);
+            return;
+        }
+
+        const remember = (settings, key, applied, baseline) => {
+            if (!this._appliedValues.has(settings))
+                this._appliedValues.set(settings, new Map());
+            this._appliedValues.get(settings).set(key, {applied, baseline});
+        };
+        const applyString = (settings, schemaKey, extensionKey, baseline) => {
             if (!settings?.settings_schema.has_key(schemaKey))
                 return;
-            const configured = this._settings.get_string(`${mode}-${extensionKey}`);
-            const value = configured || baseline;
-            if (value && settings.get_string(schemaKey) !== value)
-                settings.set_string(schemaKey, value);
+            const value = readString(`${mode}-${extensionKey}`) || baseline;
+            if (settings.get_string(schemaKey) === value)
+                return;
+            settings.set_string(schemaKey, value);
+            remember(settings, schemaKey, value, baseline);
         };
 
-        applyString(this._interface, INTERFACE_SCHEMA, 'gtk-theme', 'gtk-theme',
-            this._baseline.gtkTheme);
-        applyString(this._interface, INTERFACE_SCHEMA, 'icon-theme', 'icon-theme',
-            this._baseline.iconTheme);
-        applyString(this._interface, INTERFACE_SCHEMA, 'cursor-theme', 'cursor-theme',
-            this._baseline.cursorTheme);
-        applyString(this._shellTheme, USER_THEME_SCHEMA, 'name', 'shell-theme',
-            this._baseline.shellTheme);
+        applyString(this._interface, 'gtk-theme', 'gtk-theme', this._baseline.gtkTheme);
+        applyString(this._interface, 'icon-theme', 'icon-theme', this._baseline.iconTheme);
+        applyString(this._interface, 'cursor-theme', 'cursor-theme', this._baseline.cursorTheme);
+        applyString(this._interface, 'font-name', 'font', this._baseline.fontName);
+        applyString(this._interface, 'document-font-name', 'font', this._baseline.documentFont);
+        applyString(this._interface, 'monospace-font-name', 'monospace-font',
+            this._baseline.monospaceFont);
+
+        const shellBaseline = this._baseline.shellTheme;
+        const shellValue = readString(`${mode}-shell-theme`) || shellBaseline;
+        if (this._applyShellTheme(shellValue)) {
+            this._appliedShell = {
+                value: shellValue,
+                baseline: shellBaseline,
+                path: this._shellStylesheetPath,
+                userTheme: this._userThemeActive,
+            };
+        }
 
         for (const wallpaperMode of ['light', 'dark']) {
-            const configured = this._settings.get_string(`${wallpaperMode}-wallpaper`);
-            const uri = configured || this._baseline[`${wallpaperMode}Wallpaper`];
+            const baseline = this._baseline[`${wallpaperMode}Wallpaper`];
+            const uri = readString(`${wallpaperMode}-wallpaper`) || baseline;
             const key = wallpaperMode === 'dark' ? 'picture-uri-dark' : 'picture-uri';
-            if (uri && this._background?.settings_schema.has_key(key) &&
-                this._background.get_string(key) !== uri)
-                this._background.set_string(key, uri);
+            if (!this._background?.settings_schema.has_key(key) ||
+                this._background.get_string(key) === uri)
+                continue;
+            this._background.set_string(key, uri);
+            remember(this._background, key, uri, baseline);
         }
     }
 
+    _restoreApplied(shellOnly = false) {
+        if (!shellOnly) {
+            for (const [settings, keys] of this._appliedValues) {
+                for (const [key, record] of keys) {
+                    // A value changed outside this controller is the user's new
+                    // choice, not something restore may overwrite.
+                    if (settings.get_string(key) !== record.applied)
+                        continue;
+                    if (settings.get_string(key) !== record.baseline)
+                        settings.set_string(key, record.baseline);
+                }
+            }
+            this._appliedValues.clear();
+        }
+
+        const applied = this._appliedShell;
+        if (applied) {
+            if (applied.userTheme) {
+                if (this._shellTheme?.settings_schema.has_key('name') &&
+                    this._shellTheme.get_string('name') === applied.value)
+                    this._applyShellTheme(applied.baseline);
+            } else if (this._shellStylesheetPath === applied.path) {
+                this._applyShellTheme(applied.baseline);
+            }
+            this._appliedShell = null;
+        }
+    }
+
+    _applyShellTheme(name) {
+        if (this._userThemeActive) {
+            if (!this._shellTheme?.settings_schema.has_key('name') ||
+                this._shellTheme.get_string('name') === name)
+                return false;
+            this._shellTheme.set_string('name', name);
+            return true;
+        }
+
+        let next = null;
+        if (name) {
+            for (const dir of this._themeDirs) {
+                const file = Gio.File.new_for_path(`${dir}/${name}/gnome-shell/gnome-shell.css`);
+                if (file.query_exists(null)) {
+                    next = file;
+                    break;
+                }
+            }
+        }
+
+        const path = next?.get_path() ?? '';
+        if (path === this._shellStylesheetPath)
+            return false;
+        if (this._shellStylesheet)
+            this._theme.unload_stylesheet(this._shellStylesheet);
+        this._shellStylesheet = next;
+        this._shellStylesheetPath = path;
+        if (next)
+            this._theme.load_stylesheet(next);
+        return true;
+    }
+
     destroy() {
+        if (!this._destroyed) {
+            const enabled = !this._settings.settings_schema.has_key('appearance-enabled') ||
+                this._settings.get_boolean('appearance-enabled');
+            if (enabled) {
+                this._restoring = true;
+                this._applyCurrent();
+                this._restoring = false;
+            }
+        }
         this._destroyed = true;
         for (const id of this._signalIds)
             this._settings.disconnect(id);
@@ -122,11 +267,22 @@ export class AppearanceController {
             this._interface.disconnect(this._modeSignal);
             this._modeSignal = 0;
         }
+        if (this._extensionStateSignal) {
+            Main.extensionManager.disconnect(this._extensionStateSignal);
+            this._extensionStateSignal = 0;
+        }
         this._onModeChanged = null;
         this._settings = null;
         this._interface = null;
         this._background = null;
         this._shellTheme = null;
         this._baseline = null;
+        this._theme = null;
+        this._themeContext = null;
+        this._themeDirs = [];
+        this._shellStylesheet = null;
+        this._shellStylesheetPath = '';
+        this._appliedValues.clear();
+        this._appliedShell = null;
     }
 }

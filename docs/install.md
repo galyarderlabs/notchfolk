@@ -259,7 +259,9 @@ Everything goes in your home folder:
 | `~/.local/share/gnome-shell/extensions/io.galyarderlabs.notchfolk` | The GNOME Shell extension |
 | `~/.local/bin` | `notchfolkd` (the background service), `notchfolk-shelf` (drag and drop), `notchfolk-whisper` (speech recognition), `notchfolk-uninstall`, `notchfolk-setup-voice`, `notchfolk-charge-limit` |
 | `~/.config/systemd/user`, `~/.local/share/dbus-1/services` | Starting `notchfolkd` with your session |
-| `~/.local/share/fonts/notchfolk` | Inter, the island's typeface |
+| `~/.local/share/fonts/notchfolk` | Inter and JetBrains Mono from the appearance bundle |
+| `~/.themes`, `~/.local/share/icons` | Links to the MacTahoe themes, icons, and cursors bundled inside the extension |
+| `~/.config/autostart/notchfolk-appearance.desktop` | Applies the bundled appearance once per user at login |
 | `~/.local/share/notchfolk` | Your data, and the speech models `notchfolk-setup-voice` downloads (`models`) |
 | `~/.local/share/doc/notchfolk` | This README |
 
@@ -271,13 +273,22 @@ out. Codex permission cards can be turned off separately so new and pending
 requests return to Codex while its done alerts stay on. Commands you run from
 the assistant keep their logs in `~/.cache/notchfolk/runs` until they end.
 
-On a first install only, it sets Notchfolk's look (a slim glass top bar with the
-island in it); updates leave it as you have it. It never changes other
-extensions: when one would fight with the island (Blur my Shell's top bar
+On a first install only, it applies the bundled MacTahoe appearance and
+Notchfolk's look (a slim glass top bar with the island in it). User installs
+apply the preset once per user; system packages use non-locking dconf defaults,
+so explicit choices always win. Updates leave your choices alone. The
+uncompressed appearance bundle is about 224 MB. Existing theme directories are
+not overwritten, and uninstall removes only links created by Notchfolk.
+System packages install the assets, defaults, and autostart entry system-wide,
+so each user gets the same first-login setup without a manual command. Change or turn
+off each part in Settings → Control Center → Appearance. Other extensions are
+not changed: when one would fight with the island (Blur my Shell's top bar
 blur, or an extension that takes the same place in the top bar, such as Hide
-Top Bar), it ends with a recommendation and the command to turn that off. If
-GNOME's extensions were switched off altogether (the Extensions app's main
-switch), it switches them on.
+Top Bar), the installer ends with a recommendation and the command to turn
+that off. If GNOME's extensions were switched off altogether (the Extensions
+app's main switch), it switches them on. SF Pro, SF Mono, and SF Symbols are
+not bundled because of their licenses; Inter, JetBrains Mono, and GNOME or
+Notchfolk icons are the substitutes.
 
 ## If something goes wrong
 

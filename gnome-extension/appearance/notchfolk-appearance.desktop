@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Notchfolk Appearance
+Comment=Apply the bundled Notchfolk appearance once per user
+Exec="@BINDIR@/notchfolk-appearance"
+NoDisplay=true
+OnlyShowIn=GNOME;
+X-GNOME-Autostart-enabled=true
