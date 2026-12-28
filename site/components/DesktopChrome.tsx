@@ -85,14 +85,6 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
             <img src={asset('/logo.png')} width={22} height={22} alt="" />
           </button>
           <span className="desktop-app-name">{focused?.label ?? (presentation === 'expanded' && tab === 'shelf' ? 'Downloads' : 'Desktop')}</span>
-          <div className="desktop-app-menus" role="group" aria-label="Desktop menus">
-            {DESKTOP_MENUS.map(menu => (
-              <button key={menu} type="button" className="desktop-bar-action"
-                aria-expanded={panel === menu} onClick={event => toggle(menu, event.currentTarget)}>
-                {MENU_LABELS[menu]}
-              </button>
-            ))}
-          </div>
         </div>
         <div className="desktop-bar-group">
           {focused && <button type="button" className="desktop-bar-action desktop-focused-app" aria-label={`Focused app: ${focused.label}`}
@@ -104,10 +96,18 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
             {icon('sparkle-symbolic', 16)}
           </button>
           <span className="desktop-bar-divider" aria-hidden />
-          <span className="desktop-bar-indicators" aria-hidden>
-            {icon('battery-symbolic', 19)}
-            {icon(wifi ? 'wifi-symbolic' : 'wifi-off-symbolic')}
-          </span>
+          <button type="button" className="desktop-bar-action" aria-label="Battery"
+            aria-expanded={panel === 'controls'} onClick={event => toggle('controls', event.currentTarget)}>
+            {icon('battery-symbolic', 24)}
+          </button>
+          <button type="button" className="desktop-bar-action" aria-label="Bluetooth"
+            aria-expanded={panel === 'controls'} onClick={event => toggle('controls', event.currentTarget)}>
+            {icon(bluetooth ? 'bluetooth-symbolic' : 'bluetooth-off-symbolic', 16)}
+          </button>
+          <button type="button" className="desktop-bar-action" aria-label="Wi-Fi"
+            aria-expanded={panel === 'controls'} onClick={event => toggle('controls', event.currentTarget)}>
+            {icon(wifi ? 'wifi-symbolic' : 'wifi-off-symbolic', 16)}
+          </button>
           <button type="button" className="desktop-bar-action" aria-label="Spotlight" aria-expanded={panel === 'search'}
             onClick={event => toggle('search', event.currentTarget)}>{icon('search')}</button>
           <button type="button" className="desktop-bar-action" aria-label="Control Center" aria-expanded={panel === 'controls'}
