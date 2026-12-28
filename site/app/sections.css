@@ -313,3 +313,11 @@
 .desktop-clock-face i { position: absolute; left: 50%; bottom: 50%; transform-origin: bottom center; background: #fff; border-radius: 2px; }
 .desktop-clock-hour { width: 4px; height: 20px; margin-left: -2px; }
 .desktop-clock-minute { width: 3px; height: 30px; margin-left: -1.5px; }
+.desktop-widget { align-content: space-between; height: 104px; }
+.desktop-widget-title { font-size: 12px !important; font-weight: 700; letter-spacing: 0 !important; color: #fff !important; }
+.desktop-clock-face { width: 84px; height: 84px; }
+.desktop-clock-face b { position: absolute; font-size: 10px; color: #ffffffd9; }
+.desktop-clock-12 { top: 3px; left: 50%; transform: translateX(-50%); }
+.desktop-clock-3 { right: 5px; top: 50%; transform: translateY(-50%); }
+.desktop-clock-6 { bottom: 3px; left: 50%; transform: translateX(-50%); }
+.desktop-clock-9 { left: 5px; top: 50%; transform: translateY(-50%); }

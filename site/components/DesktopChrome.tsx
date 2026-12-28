@@ -130,21 +130,23 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
       </div>
       <div className="desktop-widgets" aria-label="Desktop widgets">
         <button type="button" className="desktop-widget desktop-widget-calendar" onClick={() => open('calendar')}>
-          <small>{now.toLocaleDateString('en-US', {weekday: 'long'}).toUpperCase()}</small>
+          <small>{now.toLocaleDateString('en-US', {weekday: 'long'})} · {now.toLocaleDateString('en-US', {month: 'short'})}</small>
           <strong>{now.getDate()}</strong>
-          <span>{now.toLocaleDateString('en-US', {month: 'long'})}</span>
+          <span>No events today</span>
         </button>
         <button type="button" className="desktop-widget desktop-widget-weather" onClick={() => open('weather')}>
-          <small>BOGOR</small><strong>29°</strong><span>Partly cloudy</span>
+          <small className="desktop-widget-title">Weather</small><strong>29°</strong><span>Bogor · Partly cloudy</span>
         </button>
         <div className="desktop-widget desktop-widget-clock" aria-label="Clock">
           <span className="desktop-clock-face" aria-hidden>
+            <b className="desktop-clock-12">12</b><b className="desktop-clock-3">3</b>
+            <b className="desktop-clock-6">6</b><b className="desktop-clock-9">9</b>
             <i className="desktop-clock-hour" style={{transform: `rotate(${(now.getHours() % 12) * 30 + now.getMinutes() / 2}deg)`}} />
             <i className="desktop-clock-minute" style={{transform: `rotate(${now.getMinutes() * 6}deg)`}} />
           </span>
         </div>
         <button type="button" className="desktop-widget desktop-widget-battery" onClick={() => open('vitals')}>
-          <small>BATTERY</small><strong>79%</strong><span>Discharging</span>
+          <small className="desktop-widget-title">Battery &amp; Devices</small><strong>79%</strong><span>Discharging</span>
         </button>
       </div>
       <div className="screen-dock" role="group" aria-label="Notchfolk Dock">
