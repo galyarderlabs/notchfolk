@@ -4,8 +4,7 @@
 
 // The time of day as GNOME's own clock keeps it: each minute (each second with GNOME's "seconds" on), on waking
 // from suspend, and when the time zone or the 12/24-hour setting changes. One clock for the whole island, made while
-// anything watches it. With Notchfolk's Seconds on Show while GNOME's are off, a timer of Notchfolk's calls each
-// second too.
+// anything watches it. A shared timer supplies seconds when GNOME's seconds are off.
 
 import GLib from 'gi://GLib';
 import GnomeDesktop from 'gi://GnomeDesktop';
@@ -15,16 +14,16 @@ import {gnomeShowsSeconds, showsSeconds} from './format.js';
 let clock = null;
 let clockChanged = 0;
 let ticker = 0;
-const callbacks = new Set();
+const callbacks = new Map();
 
 /** Calls `callback` whenever the time shown should change; returns how to stop. */
-export function watchClock(callback) {
+export function watchClock(callback, {seconds = false} = {}) {
     if (!clock) {
         clock = new GnomeDesktop.WallClock({time_only: true});
         // GNOME's seconds turned on or off: its clock tells, and Notchfolk's timer follows.
         clockChanged = clock.connect('notify::clock', () => syncTicker());
     }
-    callbacks.add(callback);
+    callbacks.set(callback, seconds);
     const id = clock.connect('notify::clock', () => callback());
     syncTicker();
     let stopped = false;
@@ -46,12 +45,13 @@ export function watchClock(callback) {
 /** Shows every clock again now: Notchfolk's own clock settings changed. */
 export function refreshClocks() {
     syncTicker();
-    [...callbacks].forEach(callback => callback());
+    [...callbacks.keys()].forEach(callback => callback());
 }
 
 /** Notchfolk's own each-second timer, only while seconds show and GNOME's clock calls each minute alone. */
 function syncTicker() {
-    const wanted = callbacks.size > 0 && showsSeconds() && !gnomeShowsSeconds();
+    const wanted = callbacks.size > 0 && !gnomeShowsSeconds() &&
+        (showsSeconds() || [...callbacks.values()].some(Boolean));
     if (wanted === Boolean(ticker))
         return;
     if (wanted) {
@@ -67,7 +67,11 @@ function tickAtNextSecond() {
     const ms = 1000 - Math.floor(GLib.get_real_time() / 1000) % 1000;
     ticker = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
         ticker = 0;
-        [...callbacks].forEach(callback => callback());
+        const showSeconds = showsSeconds();
+        for (const [callback, seconds] of [...callbacks]) {
+            if (showSeconds || seconds)
+                callback();
+        }
         syncTicker();
         return GLib.SOURCE_REMOVE;
     });

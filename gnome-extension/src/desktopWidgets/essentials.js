@@ -88,6 +88,7 @@ function clock(card, _size, {preview}) {
             PangoCairo.show_layout(cr, numeral);
         }
         const now = new Date();
+        const seconds = preview ? 37 : now.getSeconds();
         const minutes = preview ? 8 : now.getMinutes();
         const hour = (preview ? 10 : now.getHours()) + minutes / 60;
         for (const [turns, length, thickness] of [[hour / 12, 29, 5], [minutes / 60, 47, 3]]) {
@@ -97,12 +98,27 @@ function clock(card, _size, {preview}) {
             cr.setLineWidth(thickness);
             cr.stroke();
         }
+        const secondAngle = tau * seconds / 60 - Math.PI / 2;
+        const dx = Math.cos(secondAngle);
+        const dy = Math.sin(secondAngle);
+        cr.moveTo(-8 * dx, -8 * dy);
+        cr.lineTo(52 * dx, 52 * dy);
+        cr.setLineWidth(1.25);
+        cr.stroke();
         cr.arc(0, 0, 4, 0, tau);
         cr.fill();
         cr.$dispose();
     });
-    if (!preview)
-        card.connect('destroy', watchClock(refresh));
+    if (!preview) {
+        let stop;
+        dial.connect('notify::mapped', () => {
+            stop?.();
+            stop = dial.mapped ? watchClock(refresh, {seconds: true}) : null;
+            if (dial.mapped)
+                refresh();
+        });
+        dial.connect('destroy', () => stop?.());
+    }
     refresh();
 }
 
