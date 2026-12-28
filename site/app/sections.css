@@ -144,16 +144,6 @@
   .desktop-dock-item { transition: none; }
 }
 
-@media (max-width: 639px) {
-  .screen-framed .desktop-dock-extra { display: none; }
-  .screen-framed .screen-topbar { height: 46px; font-size: 24px; }
-  .screen-framed .desktop-bar-action { min-width: 54px; height: 44px; padding-inline: 6px; }
-  .screen-framed .desktop-bar-action > :is(span, img):not(.desktop-bar-date) { scale: 1.45; }
-  .screen-framed .desktop-dock-item { width: 60px; height: 60px; border-radius: 15px; }
-  .screen-framed .desktop-dock-item span { scale: 1.45; }
-  .screen-framed .desktop-popover { top: 52px; width: 300px; font-size: 28px; }
-  .screen-framed .desktop-popover button { min-height: 54px; }
-}
 
 .desktop-chrome-compact .desktop-dock-extra { display: none; }
 .desktop-download-folder {
@@ -209,14 +199,6 @@
 .desktop-cc-slider > span:last-child { display: flex; align-items: center; gap: 6px; }
 .desktop-cc-slider input { min-width: 0; flex: 1; margin: 0; padding: 0; accent-color: #f4fbff; background: none; }
 .desktop-popover-controls .desktop-cc-edit { width: max-content; margin: 5px auto 0; justify-content: center; padding: 5px 10px; }
-@media (max-width: 639px) {
-  .screen-framed .desktop-popover.desktop-popover-controls {
-    --cc-row: 69px;
-    width: 464px; font-size: 20px;
-  }
-  .screen-framed .desktop-cc-pill i { width: 42px; height: 42px; }
-  .screen-framed .desktop-cc-grid .desktop-cc-round { min-height: 0; }
-}
 .desktop-popover-wifi, .desktop-popover-bluetooth, .desktop-popover-battery {
   background: linear-gradient(180deg, rgba(70,80,92,.88), rgba(52,60,70,.88));
   border-radius: 18px; padding: 16px; font-size: 13px;
