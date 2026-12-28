@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+export const GAP = 16;
+export const CELL = 160;
+export const STEP = CELL + GAP;
+export const SPANS = {small: [1, 1], medium: [2, 1], large: [2, 2]};
+
+export function gridFor({width, height}) {
+    return {columns: Math.max(0, Math.floor((width - GAP) / STEP)),
+        rows: Math.max(0, Math.floor((height - GAP) / STEP))};
+}
+
+export function bounds({size, column, row}) {
+    const [columns, rows] = SPANS[size];
+    return {x: GAP + column * STEP, y: GAP + row * STEP,
+        width: columns * STEP - GAP, height: rows * STEP - GAP};
+}
+
+export function parseLayout(raw, types) {
+    try {
+        const data = JSON.parse(raw);
+        if (data?.version !== 1 || !Array.isArray(data.cards))
+            return {cards: [], unknown: [], writable: false};
+        const cards = [];
+        const unknown = [];
+        const seen = new Set();
+        for (const item of data.cards) {
+            if (!item || typeof item.id !== 'string' || !item.id || seen.has(item.id))
+                continue;
+            seen.add(item.id);
+            if (!Object.hasOwn(types, item.type)) {
+                unknown.push(item);
+                continue;
+            }
+            if (!types[item.type].sizes.includes(item.size) || typeof item.monitor !== 'string' ||
+                !Number.isSafeInteger(item.column) || item.column < 0 ||
+                !Number.isSafeInteger(item.row) || item.row < 0)
+                continue;
+            const {id, type, size, monitor, column, row} = item;
+            cards.push({id, type, size, monitor, column, row});
+        }
+        return {cards, unknown, writable: true};
+    } catch {
+        return {cards: [], unknown: [], writable: false};
+    }
+}
+
+export function fits(card, grid, placed) {
+    const [width, height] = SPANS[card.size];
+    if (!grid || card.column < 0 || card.row < 0 ||
+        card.column + width > grid.columns || card.row + height > grid.rows)
+        return false;
+    return !placed.some(other => {
+        if (card.id === other.id || card.monitor !== other.monitor)
+            return false;
+        const [otherWidth, otherHeight] = SPANS[other.size];
+        return card.column < other.column + otherWidth && other.column < card.column + width &&
+            card.row < other.row + otherHeight && other.row < card.row + height;
+    });
+}
+
+export function firstFree(card, grid, placed) {
+    if (!grid)
+        return null;
+    for (let row = 0; row < grid.rows; row++) {
+        for (let column = 0; column < grid.columns; column++) {
+            const candidate = {...card, row, column};
+            if (fits(candidate, grid, placed))
+                return candidate;
+        }
+    }
+    return null;
+}
+
+export function placeCards(cards, monitors) {
+    const placed = [];
+    const displaced = [];
+    for (const card of cards) {
+        const monitor = monitors.find(item => item.id === card.monitor);
+        if (fits(card, monitor?.grid, placed))
+            placed.push(card);
+        else
+            displaced.push(card);
+    }
+    const unplaced = [];
+    for (const card of displaced) {
+        const monitor = monitors.find(item => item.id === card.monitor) ?? monitors[0];
+        const position = monitor && firstFree({...card, monitor: monitor.id}, monitor.grid, placed);
+        if (position)
+            placed.push(position);
+        else
+            unplaced.push(card);
+    }
+    return {placed, unplaced};
+}

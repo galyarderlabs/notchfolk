@@ -1,6 +1,6 @@
 # Desktop Widgets — plan
 
-**Proposed for v1.11.0 · Planning only · [Implementation checklist](desktop-widgets-tasks.md)**
+**Release target pending · [Implementation checklist](desktop-widgets-tasks.md)**
 
 Let users glance at the time, calendar, playback, batteries and AI usage on
 the GNOME desktop without opening the island. Take visual cues from macOS
@@ -34,9 +34,9 @@ radius. Let GNOME apply display scaling once.
 | Medium | 2 × 1 | 336 × 160 | Artwork, track and controls |
 | Large | 2 × 2 | 336 × 336 | Full month with today highlighted |
 
-Use wallpaper tint, a subtle border and shadow, with full-color and monochrome
-styles. Adapt to light and dark themes. Start with a solid high-contrast surface
-and add optional wallpaper-only blur after profiling. Honor reduced motion for
+Use translucent surfaces with a subtle border and shadow, full-color and
+monochrome styles, and light, dark and high-contrast palettes. Evaluate wallpaper
+tint and optional wallpaper-only blur after profiling. Honor reduced motion for
 placement and removal. Dimming when an app has focus is optional and must keep
 labels legible.
 

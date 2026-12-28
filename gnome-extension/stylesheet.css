@@ -3127,3 +3127,79 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 #notchfolkIsland.notchfolk-crystal .notchfolk-cal-month-name { color: #ff7369; }
+
+/* Desktop Widgets use their own geometry and type scale. */
+.notchfolk-desktop-widget {
+  padding: 16px;
+  spacing: 6px;
+  border-radius: 24px;
+  color: #182334;
+  background-color: rgba(227, 237, 250, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 4px 14px rgba(0, 0, 0, 0.23);
+}
+.notchfolk-desktop-widget.calendar { background-color: rgba(254, 233, 236, 0.97); }
+.notchfolk-desktop-widget.media { background-color: rgba(235, 229, 250, 0.97); }
+.notchfolk-desktop-widget.battery { background-color: rgba(226, 243, 234, 0.97); }
+.notchfolk-desktop-widget.usage { background-color: rgba(225, 240, 243, 0.97); }
+.notchfolk-desktop-widget.monochrome { background-color: rgba(241, 242, 245, 0.97); }
+.notchfolk-desktop-widget.dark {
+  color: #f4f7ff;
+  background-color: rgba(30, 41, 61, 0.95);
+  border-color: rgba(231, 241, 255, 0.30);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.notchfolk-desktop-widget.dark.calendar { background-color: rgba(54, 34, 45, 0.97); }
+.notchfolk-desktop-widget.dark.media { background-color: rgba(49, 37, 67, 0.97); }
+.notchfolk-desktop-widget.dark.battery { background-color: rgba(25, 50, 45, 0.97); }
+.notchfolk-desktop-widget.dark.usage { background-color: rgba(24, 47, 58, 0.97); }
+.notchfolk-desktop-widget.dark.monochrome { background-color: rgba(36, 39, 46, 0.97); }
+.notchfolk-widget-kicker { font-size: 10pt; font-weight: 700; }
+.notchfolk-widget-value { font-size: 28pt; font-weight: 700; }
+.notchfolk-widget-title { font-size: 12pt; font-weight: 700; }
+.notchfolk-widget-detail { font-size: 10pt; }
+.notchfolk-widget-media-header { spacing: 10px; }
+.notchfolk-widget-transport { spacing: 4px; }
+.notchfolk-widget-icon { icon-size: 16px; }
+.notchfolk-widget-control {
+  padding: 7px;
+  border-radius: 10px;
+  background-color: rgba(100, 116, 147, 0.17);
+}
+.notchfolk-widget-control:hover { background-color: rgba(100, 116, 147, 0.36); }
+.notchfolk-widget-control:focus { box-shadow: inset 0 0 0 2px #5c86d6; }
+.notchfolk-widget-control:insensitive { color: rgba(108, 122, 151, 0.58); }
+.notchfolk-desktop-widget .notchfolk-cal-day,
+.notchfolk-desktop-widget .notchfolk-cal-weekday { color: inherit; }
+.notchfolk-desktop-widget .notchfolk-cal-day.today { color: white; background-color: #385d9e; }
+
+.notchfolk-widget-editor-title { font-size: 18pt; font-weight: 700; }
+.notchfolk-widget-editor-row { spacing: 8px; }
+.notchfolk-widget-editor-sidebar { spacing: 5px; }
+.notchfolk-widget-editor .button { padding: 4px 8px; }
+.notchfolk-widget-editor .button:checked { background-color: rgba(95, 141, 215, 0.40); }
+.notchfolk-widget-grid-preview { border-radius: 12px; background-color: rgba(124, 138, 171, 0.22); }
+.notchfolk-widget-grid-card {
+  font-size: 9pt;
+  border-radius: 8px;
+  border: 1px solid rgba(180, 203, 245, 0.5);
+  background-color: #39547b;
+  color: white;
+}
+.notchfolk-widget-grid-card.calendar { background-color: #733e53; }
+.notchfolk-widget-grid-card.media { background-color: #564179; }
+.notchfolk-widget-grid-card.battery { background-color: #315c4d; }
+.notchfolk-widget-grid-card.usage { background-color: #31596a; }
+.notchfolk-widget-grid-card:checked,
+.notchfolk-widget-grid-card:focus { border: 2px solid white; }
+.notchfolk-widget-grid-drop { border-radius: 8px; border: 2px solid #a2c6ff; }
+.notchfolk-desktop-widget.high-contrast {
+  background-color: white;
+  color: black;
+  border: 2px solid black;
+}
+.notchfolk-desktop-widget.dark.high-contrast {
+  background-color: black;
+  color: white;
+  border: 2px solid white;
+}

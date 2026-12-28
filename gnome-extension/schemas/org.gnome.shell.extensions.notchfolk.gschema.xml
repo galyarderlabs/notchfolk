@@ -30,6 +30,22 @@
       <default>false</default>
       <summary>Previous dock switch, migrated to dock on startup</summary>
     </key>
+    <key name="desktop-widgets" type="b">
+      <default>false</default>
+      <summary>Show Desktop Widgets</summary>
+    </key>
+    <key name="desktop-widgets-layout" type="s">
+      <default>'{"version":1,"cards":[]}'</default>
+      <summary>Desktop widget positions and sizes</summary>
+    </key>
+    <key name="desktop-widgets-monochrome" type="b">
+      <default>false</default>
+      <summary>Use monochrome desktop widgets</summary>
+    </key>
+    <key name="shortcut-desktop-widgets" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;w']</default>
+      <summary>Edit Desktop Widgets</summary>
+    </key>
     <key name="desktop-control-center" type="b">
       <default>true</default>
       <summary>Show Notchfolk’s Control Center</summary>

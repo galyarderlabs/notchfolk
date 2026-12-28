@@ -28,6 +28,7 @@ const INTERNAL_KEYS = new Map([
     ['dock-blocked', 'read-only reason written by the extension when another panel blocks the dock'],
     ['dock-hidden-docks', 'other dock UUIDs the user approved hiding, written only after confirmation'],
     ['desktop-imported-handoff', 'one-time request written by Switch to imported desktop'],
+    ['desktop-widgets-layout', 'layout saved from the Shell editor'],
     ['desktop-glide-dock', 'legacy dock switch migrated to the main dock setting at startup'],
 ]);
 

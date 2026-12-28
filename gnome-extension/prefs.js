@@ -1773,6 +1773,33 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         ownColour();
         sync();
         page.add(dock);
+        const widgets = new Adw.PreferencesGroup({title: 'Desktop Widgets'});
+        widgets.add(switchRow(settings, 'desktop-widgets', 'Show Desktop Widgets',
+            'Enable cards on the desktop and add them with Edit Desktop Widgets'));
+        widgets.add(switchRow(settings, 'desktop-widgets-monochrome', 'Monochrome',
+            'Use the same surface color for every card'));
+        widgets.add(shortcutRow(settings, 'shortcut-desktop-widgets', 'Edit Desktop Widgets',
+            'Open the widget gallery and layout editor'));
+        const resetWidgets = new Adw.ActionRow({title: 'Reset widget layout',
+            subtitle: 'Remove all saved widget positions'});
+        const resetLayout = new Gtk.Button({label: 'Reset…', valign: Gtk.Align.CENTER});
+        resetLayout.connect('clicked', () => {
+            const dialog = new Adw.MessageDialog({transient_for: window, modal: true,
+                heading: 'Reset Desktop Widgets?', body: 'All saved widgets will be removed.'});
+            dialog.add_response('cancel', 'Cancel');
+            dialog.add_response('reset', 'Reset');
+            dialog.set_default_response('cancel');
+            dialog.set_close_response('cancel');
+            dialog.set_response_appearance('reset', Adw.ResponseAppearance.DESTRUCTIVE);
+            dialog.connect('response', (_dialog, response) => {
+                if (response === 'reset')
+                    settings.reset('desktop-widgets-layout');
+            });
+            dialog.present();
+        });
+        resetWidgets.add_suffix(resetLayout);
+        widgets.add(resetWidgets);
+        page.add(widgets);
         const overview = new Adw.PreferencesGroup({title: 'Overview'});
         overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
             'Behind Activities, your wallpaper blurred in place of the plain grey. Drawn once, not every frame; left to Blur My Shell while that is on'));

@@ -374,6 +374,24 @@ appears under **Control Center**. It switches to Notchfolk and restores the
 previous enabled extensions if the replacement fails. On Wayland, log out
 and back in after installing or updating Notchfolk so the Shell loads the new code.
 
+### Desktop Widgets
+
+Enable **Show Desktop Widgets** under **Bar & Dock → Desktop Widgets**.
+Press **Super+Shift+W** or right-click the wallpaper and choose **Edit Desktop
+Widgets**. The shortcut is configurable in the same settings group.
+
+Choose Clock, Calendar, Now Playing, Battery & Devices or AI Usage, select a
+size and choose **Add to Display**. Drag a card in the layout preview or focus
+it and press the arrow keys. Select a card to resize, move it to another
+display or remove it. **Done** saves the draft. **Cancel** and **Escape** discard
+it. The **Monochrome** switch uses a shared palette for the cards.
+
+Widgets sit behind application windows and hide in Overview and on the lock
+screen. Disabling the feature keeps your saved layout. **Reset widget layout**
+removes it after confirmation. Now Playing, Battery & Devices and AI Usage
+use the same local Notchfolk daemon data as the island. AI Usage shows the
+reported percentage used.
+
 ## Troubleshooting
 
 **The island does not appear after installing.** Log out and back in (on

@@ -1,15 +1,32 @@
 # Desktop Widgets — tasks
 
-[Design and scope](desktop-widgets-plan.md) · Proposed v1.11.0 · No implementation started
+[Design and scope](desktop-widgets-plan.md) · Release target pending
 
 Work through DW-01 first. After DW-02, the editor, styling and providers can
 progress independently. Attach test results to the relevant PR before checking
 off a task.
 
+## Verification
+
+The prototype was exercised in GNOME Shell 46.0 / Mutter 46.2 in headless
+Wayland at scale 1, with one 1280 × 720 display and again with a second
+1024 × 768 display. The extension loaded through its normal entry
+point with a real Wayland window. The smoke test covered stacking, Show Desktop,
+the desktop menu entry, pointer drag, arrow-key moves, per-monitor placement,
+PlayPause dispatch with fixture data,
+Done, Cancel, Overview, the Shell unlock-dialog mode and repeated toggles.
+
+| Environment | Result |
+| --- | --- |
+| GNOME Shell 46 Wayland | Passed the headless smoke test above |
+| GNOME Shell 47, 48, 49, 50 and 51 | Untested |
+| X11, desktop icon extensions and hardware mixed-scale hotplug | Untested |
+
 ## DW-01 — Prove desktop placement
 
-- [ ] Mount a single disposable clock in a nested GNOME session. Record the
-      actor parent, stacking order, input handling and teardown strategy.
+- [x] Mount a clock in a headless GNOME session. The layer is a sibling above
+      the wallpaper group inside Mutter’s window group. It avoids allocating
+      input to empty space and disconnects its restack listener on teardown.
 - [ ] Verify window overlap, Show Desktop, empty-space right-click, desktop
       icons, workspace switching, Overview and lock/unlock. Check that card
       input cannot reach a window above it or consume unrelated gestures.
@@ -19,11 +36,11 @@ off a task.
 
 ## DW-02 — Build the lifecycle and layout model
 
-- [ ] Add the opt-in preference, manager and Shell adapter. Repeated toggles
+- [x] Add the opt-in preference, manager and Shell adapter. Repeated toggles
       must leave one layer when enabled and zero actors or listeners when off.
 - [ ] Define provider registration, supported sizes, preview data, update and
       cleanup. Test two instances sharing a source and one failing independently.
-- [ ] Implement pure grid rules for snap, bounds, collisions, first free cell
+- [x] Implement pure grid rules for snap, bounds, collisions, first free cell
       and resize. Test exact fits, panel offsets, negative monitor origins,
       fractional scaling, a full grid and a work area smaller than one cell.
 - [ ] Validate and round-trip versioned GSettings layouts. Test malformed input,
@@ -33,14 +50,14 @@ off a task.
 
 ## DW-03 — Make the layout editable
 
-- [ ] Add desktop menu and shortcut entry points. Remove both on disable.
+- [x] Add desktop menu and shortcut entry points. Remove both on disable.
 - [ ] Build gallery previews with size selection, keyboard navigation and a
       clear message when no valid placement exists.
-- [ ] Support add, drag, keyboard move, resize and remove in a draft. Highlight
+- [x] Support add, drag, keyboard move, resize and remove in a draft. Highlight
       valid cells and restore the previous position after a rejected drop.
 - [ ] Test Done, Escape, lock during drag and monitor removal during editing.
       Verify only Done commits edits and no focus or pointer grab remains.
-- [ ] Confirm normal mode locks movement while keeping card controls usable.
+- [x] Confirm normal mode locks movement while keeping card controls usable.
 
 ## DW-04 — Style and accessibility
 

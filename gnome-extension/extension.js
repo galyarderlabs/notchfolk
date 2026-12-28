@@ -13,6 +13,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Controller} from './src/controller.js';
 import {DesktopIntegrations} from './src/desktopIntegrations.js';
+import {DesktopWidgets} from './src/desktopWidgets/manager.js';
 import {migrateDockSwitch} from './src/desktopProfiles.js';
 import {setMotionTime} from './src/motion.js';
 import {DISPLAY_KEYS, TAB_KEYS, applyZoom, wantedZoom} from './src/textSize.js';
@@ -43,9 +44,11 @@ export default class NotchfolkExtension extends Extension {
                 const zoom = wantedZoom(this._settings, this._desktop);
                 if (zoom !== this._zoom) {
                     this._zoom = zoom;
+                    this._desktopWidgets?.setDaemon(null);
                     this._controller?.destroy();
                     applyZoom(this, zoom);
                     this._controller = new Controller(this);
+                    this._desktopWidgets?.setDaemon(this._controller.daemon);
                 }
                 return GLib.SOURCE_REMOVE;
             });
@@ -60,6 +63,7 @@ export default class NotchfolkExtension extends Extension {
             ...DISPLAY_KEYS.map(key => [this._settings, this._settings.connect(`changed::${key}`, resize)]),
         ];
         this._desktopIntegrations = new DesktopIntegrations(this);
+        this._desktopWidgets = new DesktopWidgets(this._settings, this._desktop, this._controller.daemon);
     }
 
     /** Takes the island down; GNOME also calls this when the screen locks, and takes the stylesheet off after. */
@@ -71,6 +75,8 @@ export default class NotchfolkExtension extends Extension {
         this._rebuild = 0;
         this._desktopIntegrations?.destroy();
         this._desktopIntegrations = null;
+        this._desktopWidgets?.destroy();
+        this._desktopWidgets = null;
         this._controller?.destroy();
         this._controller = null;
         // Turned off for good (not by GNOME at the lock screen): on again, a song playing then is new.

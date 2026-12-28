@@ -231,6 +231,10 @@ function waitsWhileAway(alert) {
 
 /** Builds the island a part at a time, then decides what it shows until `destroy`. */
 export class Controller {
+    get daemon() {
+        return this._daemon;
+    }
+
     /** Starts building on idle; nothing shows until `_buildIsland`. */
     constructor(extension) {
         this._extension = extension;
