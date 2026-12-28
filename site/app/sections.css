@@ -229,3 +229,16 @@
 .desktop-switch.on::after { left: 20px; }
 .desktop-check { margin-left: auto; color: #4da3ff; }
 .desktop-mode-on { background: #ffffff2e; border-radius: 10px; }
+.desktop-cc-transport button { width: auto; flex: 1; justify-content: center; padding: 4px 0; }
+.desktop-cc-media .desktop-cc-track { width: 100%; }
+.desktop-popover-search {
+  background: rgba(255,255,255,.14); backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid rgba(255,255,255,.45); box-shadow: none;
+}
+.desktop-popover-search input { color: #fff; }
+.desktop-popover-search input::placeholder { color: rgba(255,255,255,.55); }
+.desktop-popover-wifi, .desktop-popover-bluetooth, .desktop-popover-battery { width: 190px; padding: 12px; font-size: 12px; }
+.desktop-spot-head { display: flex; align-items: center; gap: 10px; padding-left: 20px; color: rgba(255,255,255,.7); }
+.desktop-spot-head input { padding-left: 0; }
+.desktop-popover-search input { background: transparent; outline: none; border: none; }
+.desktop-popover-search input:focus-visible { outline: none; }

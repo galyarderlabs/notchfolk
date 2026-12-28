@@ -199,7 +199,7 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           <button type="button" onClick={() => open('vitals')}>{icon('gauge')} System Monitor</button>
         </>}
         {panel === 'search' && <>
-          <input type="search" autoFocus aria-label="Spotlight Search" placeholder="Spotlight Search" value={query} onChange={event => setQuery(event.target.value)} />
+          <div className="desktop-spot-head">{icon('search', 18)}<input type="search" autoFocus aria-label="Spotlight Search" placeholder="Spotlight Search" value={query} onChange={event => setQuery(event.target.value)} /></div>
           {query.trim() && results.map(app => <button key={app.page} type="button" onClick={() => open(app.page)}>
             {icon(app.icon)} {app.label}
           </button>)}
