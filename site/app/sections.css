@@ -118,7 +118,7 @@
   padding: 8px; border-radius: 7px; text-align: left;
 }
 .desktop-popover button:hover, .desktop-popover button:focus-visible { background: #ffffff24; }
-.desktop-popover-controls button span:last-child { margin-left: auto; opacity: .8; }
+.desktop-popover-controls button span + span { margin-left: auto; opacity: .8; }
 .desktop-popover input {
   width: 100%; padding: 8px 9px; margin-bottom: 4px; border-radius: 7px; background: #0005;
 }
