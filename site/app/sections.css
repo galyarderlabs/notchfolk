@@ -49,7 +49,7 @@
 }
 .screen-topbar {
   position: absolute; inset: 0 0 auto; height: 32px; display: flex; justify-content: space-between;
-  padding-inline: 10px; background: #18222bc9; border-bottom: 1px solid #ffffff20;
+  padding-inline: 10px; background: #28374060;
   backdrop-filter: blur(16px) saturate(1.2); font-size: 13px; font-weight: 600;
 }
 .desktop-bar-group, .desktop-bar-indicators { display: flex; align-items: center; gap: 4px; }
@@ -68,17 +68,28 @@
 .desktop-chrome-compact .desktop-bar-indicators { display: none; }
 
 .screen-dock {
-  pointer-events: auto; position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 6px; padding: 7px 9px 10px;
-  background: var(--desktop-glass); backdrop-filter: blur(24px) saturate(1.35);
-  border: 1px solid #ffffff4d; border-radius: 17px; box-shadow: 0 6px 20px #07101966, inset 0 1px #ffffff42;
+  pointer-events: auto; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px;
+  background: linear-gradient(170deg, #d4e6f068, #68838b57); backdrop-filter: blur(26px) saturate(1.25);
+  border: 1px solid #ffffff4d; border-radius: 21px; box-shadow: 0 6px 20px #07101966, inset 0 1px #ffffff42;
 }
-.desktop-dock-divider { width: 1px; height: 29px; background: #ffffff3d; margin-inline: 2px; }
+.desktop-control-glyph { display: grid; gap: 2px; }
+.desktop-control-glyph::before, .desktop-control-glyph::after {
+  content: ""; width: 15px; height: 6px; border: 1px solid white; border-radius: 6px;
+  background: radial-gradient(circle at 28% 50%, white 2px, transparent 2.5px);
+}
+.desktop-control-glyph::after { background: radial-gradient(circle at 72% 50%, white 2px, transparent 2.5px); }
+.desktop-dock-files { margin-inline-start: 11px; }
+.desktop-dock-files::before {
+  content: ""; position: absolute; inset: 4px auto 4px -10px; width: 1px; background: #ffffff70;
+}
 .desktop-dock-item {
-  position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px;
+  position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px;
   background: var(--dock-icon); box-shadow: inset 0 1px #ffffff4d, 0 2px 5px #07101970;
   transform-origin: 50% 100%; transition: transform 160ms var(--ease-out);
 }
+.desktop-dock-item[data-tone="sky"] { --dock-icon: linear-gradient(#92d7ff, #357dc2); }
+.desktop-dock-item[data-tone="violet"] { --dock-icon: linear-gradient(#a995ef, #6552a9); }
 .desktop-dock-item[data-tone="blue"] { --dock-icon: linear-gradient(#52b9fa, #1968ba); }
 .desktop-dock-item[data-tone="graphite"] { --dock-icon: linear-gradient(#454a54, #161a24); }
 .desktop-dock-item[data-tone="rose"] { --dock-icon: linear-gradient(#ff6684, #b51b5a); }
@@ -116,6 +127,7 @@
 }
 
 @media (max-width: 639px) {
+  .screen-framed .desktop-dock-extra { display: none; }
   .screen-framed .screen-topbar { height: 46px; font-size: 24px; }
   .screen-framed.screen-open .screen-island { top: 46px; }
   .screen-framed .desktop-bar-action { min-width: 54px; height: 44px; padding-inline: 6px; }

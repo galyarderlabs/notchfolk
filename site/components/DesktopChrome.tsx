@@ -5,12 +5,17 @@ import {asset} from '@/lib/asset';
 import {useNotchfolk, useNotchfolkApi, type Tab} from './island/store';
 import {clock, Icon, useNow} from './island/widgets';
 
-const LAUNCHERS: {label: string; icon: string; tone: string; page: Tab}[] = [
-  {label: 'Files', icon: 'shelf-fill', tone: 'blue', page: 'shelf'},
+const LAUNCHERS: {label: string; icon: string; tone: string; page: Tab; extra?: boolean}[] = [
+  {label: 'Home', icon: 'home-fill', tone: 'sky', page: 'home', extra: true},
+  {label: 'Weather', icon: 'weather-fill', tone: 'blue', page: 'weather', extra: true},
+  {label: 'Reminders', icon: 'tasks-fill', tone: 'paper', page: 'reminders', extra: true},
   {label: 'Terminal', icon: 'terminal-symbolic', tone: 'graphite', page: 'terminal'},
   {label: 'Music', icon: 'music-fill', tone: 'rose', page: 'music'},
   {label: 'Calendar', icon: 'calendar-fill', tone: 'paper', page: 'calendar'},
   {label: 'Vitals', icon: 'gauge-fill', tone: 'green', page: 'vitals'},
+  {label: 'Camera', icon: 'camera-fill', tone: 'violet', page: 'camera', extra: true},
+  {label: 'Devices', icon: 'devices-fill', tone: 'blue', page: 'devices', extra: true},
+  {label: 'Files', icon: 'shelf-fill', tone: 'sky', page: 'shelf'},
 ];
 
 type Panel = 'logo' | 'focused' | 'search' | 'controls';
@@ -26,7 +31,7 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
   const [bluetooth, setBluetooth] = useState(true);
   const trigger = useRef<HTMLButtonElement>(null);
   const tight = compactBar || presentation === 'expanded' || presentation === 'voice';
-  const focused = LAUNCHERS.find(app => app.page === tab) ?? LAUNCHERS[0];
+  const focused = presentation === 'expanded' || tab !== 'home' ? LAUNCHERS.find(app => app.page === tab) : undefined;
   const results = LAUNCHERS.filter(app => app.label.toLowerCase().includes(query.trim().toLowerCase()));
 
   function toggle(next: Panel, button: HTMLButtonElement) {
@@ -63,13 +68,13 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
             onClick={event => toggle('logo', event.currentTarget)}>
             <img src={asset('/logo.png')} width={22} height={22} alt="" />
           </button>
-          <span className="desktop-app-name">{focused.label}</span>
+          <span className="desktop-app-name">{focused?.label ?? 'Desktop'}</span>
         </div>
         <div className="desktop-bar-group">
-          <button type="button" className="desktop-bar-action desktop-focused-app" aria-label={`Focused app: ${focused.label}`}
+          {focused && <button type="button" className="desktop-bar-action desktop-focused-app" aria-label={`Focused app: ${focused.label}`}
             aria-expanded={panel === 'focused'} onClick={event => toggle('focused', event.currentTarget)}>
             {icon(focused.icon, 15)}
-          </button>
+          </button>}
           <button type="button" className="desktop-bar-action" aria-label="Assistant"
             onClick={() => { setPanel(null); api.getState().openVoice(); }}>
             {icon('sparkle-symbolic', 16)}
@@ -82,9 +87,9 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
           <button type="button" className="desktop-bar-action" aria-label="Spotlight" aria-expanded={panel === 'search'}
             onClick={event => toggle('search', event.currentTarget)}>{icon('search')}</button>
           <button type="button" className="desktop-bar-action" aria-label="Control Center" aria-expanded={panel === 'controls'}
-            onClick={event => toggle('controls', event.currentTarget)}>{icon('settings')}</button>
+            onClick={event => toggle('controls', event.currentTarget)}><span aria-hidden className="desktop-control-glyph" /></button>
           <button type="button" className="desktop-bar-action desktop-bar-clock" aria-label="Open calendar" onClick={() => open('calendar')}>
-            <span className="desktop-bar-date">{now.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})}</span>
+            <span className="desktop-bar-date">{now.toLocaleDateString('en-US', {weekday: 'short', day: 'numeric', month: 'short'}).replaceAll(',', '')}</span>
             {clock(now)}
           </button>
         </div>
@@ -94,9 +99,8 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
           aria-expanded={panel === 'search'} onClick={event => toggle('search', event.currentTarget)}>
           {icon('apps-fill', 23)}
         </button>
-        <span className="desktop-dock-divider" aria-hidden />
         {LAUNCHERS.map(app => (
-          <button key={app.page} type="button" className="desktop-dock-item" data-tone={app.tone} aria-label={app.label} title={app.label}
+          <button key={app.page} type="button" className={`desktop-dock-item${app.extra ? ' desktop-dock-extra' : ''}${app.page === 'shelf' ? ' desktop-dock-files' : ''}`} data-tone={app.tone} aria-label={app.label} title={app.label}
             aria-pressed={presentation === 'expanded' && tab === app.page} onClick={() => open(app.page)}>
             {icon(app.icon, 23)}
           </button>
@@ -110,7 +114,7 @@ export function DesktopChrome({compactBar}: {compactBar: boolean}) {
           <button type="button" onClick={() => open('vitals')}>{icon('gauge')} System Monitor</button>
           <button type="button" onClick={() => open('terminal')}>{icon('terminal')} Terminal</button>
         </>}
-        {panel === 'focused' && <button type="button" onClick={() => open(focused.page)}>
+        {panel === 'focused' && focused && <button type="button" onClick={() => open(focused.page)}>
           {icon(focused.icon)} Open {focused.label}
         </button>}
         {panel === 'search' && <>
