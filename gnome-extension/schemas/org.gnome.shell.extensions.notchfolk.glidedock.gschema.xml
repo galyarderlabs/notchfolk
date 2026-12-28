@@ -22,7 +22,7 @@
       <description>Where the dock sits along its screen edge. Start is left for a bottom dock and top for a side dock.</description>
     </key>
     <key name="show-apps-button" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Show the Show Apps button</summary>
       <description>Whether the dock has a button that opens the app grid.</description>
     </key>
