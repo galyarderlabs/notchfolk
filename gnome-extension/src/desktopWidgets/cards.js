@@ -342,7 +342,7 @@ export function buildCard(type, size, {daemon, settings, openPage, preview = fal
     card.clip_to_allocation = true;
     if (!interactive)
         card.accessible_name = name;
-    if (!['calendar', 'weather', 'clock'].includes(type))
+    if (!['calendar', 'weather', 'clock'].includes(type) && !(type === 'battery' && size === 'small'))
         text(content, name, 'notchfolk-widget-kicker');
     try {
         switch (type) {
@@ -350,7 +350,7 @@ export function buildCard(type, size, {daemon, settings, openPage, preview = fal
         case 'weather': weather(content, size, settings, card, preview); break;
         case 'media': media(content, size, daemon, settings, activate); break;
         case 'usage': usage(content, size, daemon, settings, preview); break;
-        default: ESSENTIALS[type].render(content, size, {daemon, settings, preview});
+        default: ESSENTIALS[type].render(content, size, {daemon, settings, preview, surface: card});
         }
         return card;
     } catch (error) {

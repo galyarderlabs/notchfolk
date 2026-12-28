@@ -106,15 +106,23 @@ function clock(card, _size, {preview}) {
     refresh();
 }
 
-function battery(card, size, {daemon}) {
+function battery(card, size, {daemon, surface}) {
+    const small = size === 'small';
     const row = new St.BoxLayout({style_class: 'notchfolk-widget-essential-row',
         y_align: Clutter.ActorAlign.CENTER});
     card.add_child(row);
     const symbol = new St.Icon({icon_name: 'computer-symbolic', style_class: 'notchfolk-widget-essential-icon'});
-    const ring = new Ring({size: size === 'small' ? 47 : 60, lineWidth: 4, color: CHART_COLOURS.lime, child: symbol});
+    const ring = new Ring({size: small ? 62 : 60, lineWidth: small ? 6 : 4, color: CHART_COLOURS.lime, child: symbol});
     row.add_child(ring);
+    if (small) {
+        card.add_child(new St.Widget({y_expand: true}));
+        ring.connect('style-changed', () => {
+            const color = ring.get_theme_node().get_foreground_color();
+            ring.color = [color.red / 255, color.green / 255, color.blue / 255];
+        });
+    }
     const reading = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-essential-reading'});
-    (size === 'small' ? card : row).add_child(reading);
+    (small ? card : row).add_child(reading);
     const percent = label(reading, '', 'notchfolk-widget-essential-value notchfolk-widget-battery-value');
     const status = label(reading);
     const devices = size === 'medium' ? label(card) : null;
@@ -126,12 +134,22 @@ function battery(card, size, {daemon}) {
         const device = connected[0];
         const primary = Number.isFinite(laptop?.percent) ? laptop : null;
         const value = primary?.percent ?? device?.battery;
-        ring.progress = Number.isFinite(value) ? value / 100 : 0;
-        percent.text = Number.isFinite(value) ? `${Math.round(value)}%` : '—';
+        const available = Number.isFinite(value);
+        ring.progress = available ? value / 100 : 0;
+        percent.text = available ? `${Math.round(value)}%` : '—';
         symbol.icon_name = primary?.charging ? 'battery-good-charging-symbolic' :
             primary ? 'computer-symbolic' : device ? 'bluetooth-active-symbolic' : 'battery-missing-symbolic';
         status.text = primary ? primary.charging ? 'Charging' : primary.plugged ? 'On AC power' : 'Computer' :
             device ? device.name || 'Device' : 'No battery readings';
+        if (small) {
+            status.visible = !available;
+            if (available)
+                reading.remove_style_class_name('unavailable');
+            else
+                reading.add_style_class_name('unavailable');
+            surface.accessible_name = available ? `Battery & Devices, ${percent.text}, ${status.text}`
+                : 'Battery & Devices, no battery readings';
+        }
         if (devices) {
             devices.text = connected.slice(primary ? 0 : 1, primary ? 2 : 3)
                 .map(item => `${item.name || 'Device'} ${Math.round(item.battery)}%`).join(' · ');

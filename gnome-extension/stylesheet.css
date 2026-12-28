@@ -3364,7 +3364,8 @@
 .notchfolk-desktop-widget.crystal .notchfolk-widget-agenda-event { border: 0; padding-left: 0; }
 .notchfolk-desktop-widget.crystal .notchfolk-widget-agenda-title { color: #d0dbeb; font-weight: 500; }
 .notchfolk-desktop-widget.crystal.small .notchfolk-widget-weather-temperature { font-size: 44px; font-weight: 400; }
-.notchfolk-desktop-widget.crystal.small .notchfolk-widget-battery-value { font-size: 39px; font-weight: 400; }
+.notchfolk-desktop-widget.small .notchfolk-widget-battery-value { font-size: 44px; font-weight: 400; }
+.notchfolk-desktop-widget.small .unavailable .notchfolk-widget-battery-value { font-size: 29px; }
 .notchfolk-desktop-widget.crystal.medium.notes { padding: 20px; }
 .notchfolk-desktop-widget.crystal.medium .notchfolk-widget-note-body,
 .notchfolk-desktop-widget.crystal.large .notchfolk-widget-note-body { font-size: 21px; }
