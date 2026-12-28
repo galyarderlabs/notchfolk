@@ -20,6 +20,7 @@ import {addDockPreferences} from './desktop/dock/prefs.js';
 import {addControlCenterPreferences} from './desktop/control-center/prefs.js';
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
+import {PHOTO_SOURCE} from './src/desktopWidgets/photoRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
 import {canImportProfile, DESKTOP_PROFILES, importDesktopProfile, LEGACY_DESKTOP, resolveDesktopProfile} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
@@ -1780,6 +1781,43 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             'Use the same surface color for every card'));
         widgets.add(shortcutRow(settings, 'shortcut-desktop-widgets', 'Edit Desktop Widgets',
             'Open the widget gallery and layout editor'));
+        const photos = new Adw.ActionRow({title: 'Photos source'});
+        const photo = new Gtk.Button({label: 'Photo…', valign: Gtk.Align.CENTER});
+        const folder = new Gtk.Button({label: 'Folder…', valign: Gtk.Align.CENTER});
+        const clearPhotos = new Gtk.Button({label: 'Clear', valign: Gtk.Align.CENTER});
+        const syncPhotos = () => {
+            const path = settings.get_string(PHOTO_SOURCE);
+            photos.subtitle = path ? GLib.path_get_basename(path) : 'Choose a local photo or folder';
+            clearPhotos.sensitive = Boolean(path);
+        };
+        const photoChanged = settings.connect(`changed::${PHOTO_SOURCE}`, syncPhotos);
+        photos.connect('destroy', () => settings.disconnect(photoChanged));
+        syncPhotos();
+        const choosePhotoSource = singlePhoto => {
+            const picker = new Gtk.FileChooserNative({
+                title: singlePhoto ? 'Choose a photo' : 'Choose a photo folder',
+                transient_for: window, modal: true,
+                action: singlePhoto ? Gtk.FileChooserAction.OPEN : Gtk.FileChooserAction.SELECT_FOLDER,
+            });
+            if (singlePhoto) {
+                const images = new Gtk.FileFilter({name: 'Images'});
+                images.add_pixbuf_formats();
+                picker.add_filter(images);
+            }
+            picker.connect('response', (_picker, response) => {
+                const path = response === Gtk.ResponseType.ACCEPT ? picker.get_file()?.get_path() : null;
+                if (path)
+                    settings.set_string(PHOTO_SOURCE, path);
+                picker.destroy();
+            });
+            picker.show();
+        };
+        photo.connect('clicked', () => choosePhotoSource(true));
+        folder.connect('clicked', () => choosePhotoSource(false));
+        clearPhotos.connect('clicked', () => settings.reset(PHOTO_SOURCE));
+        for (const control of [photo, folder, clearPhotos])
+            photos.add_suffix(control);
+        widgets.add(photos);
         const resetWidgets = new Adw.ActionRow({title: 'Reset widget layout',
             subtitle: 'Remove all saved widget positions'});
         const resetLayout = new Gtk.Button({label: 'Reset…', valign: Gtk.Align.CENTER});

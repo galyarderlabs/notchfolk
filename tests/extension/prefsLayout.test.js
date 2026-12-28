@@ -30,6 +30,7 @@ const INTERNAL_KEYS = new Map([
     ['desktop-imported-handoff', 'one-time request written by Switch to imported desktop'],
     ['desktop-widgets-layout', 'layout saved from the Shell editor'],
     ['desktop-widget-note', 'text saved from the desktop note editor'],
+    ['desktop-widget-photo-source', 'chosen using the Photos source row'],
     ['desktop-glide-dock', 'legacy dock switch migrated to the main dock setting at startup'],
 ]);
 

@@ -1195,7 +1195,7 @@ export const smallCover = memoByFile(async path => {
             GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, COVER_SIZE, COVER_SIZE, true, null, (_source, result) => {
                 stream.close(null);
                 try {
-                    resolve(GdkPixbuf.Pixbuf.new_from_stream_finish(result));
+                    resolve(GdkPixbuf.Pixbuf.new_from_stream_finish(result).apply_embedded_orientation());
                 } catch (e) {
                     reject(e);
                 }

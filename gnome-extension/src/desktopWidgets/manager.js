@@ -213,17 +213,30 @@ export class DesktopWidgets {
     _buildCard(card, preview = false) {
         const actor = buildCard(card.type, card.size, {
             daemon: this._daemon, settings: this._settings, preview,
-            openPage: page => {
+            openPage: (page, uri) => {
                 if (this._editor || this._noteDialog)
                     return;
                 if (page === 'notes')
                     this._editNote();
+                else if (page === 'photos' && uri)
+                    this._openPhoto(uri);
                 else
                     this._openPage(page);
             },
         });
         this._styleCard(actor);
         return actor;
+    }
+
+    _openPhoto(uri) {
+        const context = global.create_app_launch_context(0, -1);
+        Gio.AppInfo.launch_default_for_uri_async(uri, context, null, (_source, result) => {
+            try {
+                Gio.AppInfo.launch_default_for_uri_finish(result);
+            } catch {
+                Main.notifyError('Photos', 'Could not open this photo in the default image viewer.');
+            }
+        });
     }
 
     _editNote() {

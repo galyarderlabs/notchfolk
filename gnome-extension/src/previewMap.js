@@ -98,6 +98,7 @@ export const PREVIEWS = {
         'desktop-widgets',
         'desktop-widgets-layout',
         'desktop-widget-note',
+        'desktop-widget-photo-source',
         'desktop-widgets-monochrome',
         'follow-blur-my-shell',
         'overview-blur',

@@ -14,11 +14,13 @@ import {hasTrack, isPlaying} from '../playback.js';
 import {acquireWeather} from '../weather.js';
 import {watchClock} from '../wallClock.js';
 import {ESSENTIALS} from './essentials.js';
+import {buildPhotoCard} from './photos.js';
 
 export const TYPES = {
     calendar: {page: 'calendar', name: 'Calendar', icon: 'x-office-calendar-symbolic', sizes: ['small']},
     weather: {page: 'weather', name: 'Weather', icon: 'weather-few-clouds-symbolic', sizes: ['small', 'medium', 'large']},
     media: {page: 'music', name: 'Now Playing', icon: 'audio-x-generic-symbolic', sizes: ['small', 'medium', 'large']},
+    photos: {name: 'Photos', icon: 'image-x-generic-symbolic', sizes: ['small']},
     ...ESSENTIALS,
     usage: {page: 'usage', name: 'AI Usage', icon: 'utilities-system-monitor-symbolic', sizes: ['small', 'medium', 'large']},
 };
@@ -324,6 +326,8 @@ function sampleDaemon() {
 }
 
 export function buildCard(type, size, {daemon, settings, openPage, preview = false}) {
+    if (type === 'photos')
+        return buildPhotoCard(settings, openPage, preview);
     if (preview)
         daemon = sampleDaemon();
     const activate = () => openPage(TYPES[type].page);

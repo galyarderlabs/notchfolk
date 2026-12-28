@@ -89,6 +89,7 @@ Reuse data and rules while giving each card its own actors.
 | AI Usage | S, M, L | `pages/usage.js`, daemon state | Label percent used, plan and reset when available. Never infer a plan or quota. |
 | Clock | S | Local time | Analog face following GNOME’s clock. |
 | Battery & Devices | S, M | Daemon system state | Main battery or first device, with more devices on Medium. |
+| Photos | S | User-selected local source | Show one picture or rotate through a folder. |
 | Notes | S, M, L | Local widget setting | One editable note shared by Notes cards. |
 | Reminders | S, M, L | Daemon reminders and tasks | Upcoming and incomplete items. |
 | Focus Timer | S, M | Daemon timer | Current phase and time remaining. |

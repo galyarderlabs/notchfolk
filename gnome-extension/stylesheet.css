@@ -3334,6 +3334,10 @@
 .notchfolk-note-editor { spacing: 12px; }
 .notchfolk-note-entry { min-width: 260px; padding: 8px; }
 .notchfolk-note-scroll { height: 160px; }
+.notchfolk-desktop-widget.photos { padding: 0; background-color: #233347; color: #f1f6ff; }
+.notchfolk-desktop-widget.photos:focus { box-shadow: inset 0 0 0 2px #acd5ff; }
+.notchfolk-photos-empty { spacing: 7px; font-size: 12px; }
+.notchfolk-photos-icon { icon-size: 32px; }
 .notchfolk-desktop-widget.high-contrast {
   background-gradient-direction: none;
   background-color: white;

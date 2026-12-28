@@ -64,7 +64,14 @@ export default class NotchfolkExtension extends Extension {
         ];
         this._desktopIntegrations = new DesktopIntegrations(this);
         this._desktopWidgets = new DesktopWidgets(this._settings, this._desktop, this._controller.daemon,
-            page => this._controller?.openWidgetPage(page), visible => this._controller?.setWidgetVitalsVisible(visible));
+            page => {
+                if (page === 'photos') {
+                    this._settings.set_string('prefs-page', 'bar-dock');
+                    this.openPreferences();
+                } else {
+                    this._controller?.openWidgetPage(page);
+                }
+            }, visible => this._controller?.setWidgetVitalsVisible(visible));
     }
 
     /** Takes the island down; GNOME also calls this when the screen locks, and takes the stylesheet off after. */

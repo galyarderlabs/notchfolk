@@ -390,10 +390,16 @@ Weather, Now Playing and AI Usage also offer Medium and Large. The
 **Monochrome** switch uses a shared palette for the cards.
 
 The gallery also offers an analog Clock, Battery & Devices, Notes, Reminders,
-Focus Timer, System Vitals, Water, Calories and Prayer Times. Click Notes to
+Focus Timer, System Vitals, Water, Calories, Prayer Times and Photos. Click Notes to
 edit one shared note stored locally in Notchfolk. Battery & Devices uses
 reported battery readings, and Reminders shows upcoming reminders and pending
 Notchfolk tasks.
+
+For **Photos**, choose **Photo…** or **Folder…** under **Bar & Dock → Desktop
+Widgets → Photos source**. The Small card fills its frame with the picture.
+Folders rotate every ten minutes through the photos at the top level.
+All Photos cards use the same local source. Click a picture to open it in
+your default image viewer.
 
 Click a widget with a matching page to open its details in the island.
 Calendar opens to today. Click a track’s cover or title to open Music.
