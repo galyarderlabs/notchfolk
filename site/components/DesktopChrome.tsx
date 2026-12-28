@@ -20,9 +20,9 @@ const LAUNCHERS: {label: string; icon: string; tone: string; page: Tab; extra?: 
 
 const MENU_LABELS = {file: 'File', edit: 'Edit', go: 'Go', window: 'Window', system: 'System'} as const;
 type DesktopMenu = keyof typeof MENU_LABELS;
-type Panel = 'logo' | 'focused' | 'search' | 'controls' | 'trash' | DesktopMenu;
+type Panel = 'logo' | 'focused' | 'search' | 'controls' | 'trash' | 'wifi' | 'bluetooth' | 'battery' | DesktopMenu;
 const DESKTOP_MENUS = Object.keys(MENU_LABELS) as DesktopMenu[];
-const PANEL_LABELS = {logo: 'Logo Menu', focused: 'Focused app', search: 'Spotlight', controls: 'Control Center', trash: 'Trash', ...MENU_LABELS};
+const PANEL_LABELS = {logo: 'Logo Menu', focused: 'Focused app', search: 'Spotlight', controls: 'Control Center', trash: 'Trash', wifi: 'Wi-Fi', bluetooth: 'Bluetooth', battery: 'Battery', ...MENU_LABELS};
 
 const AGENTS = [
   {label: 'Claude Code', icon: 'claude', tone: 'paper'},
@@ -106,15 +106,15 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           </button>
           <span className="desktop-bar-divider" aria-hidden />
           <button type="button" className="desktop-bar-action" aria-label="Battery"
-            aria-expanded={panel === 'controls'} onClick={event => toggle('controls', event.currentTarget)}>
+            aria-expanded={panel === 'battery'} onClick={event => toggle('battery', event.currentTarget)}>
             {icon('battery-symbolic', 24)}
           </button>
           <button type="button" className="desktop-bar-action" aria-label="Bluetooth"
-            aria-expanded={panel === 'controls'} onClick={event => toggle('controls', event.currentTarget)}>
+            aria-expanded={panel === 'bluetooth'} onClick={event => toggle('bluetooth', event.currentTarget)}>
             {icon(bluetooth ? 'bluetooth-symbolic' : 'bluetooth-off-symbolic', 16)}
           </button>
           <button type="button" className="desktop-bar-action" aria-label="Wi-Fi"
-            aria-expanded={panel === 'controls'} onClick={event => toggle('controls', event.currentTarget)}>
+            aria-expanded={panel === 'wifi'} onClick={event => toggle('wifi', event.currentTarget)}>
             {icon(wifi ? 'wifi-symbolic' : 'wifi-off-symbolic', 16)}
           </button>
           <button type="button" className="desktop-bar-action" aria-label="Spotlight" aria-expanded={panel === 'search'}
@@ -159,10 +159,16 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
         style={isDesktopMenu ? {left: menuLeft, right: 'auto'} : undefined}
         aria-label={PANEL_LABELS[panel]}>
         {panel === 'logo' && <>
-          <button type="button" onClick={() => open('home')}>{icon('home')} Home</button>
-          <button type="button" onClick={() => setPanel('search')}>{icon('apps')} App Grid</button>
-          <button type="button" onClick={() => open('vitals')}>{icon('gauge')} System Monitor</button>
-          <button type="button" onClick={() => open('terminal')}>{icon('terminal')} Terminal</button>
+          <button type="button" onClick={() => open('vitals')}>About My System</button>
+          <button type="button" onClick={() => setPanel('search')}>App Grid</button>
+          <button type="button" onClick={() => open('vitals')}>System Monitor</button>
+          <button type="button" onClick={() => open('terminal')}>Terminal</button>
+          <button type="button" onClick={() => setPanel(null)}>Extensions</button>
+          <button type="button" onClick={() => setPanel(null)}>Sleep</button>
+          <button type="button" onClick={() => setPanel(null)}>Restart…</button>
+          <button type="button" onClick={() => setPanel(null)}>Shut Down…</button>
+          <button type="button" onClick={() => setPanel(null)}>Lock Screen</button>
+          <button type="button" onClick={() => setPanel(null)}>Log Out…</button>
         </>}
         {panel === 'focused' && focused && <button type="button" onClick={() => open(focused.page)}>
           {icon(focused.icon)} Open {focused.label}
@@ -192,11 +198,28 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           <button type="button" onClick={() => open('vitals')}>{icon('gauge')} System Monitor</button>
         </>}
         {panel === 'search' && <>
-          <input type="search" autoFocus aria-label="Search apps" placeholder="Search apps" value={query} onChange={event => setQuery(event.target.value)} />
+          <input type="search" autoFocus aria-label="Spotlight Search" placeholder="Spotlight Search" value={query} onChange={event => setQuery(event.target.value)} />
           {results.map(app => <button key={app.page} type="button" onClick={() => open(app.page)}>
             {icon(app.icon)} {app.label}
           </button>)}
           {results.length === 0 && <p>No apps found</p>}
+        </>}
+        {panel === 'wifi' && <>
+          <button type="button" aria-pressed={wifi} onClick={() => setWifi(!wifi)}>{icon(wifi ? 'wifi-symbolic' : 'wifi-off-symbolic')} Wi-Fi {wifi ? 'On' : 'Off'}</button>
+          <p>Known Networks</p>
+          <button type="button" onClick={() => setPanel(null)}>Demo network</button>
+        </>}
+        {panel === 'bluetooth' && <>
+          <button type="button" aria-pressed={bluetooth} onClick={() => setBluetooth(!bluetooth)}>{icon(bluetooth ? 'bluetooth-symbolic' : 'bluetooth-off-symbolic')} Bluetooth {bluetooth ? 'On' : 'Off'}</button>
+          <p>My Devices</p>
+          <p>{bluetooth ? 'No devices connected' : 'Bluetooth is off'}</p>
+        </>}
+        {panel === 'battery' && <>
+          <p>{icon('battery-symbolic', 24)} 82% · Discharging</p>
+          <p>Power Mode</p>
+          <button type="button" onClick={() => setPanel(null)}>Power Saver</button>
+          <button type="button" onClick={() => setPanel(null)}>Balanced</button>
+          <button type="button" onClick={() => setPanel(null)}>Performance</button>
         </>}
         {panel === 'trash' && <p>Trash is empty.</p>}
       </section>}

@@ -64,8 +64,8 @@ export function DesktopControlCenter({wifi, bluetooth, brightness, onWifi, onBlu
       <button type="button" className="desktop-cc-pill" onClick={() => open('devices')}>
         <i>{icon('output')}</i><span>AirDrop<small>Send and receive</small></span>
       </button>
-      <button type="button" className="desktop-cc-round" aria-label="Camera" title="Camera" onClick={() => open('camera')}>{icon('capture')}</button>
-      <button type="button" className="desktop-cc-round" aria-label="Display devices" title="Display devices" onClick={() => open('devices')}>{icon('display-symbolic')}</button>
+      <button type="button" className="desktop-cc-round" aria-label="Screenshot" title="Screenshot" onClick={() => open('camera')}>{icon('capture')}</button>
+      <button type="button" className="desktop-cc-round" aria-label="Screen Mirroring" title="Screen Mirroring" onClick={() => open('devices')}>{icon('display-symbolic')}</button>
       <button type="button" className="desktop-cc-round" aria-label="Dark Mode" title="Dark Mode"
         aria-pressed={brightness < 60} onClick={() => onBrightness(brightness < 60 ? 85 : 52)}>{icon('moon')}</button>
       <button type="button" className="desktop-cc-round" aria-label="Screen Recording" title="Screen Recording"
@@ -73,17 +73,8 @@ export function DesktopControlCenter({wifi, bluetooth, brightness, onWifi, onBlu
       <button type="button" className="desktop-cc-pill" onClick={() => open('focus')}>
         <i>{icon('moon')}</i><span>Focus</span>
       </button>
-      {EXTRAS.filter(item => editing || !hidden.includes(item.label)).map(({label, icon: name}) => (
-        <button key={label} type="button" className="desktop-cc-pill" aria-pressed={editing ? !hidden.includes(label) : enabled.includes(label)}
-          onClick={() => {
-            if (editing)
-              setHidden(items => items.includes(label) ? items.filter(item => item !== label) : [...items, label]);
-            else
-              toggle(label);
-          }}>
-          <i>{icon(name)}</i><span>{label}</span>
-        </button>
-      ))}
+      <button type="button" className="desktop-cc-round" aria-label="Timer" title="Timer" onClick={() => open('focus')}>{icon('timer')}</button>
+      <button type="button" className="desktop-cc-round" aria-label="Calculator" title="Calculator" onClick={() => open('terminal')}>{icon('apps')}</button>
     </div>
     <label className="desktop-cc-slider">
       <span>Display</span>
