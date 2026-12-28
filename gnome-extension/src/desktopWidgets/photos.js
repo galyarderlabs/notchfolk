@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import {VERTICAL} from '../compat.js';
 import {smallCover} from '../widgets.js';
-import {PHOTO_INTERVAL_MS, PHOTO_SOURCE, photoNames, photoRotation} from './photoRules.js';
+import {PHOTO_INTERVAL_MS, PHOTO_SOURCE, firstReadablePhoto, photoNames, photoRotation} from './photoRules.js';
 
 const SOURCES = new WeakMap();
 const PRIORITY = GLib.PRIORITY_LOW;
@@ -95,15 +95,7 @@ class PhotoSource {
             folder = kind === Gio.FileType.DIRECTORY;
             const paths = folder ? photoRotation(await listPhotos(file, request), Date.now()) :
                 kind === Gio.FileType.REGULAR ? [path] : [];
-            for (const candidate of paths) {
-                if (request.is_cancelled())
-                    return;
-                const thumbnail = await smallCover(candidate);
-                if (thumbnail) {
-                    picture = {path: candidate, thumbnail};
-                    break;
-                }
-            }
+            picture = await firstReadablePhoto(paths, smallCover, () => request.is_cancelled());
         } catch {
             // A removed or unreadable source has the same placeholder as an empty folder.
         }

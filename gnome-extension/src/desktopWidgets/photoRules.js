@@ -12,3 +12,20 @@ export function photoRotation(paths, now) {
     const next = paths.length ? Math.floor(now / PHOTO_INTERVAL_MS) % paths.length : 0;
     return [...paths.slice(next), ...paths.slice(0, next)];
 }
+
+/** The first candidate whose thumbnail loads; one corrupt or unsupported image is skipped, not fatal. */
+export async function firstReadablePhoto(paths, thumbnailFor, isCancelled = () => false) {
+    for (const candidate of paths) {
+        if (isCancelled())
+            return null;
+        let thumbnail = null;
+        try {
+            thumbnail = await thumbnailFor(candidate);
+        } catch {
+            // Unreadable candidate: rotation moves on to the next image.
+        }
+        if (thumbnail)
+            return {path: candidate, thumbnail};
+    }
+    return null;
+}
