@@ -128,6 +128,22 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           </button>
         </div>
       </div>
+      <div className="desktop-widgets" aria-label="Desktop widgets">
+        <button type="button" className="desktop-widget" onClick={() => open('calendar')}>
+          <small>{now.toLocaleDateString('en-US', {weekday: 'long'}).toUpperCase()}</small>
+          <strong>{now.getDate()}</strong>
+          <span>{now.toLocaleDateString('en-US', {month: 'long'})}</span>
+        </button>
+        <button type="button" className="desktop-widget" onClick={() => open('weather')}>
+          <small>BOGOR</small><strong>29°</strong><span>Partly cloudy</span>
+        </button>
+        <div className="desktop-widget desktop-widget-clock" aria-label="Clock">
+          <strong>{clock(now)}</strong><span>{now.toLocaleDateString('en-US', {weekday: 'short', day: 'numeric', month: 'short'})}</span>
+        </div>
+        <button type="button" className="desktop-widget" onClick={() => open('vitals')}>
+          <small>BATTERY</small><strong>79%</strong><span>Discharging</span>
+        </button>
+      </div>
       <div className="screen-dock" role="group" aria-label="Notchfolk Dock">
         <button type="button" className="desktop-dock-item" data-tone="graphite" aria-label="App Grid" title="App Grid"
           aria-expanded={panel === 'search'} onClick={event => toggle('search', event.currentTarget)}>

@@ -283,3 +283,17 @@
 .desktop-popover-go button, .desktop-popover-window button, .desktop-popover-system button {
   padding: 5px 8px;
 }
+.desktop-widgets {
+  position: absolute; top: 52px; left: 16px; z-index: 3;
+  display: grid; grid-template-columns: repeat(2, 92px); gap: 10px;
+}
+.desktop-widget {
+  display: grid; gap: 2px; align-content: center; text-align: left;
+  height: 92px; padding: 12px; border-radius: 20px; color: #fff;
+  background: rgba(255,255,255,.16); backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid rgba(255,255,255,.35);
+}
+.desktop-widget small { font-size: 9px; letter-spacing: .08em; color: #ffffffc9; }
+.desktop-widget strong { font-size: 26px; line-height: 1.1; }
+.desktop-widget span { font-size: 11px; color: #ffffffe0; }
+.desktop-widget-clock strong { font-size: 22px; }
