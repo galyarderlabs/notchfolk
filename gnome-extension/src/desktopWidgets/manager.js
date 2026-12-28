@@ -23,7 +23,8 @@ const LAYOUT = 'desktop-widgets-layout';
 const STYLE = 'desktop-widgets-monochrome';
 const MATERIAL = 'desktop-widgets-material';
 const SHORTCUT = 'shortcut-desktop-widgets';
-const CRYSTAL = {...lookOf('crystal').blur, radius: 24, lo: 0.04, span: 0.82, grain: 0.035};
+const CRYSTAL = {...lookOf('crystal').blur, radius: 31, lo: 0.035, span: 0.92,
+    small: 1.16, large: 1.16, sheen: 0.035, rim: 0.11, rimWidth: 1.3, grain: 0.015};
 
 export class DesktopWidgets {
     constructor(settings, desktop, daemon, openPage, onVitalsVisible) {
@@ -211,7 +212,7 @@ export class DesktopWidgets {
                 }
                 const stageX = area.x + x;
                 const stageY = area.y + y;
-                const radius = 24 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
+                const radius = 28 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
                 existing.backdrop.set_position(stageX, stageY);
                 existing.backdrop.place({stageX, stageY, width, height, left: 0, right: width,
                     radius, crown: radius, reach: 4, open: 1});

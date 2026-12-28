@@ -78,8 +78,11 @@ function clock(card, _size, {preview}) {
         const numeral = PangoCairo.create_layout(cr);
         numeral.set_font_description(Pango.FontDescription.from_string('Sans Bold 10'));
         cr.setSourceRGBA(...color, 1);
-        for (const [number, x, y] of [['12', 0, -43], ['3', 44, 0], ['6', 0, 44], ['9', -44, 0]]) {
-            numeral.set_text(number, -1);
+        for (let number = 1; number <= 12; number++) {
+            const angle = tau * number / 12 - Math.PI / 2;
+            const x = 44 * Math.cos(angle);
+            const y = 44 * Math.sin(angle);
+            numeral.set_text(String(number), -1);
             const [textWidth, textHeight] = numeral.get_pixel_size();
             cr.moveTo(x - textWidth / 2, y - textHeight / 2);
             PangoCairo.show_layout(cr, numeral);

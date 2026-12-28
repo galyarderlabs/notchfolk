@@ -3353,14 +3353,21 @@
 .notchfolk-desktop-widget.crystal,
 .notchfolk-desktop-widget.dark.crystal {
   color: #f5f7fa;
+  border-radius: 28px;
   background-gradient-direction: none;
-  background-color: rgba(15, 20, 29, 0.42);
-  border: 1px solid rgba(226, 238, 255, 0.34);
-  box-shadow: inset 0 1px 1px rgba(232, 244, 255, 0.15);
+  background-color: rgba(9, 13, 20, 0.34);
+  border: 1px solid rgba(226, 238, 255, 0.26);
+  box-shadow: inset 0 1px 1px rgba(232, 244, 255, 0.1);
 }
-.notchfolk-desktop-widget.crystal .notchfolk-widget-calendar-weekday { color: #ffb6a8; }
+.notchfolk-desktop-widget.crystal .notchfolk-widget-calendar-weekday { color: #f5f7fa; }
+.notchfolk-desktop-widget.crystal .notchfolk-widget-calendar-day { font-size: 53px; font-weight: 400; }
+.notchfolk-desktop-widget.crystal .notchfolk-widget-agenda-event { border: 0; padding-left: 0; }
+.notchfolk-desktop-widget.crystal .notchfolk-widget-agenda-title { color: #d0dbeb; font-weight: 500; }
+.notchfolk-desktop-widget.crystal.small .notchfolk-widget-weather-temperature { font-size: 44px; font-weight: 400; }
+.notchfolk-desktop-widget.crystal.small .notchfolk-widget-battery-value { font-size: 39px; font-weight: 400; }
+.notchfolk-desktop-widget.crystal.medium.notes { padding: 20px; }
 .notchfolk-desktop-widget.crystal.medium .notchfolk-widget-note-body,
-.notchfolk-desktop-widget.crystal.large .notchfolk-widget-note-body { font-size: 19px; }
+.notchfolk-desktop-widget.crystal.large .notchfolk-widget-note-body { font-size: 21px; }
 
 .notchfolk-desktop-widget.monochrome .notchfolk-widget-calendar-weekday,
 .notchfolk-desktop-widget.monochrome .notchfolk-widget-weather-symbol,
