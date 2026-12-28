@@ -239,10 +239,8 @@ not appear.
 - [Assistant guide](docs/assistant.md) — the voice assistant, the AIs it
   runs (Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode, Mistral Vibe, Antigravity),
   agent approvals and AI plan usage
-- [Installation guide](docs/install.md) — step by step, packages, AUR,
+- [Installation guide](docs/install.md) — step by step, packages,
   offline install and other ways to install
-- [NixOS and Home Manager](NIXOS.md) — the flake, declarative modules,
-  updating and removal
 - [MCP server](docs/mcp.md) — the optional MCP server and its permissions
 - [Data and network](docs/data-and-network.md) — what is kept where and what
   leaves your computer; also [SECURITY.md](SECURITY.md)
