@@ -20,9 +20,9 @@ const LAUNCHERS: {label: string; icon: string; tone: string; page: Tab; extra?: 
 
 const MENU_LABELS = {file: 'File', edit: 'Edit', go: 'Go', window: 'Window', system: 'System'} as const;
 type DesktopMenu = keyof typeof MENU_LABELS;
-type Panel = 'logo' | 'focused' | 'search' | 'controls' | 'trash' | 'wifi' | 'bluetooth' | 'battery' | DesktopMenu;
+type Panel = 'logo' | 'focused' | 'search' | 'controls' | 'trash' | 'wifi' | 'bluetooth' | 'battery' | 'notes' | DesktopMenu;
 const DESKTOP_MENUS = Object.keys(MENU_LABELS) as DesktopMenu[];
-const PANEL_LABELS = {logo: 'Logo Menu', focused: 'Focused app', search: 'Spotlight', controls: 'Control Center', trash: 'Trash', wifi: 'Wi-Fi', bluetooth: 'Bluetooth', battery: 'Battery', ...MENU_LABELS};
+const PANEL_LABELS = {logo: 'Logo Menu', focused: 'Focused app', search: 'Spotlight', controls: 'Control Center', trash: 'Trash', wifi: 'Wi-Fi', bluetooth: 'Bluetooth', battery: 'Battery', notes: 'Desktop Note', ...MENU_LABELS};
 
 const AGENTS = [
   {label: 'Claude Code', icon: 'claude', tone: 'paper'},
@@ -45,6 +45,7 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
   const [bluetooth, setBluetooth] = useState(false);
   const [workspace, setWorkspace] = useState(0);
   const [powerMode, setPowerMode] = useState('Balanced');
+  const [note, setNote] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
   const tight = compactBar || (!reserveBar && (presentation === 'expanded' || presentation === 'voice'));
   const focused = presentation === 'expanded' || tab !== 'home' ? LAUNCHERS.find(app => app.page === tab) : undefined;
@@ -135,7 +136,9 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           <span>No events today</span>
         </button>
         <button type="button" className="desktop-widget desktop-widget-weather" onClick={() => open('weather')}>
-          <small className="desktop-widget-title">Weather</small><strong>29°</strong><span>Bogor · Partly cloudy</span>
+          <small>Bogor</small>
+          <div className="desktop-widget-reading"><strong>29°</strong>{icon('weather', 19)}</div>
+          <div className="desktop-widget-weather-detail"><b>Partly cloudy</b><span>High 31° · Low 23°</span></div>
         </button>
         <div className="desktop-widget desktop-widget-clock" aria-label="Clock">
           <svg className="desktop-clock-face" viewBox="-62 -62 124 124" aria-hidden>
@@ -148,21 +151,37 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
                 x2={58 * Math.cos(a)} y2={58 * Math.sin(a)}
                 stroke="#fff" strokeOpacity={major ? .9 : .36} strokeWidth={major ? 2 : 1} strokeLinecap="round" />;
             })}
-            {[['12', 0, -43], ['3', 44, 0], ['6', 0, 44], ['9', -44, 0]].map(([n, x, y]) => (
-              <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central"
-                fill="#fff" fontSize="10" fontWeight="700">{n}</text>
-            ))}
+            {Array.from({length: 12}, (_, i) => {
+              const n = i + 1;
+              const angle = Math.PI * 2 * n / 12 - Math.PI / 2;
+              return <text key={n} x={44 * Math.cos(angle)} y={44 * Math.sin(angle)}
+                textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="10" fontWeight="700">{n}</text>;
+            })}
             <line x1="0" y1="0" stroke="#fff" strokeWidth="5" strokeLinecap="round"
               x2={29 * Math.cos(Math.PI * 2 * ((now.getHours() % 12) + now.getMinutes() / 60) / 12 - Math.PI / 2)}
               y2={29 * Math.sin(Math.PI * 2 * ((now.getHours() % 12) + now.getMinutes() / 60) / 12 - Math.PI / 2)} />
             <line x1="0" y1="0" stroke="#fff" strokeWidth="3" strokeLinecap="round"
               x2={47 * Math.cos(Math.PI * 2 * now.getMinutes() / 60 - Math.PI / 2)}
               y2={47 * Math.sin(Math.PI * 2 * now.getMinutes() / 60 - Math.PI / 2)} />
+            <line x1="0" y1="8" x2="0" y2="-52" stroke="#fff" strokeWidth="1.25"
+              transform={`rotate(${now.getSeconds() * 6})`} />
             <circle r="4" fill="#fff" />
           </svg>
         </div>
-        <button type="button" className="desktop-widget desktop-widget-battery" onClick={() => open('vitals')}>
-          <small className="desktop-widget-title">Battery &amp; Devices</small><strong>79%</strong><span>Discharging</span>
+        <button type="button" className="desktop-widget desktop-widget-battery" aria-label="Battery & Devices, 79%" onClick={() => open('vitals')}>
+          <div className="desktop-widget-battery-ring" aria-hidden>
+            <svg viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" opacity=".24" />
+              <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" pathLength="100"
+                strokeDasharray="79 100" strokeLinecap="round" transform="rotate(-90 24 24)" />
+            </svg>
+            {icon('devices', 21)}
+          </div>
+          <strong>79%</strong>
+        </button>
+        <button type="button" className="desktop-widget desktop-widget-notes" aria-label="Edit note"
+          aria-expanded={panel === 'notes'} onClick={event => toggle('notes', event.currentTarget)}>
+          <small>Notes</small><span>{note || 'Click to write a note'}</span>
         </button>
       </div>
       <div className="screen-dock" role="group" aria-label="Notchfolk Dock">
@@ -196,6 +215,15 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
       {panel && panel !== 'controls' && <section className={`desktop-popover desktop-popover-${panel}`}
         style={isDesktopMenu ? {left: menuLeft, right: 'auto'} : undefined}
         aria-label={PANEL_LABELS[panel]}>
+        {panel === 'notes' && <form onSubmit={event => {
+          event.preventDefault();
+          setNote(String(new FormData(event.currentTarget).get('note') ?? '').trim());
+          setPanel(null);
+          trigger.current?.focus();
+        }}>
+          <textarea name="note" aria-label="Note" placeholder="Write a note" defaultValue={note} maxLength={4096} autoFocus />
+          <button type="submit">Save</button>
+        </form>}
         {panel === 'logo' && <>
           <button type="button" onClick={() => open('vitals')}>About My System</button>
           <button type="button" onClick={() => setPanel('search')}>App Grid</button>
