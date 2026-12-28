@@ -32,7 +32,7 @@ radius. Let GNOME apply display scaling once.
 | --- | --- | --- | --- |
 | Small | 1 × 1 | 160 × 160 | Local time and date |
 | Medium | 2 × 1 | 336 × 160 | Artwork, track and controls |
-| Large | 2 × 2 | 336 × 336 | Full month with today highlighted |
+| Large | 2 × 2 | 336 × 336 | Artwork and playback controls |
 
 Use translucent surfaces with a subtle border and shadow, full-color and
 monochrome styles, and light, dark and high-contrast palettes. Evaluate wallpaper
@@ -82,11 +82,11 @@ Reuse data and rules while giving each card its own actors.
 
 | Provider | Sizes | Starting point | Required behavior |
 | --- | --- | --- | --- |
-| Clock | S, M | `wallClock.js`, `clockRules.js` | Follow GNOME time format, timezone and resume. |
-| Calendar | S, M, L | `calendarRules.js`, `monthGrid.js` | Show date or month, respect locale and first weekday. |
+| Clock | S | `wallClock.js`, `clockRules.js` | Follow GNOME time format, timezone and resume. |
+| Calendar | S | `calendarRules.js`, daemon state | Show the date and first event of the day. |
 | Weather | S, M, L | `weather.js` shared watcher | Show the configured location and conditions, with forecast on wider cards. |
 | Now Playing | S, M, L | `playback.js`, `pages/media.js` | Follow the island's player, show idle state and enable only supported controls. |
-| Battery & Devices | S, M | `batteryRules.js`, daemon state | Identify charging and disconnected devices. Distinguish missing data from 0%. |
+| Battery & Devices | S | `batteryRules.js`, daemon state | Identify charging and disconnected devices. Distinguish missing data from 0%. |
 | AI Usage | S, M, L | `pages/usage.js`, daemon state | Label percent used, plan and reset when available. Never infer a plan or quota. |
 
 ## Delivery boundary

@@ -384,7 +384,9 @@ Choose Clock, Calendar, Weather, Now Playing, Battery & Devices or AI Usage, sel
 size and choose **Add to Display**. Drag a card in the layout preview or focus
 it and press the arrow keys. Select a card to resize, move it to another
 display or remove it. **Done** saves the draft. **Cancel** and **Escape** discard
-it. The **Monochrome** switch uses a shared palette for the cards.
+it. Clock, Calendar and Battery & Devices use the Small size. Weather, Now
+Playing and AI Usage also offer Medium and Large. The **Monochrome** switch
+uses a shared palette for the cards.
 
 Widgets sit behind application windows and hide in Overview and on the lock
 screen. Disabling the feature keeps your saved layout. **Reset widget layout**

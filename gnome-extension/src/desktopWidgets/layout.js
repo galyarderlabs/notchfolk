@@ -32,11 +32,15 @@ export function parseLayout(raw, types) {
                 unknown.push(item);
                 continue;
             }
-            if (!types[item.type].sizes.includes(item.size) || typeof item.monitor !== 'string' ||
+            const {sizes} = types[item.type];
+            if (!Object.hasOwn(SPANS, item.size) || (!sizes.includes(item.size) && sizes.length !== 1) ||
+                typeof item.monitor !== 'string' ||
                 !Number.isSafeInteger(item.column) || item.column < 0 ||
                 !Number.isSafeInteger(item.row) || item.row < 0)
                 continue;
-            const {id, type, size, monitor, column, row} = item;
+            const {id, type, monitor, column, row} = item;
+            // Older layouts can contain a larger card for a type now offered in one size.
+            const size = sizes.includes(item.size) ? item.size : sizes[0];
             cards.push({id, type, size, monitor, column, row});
         }
         return {cards, unknown, writable: true};

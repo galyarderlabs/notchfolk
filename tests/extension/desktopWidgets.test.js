@@ -44,3 +44,17 @@ test('invalid and newer layouts cannot be overwritten by the editor', () => {
     ]}), types);
     assert.deepEqual(layout, {cards: [clockCard], unknown: [future], writable: true});
 });
+
+test('larger saved cards for small-only widgets keep their positions at the new size', () => {
+    const singleSize = {sizes: ['small']};
+    const types = {clock: singleSize, calendar: singleSize, battery: singleSize, media: {sizes: ['small', 'medium', 'large']}};
+    const previous = [
+        clock('clock', 'primary', 0, 1, 'medium'),
+        {...clock('calendar', 'external', 2, 0, 'large'), type: 'calendar'},
+        {...clock('battery', 'primary', 3, 0, 'medium'), type: 'battery'},
+        {...clock('music', 'primary', 0, 2, 'large'), type: 'media'},
+    ];
+    const saved = [...previous, clock('invalid', 'primary', 0, 0, 'typo')];
+    const {cards} = parseLayout(JSON.stringify({version: 1, cards: saved}), types);
+    assert.deepEqual(cards, previous.map(card => card.type === 'media' ? card : {...card, size: 'small'}));
+});

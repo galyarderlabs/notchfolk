@@ -226,13 +226,14 @@ export class WidgetEditor {
         const selected = this._positions().placed.find(card => card.id === this._selected && card.monitor === this._monitor.id);
         this._remove.visible = Boolean(this._selected);
         this._moveDisplay.visible = Boolean(this._selected && !selected);
-        this._resizeLabel.visible = Boolean(selected);
+        const sizes = selected ? TYPES[selected.type].sizes : [];
+        this._resizeLabel.visible = sizes.length > 1;
         for (const [type, actor] of this._types)
             actor.checked = type === this._type;
         for (const [size, add, resize] of this._sizes) {
             add.visible = TYPES[this._type].sizes.includes(size);
             add.checked = size === this._size;
-            resize.visible = Boolean(selected && TYPES[selected.type].sizes.includes(size));
+            resize.visible = sizes.length > 1 && sizes.includes(size);
             resize.checked = size === selected?.size;
         }
     }

@@ -74,7 +74,7 @@ Done, Cancel, Overview, the Shell unlock-dialog mode and repeated toggles.
 Test every size listed in the plan with fixtures and a live Shell session.
 
 - [ ] Clock — change 12/24-hour format and timezone, then suspend and resume.
-- [ ] Calendar — verify month rollover, leap day and different first weekdays.
+- [ ] Calendar — verify day rollover, leap day and the compact agenda layout.
 - [ ] Now Playing — switch players, test play/pause and skip, then close the
       player. Verify the island stays in sync and missing artwork has a fallback.
 - [ ] Battery & Devices — test AC power, charging, device removal, no battery

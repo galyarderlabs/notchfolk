@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {VERTICAL} from '../compat.js';
-import {MonthGrid, busyDays, dayKey, startOfDay} from '../monthGrid.js';
+import {dayKey} from '../calendarRules.js';
 import {PROVIDER_ORDER, USAGE_SWITCHES, providerOwn} from '../pageOrder.js';
 import {Art} from '../widgets.js';
 import {hasTrack, isPlaying} from '../playback.js';
@@ -13,11 +13,11 @@ import {acquireWeather} from '../weather.js';
 import {watchClock} from '../wallClock.js';
 
 export const TYPES = {
-    clock: {name: 'Clock', icon: 'preferences-system-time-symbolic', sizes: ['small', 'medium']},
-    calendar: {name: 'Calendar', icon: 'x-office-calendar-symbolic', sizes: ['small', 'medium', 'large']},
+    clock: {name: 'Clock', icon: 'preferences-system-time-symbolic', sizes: ['small']},
+    calendar: {name: 'Calendar', icon: 'x-office-calendar-symbolic', sizes: ['small']},
     weather: {name: 'Weather', icon: 'weather-few-clouds-symbolic', sizes: ['small', 'medium', 'large']},
     media: {name: 'Now Playing', icon: 'audio-x-generic-symbolic', sizes: ['small', 'medium', 'large']},
-    battery: {name: 'Battery & Devices', icon: 'battery-good-symbolic', sizes: ['small', 'medium']},
+    battery: {name: 'Battery & Devices', icon: 'battery-good-symbolic', sizes: ['small']},
     usage: {name: 'AI Usage', icon: 'utilities-system-monitor-symbolic', sizes: ['small', 'medium', 'large']},
 };
 
@@ -50,61 +50,34 @@ function spacer(box) {
     box.add_child(new St.Widget({y_expand: true}));
 }
 
-function calendar(card, size, daemon) {
-    const compact = size !== 'large';
-    const head = new St.BoxLayout({style_class: 'notchfolk-widget-calendar-head'});
-    card.add_child(head);
-    const date = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-calendar-date'});
-    head.add_child(date);
-    const weekday = text(date, '', 'notchfolk-widget-calendar-weekday');
-    const heading = text(date, '', compact ? 'notchfolk-widget-calendar-day' : 'notchfolk-widget-value');
-    const agenda = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-agenda', x_expand: true});
-    if (size === 'medium') {
-        head.y_expand = true;
-        head.add_child(agenda);
-    } else if (size === 'small') {
-        spacer(card);
-        card.add_child(agenda);
-    }
-    const month = !compact ? new MonthGrid({fill: true}) : null;
-    if (month) {
-        card.add_child(month.weekdays);
-        card.add_child(month.grid);
-        card.add_child(agenda);
-    }
+function calendar(card, daemon) {
+    const weekday = text(card, '', 'notchfolk-widget-calendar-weekday');
+    const heading = text(card, '', 'notchfolk-widget-calendar-day');
+    spacer(card);
+    const agenda = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-agenda-event'});
+    card.add_child(agenda);
+    const title = text(agenda, '', 'notchfolk-widget-agenda-title');
+    const detail = text(agenda, '', 'notchfolk-widget-note');
     let previous;
     const update = () => {
-        const today = startOfDay(new Date());
-        const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-        const now = GLib.DateTime.new_now_local();
-        const key = dayKey(today);
+        const key = dayKey(new Date());
         const events = daemon.state.events;
         if (previous?.key === key && previous.events === events)
             return;
         previous = {key, events};
 
-        weekday.text = now.format(compact ? '%A · %b' : '%Y');
-        heading.text = now.format(compact ? '%-d' : '%B');
-        agenda.destroy_all_children();
+        const now = GLib.DateTime.new_now_local();
+        weekday.text = now.format('%A · %b');
+        heading.text = now.format('%-d');
         const todayEvents = (events ?? []).filter(event => event.date === key)
             .sort((a, b) => (a.start ?? '').localeCompare(b.start ?? ''));
-        const count = size === 'small' ? 1 : size === 'medium' ? 3 : Math.max(1, 7 - month.rows(monthStart));
-        for (const event of todayEvents.slice(0, count)) {
-            const row = new St.BoxLayout({...(size === 'small' ? VERTICAL : {}), style_class: 'notchfolk-widget-agenda-event'});
-            agenda.add_child(row);
-            if (size === 'small') {
-                text(row, event.title || 'Untitled', 'notchfolk-widget-agenda-title');
-                text(row, event.start || 'All day', 'notchfolk-widget-note');
-            } else {
-                text(row, event.start || 'All day', 'notchfolk-widget-note').x_expand = false;
-                text(row, event.title || 'Untitled', 'notchfolk-widget-agenda-title');
-            }
+        const [event] = todayEvents;
+        title.text = event ? event.title || 'Untitled' : events ? 'No events today' : 'Calendar unavailable';
+        detail.visible = Boolean(event);
+        if (event) {
+            const time = event.start || 'All day';
+            detail.text = todayEvents.length > 1 ? `${time} · +${todayEvents.length - 1} more` : time;
         }
-        if (todayEvents.length === 0)
-            text(agenda, events ? 'No events today' : 'Calendar unavailable', 'notchfolk-widget-note');
-        else if (todayEvents.length > count)
-            text(agenda, `+${todayEvents.length - count} more`, 'notchfolk-widget-note');
-        month?.render(monthStart, {today, busy: busyDays(monthStart, () => [], events), rowHeight: 27});
     };
     card.connect('destroy', watchClock(update));
     watchState(card, daemon, 'events', update);
@@ -233,22 +206,25 @@ function media(card, size, daemon, settings) {
     watchState(card, daemon, 'nowPlaying', update);
 }
 
-function battery(card, size, daemon) {
+function battery(card, daemon) {
     const reading = text(card, '', 'notchfolk-widget-value');
     const detail = text(card, '', 'notchfolk-widget-detail');
     const bar = meter(card);
-    const devices = size === 'medium' ? text(card, '', 'notchfolk-widget-detail') : null;
+    spacer(card);
+    const devices = text(card, '', 'notchfolk-widget-note');
     watchState(card, daemon, 'system', system => {
         const battery = system?.battery;
         bar.show(battery?.percent);
         reading.text = Number.isFinite(battery?.percent) ? `${Math.round(battery.percent)}%` : '—';
         detail.text = !Number.isFinite(battery?.percent) ? 'No battery data' :
             battery.charging ? 'Charging' : battery.plugged ? 'Connected to power' : 'System battery';
-        if (devices) {
-            const connected = [...(system?.bluetooth ?? []), ...(system?.devices ?? [])]
-                .filter(device => device.connected !== false && Number.isFinite(device.battery));
-            devices.text = connected.slice(0, 2).map(device => `${device.name} ${Math.round(device.battery)}%`)
-                .join(' · ') || 'No device battery readings';
+        const connected = [...(system?.bluetooth ?? []), ...(system?.devices ?? [])]
+            .filter(device => device.connected !== false && Number.isFinite(device.battery));
+        const [device] = connected;
+        devices.visible = Boolean(device);
+        if (device) {
+            const more = connected.length > 1 ? ` · +${connected.length - 1}` : '';
+            devices.text = `${Math.round(device.battery)}% · ${device.name || 'Device'}${more}`;
         }
     });
 }
@@ -335,10 +311,10 @@ export function buildCard(type, size, {daemon, desktop, settings}) {
     try {
         switch (type) {
         case 'clock': clock(card, desktop); break;
-        case 'calendar': calendar(card, size, daemon); break;
+        case 'calendar': calendar(card, daemon); break;
         case 'weather': weather(card, size, settings); break;
         case 'media': media(card, size, daemon, settings); break;
-        case 'battery': battery(card, size, daemon); break;
+        case 'battery': battery(card, daemon); break;
         case 'usage': usage(card, size, daemon, settings); break;
         }
         return card;
