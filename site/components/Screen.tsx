@@ -9,7 +9,7 @@
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
 import {useNotchfolk, useNotchfolkApi} from './island/store';
-import {Icon} from './island/widgets';
+import {DesktopChrome} from './DesktopChrome';
 
 export type Wallpaper = 'night' | 'dawn' | 'deep' | 'moon';
 
@@ -49,27 +49,10 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
             <span key={name} aria-hidden className={`wallpaper ${name === wallpaper ? 'on' : ''}`}
               style={{backgroundImage: `url(${asset(`/sea/${name}.png`)})`}} />
           ))}
-          <TopBar />
-          <div className="absolute inset-x-0 top-0">{children}</div>
+          <DesktopChrome compactBar={width < 900 || fit.scale < 0.55} />
+          <div className="screen-island pointer-events-none absolute inset-x-0 top-0">{children}</div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function TopBar() {
-  return (
-    <div aria-hidden className="screen-topbar pointer-events-none absolute inset-x-0 top-0 z-[1] flex h-8 items-center justify-between bg-gradient-to-b from-black/45 to-transparent px-4 text-white">
-      <span className="flex items-center gap-1.5">
-        <span className="h-[7px] w-[22px] rounded-full bg-white" />
-        <span className="h-[7px] w-[7px] rounded-full bg-white/50" />
-        <span className="h-[7px] w-[7px] rounded-full bg-white/50" />
-      </span>
-      <span className="flex items-center gap-3">
-        <Icon name="notchfolk-wifi-symbolic" size={15} />
-        <Icon name="notchfolk-speaker-2-symbolic" size={15} />
-        <Icon name="notchfolk-battery-symbolic" size={16} />
-      </span>
     </div>
   );
 }
