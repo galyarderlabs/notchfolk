@@ -268,3 +268,10 @@
 .desktop-spot-wrap { position: relative; }
 .desktop-spot-circles { position: absolute; left: calc(100% + 12px); top: 0; }
 .desktop-popover-search { width: min(520px, 80%); }
+.desktop-popover-search { width: min(640px, 94%); }
+.desktop-spot-circles {
+  position: static; width: 0; overflow: hidden; opacity: 0; flex: none;
+  transition: width .2s ease, opacity .15s ease;
+}
+.desktop-spot-wrap:hover .desktop-spot-circles { width: 244px; opacity: 1; }
+.desktop-spot-main { transition: flex .2s ease; min-width: 0; }
