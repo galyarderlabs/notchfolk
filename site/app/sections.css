@@ -117,7 +117,7 @@
 .desktop-popover-logo { left: 10px; right: auto; }
 .desktop-popover-search {
   left: 50%; right: auto; transform: translateX(-50%); top: 16%;
-  width: min(580px, 92%); padding: 0; border-radius: 28px; color: rgba(36,38,46,.92);
+  width: min(520px, 92%); padding: 0; border-radius: 999px; overflow: hidden; color: rgba(36,38,46,.92);
   background: linear-gradient(180deg, rgba(255,255,255,.74), rgba(240,248,255,.46));
   border: 1px solid rgba(255,255,255,.70); box-shadow: 0 14px 34px rgba(30,40,60,.26);
 }
@@ -168,13 +168,13 @@
 .desktop-dock-item[data-tone="glass"] { --dock-icon: linear-gradient(#ffffff30, #52657750); }
 .desktop-popover-trash { top: auto; bottom: 82px; right: 20%; }
 .desktop-popover.desktop-popover-controls {
-  --cc-row: 44px;
+  --cc-row: 38px;
   --cc-gap: 9px;
-  width: 240px; max-height: calc(100% - 118px); overflow: auto;
+  width: 224px; max-height: calc(100% - 118px); overflow: auto;
   padding: 10px; border-radius: 26px; background: transparent; border: none;
   box-shadow: none; backdrop-filter: none; scrollbar-width: thin; font-size: 12px;
 }
-.desktop-popover-wifi, .desktop-popover-bluetooth, .desktop-popover-battery { width: 240px; font-size: 13px; }
+.desktop-popover-wifi, .desktop-popover-bluetooth, .desktop-popover-battery { width: 224px; font-size: 12px; padding: 8px; }
 .desktop-cc-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: var(--cc-row); gap: var(--cc-gap);

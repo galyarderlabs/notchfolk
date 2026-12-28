@@ -199,10 +199,10 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
         </>}
         {panel === 'search' && <>
           <input type="search" autoFocus aria-label="Spotlight Search" placeholder="Spotlight Search" value={query} onChange={event => setQuery(event.target.value)} />
-          {results.map(app => <button key={app.page} type="button" onClick={() => open(app.page)}>
+          {query.trim() && results.map(app => <button key={app.page} type="button" onClick={() => open(app.page)}>
             {icon(app.icon)} {app.label}
           </button>)}
-          {results.length === 0 && <p>No apps found</p>}
+          {query.trim() && results.length === 0 && <p>No apps found</p>}
         </>}
         {panel === 'wifi' && <>
           <button type="button" aria-pressed={wifi} onClick={() => setWifi(!wifi)}>{icon(wifi ? 'wifi-symbolic' : 'wifi-off-symbolic')} Wi-Fi {wifi ? 'On' : 'Off'}</button>
