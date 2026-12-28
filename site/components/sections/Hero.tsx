@@ -35,7 +35,7 @@ export function Hero() {
         <Headline as="h1" lead="Your day, your agents," dim="one glance up." className="mt-6 text-[clamp(2.7rem,4.9vw,5rem)]" />
         <Reveal delay={420}>
           <p data-quiet className="mt-5 max-w-[34em] text-pretty text-[17px] leading-[1.6] text-soft sm:text-[18px]">
-            Before you leave: weather and the next prayer. While you work: water, calories, vitals and what your AI router is costing you. When an agent needs permission, it asks right here — not in a terminal you buried.
+            One extension, the essential core of a beautiful GNOME: MacTahoe-styled menu bar, dock, widgets, Spotlight and Control Center — and the notch where your day, your body and your agents ask, answer and report.
           </p>
         </Reveal>
         <Reveal delay={560} className="relative z-10 mt-7 flex flex-nowrap items-center justify-center gap-2 sm:gap-3 max-sm:[&_.btn]:px-3.5">

@@ -8,6 +8,7 @@ const Code = ({children}: {children: ReactNode}) => (
 );
 
 const QUESTIONS: {q: string; a: ReactNode}[] = [
+  {q: 'Is it just a notch?', a: <>No — it is a setup in one extension: the essential core of GNOME, styled like a Mac. Menu bar with global menus, glass dock, desktop widgets, Spotlight, bubble Control Center, and the MacTahoe theme, icons and cursor bundled and restorable. The notch is where it all reports.</>},
   {q: 'How do agents ask permission?', a: <>When Claude Code, Codex or a friend wants to run something, the exact command appears in the notch with its risks, and nothing runs until you allow it. Outside agents reach Notchfolk only through its optional MCP server, under scoped keys you issue and can revoke — read-only for a calendar agent, write for the one you trust with reminders.</>},
   {q: 'Which AI does the assistant use?', a: <>The one you already pay for: Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode, Mistral Vibe, Antigravity, or an OpenAI-compatible endpoint, on your own sign-in. Automatic picks the first signed in; one installed later is found by itself. Speech is recognised on your computer with local Whisper, or through your own router, in English or Indonesian.</>},
   {q: 'Will the assistant change things without asking?', a: <>No. The AI only answers. Anything that changes your computer is a command you see in full, with what to know about it (your password, a script from the web, removing files), and it runs only when you press Run. Hidden folders like <Code>.ssh</Code> are never read.</>},
