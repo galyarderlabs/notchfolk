@@ -259,7 +259,7 @@
         <choice value="dark"/>
         <choice value="light"/>
       </choices>
-      <default>'light'</default>
+      <default>'dark'</default>
       <summary>Whether the top bar is black or white at its opacity</summary>
       <description>Dark means a black bar with white text. Light means a white bar with dark text from 35% opacity upward and wallpaper-dependent text below it. The island keeps its own look; overview and black-beside-window exceptions still apply.</description>
     </key>
@@ -326,7 +326,7 @@
       <description>With a see-through or grey top bar: while an app's window reaches the bar (maximized, tiled to the top or moved up there), the bar turns black, so the wallpaper doesn't show above it. The island stays where it is.</description>
     </key>
     <key name="top-bar-dark-text" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Dark top bar text on a light wallpaper</summary>
       <description>With a see-through top bar, turn its text and one-colour icons dark while the wallpaper behind them is light. Brightness is read from the local wallpaper picture when it changes, never from the screen. Not in the overview, and restored when Notchfolk is disabled.</description>
     </key>

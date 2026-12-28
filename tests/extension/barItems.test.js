@@ -28,7 +28,7 @@ test('fresh installs show the branded top bar and keep one clock', () => {
     assert.match(key('top-bar-logo-preset'), /<default>'notchfolk'<\/default>/);
     assert.match(key('top-bar-tone'), /<choice value="dark"\/>/);
     assert.match(key('top-bar-tone'), /<choice value="light"\/>/);
-    assert.match(key('top-bar-tone'), /<default>'light'<\/default>/);
+    assert.match(key('top-bar-tone'), /<default>'dark'<\/default>/);
 });
 
 test('every new setting has one reviewed row and the item switches follow their master', () => {

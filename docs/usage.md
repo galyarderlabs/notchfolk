@@ -366,6 +366,8 @@ placement controls are hidden. System indicators and the clock stay after the di
 **Bar & Dock → Dock → Show dock** controls the dock. Open **Dock settings**
 or **Control Center settings** for their options inside Notchfolk Settings.
 The **Logo Menu** and **Top Bar Items** groups are on the same page.
+The glass panel starts with white text. To use dark text over a bright
+wallpaper, enable **Top Bar Colour → Dark text on a light wallpaper**.
 
 If you already have GlideDock version 3 or macOS Control Center version 10,
 **Import…** copies your settings and any Control Center icon files to
