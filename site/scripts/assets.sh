@@ -15,6 +15,7 @@ while read -r icon source; do
   cp -L "$TAHOE/$source.svg" "$SITE/public/dock/$icon.svg"
 done <<'DOCK'
 files apps/scalable/org.gnome.Nautilus
+apps apps/scalable/view-app-grid
 terminal apps/scalable/org.gnome.Console
 music apps/scalable/org.gnome.Music
 calendar apps/scalable/org.gnome.Calendar

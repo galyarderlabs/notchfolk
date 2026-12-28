@@ -191,12 +191,12 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness,
         </button>
       </div>}
       <div className="screen-dock" role="group" aria-label="Notchfolk Dock">
-        <button type="button" className="desktop-dock-item" data-tone="graphite" aria-label="App Grid" title="App Grid"
-          aria-expanded={panel === 'search'} onClick={event => toggle('search', event.currentTarget)}>
-          {icon('apps-fill', 23)}
-        </button>
         <button type="button" className="desktop-dock-item desktop-dock-item-themed" aria-label="Files" title="Files"
           onClick={() => open('shelf')}>{dockArt('files')}</button>
+        <button type="button" className="desktop-dock-item desktop-dock-item-themed" aria-label="App Grid" title="App Grid"
+          aria-expanded={panel === 'search'} onClick={event => toggle('search', event.currentTarget)}>
+          {dockArt('apps')}
+        </button>
         {LAUNCHERS.map(app => {
           const artwork = DOCK_ART[app.page];
           return (
