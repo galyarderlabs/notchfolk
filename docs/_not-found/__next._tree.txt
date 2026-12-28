@@ -1,5 +1,5 @@
 :HL["/notchfolk/_next/static/chunks/2ynwpkwxoud3_.css","style"]
-:HL["/notchfolk/_next/static/chunks/43ktsr0wy71bo.css","style"]
+:HL["/notchfolk/_next/static/chunks/2hdrsdynn-28e.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"7MKDxIdQ0TbNdb8UXPO8Y","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"DCUjJa8OzNHTQWL5fN6aU","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

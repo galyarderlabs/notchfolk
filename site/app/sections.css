@@ -329,5 +329,4 @@
 .desktop-widget-title { font-size: 11px !important; }
 .desktop-clock-face { width: 92px; height: 92px; border: none; }
 @media (max-width: 639px) {
-  .desktop-widgets { display: none; }
 }
