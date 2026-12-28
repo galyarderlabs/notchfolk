@@ -52,7 +52,6 @@
   padding-inline: 10px; background: #28374060;
   backdrop-filter: blur(16px) saturate(1.2); font-size: 13px; font-weight: 600;
 }
-.screen-framed.screen-open .screen-island { top: 32px; }
 .desktop-bar-group, .desktop-bar-indicators { display: flex; align-items: center; gap: 4px; }
 .desktop-bar-indicators { padding-inline: 4px; gap: 10px; }
 .desktop-bar-action {
@@ -132,7 +131,6 @@
 @media (max-width: 639px) {
   .screen-framed .desktop-dock-extra { display: none; }
   .screen-framed .screen-topbar { height: 46px; font-size: 24px; }
-  .screen-framed.screen-open .screen-island { top: 46px; }
   .screen-framed .desktop-bar-action { min-width: 54px; height: 44px; padding-inline: 6px; }
   .screen-framed .desktop-bar-action > :is(span, img):not(.desktop-bar-date) { scale: 1.45; }
   .screen-framed .desktop-dock-item { width: 60px; height: 60px; border-radius: 15px; }
