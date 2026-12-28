@@ -129,18 +129,21 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
         </div>
       </div>
       <div className="desktop-widgets" aria-label="Desktop widgets">
-        <button type="button" className="desktop-widget" onClick={() => open('calendar')}>
+        <button type="button" className="desktop-widget desktop-widget-calendar" onClick={() => open('calendar')}>
           <small>{now.toLocaleDateString('en-US', {weekday: 'long'}).toUpperCase()}</small>
           <strong>{now.getDate()}</strong>
           <span>{now.toLocaleDateString('en-US', {month: 'long'})}</span>
         </button>
-        <button type="button" className="desktop-widget" onClick={() => open('weather')}>
+        <button type="button" className="desktop-widget desktop-widget-weather" onClick={() => open('weather')}>
           <small>BOGOR</small><strong>29°</strong><span>Partly cloudy</span>
         </button>
         <div className="desktop-widget desktop-widget-clock" aria-label="Clock">
-          <strong>{clock(now)}</strong><span>{now.toLocaleDateString('en-US', {weekday: 'short', day: 'numeric', month: 'short'})}</span>
+          <span className="desktop-clock-face" aria-hidden>
+            <i className="desktop-clock-hour" style={{transform: `rotate(${(now.getHours() % 12) * 30 + now.getMinutes() / 2}deg)`}} />
+            <i className="desktop-clock-minute" style={{transform: `rotate(${now.getMinutes() * 6}deg)`}} />
+          </span>
         </div>
-        <button type="button" className="desktop-widget" onClick={() => open('vitals')}>
+        <button type="button" className="desktop-widget desktop-widget-battery" onClick={() => open('vitals')}>
           <small>BATTERY</small><strong>79%</strong><span>Discharging</span>
         </button>
       </div>
