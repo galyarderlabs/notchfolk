@@ -163,14 +163,22 @@ test('an imported Control Center profile keeps its own settings during the prese
         mkdirSync(join(data, 'notchfolk', 'desktop-profiles', 'macos-control-center', 'schemas'), {recursive: true});
         writeFileSync(join(data, 'notchfolk', 'desktop-profiles', 'macos-control-center', 'schemas', 'gschemas.compiled'), 'imported');
         env.NOTCHFOLK_DEST = dest;
-        const script = `
-            set -euo pipefail
-            source ${JSON.stringify(applyPath)}
-            DATA=${JSON.stringify(data)}
-            DEST=${JSON.stringify(dest)}
-            apply_appearance_preset
-        `;
-        const result = spawnSync('bash', ['-c', script], {encoding: 'utf8', env});
+        const runner = join(dir, 'run-apply-appearance-preset.sh');
+        writeFileSync(runner, `#!/usr/bin/env bash
+set -euo pipefail
+source "$APPLY_PATH"
+apply_appearance_preset
+`);
+        chmodSync(runner, 0o755);
+        const result = spawnSync('bash', [runner], {
+            encoding: 'utf8',
+            env: {
+                ...env,
+                APPLY_PATH: applyPath,
+                DATA: data,
+                DEST: dest,
+            },
+        });
         assert.equal(result.status, 0, result.stderr);
         const commands = readFileSync(log, 'utf8');
         assert.match(commands, /org.gnome.desktop.interface/);
