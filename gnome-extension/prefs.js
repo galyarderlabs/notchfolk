@@ -1534,7 +1534,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
             'Let windows use the full display and open GNOME Quick Settings from the island'));
         bar.add(switchRow(settings, 'top-bar-items', 'Notchfolk items',
-            'Add Logo Menu, the focused app, and Assistant sparkle'));
+            'Show Logo Menu, Global Menu, the focused app, and Assistant sparkle'));
         page.add(bar);
         const items = new Adw.PreferencesGroup({title: 'Top Bar Items',
             description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
@@ -1545,6 +1545,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             settings.bind('desktop-control-center', row, 'visible', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         const rows = [
             switchRow(settings, 'top-bar-menu', 'Logo Menu', 'System shortcuts and session actions'),
+            switchRow(settings, 'top-bar-global-menu', 'Global Menu', 'Desktop and application menus on GNOME 48 or newer'),
             switchRow(settings, 'top-bar-app', 'Focused app', 'App name and icon with its windows, Close Window, and Quit'),
             windowMenu,
             workspaceDots,

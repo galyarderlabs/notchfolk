@@ -117,6 +117,7 @@ export const PREVIEWS = {
         'top-bar-tone',
         'top-bar-items',
         'top-bar-menu',
+        'top-bar-global-menu',
         'top-bar-logo-custom',
         'top-bar-logo-path',
         'top-bar-logo-preset',

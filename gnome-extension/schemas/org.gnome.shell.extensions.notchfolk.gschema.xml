@@ -273,6 +273,11 @@
       <summary>Logo Menu in the top bar</summary>
       <description>System shortcuts and session actions.</description>
     </key>
+    <key name="top-bar-global-menu" type="b">
+      <default>true</default>
+      <summary>Global Menu in the top bar</summary>
+      <description>Show desktop and application menus on GNOME 48 or newer when the standalone Global Menu extension is inactive.</description>
+    </key>
     <key name="top-bar-logo-custom" type="b">
       <default>false</default>
       <summary>Use a custom image for Logo Menu</summary>

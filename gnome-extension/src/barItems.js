@@ -10,6 +10,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {PACKAGE_VERSION} from 'resource:///org/gnome/shell/misc/config.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
@@ -34,13 +35,14 @@ const LEFT_KEEP = ['menu', 'workspaces', 'appName', 'window'];
 const GNOME_ROLES = ['quickSettings', 'screenRecording', 'screenSharing', 'keyboard', 'a11y', 'dwellClick', 'dateMenu',
     'activities'];
 const KEYS = ['top-bar-items', 'top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces',
-    'top-bar-assistant', 'standalone-island', 'desktop-control-center'];
+    'top-bar-assistant', 'top-bar-global-menu', 'standalone-island', 'desktop-control-center'];
 const LOGO_KEYS = ['top-bar-logo-custom', 'top-bar-logo-path', 'top-bar-logo-preset', 'top-bar-logo-size'];
 const PRIMARY_BUTTON = 1;
 const LOGO_MENU_UUID = 'logomenu@aryan_k';
 const CONTROL_CENTER_UUID = 'macos-control-center@keyunge.dev';
 const GLOBAL_MENU_UUID = 'global-menu@unmade.space';
 const EXTENSION_ACTIVE = 1;
+export const HAS_BUNDLED_GLOBAL_MENU = parseInt(PACKAGE_VERSION, 10) >= 48;
 
 const DesktopMenuButton = GObject.registerClass(class DesktopMenuButton extends PanelMenu.Button {
     vfunc_event(event) {
@@ -91,6 +93,15 @@ export class BarItems extends Signals.EventEmitter {
         this._skins = [];
         this._watch = [];
         this._laters = {};
+        this._themeContext = St.ThemeContext.get_for_stage(global.stage);
+        this._themeSignal = this._themeContext.connect('changed', () => {
+            const theme = this._themeContext.get_theme();
+            if (this._globalMenu && theme !== this._globalMenuTheme) {
+                this._globalMenuTheme.unload_stylesheet(this._globalMenuStylesheet);
+                this._globalMenuTheme = theme;
+                theme.load_stylesheet(this._globalMenuStylesheet);
+            }
+        });
         /** Other extensions' items Notchfolk keeps behind "+n" now. */
         this._tucked = new Set();
         this._page = 0;
@@ -131,9 +142,57 @@ export class BarItems extends Signals.EventEmitter {
         return this._settings.get_boolean(`top-bar-${name}`);
     }
 
+    get _globalMenuWanted() {
+        return !this._destroyed && HAS_BUNDLED_GLOBAL_MENU && this._wanted && this._on('global-menu') &&
+            Main.extensionManager.lookup(GLOBAL_MENU_UUID)?.state !== EXTENSION_ACTIVE;
+    }
+
+    async _syncGlobalMenu() {
+        if (!this._globalMenuWanted) {
+            this._stopGlobalMenu();
+            return;
+        }
+        if (this._globalMenu || this._globalMenuLoading)
+            return;
+        this._globalMenuLoading = true;
+        try {
+            const {default: GlobalMenu} = await import('../desktop/global-menu/extension.js');
+            if (!this._globalMenuWanted)
+                return;
+            const extension = this._controller._extension;
+            const dir = extension.dir.resolve_relative_path('desktop/global-menu');
+            const settings = extension.getSettings('org.gnome.shell.extensions.notchfolk.global-menu');
+            this._globalMenuStylesheet = dir.get_child('stylesheet.css');
+            this._globalMenuTheme = this._themeContext.get_theme();
+            this._globalMenuTheme.load_stylesheet(this._globalMenuStylesheet);
+            this._globalMenu = new GlobalMenu(dir, settings);
+            this._globalMenu.enable();
+            this._sync();
+        } catch (error) {
+            this._stopGlobalMenu();
+            console.error('Notchfolk: could not start Global Menu', error);
+        } finally {
+            this._globalMenuLoading = false;
+        }
+    }
+
+    _stopGlobalMenu() {
+        const menu = this._globalMenu;
+        this._globalMenu = null;
+        try {
+            menu?.disable();
+        } catch (error) {
+            console.error('Notchfolk: could not stop Global Menu', error);
+        } finally {
+            this._globalMenuTheme?.unload_stylesheet(this._globalMenuStylesheet);
+            this._globalMenuTheme = this._globalMenuStylesheet = null;
+        }
+    }
+
     /** Builds, rebuilds or removes the items as Settings and the bar are. */
     _sync() {
         this._clear();
+        this._syncGlobalMenu();
         if (!this._wanted) {
             this.emit('changed');
             return;
@@ -148,7 +207,7 @@ export class BarItems extends Signals.EventEmitter {
         if (left.includes('menu') && Main.extensionManager.lookup(LOGO_MENU_UUID)?.state !== EXTENSION_ACTIVE)
             this._add('menu', this._buildMenu(), 'left');
         if (this._on('app')) {
-            if (Main.extensionManager.lookup(GLOBAL_MENU_UUID)?.state !== EXTENSION_ACTIVE) {
+            if (!this._globalMenu && Main.extensionManager.lookup(GLOBAL_MENU_UUID)?.state !== EXTENSION_ACTIVE) {
                 const name = new St.Label({style_class: 'notchfolk-bar-app-name', y_align: Clutter.ActorAlign.CENTER});
                 const label = barButton('Focused application name', name, {plain: true});
                 label.reactive = label.can_focus = false;
@@ -670,6 +729,9 @@ export class BarItems extends Signals.EventEmitter {
     }
 
     destroy() {
+        this._destroyed = true;
+        this._themeContext.disconnect(this._themeSignal);
+        this._stopGlobalMenu();
         this.disconnectAll();
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
         this._topBar.disconnect(this._moved);

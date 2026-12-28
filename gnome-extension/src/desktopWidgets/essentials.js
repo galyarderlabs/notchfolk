@@ -8,7 +8,6 @@ import PangoCairo from 'gi://PangoCairo';
 import St from 'gi://St';
 
 import {VERTICAL} from '../compat.js';
-import {dayKey} from '../calendarRules.js';
 import {duration} from '../format.js';
 import {leftOf, timerColor} from '../timerRules.js';
 import {metricFresh} from '../vitalsConfig.js';
