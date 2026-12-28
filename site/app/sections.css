@@ -63,6 +63,9 @@
 .desktop-app-menus .desktop-bar-action { padding-inline: 7px; }
 .desktop-focused-app > span { filter: drop-shadow(0 1px 2px #000b); }
 .desktop-bar-divider { height: 14px; width: 1px; background: #ffffff43; margin-inline: 3px; }
+.desktop-workspace-dots { display: flex; align-items: center; gap: 5px; padding-inline: 6px; }
+.desktop-workspace-dots button { width: 6px; height: 6px; border-radius: 999px; background: #ffffff66; padding: 0; }
+.desktop-workspace-dots button.on { width: 16px; background: #fff; }
 .desktop-bar-clock { padding-inline: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .desktop-chrome-compact .desktop-bar-date,
 .desktop-chrome-compact .desktop-app-menus,

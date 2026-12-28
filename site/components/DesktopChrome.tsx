@@ -43,6 +43,7 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
   const [query, setQuery] = useState('');
   const [wifi, setWifi] = useState(true);
   const [bluetooth, setBluetooth] = useState(false);
+  const [workspace, setWorkspace] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
   const tight = compactBar || (!reserveBar && (presentation === 'expanded' || presentation === 'voice'));
   const focused = presentation === 'expanded' || tab !== 'home' ? LAUNCHERS.find(app => app.page === tab) : undefined;
@@ -85,6 +86,12 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
             <img src={asset('/logo.png')} width={22} height={22} alt="" />
           </button>
           <span className="desktop-app-name">{focused?.label ?? (presentation === 'expanded' && tab === 'shelf' ? 'Downloads' : 'Desktop')}</span>
+          <button type="button" className="desktop-bar-action" aria-expanded={panel === 'window'}
+            onClick={event => toggle('window', event.currentTarget)}>Window</button>
+          <span className="desktop-workspace-dots" role="group" aria-label="Workspaces">
+            {[0, 1, 2].map(i => <button key={i} type="button" aria-label={`Workspace ${i + 1}`}
+              className={i === workspace ? 'on' : ''} onClick={() => setWorkspace(i)} />)}
+          </span>
         </div>
         <div className="desktop-bar-group">
           {focused && <button type="button" className="desktop-bar-action desktop-focused-app" aria-label={`Focused app: ${focused.label}`}
@@ -172,21 +179,11 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
           <button type="button" onClick={() => open('music')}>{icon('music')} Music</button>
         </>}
         {panel === 'window' && <>
-          <button type="button" onClick={() => {
-            open(tab);
-            api.getState().set({locked: !locked});
-          }}>{icon('pin')} {locked ? 'Unpin notch' : 'Pin notch open'}</button>
-          <button type="button" onClick={() => {
-            setPanel(null);
-            const demo = api.getState();
-            demo.set({locked: false});
-            if (demo.presentation === 'voice')
-              demo.closeVoice();
-            else
-              demo.close();
-          }}>
-            {icon('close-symbolic')} Close notch
-          </button>
+          <button type="button" onClick={() => setPanel(null)}>Minimize</button>
+          <button type="button" onClick={() => setPanel(null)}>Maximize</button>
+          <button type="button" onClick={() => setPanel(null)}>Tile Left</button>
+          <button type="button" onClick={() => setPanel(null)}>Tile Right</button>
+          <button type="button" onClick={() => { setPanel(null); api.getState().close(); }}>Close</button>
         </>}
         {panel === 'system' && <>
           <button type="button" onClick={() => setPanel('controls')}>{icon('settings')} Control Center</button>
