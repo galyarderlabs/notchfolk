@@ -39,7 +39,7 @@ export function Demo() {
   };
   return (
     <section id="demo" className="wrap">
-      <Reveal><Screen wallpaper="dawn" framed narrowHeight={860}><Island areaHeight={580} /></Screen></Reveal>
+      <Reveal><Screen wallpaper="coast" framed narrowHeight={860}><Island areaHeight={580} /></Screen></Reveal>
       <Reveal className="mt-7 flex flex-col items-center gap-5 text-center">
         <p data-quiet className="max-w-[19rem] text-[15px] text-soft sm:max-w-none">
           <span className="font-semibold text-foam">Try the top bar, dock, and island with demo data.</span>{' '}

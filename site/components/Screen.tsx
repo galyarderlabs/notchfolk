@@ -11,9 +11,9 @@ import {asset} from '@/lib/asset';
 import {useNotchfolk, useNotchfolkApi} from './island/store';
 import {DesktopChrome} from './DesktopChrome';
 
-export type Wallpaper = 'night' | 'dawn' | 'deep' | 'moon';
+export type Wallpaper = 'night' | 'dawn' | 'deep' | 'moon' | 'coast';
 
-const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon'];
+const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon', 'coast'];
 
 const NARROW_BELOW = 640;
 
@@ -48,7 +48,7 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
           {/* Every wallpaper stays loaded, so changing one is a dissolve and never a flash. */}
           {WALLPAPERS.map(name => (
             <span key={name} aria-hidden className={`wallpaper ${name === wallpaper ? 'on' : ''}`}
-              style={{backgroundImage: `url(${asset(`/sea/${name}.png`)})`, filter: `brightness(${brightness / 85})`}} />
+              style={{backgroundImage: `url(${asset(`/sea/${name}.${name === 'coast' ? 'jpg' : 'png'}`)})`, filter: `brightness(${brightness / 85})`}} />
           ))}
           <DesktopChrome compactBar={width < 900 || fit.scale < 0.55} reserveBar={framed} brightness={brightness} onBrightness={setBrightness} />
           <div className="screen-island pointer-events-none absolute inset-x-0 top-0">{children}</div>
