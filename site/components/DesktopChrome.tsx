@@ -86,12 +86,14 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness}
             <img src={asset('/logo.png')} width={22} height={22} alt="" />
           </button>
           <span className="desktop-app-name">{focused?.label ?? (presentation === 'expanded' && tab === 'shelf' ? 'Downloads' : 'Desktop')}</span>
-          <button type="button" className="desktop-bar-action" aria-expanded={panel === 'window'}
-            onClick={event => toggle('window', event.currentTarget)}>Window</button>
-          <span className="desktop-workspace-dots" role="group" aria-label="Workspaces">
-            {[0, 1, 2].map(i => <button key={i} type="button" aria-label={`Workspace ${i + 1}`}
-              className={i === workspace ? 'on' : ''} onClick={() => setWorkspace(i)} />)}
-          </span>
+          <div className="desktop-app-menus" role="group" aria-label="Desktop menus">
+            {DESKTOP_MENUS.map(menu => (
+              <button key={menu} type="button" className="desktop-bar-action"
+                aria-expanded={panel === menu} onClick={event => toggle(menu, event.currentTarget)}>
+                {MENU_LABELS[menu]}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="desktop-bar-group">
           {focused && <button type="button" className="desktop-bar-action desktop-focused-app" aria-label={`Focused app: ${focused.label}`}
