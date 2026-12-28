@@ -118,3 +118,8 @@ test('fan is requested only by the visible full page, never by Home or the close
     assert.deepEqual(requiredMetrics({closed: 'cpu', fan: true}), ['cpu']);
     assert.deepEqual(requiredMetrics({closed: 'temperature', fan: true}), ['temperature']);
 });
+
+test('a desktop vitals card requests CPU, memory and disk alongside existing consumers', () => {
+    assert.deepEqual(requiredMetrics({desktop: true}), ['cpu', 'memory', 'disk']);
+    assert.deepEqual(requiredMetrics({desktop: true, home: 'bars'}), ['cpu', 'memory', 'temperature', 'disk']);
+});

@@ -7,8 +7,8 @@ export const LEGACY_METRICS = [
 export const METRICS = [...LEGACY_METRICS, 'fan'];
 const MORE = ['disk', 'swap', 'load', 'processes', 'cpu_frequency', 'uptime'];
 
-export function requiredMetrics({page = false, home = null, closed = 'none', flags = {}, fan = false} = {}) {
-    const wanted = new Set();
+export function requiredMetrics({page = false, home = null, closed = 'none', flags = {}, fan = false, desktop = false} = {}) {
+    const wanted = new Set(desktop ? ['cpu', 'memory', 'disk'] : []);
     if (page) {
         for (const name of MORE)
             wanted.add(name);

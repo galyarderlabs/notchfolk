@@ -1,21 +1,23 @@
 # Desktop Widgets — plan
 
-**Proposed for v1.11.0 · Planning only · [Implementation checklist](desktop-widgets-tasks.md)**
+**Release target pending · [Implementation checklist](desktop-widgets-tasks.md)**
 
-Let users glance at the time, calendar, playback, batteries and AI usage on
+Let users glance at the calendar, weather, playback and AI usage on
 the GNOME desktop without opening the island. Take visual cues from macOS
 Tahoe's translucent cards while respecting GNOME's scale, input and accessibility
-settings. Ship inside the existing extension, off by default.
+settings. Desktop Widgets starts on with Calendar, Weather, Clock and
+Battery & Devices in a two-by-two grid at the upper left of the primary display.
 
 ## First use
 
-1. Enable Desktop Widgets in Preferences. Open **Edit Widgets** from the
-   desktop menu or a configurable shortcut. The empty layout offers **Add Widget**.
-2. Pick a gallery preview and size. The editor highlights the first free spot
-   on the active monitor. A full grid offers a smaller size or another monitor.
-3. Drag or use arrow keys to move a card. Show its proposed footprint before
-   dropping. An invalid drop restores the last valid position. Resizing follows
-   the same rule. Removing a card affects the draft only.
+1. Open **Edit Desktop Widgets** from the desktop menu or the shortcut.
+   The gallery also opens with an empty layout.
+2. Search the gallery at the bottom of the display or pick a category. Each
+   preview uses the widget’s desktop rendering with sample data. Drag onto the
+   wallpaper, or click a preview to use the first free cell.
+3. Drag existing cards or move them with arrow keys. The gallery steps aside
+   while dragging and an outline shows where the card fits. Cancelling a drag
+   preserves the last valid position. Resizing and removal affect the draft.
 4. **Done** saves the draft and locks positions. **Escape** discards it and
    restores focus. Outside edit mode, playback controls still work and empty
    desktop space retains GNOME's normal clicks and gestures.
@@ -30,13 +32,13 @@ radius. Let GNOME apply display scaling once.
 
 | Size | Cells | Logical pixels | Example |
 | --- | --- | --- | --- |
-| Small | 1 × 1 | 160 × 160 | Local time and date |
+| Small | 1 × 1 | 160 × 160 | Date and today’s agenda |
 | Medium | 2 × 1 | 336 × 160 | Artwork, track and controls |
-| Large | 2 × 2 | 336 × 336 | Full month with today highlighted |
+| Large | 2 × 2 | 336 × 336 | Artwork and playback controls |
 
-Use wallpaper tint, a subtle border and shadow, with full-color and monochrome
-styles. Adapt to light and dark themes. Start with a solid high-contrast surface
-and add optional wallpaper-only blur after profiling. Honor reduced motion for
+Use translucent surfaces with a subtle border and shadow, full-color and
+monochrome styles, and light, dark and high-contrast palettes. Evaluate wallpaper
+tint and optional wallpaper-only blur after profiling. Honor reduced motion for
 placement and removal. Dimming when an app has focus is optional and must keep
 labels legible.
 
@@ -82,17 +84,24 @@ Reuse data and rules while giving each card its own actors.
 
 | Provider | Sizes | Starting point | Required behavior |
 | --- | --- | --- | --- |
-| Clock | S, M | `wallClock.js`, `clockRules.js` | Follow GNOME time format, timezone and resume. |
-| Calendar | S, M, L | `calendarRules.js`, `monthGrid.js` | Show date or month, respect locale and first weekday. |
+| Calendar | S | `calendarRules.js`, daemon state | Show the date and first event of the day. |
+| Weather | S, M, L | `weather.js` shared watcher | Show the configured location and conditions, with forecast on wider cards. |
 | Now Playing | S, M, L | `playback.js`, `pages/media.js` | Follow the island's player, show idle state and enable only supported controls. |
-| Battery & Devices | S, M | `batteryRules.js`, daemon state | Identify charging and disconnected devices. Distinguish missing data from 0%. |
 | AI Usage | S, M, L | `pages/usage.js`, daemon state | Label percent used, plan and reset when available. Never infer a plan or quota. |
+| Clock | S | Local time | Analog face following GNOME’s clock. |
+| Battery & Devices | S, M | Daemon system state | Main battery or first device, with more devices on Medium. |
+| Photos | S | User-selected local source | Show one picture or rotate through a folder. |
+| Notes | S, M, L | Local widget setting | One editable note shared by Notes cards. |
+| Reminders | S, M, L | Daemon reminders and tasks | Upcoming and incomplete items. |
+| Focus Timer | S, M | Daemon timer | Current phase and time remaining. |
+| System Vitals | S, M | Daemon vitals | CPU, memory and disk usage. |
+| Water and Calories | S | Daemon daily logs | Today’s total and configured goal. |
+| Prayer Times | S, M | Daemon prayer schedule | Next prayer for the configured location. |
 
 ## Delivery boundary
 
-The first milestone ends with the five providers, editor, persistence and
+The first milestone includes this catalog, the editor, saved layouts and
 compatibility checks in the [task list](desktop-widgets-tasks.md). The proposed
-version depends on the prototype results. Weather, system monitoring, focus,
-notifications, quick controls, GitHub activity, notes, per-workspace layouts,
+version depends on the prototype results. Notifications, quick controls, GitHub activity, per-workspace layouts,
 MCP and third-party providers are follow-ups with separate privacy and
 permission decisions.

@@ -3127,3 +3127,230 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 #notchfolkIsland.notchfolk-crystal .notchfolk-cal-month-name { color: #ff7369; }
+
+/* Desktop Widgets use their own geometry and type scale. */
+.notchfolk-desktop-widget {
+  padding: 14px;
+  border-radius: 24px;
+  color: #19323d;
+  background-color: #e8f2ef;
+  border: 1px solid rgba(255,255,255,0.77);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.48), 0 6px 18px rgba(14,27,43,0.25);
+}
+.notchfolk-widget-content { spacing: 5px; }
+.notchfolk-widget-open:focus { box-shadow: inset 0 0 0 2px #6da7f3; }
+.notchfolk-widget-open-cover { border-radius: 12px; }
+.notchfolk-widget-open-track { border-radius: 5px; }
+.notchfolk-widget-open-track:hover { background-color: rgba(255,255,255,0.12); }
+.notchfolk-desktop-widget.media,
+.notchfolk-desktop-widget.weather,
+.notchfolk-desktop-widget.usage {
+  background-gradient-direction: vertical;
+}
+.notchfolk-desktop-widget.calendar { margin: 0; color: #342725; background-color: #fff5e8; }
+.notchfolk-desktop-widget.weather {
+  color: #fff8ed;
+  background-gradient-start: #174658;
+  background-gradient-end: #297d87;
+  border-color: rgba(193,243,232,0.58);
+}
+.notchfolk-desktop-widget.weather.night {
+  background-gradient-start: #18243e;
+  background-gradient-end: #37607c;
+}
+.notchfolk-desktop-widget.media {
+  color: #fff4f0;
+  background-gradient-start: #654353;
+  background-gradient-end: #302633;
+  border-color: rgba(255,235,232,0.43);
+}
+.notchfolk-desktop-widget.usage {
+  color: #f1f4ff;
+  background-gradient-start: #303751;
+  background-gradient-end: #181c2c;
+  border-color: rgba(212,221,255,0.42);
+}
+.notchfolk-desktop-widget.clock,
+.notchfolk-desktop-widget.battery,
+.notchfolk-desktop-widget.focus,
+.notchfolk-desktop-widget.vitals,
+.notchfolk-desktop-widget.water,
+.notchfolk-desktop-widget.calories,
+.notchfolk-desktop-widget.prayer {
+  color: #f1f6ff;
+  background-gradient-direction: vertical;
+  background-gradient-start: #334461;
+  background-gradient-end: #19253f;
+}
+.notchfolk-desktop-widget.clock { padding: 10px; }
+.notchfolk-desktop-widget.battery { background-gradient-start: #304d44; background-gradient-end: #142d29; }
+.notchfolk-desktop-widget.focus { background-gradient-start: #605044; background-gradient-end: #322723; }
+.notchfolk-desktop-widget.water { background-gradient-start: #234b62; background-gradient-end: #182a42; }
+.notchfolk-desktop-widget.calories { background-gradient-start: #584453; background-gradient-end: #342737; }
+.notchfolk-desktop-widget.prayer { background-gradient-start: #443a5b; background-gradient-end: #272238; }
+.notchfolk-desktop-widget.notes { color: #392d1e; background-color: #fff0b6; }
+.notchfolk-desktop-widget.reminders { color: #283748; background-color: #e6edf7; }
+.notchfolk-desktop-widget.dark.notes { color: #fff1c5; background-color: #504326; }
+.notchfolk-desktop-widget.dark.reminders { color: #edf5ff; background-color: #2c3b51; }
+.notchfolk-widget-clock-face { min-height: 104px; }
+.notchfolk-widget-essential-row { spacing: 10px; }
+.notchfolk-widget-essential-reading { spacing: 0; }
+.notchfolk-widget-essential-value { font-size: 27px; font-weight: 700; }
+.notchfolk-widget-essential-icon { icon-size: 23px; }
+.notchfolk-widget-essential-percent { font-weight: 700; font-size: 14px; }
+.notchfolk-widget-goal-value { font-size: 17px; font-weight: 700; }
+.notchfolk-widget-note-body { font-size: 14px; padding-top: 3px; }
+.notchfolk-widget-reminders-list { spacing: 5px; }
+.notchfolk-widget-reminder-row { spacing: 4px; }
+.notchfolk-widget-reminder-time { font-size: 11px; }
+.notchfolk-widget-battery-value { font-size: 32px; }
+.notchfolk-widget-vitals-row { spacing: 6px; padding-top: 4px; border-top: 1px solid rgba(210,227,250,0.18); }
+.notchfolk-desktop-widget.dark.calendar { color: #fff0de; background-color: #3b2e2e; }
+.notchfolk-desktop-widget.monochrome {
+  color: #24252b;
+  background-gradient-direction: none;
+  background-color: #e8e8ec;
+}
+.notchfolk-desktop-widget.dark.monochrome { color: #f5f5f7; background-color: #292b30; }
+.notchfolk-widget-kicker { font-size: 12px; font-weight: 700; }
+.notchfolk-widget-title { font-size: 15px; font-weight: 700; }
+.notchfolk-widget-detail { font-size: 13px; }
+.notchfolk-widget-note { font-size: 12px; }
+.notchfolk-widget-calendar-weekday { font-size: 13px; font-weight: 700; color: #a43e29; }
+.notchfolk-desktop-widget.dark .notchfolk-widget-calendar-weekday { color: #ffc292; }
+.notchfolk-widget-calendar-day { font-weight: 700; font-size: 48px; }
+.notchfolk-widget-agenda-event {
+  spacing: 2px;
+  padding-left: 6px;
+  border-left: 2px solid #b4583a;
+}
+.notchfolk-widget-agenda-title { font-size: 12px; font-weight: 700; }
+.notchfolk-widget-weather-place { font-size: 14px; font-weight: 700; }
+.notchfolk-widget-weather-temperature { font-size: 39px; font-weight: 500; }
+.notchfolk-desktop-widget.medium .notchfolk-widget-weather-temperature { font-size: 34px; }
+.notchfolk-widget-weather-symbol { icon-size: 27px; color: #ffdfa2; }
+.notchfolk-widget-weather-condition { font-size: 13px; font-weight: 700; }
+.notchfolk-widget-weather-range { font-size: 12px; }
+.notchfolk-widget-weather-split { spacing: 14px; }
+.notchfolk-widget-weather-forecast {
+  spacing: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background-color: rgba(9,24,28,0.22);
+}
+.notchfolk-widget-weather-day { spacing: 4px; }
+.notchfolk-widget-weather-forecast-icon { icon-size: 17px; }
+.notchfolk-widget-usage-list { spacing: 4px; }
+.notchfolk-widget-usage-provider {
+  spacing: 8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background-color: rgba(139,156,205,0.12);
+}
+.notchfolk-desktop-widget.small .notchfolk-widget-usage-provider {
+  padding: 2px 0 0;
+  background-color: transparent;
+  spacing: 5px;
+}
+.notchfolk-widget-usage-identity { spacing: 7px; }
+.notchfolk-widget-usage-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: #252c42;
+}
+.notchfolk-widget-usage-reading { spacing: 8px; }
+.notchfolk-widget-usage-detail { font-size: 11px; }
+.notchfolk-widget-usage-unit { font-size: 10px; }
+.notchfolk-widget-used { font-size: 20px; font-weight: 700; }
+.notchfolk-desktop-widget.small .notchfolk-widget-used { font-size: 31px; }
+.notchfolk-widget-media-header { spacing: 13px; }
+.notchfolk-widget-media-content { spacing: 5px; }
+.notchfolk-widget-transport { spacing: 4px; }
+.notchfolk-widget-icon { icon-size: 16px; }
+.notchfolk-widget-control {
+  padding: 7px;
+  border-radius: 10px;
+  background-color: rgba(192,165,183,0.21);
+}
+.notchfolk-widget-control:hover { background-color: rgba(192,165,183,0.4); }
+.notchfolk-widget-control:focus { box-shadow: inset 0 0 0 2px #d5b6d7; }
+.notchfolk-widget-control:insensitive { color: rgba(184,166,181,0.6); }
+
+.notchfolk-widget-gallery {
+  spacing: 9px;
+  padding: 13px;
+  border-radius: 22px;
+  border: 1px solid rgba(202,227,245,0.33);
+  background-color: rgba(27,37,53,0.96);
+  color: #f1f6ff;
+  box-shadow: 0 14px 42px rgba(4,12,22,0.48);
+}
+.notchfolk-gallery-header, .notchfolk-gallery-footer { spacing: 8px; }
+.notchfolk-gallery-title { font-size: 16pt; font-weight: 700; }
+.notchfolk-gallery-body { spacing: 18px; }
+.notchfolk-gallery-sidebar { width: 158px; spacing: 7px; }
+.notchfolk-gallery-search {
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(207,226,255,0.26);
+  background-color: rgba(0,0,0,0.22);
+  color: #f1f6ff;
+}
+.notchfolk-gallery-search:focus { border-color: #94c8ff; }
+.notchfolk-gallery-categories { spacing: 3px; }
+.notchfolk-gallery-row { spacing: 8px; }
+.notchfolk-gallery-main { spacing: 7px; }
+.notchfolk-gallery-heading { font-size: 10pt; font-weight: 700; }
+.notchfolk-gallery-samples { spacing: 12px; }
+.notchfolk-gallery-item { spacing: 5px; }
+.notchfolk-widget-gallery StScrollBar StBin#trough { background-color: transparent; border: none; }
+.notchfolk-widget-gallery StScrollBar StButton#hhandle,
+.notchfolk-widget-gallery StScrollBar StButton#vhandle { background-color: rgba(183,207,233,0.34); }
+.notchfolk-gallery-caption, .notchfolk-gallery-status { font-size: 9pt; color: #d2dfed; }
+.notchfolk-gallery-button {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background-color: rgba(205,224,250,0.11);
+  color: #f1f6ff;
+  font-size: 9pt;
+}
+.notchfolk-gallery-category { padding: 6px; background-color: transparent; }
+.notchfolk-gallery-button:hover, .notchfolk-gallery-button:checked { background-color: rgba(155,201,255,0.25); }
+.notchfolk-gallery-done { color: #102238; background-color: #acd5ff; font-weight: 700; padding: 5px 17px; }
+.notchfolk-gallery-done:hover { background-color: #cfebff; }
+.notchfolk-gallery-reveal { background-color: #263c55; }
+.notchfolk-gallery-sample:focus, .notchfolk-gallery-button:focus { outline: 2px solid #acd5ff; }
+.notchfolk-gallery-sample:hover { background-color: rgba(205,224,250,0.11); border-radius: 12px; }
+.notchfolk-widget-edit-card:checked, .notchfolk-widget-edit-card:focus {
+  outline: 2px solid #b3daff;
+  border-radius: 24px;
+}
+.notchfolk-widget-grid-drop {
+  border-radius: 24px;
+  background-color: rgba(122,183,255,0.24);
+  border: 2px solid #b3daff;
+}
+.notchfolk-note-editor { spacing: 12px; }
+.notchfolk-note-entry { min-width: 260px; padding: 8px; }
+.notchfolk-note-scroll { height: 160px; }
+.notchfolk-desktop-widget.photos { padding: 0; background-color: #233347; color: #f1f6ff; }
+.notchfolk-desktop-widget.photos:focus { box-shadow: inset 0 0 0 2px #acd5ff; }
+.notchfolk-photos-empty { spacing: 7px; font-size: 12px; }
+.notchfolk-photos-icon { icon-size: 32px; }
+.notchfolk-desktop-widget.high-contrast {
+  background-gradient-direction: none;
+  background-color: white;
+  color: black;
+  border: 2px solid black;
+}
+.notchfolk-desktop-widget.dark.high-contrast {
+  background-color: black;
+  color: white;
+  border: 2px solid white;
+}
+
+.notchfolk-desktop-widget.monochrome .notchfolk-widget-calendar-weekday,
+.notchfolk-desktop-widget.monochrome .notchfolk-widget-weather-symbol,
+.notchfolk-desktop-widget.high-contrast .notchfolk-widget-calendar-weekday,
+.notchfolk-desktop-widget.high-contrast .notchfolk-widget-weather-symbol { color: inherit; }

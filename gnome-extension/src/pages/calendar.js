@@ -337,7 +337,7 @@ export const CalendarPage = GObject.registerClass({
         title.add_child(this._monthName);
         title.add_child(this._year);
         const titleButton = pressable(new St.Button({style_class: 'notchfolk-cal-month-title', child: title, can_focus: true, accessible_name: 'Go to today', x_expand: true, x_align: Clutter.ActorAlign.START}));
-        soundOnClick(titleButton, () => this._goToToday());
+        soundOnClick(titleButton, () => this.goToToday());
         header.add_child(titleButton);
         const arrows = [
             iconButton('notchfolk-chevron-left-symbolic', 'notchfolk-button-flat notchfolk-cal-arrow',
@@ -396,7 +396,7 @@ export const CalendarPage = GObject.registerClass({
         this._worldButton.child.opacity = 150;
         header.add_child(this._worldButton);
         this._todayButton = pressable(new St.Button({style_class: 'notchfolk-cal-today', label: 'Today', can_focus: true, y_align: Clutter.ActorAlign.CENTER}));
-        soundOnClick(this._todayButton, () => this._goToToday());
+        soundOnClick(this._todayButton, () => this.goToToday());
         header.add_child(this._todayButton);
         // While picking where new events go: back to the day, the field with them.
         this._doneButton = pressable(new St.Button({style_class: 'notchfolk-cal-today', label: 'Done', can_focus: true,
@@ -1799,7 +1799,7 @@ export const CalendarPage = GObject.registerClass({
     }
 
     /** Today, in its month. */
-    _goToToday() {
+    goToToday() {
         this._select(startOfDay(new Date()));
     }
 

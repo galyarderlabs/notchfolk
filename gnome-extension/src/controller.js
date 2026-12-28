@@ -231,6 +231,10 @@ function waitsWhileAway(alert) {
 
 /** Builds the island a part at a time, then decides what it shows until `destroy`. */
 export class Controller {
+    get daemon() {
+        return this._daemon;
+    }
+
     /** Starts building on idle; nothing shows until `_buildIsland`. */
     constructor(extension) {
         this._extension = extension;
@@ -2042,6 +2046,11 @@ export class Controller {
         return {page: Boolean(pageNeeded), home: homeLook, closed};
     }
 
+    setWidgetVitalsVisible(visible) {
+        this._widgetVitalsVisible = visible;
+        this._syncVitals();
+    }
+
     _syncVitals(force = false) {
         if (this._destroying || !this._settings || !this._expanded || !this._daemon)
             return;
@@ -2052,7 +2061,7 @@ export class Controller {
             network: this._settings.get_boolean('vitals-network'),
         };
         const fan = this._settings.get_boolean('vitals-fan');
-        const metrics = requiredMetrics({...this._vitalsConsumers(), flags, fan});
+        const metrics = requiredMetrics({...this._vitalsConsumers(), flags, fan, desktop: this._widgetVitalsVisible});
         const enabled = metrics.length > 0;
         const config = vitalsConfig({
             enabled,
@@ -3222,6 +3231,20 @@ export class Controller {
         // A squeezed panel box grows without a new width: measured again as the island opens.
         this._syncExpandedRoom();
         this._render();
+    }
+
+    /** Opens a page from its desktop widget and keeps the island open while the pointer travels to it. */
+    openWidgetPage(name) {
+        const page = this._expanded?.pageNamed(name);
+        if (this._destroying || Main.sessionMode.isLocked || Main.overview.visible || !page?.available ||
+            !this._alertsAllowed)
+            return;
+        if (name === 'calendar')
+            page.goToToday();
+        else if (name === 'music')
+            page.showMode('player');
+        this.expand(name);
+        this._holdOpen();
     }
 
     _previewSetting(key) {

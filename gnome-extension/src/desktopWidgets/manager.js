@@ -1,0 +1,329 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import Clutter from 'gi://Clutter';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
+
+import {buildCard, TYPES} from './cards.js';
+import {NOTE_KEY} from './essentials.js';
+import {WidgetEditor} from './editor.js';
+import {DesktopLayer, monitors, readMonitorIds} from './layer.js';
+import {bounds, parseLayout, placeCards} from './layout.js';
+
+const ENABLED = 'desktop-widgets';
+const LAYOUT = 'desktop-widgets-layout';
+const STYLE = 'desktop-widgets-monochrome';
+const SHORTCUT = 'shortcut-desktop-widgets';
+
+export class DesktopWidgets {
+    constructor(settings, desktop, daemon, openPage, onVitalsVisible) {
+        this._settings = settings;
+        this._desktop = desktop;
+        this._daemon = daemon;
+        this._openPage = openPage;
+        this._onVitalsVisible = onVitalsVisible;
+        this._vitalsVisible = false;
+        this._signals = [];
+        this._menuItems = new Map();
+        this._cards = new Map();
+        this._enabledId = settings.connect(`changed::${ENABLED}`, () => this._syncEnabled());
+        this._syncEnabled();
+    }
+
+    setDaemon(daemon) {
+        this._editor?.destroy();
+        this._noteDialog?.destroy();
+        this._clearCards();
+        this._daemon = daemon;
+        this._render();
+    }
+
+    _connect(object, signal, callback) {
+        this._signals.push([object, object.connect(signal, callback)]);
+    }
+
+    _syncEnabled() {
+        if (!this._settings.get_boolean(ENABLED)) {
+            this._stop();
+            return;
+        }
+        if (this._signals.length)
+            return;
+        const sync = () => this._syncVisibility();
+        const topology = () => {
+            this._editor?.destroy();
+            this._attachMenus();
+            this._refreshMonitorIds();
+        };
+        this._connect(Main.sessionMode, 'updated', sync);
+        this._connect(Main.overview, 'showing', sync);
+        this._connect(Main.overview, 'hidden', sync);
+        this._connect(Main.layoutManager, 'monitors-changed', topology);
+        this._connect(global.display, 'workareas-changed', () => {
+            this._editor?.destroy();
+            this._render();
+        });
+        const backgrounds = Main.layoutManager._backgroundGroup;
+        if (backgrounds) {
+            this._connect(backgrounds, 'child-added', () => {
+                this._menuIdle ||= GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                    this._menuIdle = 0;
+                    this._attachMenus();
+                    return GLib.SOURCE_REMOVE;
+                });
+            });
+        }
+        this._a11y = new Gio.Settings({schema_id: 'org.gnome.desktop.a11y.interface'});
+        this._connect(this._a11y, 'changed::high-contrast', () => this._render());
+        this._connect(this._settings, `changed::${LAYOUT}`, () => this._render());
+        this._connect(this._settings, `changed::${STYLE}`, () => this._render());
+        this._connect(this._desktop, 'changed::color-scheme', () => this._render());
+        Main.wm.addKeybinding(SHORTCUT, this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
+            Shell.ActionMode.NORMAL, () => this.openEditor());
+        this._refreshMonitorIds();
+        this._syncVisibility();
+    }
+
+    _refreshMonitorIds() {
+        this._monitorRequest?.cancel();
+        this._monitorIds = null;
+        this._clearCards();
+        this._monitorRequest = new Gio.Cancellable();
+        readMonitorIds(this._monitorRequest, ids => {
+            this._monitorRequest = null;
+            this._monitorIds = ids;
+            this._render();
+        });
+    }
+
+    _syncVisibility() {
+        if (Main.sessionMode.isLocked || Main.sessionMode.currentMode === 'unlock-dialog' || Main.overview.visible) {
+            this._editor?.destroy();
+            this._noteDialog?.destroy();
+            this._clearMenus();
+            this._clearCards();
+            this._layer?.destroy();
+            this._layer = null;
+            return;
+        }
+        if (!this._layer) {
+            try {
+                this._layer = new DesktopLayer();
+            } catch (error) {
+                console.warn(`Notchfolk desktop widgets unavailable: ${error.message}`);
+                return;
+            }
+            this._attachMenus();
+        }
+        this._render();
+    }
+
+    _clearMenus() {
+        for (const item of this._menuItems.values())
+            item.destroy();
+        this._menuItems.clear();
+    }
+
+    _attachMenus() {
+        if (!this._layer)
+            return;
+        for (const manager of Main.layoutManager._bgManagers ?? []) {
+            const menu = manager.backgroundActor?._backgroundMenu;
+            if (!menu || this._menuItems.has(menu))
+                continue;
+            const item = menu.addAction('Edit Desktop Widgets…', () => this.openEditor());
+            this._menuItems.set(menu, item);
+            item.actor.connect('destroy', () => this._menuItems.delete(menu));
+        }
+    }
+
+    _setVitalsVisible(visible) {
+        if (visible === this._vitalsVisible)
+            return;
+        this._vitalsVisible = visible;
+        this._onVitalsVisible(visible);
+    }
+
+    _clearCards() {
+        this._setVitalsVisible(false);
+        for (const {actor} of this._cards.values())
+            actor.destroy();
+        this._cards.clear();
+    }
+
+    _render() {
+        if (!this._layer || !this._daemon || !this._monitorIds)
+            return;
+        const displays = monitors(this._monitorIds);
+        const {cards} = parseLayout(this._settings.get_string(LAYOUT), TYPES);
+        const {placed} = placeCards(cards, displays);
+        const ids = new Set(placed.map(card => card.id));
+        for (const [id, {actor}] of this._cards) {
+            if (!ids.has(id)) {
+                actor.destroy();
+                this._cards.delete(id);
+            }
+        }
+        for (const card of placed) {
+            let existing = this._cards.get(card.id);
+            if (existing && (existing.type !== card.type || existing.size !== card.size)) {
+                existing.actor.destroy();
+                this._cards.delete(card.id);
+                existing = null;
+            }
+            if (!existing) {
+                try {
+                    const actor = this._buildCard(card);
+                    this._layer.actor.add_child(actor);
+                    existing = {actor, type: card.type, size: card.size};
+                    this._cards.set(card.id, existing);
+                } catch (error) {
+                    console.warn(`Notchfolk could not create ${card.type} widget: ${error.message}`);
+                    continue;
+                }
+            }
+            const {x, y, width, height} = bounds(card);
+            const {area} = displays.find(monitor => monitor.id === card.monitor);
+            existing.actor.set_position(area.x + x, area.y + y);
+            existing.actor.set_size(width, height);
+            this._styleCard(existing.actor);
+        }
+        this._setVitalsVisible([...this._cards.values()].some(card => card.type === 'vitals'));
+    }
+
+    _styleCard(actor) {
+        for (const [name, enabled] of [
+            ['dark', this._desktop.get_string('color-scheme') === 'prefer-dark'],
+            ['monochrome', this._settings.get_boolean(STYLE)],
+            ['high-contrast', this._a11y.get_boolean('high-contrast')],
+        ]) {
+            if (enabled)
+                actor.add_style_class_name(name);
+            else
+                actor.remove_style_class_name(name);
+        }
+    }
+
+    _buildCard(card, preview = false) {
+        const actor = buildCard(card.type, card.size, {
+            daemon: this._daemon, settings: this._settings, preview,
+            openPage: (page, uri) => {
+                if (this._editor || this._noteDialog)
+                    return;
+                if (page === 'notes')
+                    this._editNote();
+                else if (page === 'photos' && uri)
+                    this._openPhoto(uri);
+                else
+                    this._openPage(page);
+            },
+        });
+        this._styleCard(actor);
+        return actor;
+    }
+
+    _openPhoto(uri) {
+        const context = global.create_app_launch_context(0, -1);
+        Gio.AppInfo.launch_default_for_uri_async(uri, context, null, (_source, result) => {
+            try {
+                Gio.AppInfo.launch_default_for_uri_finish(result);
+            } catch {
+                Main.notifyError('Photos', 'Could not open this photo in the default image viewer.');
+            }
+        });
+    }
+
+    _editNote() {
+        const original = this._settings.get_string(NOTE_KEY);
+        const dialog = new ModalDialog.ModalDialog({styleClass: 'notchfolk-note-editor'});
+        this._noteDialog = dialog;
+        dialog.connect('destroy', () => (this._noteDialog = null));
+        dialog.contentLayout.add_child(new St.Label({text: 'Desktop Note', style_class: 'notchfolk-gallery-title'}));
+        const entry = new St.Entry({text: original, hint_text: 'Write a note', can_focus: true,
+            style_class: 'notchfolk-note-entry'});
+        entry.clutter_text.set_single_line_mode(false);
+        entry.clutter_text.set_activatable(false);
+        entry.clutter_text.set_line_wrap(true);
+        entry.clutter_text.set_max_length(4096);
+        const scroller = new St.ScrollView({style_class: 'notchfolk-note-scroll',
+            hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC});
+        const field = new St.BoxLayout();
+        field.add_child(entry);
+        entry.x_expand = true;
+        scroller.set_child(field);
+        dialog.contentLayout.add_child(scroller);
+        const message = new St.Label({visible: false});
+        dialog.contentLayout.add_child(message);
+        dialog.setInitialKeyFocus(entry);
+        dialog.addButton({label: 'Cancel', key: Clutter.KEY_Escape, action: () => dialog.close()});
+        dialog.addButton({label: 'Save', action: () => {
+            if (this._settings.get_string(NOTE_KEY) === original && this._settings.set_string(NOTE_KEY, entry.get_text()))
+                dialog.close();
+            else {
+                message.text = 'Reopen the note to edit the latest text.';
+                message.show();
+            }
+        }});
+        if (!dialog.open())
+            dialog.destroy();
+    }
+
+    openEditor() {
+        if (!this._layer || this._editor || this._noteDialog || !this._monitorIds || !this._daemon)
+            return;
+        const displays = monitors(this._monitorIds);
+        const raw = this._settings.get_string(LAYOUT);
+        const {cards, unknown, writable} = parseLayout(raw, TYPES);
+        if (!writable) {
+            Main.notify('Desktop Widgets', 'Reset the unsupported layout in Notchfolk Preferences to edit widgets.');
+            return;
+        }
+        if (!displays.length)
+            return;
+        this._editor = new WidgetEditor({
+            cards, monitors: displays, monitorIndex: global.display.get_current_monitor(),
+            buildCard: (card, preview) => this._buildCard(card, preview),
+            commit: draft => this._settings.get_string(LAYOUT) === raw &&
+                this._settings.set_string(LAYOUT, JSON.stringify({version: 1, cards: [...draft, ...unknown]})),
+            closed: () => {
+                this._editor = null;
+                this._layer?.actor.show();
+            },
+        });
+        if (this._editor.open())
+            this._layer.actor.hide();
+        else
+            this._editor.destroy();
+    }
+
+    _stop() {
+        if (this._signals.length)
+            Main.wm.removeKeybinding(SHORTCUT);
+        for (const [object, id] of this._signals)
+            object.disconnect(id);
+        this._signals = [];
+        this._monitorRequest?.cancel();
+        this._monitorRequest = this._monitorIds = null;
+        if (this._menuIdle)
+            GLib.Source.remove(this._menuIdle);
+        this._menuIdle = 0;
+        this._a11y = null;
+        this._editor?.destroy();
+        this._noteDialog?.destroy();
+        this._clearMenus();
+        this._clearCards();
+        this._layer?.destroy();
+        this._layer = null;
+    }
+
+    destroy() {
+        this._settings.disconnect(this._enabledId);
+        this._stop();
+    }
+}

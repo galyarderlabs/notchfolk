@@ -351,16 +351,23 @@ Click the gear right of the clock in the open island (or Notchfolk's gear in the
 ### Top Bar, Dock and Control Center
 
 Notchfolk enables its top bar items, dock and Control Center on a new installation.
-The left side shows the Notchfolk logo and the name of the focused application
-when no Global Menu extension already shows it. On the right, the focused
+On GNOME 48 and newer, it also enables the bundled Global Menu. The left side
+shows the Logo Menu followed by Desktop and its File, Edit, Go, Window and
+System menus when no app is focused. The bundled Global Menu can show shortcut
+menus for supported apps, and the standalone Global Menu extension takes
+precedence when it is enabled. Reading menus exported by applications requires
+the optional upstream Global Menu daemon. On the right, the focused
 app icon opens its windows and sits beside Assistant sparkle before the divider.
 The dock uses the reference dimensions, magnification, glass and intellihide.
-Control Center uses GNOME theme icons and shows a 24-hour clock at the right edge.
+Control Center shows a sliders icon and a 24-hour clock at the right edge.
+Wi-Fi, Bluetooth and battery indicators depend on the hardware and system services available.
 With this Control Center enabled, it owns the corner clock. Native clock
 placement controls are hidden. System indicators and the clock stay after the divider.
 **Bar & Dock → Dock → Show dock** controls the dock. Open **Dock settings**
 or **Control Center settings** for their options inside Notchfolk Settings.
 The **Logo Menu** and **Top Bar Items** groups are on the same page.
+The glass panel starts with white text. To use dark text over a bright
+wallpaper, enable **Top Bar Colour → Dark text on a light wallpaper**.
 
 If you already have GlideDock version 3 or macOS Control Center version 10,
 **Import…** copies your settings and any Control Center icon files to
@@ -373,6 +380,49 @@ If a competing desktop extension is active, **Replace old desktop extensions**
 appears under **Control Center**. It switches to Notchfolk and restores the
 previous enabled extensions if the replacement fails. On Wayland, log out
 and back in after installing or updating Notchfolk so the Shell loads the new code.
+
+### Desktop Widgets
+
+Desktop Widgets starts on with four Small cards at the upper left of the
+primary display. Calendar and Weather sit above Clock and Battery & Devices.
+The widget switch is under **Bar & Dock → Desktop Widgets**. Saved layouts
+and an explicitly disabled widget switch are preserved.
+Press **Super+Shift+W** or right-click the wallpaper and choose **Edit Desktop
+Widgets**. The shortcut is configurable in the same settings group.
+
+Search the gallery or pick a category to see cards in its available sizes.
+Drag a preview straight onto the wallpaper, or click to add it to the first
+free spot. Drag an existing card or use its arrow keys to move it. Select a
+card to remove it or choose another supported size. If the gallery covers a
+card, use **Hide Gallery** to reveal that part of the desktop. **Done** saves
+the draft. **Cancel** and **Escape** discard it. Calendar uses the Small size.
+Weather, Now Playing and AI Usage also offer Medium and Large. The
+**Monochrome** switch uses a shared palette for the cards.
+
+The gallery also offers an analog Clock, Battery & Devices, Notes, Reminders,
+Focus Timer, System Vitals, Water, Calories, Prayer Times and Photos. Click Notes to
+edit one shared note stored locally in Notchfolk. Battery & Devices uses
+reported battery readings, and Reminders shows upcoming reminders and pending
+Notchfolk tasks.
+
+For **Photos**, choose **Photo…** or **Folder…** under **Bar & Dock → Desktop
+Widgets → Photos source**. The Small card fills its frame with the picture.
+Folders rotate every ten minutes through the photos at the top level.
+All Photos cards use the same local source. Click a picture to open it in
+your default image viewer.
+
+Click a widget with a matching page to open its details in the island.
+Calendar opens to today. Click a track’s cover or title to open Music.
+The playback buttons control playback from the desktop. In the editor, clicks
+select a widget for placement and sizing.
+
+Widgets sit behind application windows and hide in Overview and on the lock
+screen. Disabling the feature keeps your saved layout. **Reset widget layout**
+removes it after confirmation. Now Playing and AI Usage
+use the same local Notchfolk daemon data as the island. AI Usage shows the
+reported percentage used. Calendar shows events saved in Notchfolk. Weather
+uses the same location and units as the Weather page. Set these in Notchfolk
+Preferences before adding the widget.
 
 ## Troubleshooting
 

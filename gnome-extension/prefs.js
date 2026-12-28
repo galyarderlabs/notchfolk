@@ -20,6 +20,7 @@ import {addDockPreferences} from './desktop/dock/prefs.js';
 import {addControlCenterPreferences} from './desktop/control-center/prefs.js';
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
+import {PHOTO_SOURCE} from './src/desktopWidgets/photoRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
 import {canImportProfile, DESKTOP_PROFILES, importDesktopProfile, LEGACY_DESKTOP, resolveDesktopProfile} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
@@ -1469,7 +1470,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
             'Let windows use the full display and open GNOME Quick Settings from the island'));
         bar.add(switchRow(settings, 'top-bar-items', 'Notchfolk items',
-            'Add Logo Menu, the focused app, and Assistant sparkle'));
+            'Show Logo Menu, Global Menu, the focused app, and Assistant sparkle'));
         page.add(bar);
         const items = new Adw.PreferencesGroup({title: 'Top Bar Items',
             description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
@@ -1480,6 +1481,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             settings.bind('desktop-control-center', row, 'visible', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         const rows = [
             switchRow(settings, 'top-bar-menu', 'Logo Menu', 'System shortcuts and session actions'),
+            switchRow(settings, 'top-bar-global-menu', 'Global Menu', 'Desktop and application menus on GNOME 48 or newer'),
             switchRow(settings, 'top-bar-app', 'Focused app', 'App name and icon with its windows, Close Window, and Quit'),
             windowMenu,
             workspaceDots,
@@ -1709,6 +1711,70 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         ownColour();
         sync();
         page.add(dock);
+        const widgets = new Adw.PreferencesGroup({title: 'Desktop Widgets'});
+        widgets.add(switchRow(settings, 'desktop-widgets', 'Show Desktop Widgets',
+            'Show the saved layout or the four starter widgets'));
+        widgets.add(switchRow(settings, 'desktop-widgets-monochrome', 'Monochrome',
+            'Use the same surface color for every card'));
+        widgets.add(shortcutRow(settings, 'shortcut-desktop-widgets', 'Edit Desktop Widgets',
+            'Open the widget gallery and layout editor'));
+        const photos = new Adw.ActionRow({title: 'Photos source'});
+        const photo = new Gtk.Button({label: 'Photo…', valign: Gtk.Align.CENTER});
+        const folder = new Gtk.Button({label: 'Folder…', valign: Gtk.Align.CENTER});
+        const clearPhotos = new Gtk.Button({label: 'Clear', valign: Gtk.Align.CENTER});
+        const syncPhotos = () => {
+            const path = settings.get_string(PHOTO_SOURCE);
+            photos.subtitle = path ? GLib.path_get_basename(path) : 'Choose a local photo or folder';
+            clearPhotos.sensitive = Boolean(path);
+        };
+        const photoChanged = settings.connect(`changed::${PHOTO_SOURCE}`, syncPhotos);
+        photos.connect('destroy', () => settings.disconnect(photoChanged));
+        syncPhotos();
+        const choosePhotoSource = singlePhoto => {
+            const picker = new Gtk.FileChooserNative({
+                title: singlePhoto ? 'Choose a photo' : 'Choose a photo folder',
+                transient_for: window, modal: true,
+                action: singlePhoto ? Gtk.FileChooserAction.OPEN : Gtk.FileChooserAction.SELECT_FOLDER,
+            });
+            if (singlePhoto) {
+                const images = new Gtk.FileFilter({name: 'Images'});
+                images.add_pixbuf_formats();
+                picker.add_filter(images);
+            }
+            picker.connect('response', (_picker, response) => {
+                const path = response === Gtk.ResponseType.ACCEPT ? picker.get_file()?.get_path() : null;
+                if (path)
+                    settings.set_string(PHOTO_SOURCE, path);
+                picker.destroy();
+            });
+            picker.show();
+        };
+        photo.connect('clicked', () => choosePhotoSource(true));
+        folder.connect('clicked', () => choosePhotoSource(false));
+        clearPhotos.connect('clicked', () => settings.reset(PHOTO_SOURCE));
+        for (const control of [photo, folder, clearPhotos])
+            photos.add_suffix(control);
+        widgets.add(photos);
+        const resetWidgets = new Adw.ActionRow({title: 'Reset widget layout',
+            subtitle: 'Remove all saved widget positions'});
+        const resetLayout = new Gtk.Button({label: 'Reset…', valign: Gtk.Align.CENTER});
+        resetLayout.connect('clicked', () => {
+            const dialog = new Adw.MessageDialog({transient_for: window, modal: true,
+                heading: 'Reset Desktop Widgets?', body: 'All saved widgets will be removed.'});
+            dialog.add_response('cancel', 'Cancel');
+            dialog.add_response('reset', 'Reset');
+            dialog.set_default_response('cancel');
+            dialog.set_close_response('cancel');
+            dialog.set_response_appearance('reset', Adw.ResponseAppearance.DESTRUCTIVE);
+            dialog.connect('response', (_dialog, response) => {
+                if (response === 'reset')
+                    settings.set_string('desktop-widgets-layout', '{"version":1,"cards":[]}');
+            });
+            dialog.present();
+        });
+        resetWidgets.add_suffix(resetLayout);
+        widgets.add(resetWidgets);
+        page.add(widgets);
         const overview = new Adw.PreferencesGroup({title: 'Overview'});
         overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
             'Behind Activities, your wallpaper blurred in place of the plain grey. Drawn once, not every frame; left to Blur My Shell while that is on'));

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <title>Control Center</title>
+  <path fill="#2e3436" fill-rule="evenodd" d="
+    M4 2h8a3 3 0 0 1 0 6H4a3 3 0 0 1 0-6Z
+    M4 3.25h8a1.75 1.75 0 0 1 0 3.5H4a1.75 1.75 0 0 1 0-3.5Z
+    M4 9h8a3 3 0 0 1 0 6H4a3 3 0 0 1 0-6Z
+    M4 10.25h8a1.75 1.75 0 0 1 0 3.5H4a1.75 1.75 0 0 1 0-3.5Z"/>
+  <circle fill="#2e3436" cx="11.25" cy="5" r="1.25"/>
+  <circle fill="#2e3436" cx="4.75" cy="12" r="1.25"/>
+</svg>

@@ -15,6 +15,8 @@ import Gio from 'gi://Gio';
 import St from 'gi://St';
 
 const PREFIX = 'ext:';
+const bundledPanelIcon = Gio.File.new_for_uri(import.meta.url).get_parent()
+    .get_child('control-center-panel-symbolic.svg');
 
 // macOS glyphs bundled with the extension. Controls without a matching asset
 // continue to use their semantically correct GNOME symbolic icon.
@@ -192,6 +194,8 @@ export function iconProps(name) {
                 }
             }
         }
+        if (!icon && ['control-center-panel-black', 'control-center-panel-white'].includes(key))
+            icon = new Gio.FileIcon({file: bundledPanelIcon});
         cache.set(key, icon);
     }
 
