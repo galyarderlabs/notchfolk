@@ -331,3 +331,12 @@
 @media (max-width: 639px) {
   .desktop-widgets { display: none; }
 }
+@media (max-width: 639px) {
+  .desktop-widgets { display: grid; top: 30px; left: 8px; grid-template-columns: repeat(2, 54px); gap: 5px; }
+  .desktop-widget { height: 54px; padding: 6px; border-radius: 12px; }
+  .desktop-widget strong { font-size: 16px; }
+  .desktop-widget-calendar strong { font-size: 20px; }
+  .desktop-widget small, .desktop-widget span { font-size: 6px; }
+  .desktop-widget-title { font-size: 7px !important; }
+  .desktop-clock-face { width: 44px; height: 44px; }
+}
