@@ -389,8 +389,14 @@ the draft. **Cancel** and **Escape** discard it. Calendar uses the Small size.
 Weather, Now Playing and AI Usage also offer Medium and Large. The
 **Monochrome** switch uses a shared palette for the cards.
 
-Click a Calendar, Weather or AI Usage card to open its available page in the
-island. Calendar opens to today. Click a track’s cover or title to open Music.
+The gallery also offers an analog Clock, Battery & Devices, Notes, Reminders,
+Focus Timer, System Vitals, Water, Calories and Prayer Times. Click Notes to
+edit one shared note stored locally in Notchfolk. Battery & Devices uses
+reported battery readings, and Reminders shows upcoming reminders and pending
+Notchfolk tasks.
+
+Click a widget with a matching page to open its details in the island.
+Calendar opens to today. Click a track’s cover or title to open Music.
 The playback buttons control playback from the desktop. In the editor, clicks
 select a widget for placement and sizing.
 

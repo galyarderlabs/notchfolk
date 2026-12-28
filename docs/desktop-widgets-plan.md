@@ -87,12 +87,19 @@ Reuse data and rules while giving each card its own actors.
 | Weather | S, M, L | `weather.js` shared watcher | Show the configured location and conditions, with forecast on wider cards. |
 | Now Playing | S, M, L | `playback.js`, `pages/media.js` | Follow the island's player, show idle state and enable only supported controls. |
 | AI Usage | S, M, L | `pages/usage.js`, daemon state | Label percent used, plan and reset when available. Never infer a plan or quota. |
+| Clock | S | Local time | Analog face following GNOME’s clock. |
+| Battery & Devices | S, M | Daemon system state | Main battery or first device, with more devices on Medium. |
+| Notes | S, M, L | Local widget setting | One editable note shared by Notes cards. |
+| Reminders | S, M, L | Daemon reminders and tasks | Upcoming and incomplete items. |
+| Focus Timer | S, M | Daemon timer | Current phase and time remaining. |
+| System Vitals | S, M | Daemon vitals | CPU, memory and disk usage. |
+| Water and Calories | S | Daemon daily logs | Today’s total and configured goal. |
+| Prayer Times | S, M | Daemon prayer schedule | Next prayer for the configured location. |
 
 ## Delivery boundary
 
-The first milestone ends with the four providers, editor, persistence and
+The first milestone includes this catalog, the editor, saved layouts and
 compatibility checks in the [task list](desktop-widgets-tasks.md). The proposed
-version depends on the prototype results. System monitoring, focus,
-notifications, quick controls, GitHub activity, notes, per-workspace layouts,
+version depends on the prototype results. Notifications, quick controls, GitHub activity, per-workspace layouts,
 MCP and third-party providers are follow-ups with separate privacy and
 permission decisions.

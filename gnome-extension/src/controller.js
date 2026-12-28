@@ -2046,6 +2046,11 @@ export class Controller {
         return {page: Boolean(pageNeeded), home: homeLook, closed};
     }
 
+    setWidgetVitalsVisible(visible) {
+        this._widgetVitalsVisible = visible;
+        this._syncVitals();
+    }
+
     _syncVitals(force = false) {
         if (this._destroying || !this._settings || !this._expanded || !this._daemon)
             return;
@@ -2056,7 +2061,7 @@ export class Controller {
             network: this._settings.get_boolean('vitals-network'),
         };
         const fan = this._settings.get_boolean('vitals-fan');
-        const metrics = requiredMetrics({...this._vitalsConsumers(), flags, fan});
+        const metrics = requiredMetrics({...this._vitalsConsumers(), flags, fan, desktop: this._widgetVitalsVisible});
         const enabled = metrics.length > 0;
         const config = vitalsConfig({
             enabled,

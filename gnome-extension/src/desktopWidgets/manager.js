@@ -4,10 +4,14 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
+import Clutter from 'gi://Clutter';
+import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
 import {buildCard, TYPES} from './cards.js';
+import {NOTE_KEY} from './essentials.js';
 import {WidgetEditor} from './editor.js';
 import {DesktopLayer, monitors, readMonitorIds} from './layer.js';
 import {bounds, parseLayout, placeCards} from './layout.js';
@@ -18,11 +22,13 @@ const STYLE = 'desktop-widgets-monochrome';
 const SHORTCUT = 'shortcut-desktop-widgets';
 
 export class DesktopWidgets {
-    constructor(settings, desktop, daemon, openPage) {
+    constructor(settings, desktop, daemon, openPage, onVitalsVisible) {
         this._settings = settings;
         this._desktop = desktop;
         this._daemon = daemon;
         this._openPage = openPage;
+        this._onVitalsVisible = onVitalsVisible;
+        this._vitalsVisible = false;
         this._signals = [];
         this._menuItems = new Map();
         this._cards = new Map();
@@ -32,6 +38,7 @@ export class DesktopWidgets {
 
     setDaemon(daemon) {
         this._editor?.destroy();
+        this._noteDialog?.destroy();
         this._clearCards();
         this._daemon = daemon;
         this._render();
@@ -98,6 +105,7 @@ export class DesktopWidgets {
     _syncVisibility() {
         if (Main.sessionMode.isLocked || Main.sessionMode.currentMode === 'unlock-dialog' || Main.overview.visible) {
             this._editor?.destroy();
+            this._noteDialog?.destroy();
             this._clearMenus();
             this._clearCards();
             this._layer?.destroy();
@@ -135,7 +143,15 @@ export class DesktopWidgets {
         }
     }
 
+    _setVitalsVisible(visible) {
+        if (visible === this._vitalsVisible)
+            return;
+        this._vitalsVisible = visible;
+        this._onVitalsVisible(visible);
+    }
+
     _clearCards() {
+        this._setVitalsVisible(false);
         for (const {actor} of this._cards.values())
             actor.destroy();
         this._cards.clear();
@@ -178,6 +194,7 @@ export class DesktopWidgets {
             existing.actor.set_size(width, height);
             this._styleCard(existing.actor);
         }
+        this._setVitalsVisible([...this._cards.values()].some(card => card.type === 'vitals'));
     }
 
     _styleCard(actor) {
@@ -197,7 +214,11 @@ export class DesktopWidgets {
         const actor = buildCard(card.type, card.size, {
             daemon: this._daemon, settings: this._settings, preview,
             openPage: page => {
-                if (!this._editor)
+                if (this._editor || this._noteDialog)
+                    return;
+                if (page === 'notes')
+                    this._editNote();
+                else
                     this._openPage(page);
             },
         });
@@ -205,8 +226,43 @@ export class DesktopWidgets {
         return actor;
     }
 
+    _editNote() {
+        const original = this._settings.get_string(NOTE_KEY);
+        const dialog = new ModalDialog.ModalDialog({styleClass: 'notchfolk-note-editor'});
+        this._noteDialog = dialog;
+        dialog.connect('destroy', () => (this._noteDialog = null));
+        dialog.contentLayout.add_child(new St.Label({text: 'Desktop Note', style_class: 'notchfolk-gallery-title'}));
+        const entry = new St.Entry({text: original, hint_text: 'Write a note', can_focus: true,
+            style_class: 'notchfolk-note-entry'});
+        entry.clutter_text.set_single_line_mode(false);
+        entry.clutter_text.set_activatable(false);
+        entry.clutter_text.set_line_wrap(true);
+        entry.clutter_text.set_max_length(4096);
+        const scroller = new St.ScrollView({style_class: 'notchfolk-note-scroll',
+            hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC});
+        const field = new St.BoxLayout();
+        field.add_child(entry);
+        entry.x_expand = true;
+        scroller.set_child(field);
+        dialog.contentLayout.add_child(scroller);
+        const message = new St.Label({visible: false});
+        dialog.contentLayout.add_child(message);
+        dialog.setInitialKeyFocus(entry);
+        dialog.addButton({label: 'Cancel', key: Clutter.KEY_Escape, action: () => dialog.close()});
+        dialog.addButton({label: 'Save', action: () => {
+            if (this._settings.get_string(NOTE_KEY) === original && this._settings.set_string(NOTE_KEY, entry.get_text()))
+                dialog.close();
+            else {
+                message.text = 'Reopen the note to edit the latest text.';
+                message.show();
+            }
+        }});
+        if (!dialog.open())
+            dialog.destroy();
+    }
+
     openEditor() {
-        if (!this._layer || this._editor || !this._monitorIds || !this._daemon)
+        if (!this._layer || this._editor || this._noteDialog || !this._monitorIds || !this._daemon)
             return;
         const displays = monitors(this._monitorIds);
         const raw = this._settings.get_string(LAYOUT);
@@ -246,6 +302,7 @@ export class DesktopWidgets {
         this._menuIdle = 0;
         this._a11y = null;
         this._editor?.destroy();
+        this._noteDialog?.destroy();
         this._clearMenus();
         this._clearCards();
         this._layer?.destroy();

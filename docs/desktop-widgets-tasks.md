@@ -98,7 +98,7 @@ Test every size listed in the plan with fixtures and a live Shell session.
 
 ### Desktop card styling
 
-The four desktop cards now use distinct surfaces and layouts. Calendar shows
+The desktop cards use distinct surfaces and layouts. Calendar shows
 Notchfolk events. Weather shares the island’s configured forecast and shows
 current conditions, today’s range when available, and a forecast on wider cards.
 AI Usage pairs provider logos with the percentage used and a circular gauge.
@@ -106,10 +106,8 @@ The desktop showcase uses fixture data.
 
 ## Follow-up backlog — outside the first milestone
 
-- [ ] System Monitor and Timer & Focus — audit existing data sources,
-      refresh intervals and location consent before adding providers.
 - [ ] Notifications and Quick Controls — define redaction and action permissions.
-- [ ] GitHub Activity and Sticky Notes — decide account access and local storage.
+- [ ] GitHub Activity — decide account access.
 - [ ] Per-workspace layouts and automatic dimming — define workspace removal
       behavior and test contrast when windows gain focus.
 - [ ] MCP — specify read scopes and separately authorized layout changes.

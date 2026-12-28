@@ -97,6 +97,7 @@ export const PREVIEWS = {
         'desktop-imported-handoff',
         'desktop-widgets',
         'desktop-widgets-layout',
+        'desktop-widget-note',
         'desktop-widgets-monochrome',
         'follow-blur-my-shell',
         'overview-blur',

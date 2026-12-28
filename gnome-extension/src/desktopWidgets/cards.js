@@ -13,11 +13,13 @@ import {Art, Ring} from '../widgets.js';
 import {hasTrack, isPlaying} from '../playback.js';
 import {acquireWeather} from '../weather.js';
 import {watchClock} from '../wallClock.js';
+import {ESSENTIALS} from './essentials.js';
 
 export const TYPES = {
     calendar: {page: 'calendar', name: 'Calendar', icon: 'x-office-calendar-symbolic', sizes: ['small']},
     weather: {page: 'weather', name: 'Weather', icon: 'weather-few-clouds-symbolic', sizes: ['small', 'medium', 'large']},
     media: {page: 'music', name: 'Now Playing', icon: 'audio-x-generic-symbolic', sizes: ['small', 'medium', 'large']},
+    ...ESSENTIALS,
     usage: {page: 'usage', name: 'AI Usage', icon: 'utilities-system-monitor-symbolic', sizes: ['small', 'medium', 'large']},
 };
 
@@ -302,6 +304,16 @@ function sampleDaemon() {
             events: [{date: dayKey(new Date()), title: 'Design review', start: '14:30'}],
             nowPlaying: {title: 'Morning Light', artist: 'Demo Artist', available: true, status: 'Playing',
                 can_play_pause: true, can_go_next: true, can_go_previous: true},
+            system: {battery: {percent: 84, charging: true},
+                bluetooth: [{name: 'Headphones', battery: 70, connected: true}]},
+            tasks: [{title: 'Send the draft', done: false}, {title: 'Book a table', done: false}],
+            reminders: [],
+            pomodoro: {phase: 'focus', running: false, duration_ms: 1500000, remaining_ms: 1080000},
+            vitals: {cpu_available: true, cpu_percent: 24, memory_used_bytes: 6, memory_total_bytes: 16,
+                disk_used_bytes: 96, disk_total_bytes: 256},
+            waterEntries: [{at_ms: Date.now(), amount_ml: 850}],
+            calorieEntries: [{at_ms: Date.now(), calories: 1320}],
+            prayer: {status: 'ready', city: 'Bandung', prayers: [{name: 'Maghrib', time: '23:59'}]},
             usage: {providers: [
                 {id: 'codex', name: 'Codex', plan: 'Pro', windows: [{label: '5-hour limit', percent: 34}]},
                 {id: 'vibe', name: 'Mistral Vibe', plan: 'Pro', windows: [{label: 'Monthly', percent: 62}]},
@@ -318,14 +330,15 @@ export function buildCard(type, size, {daemon, settings, openPage, preview = fal
     const content = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true,
         style_class: 'notchfolk-widget-content'});
     const name = TYPES[type].name;
-    const card = type === 'media' ? content : openButton(content, `Open ${name}`, activate);
+    const interactive = type !== 'media' && TYPES[type].page;
+    const card = interactive ? openButton(content, type === 'notes' ? 'Edit note' : `Open ${name}`, activate) : content;
     card.add_style_class_name('notchfolk-desktop-widget');
     card.add_style_class_name(type);
     card.add_style_class_name(size);
     card.clip_to_allocation = true;
-    if (type === 'media')
+    if (!interactive)
         card.accessible_name = name;
-    if (type !== 'calendar' && type !== 'weather')
+    if (!['calendar', 'weather', 'clock'].includes(type))
         text(content, name, 'notchfolk-widget-kicker');
     try {
         switch (type) {
@@ -333,6 +346,7 @@ export function buildCard(type, size, {daemon, settings, openPage, preview = fal
         case 'weather': weather(content, size, settings, card, preview); break;
         case 'media': media(content, size, daemon, settings, activate); break;
         case 'usage': usage(content, size, daemon, settings, preview); break;
+        default: ESSENTIALS[type].render(content, size, {daemon, settings, preview});
         }
         return card;
     } catch (error) {

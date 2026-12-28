@@ -38,6 +38,10 @@
       <default>'{"version":1,"cards":[]}'</default>
       <summary>Desktop widget positions and sizes</summary>
     </key>
+    <key name="desktop-widget-note" type="s">
+      <default>''</default>
+      <summary>Text of the local desktop note</summary>
+    </key>
     <key name="desktop-widgets-monochrome" type="b">
       <default>false</default>
       <summary>Use monochrome desktop widgets</summary>

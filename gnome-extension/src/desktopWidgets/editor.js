@@ -275,7 +275,7 @@ export class WidgetEditor {
             choice.checked = !query && this._type === type;
         this._samples.destroy_all_children();
         for (const [type, {name, sizes}] of choices) {
-            for (const size of this._type || query ? sizes : [FEATURED[type]]) {
+            for (const size of this._type || query ? sizes : [FEATURED[type] ?? sizes[0]]) {
                 const item = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-gallery-item'});
                 this._samples.add_child(item);
                 const viewport = fixed({});

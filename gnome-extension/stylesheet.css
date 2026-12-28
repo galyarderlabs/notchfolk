@@ -3170,6 +3170,41 @@
   background-gradient-end: #181c2c;
   border-color: rgba(212,221,255,0.42);
 }
+.notchfolk-desktop-widget.clock,
+.notchfolk-desktop-widget.battery,
+.notchfolk-desktop-widget.focus,
+.notchfolk-desktop-widget.vitals,
+.notchfolk-desktop-widget.water,
+.notchfolk-desktop-widget.calories,
+.notchfolk-desktop-widget.prayer {
+  color: #f1f6ff;
+  background-gradient-direction: vertical;
+  background-gradient-start: #334461;
+  background-gradient-end: #19253f;
+}
+.notchfolk-desktop-widget.clock { padding: 10px; }
+.notchfolk-desktop-widget.battery { background-gradient-start: #304d44; background-gradient-end: #142d29; }
+.notchfolk-desktop-widget.focus { background-gradient-start: #605044; background-gradient-end: #322723; }
+.notchfolk-desktop-widget.water { background-gradient-start: #234b62; background-gradient-end: #182a42; }
+.notchfolk-desktop-widget.calories { background-gradient-start: #584453; background-gradient-end: #342737; }
+.notchfolk-desktop-widget.prayer { background-gradient-start: #443a5b; background-gradient-end: #272238; }
+.notchfolk-desktop-widget.notes { color: #392d1e; background-color: #fff0b6; }
+.notchfolk-desktop-widget.reminders { color: #283748; background-color: #e6edf7; }
+.notchfolk-desktop-widget.dark.notes { color: #fff1c5; background-color: #504326; }
+.notchfolk-desktop-widget.dark.reminders { color: #edf5ff; background-color: #2c3b51; }
+.notchfolk-widget-clock-face { min-height: 104px; }
+.notchfolk-widget-essential-row { spacing: 10px; }
+.notchfolk-widget-essential-reading { spacing: 0; }
+.notchfolk-widget-essential-value { font-size: 27px; font-weight: 700; }
+.notchfolk-widget-essential-icon { icon-size: 23px; }
+.notchfolk-widget-essential-percent { font-weight: 700; font-size: 14px; }
+.notchfolk-widget-goal-value { font-size: 17px; font-weight: 700; }
+.notchfolk-widget-note-body { font-size: 14px; padding-top: 3px; }
+.notchfolk-widget-reminders-list { spacing: 5px; }
+.notchfolk-widget-reminder-row { spacing: 4px; }
+.notchfolk-widget-reminder-time { font-size: 11px; }
+.notchfolk-widget-battery-value { font-size: 32px; }
+.notchfolk-widget-vitals-row { spacing: 6px; padding-top: 4px; border-top: 1px solid rgba(210,227,250,0.18); }
 .notchfolk-desktop-widget.dark.calendar { color: #fff0de; background-color: #3b2e2e; }
 .notchfolk-desktop-widget.monochrome {
   color: #24252b;
@@ -3296,6 +3331,9 @@
   background-color: rgba(122,183,255,0.24);
   border: 2px solid #b3daff;
 }
+.notchfolk-note-editor { spacing: 12px; }
+.notchfolk-note-entry { min-width: 260px; padding: 8px; }
+.notchfolk-note-scroll { height: 160px; }
 .notchfolk-desktop-widget.high-contrast {
   background-gradient-direction: none;
   background-color: white;
