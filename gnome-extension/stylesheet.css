@@ -3161,10 +3161,10 @@
   border-color: rgba(255,235,232,0.43);
 }
 .notchfolk-desktop-widget.usage {
-  color: #edfcf7;
-  background-gradient-start: #283b37;
-  background-gradient-end: #162620;
-  border-color: rgba(198,247,213,0.36);
+  color: #f1f4ff;
+  background-gradient-start: #303751;
+  background-gradient-end: #181c2c;
+  border-color: rgba(212,221,255,0.42);
 }
 .notchfolk-desktop-widget.dark.calendar { color: #fff0de; background-color: #3b2e2e; }
 .notchfolk-desktop-widget.monochrome {
@@ -3201,10 +3201,30 @@
 }
 .notchfolk-widget-weather-day { spacing: 4px; }
 .notchfolk-widget-weather-forecast-icon { icon-size: 17px; }
-.notchfolk-widget-usage-provider { spacing: 4px; }
-.notchfolk-widget-usage-line { spacing: 5px; }
-.notchfolk-widget-used { font-size: 12px; font-weight: 700; }
-.notchfolk-widget-meter { height: 5px; color: #8ce0ac; }
+.notchfolk-widget-usage-list { spacing: 4px; }
+.notchfolk-widget-usage-provider {
+  spacing: 8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background-color: rgba(139,156,205,0.12);
+}
+.notchfolk-desktop-widget.small .notchfolk-widget-usage-provider {
+  padding: 2px 0 0;
+  background-color: transparent;
+  spacing: 5px;
+}
+.notchfolk-widget-usage-identity { spacing: 7px; }
+.notchfolk-widget-usage-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: #252c42;
+}
+.notchfolk-widget-usage-reading { spacing: 8px; }
+.notchfolk-widget-usage-detail { font-size: 11px; }
+.notchfolk-widget-usage-unit { font-size: 10px; }
+.notchfolk-widget-used { font-size: 20px; font-weight: 700; }
+.notchfolk-desktop-widget.small .notchfolk-widget-used { font-size: 31px; }
 .notchfolk-widget-media-header { spacing: 13px; }
 .notchfolk-widget-media-content { spacing: 5px; }
 .notchfolk-widget-transport { spacing: 4px; }
@@ -3252,7 +3272,5 @@
 
 .notchfolk-desktop-widget.monochrome .notchfolk-widget-calendar-weekday,
 .notchfolk-desktop-widget.monochrome .notchfolk-widget-weather-symbol,
-.notchfolk-desktop-widget.monochrome .notchfolk-widget-meter,
 .notchfolk-desktop-widget.high-contrast .notchfolk-widget-calendar-weekday,
-.notchfolk-desktop-widget.high-contrast .notchfolk-widget-weather-symbol,
-.notchfolk-desktop-widget.high-contrast .notchfolk-widget-meter { color: inherit; }
+.notchfolk-desktop-widget.high-contrast .notchfolk-widget-weather-symbol { color: inherit; }

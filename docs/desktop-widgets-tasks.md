@@ -101,7 +101,7 @@ Test every size listed in the plan with fixtures and a live Shell session.
 The four desktop cards now use distinct surfaces and layouts. Calendar shows
 Notchfolk events. Weather shares the island’s configured forecast and shows
 current conditions, today’s range when available, and a forecast on wider cards.
-AI Usage shows meters for reported quota.
+AI Usage pairs provider logos with the percentage used and a circular gauge.
 The desktop showcase uses fixture data.
 
 ## Follow-up backlog — outside the first milestone

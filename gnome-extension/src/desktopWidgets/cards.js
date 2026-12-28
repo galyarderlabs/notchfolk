@@ -7,7 +7,9 @@ import St from 'gi://St';
 import {VERTICAL} from '../compat.js';
 import {dayKey} from '../calendarRules.js';
 import {PROVIDER_ORDER, USAGE_SWITCHES, providerOwn} from '../pageOrder.js';
-import {Art} from '../widgets.js';
+import {mark} from '../pages/usage.js';
+import {AI} from '../palette.js';
+import {Art, Ring} from '../widgets.js';
 import {hasTrack, isPlaying} from '../playback.js';
 import {acquireWeather} from '../weather.js';
 import {watchClock} from '../wallClock.js';
@@ -190,47 +192,35 @@ function media(card, size, daemon, settings) {
     watchState(card, daemon, 'nowPlaying', update);
 }
 
-/** A small meter whose theme color and proportions follow the card. */
-function meter(box) {
-    const area = new St.DrawingArea({style_class: 'notchfolk-widget-meter', x_expand: true});
-    box.add_child(area);
-    let fraction = 0;
-    area.connect('repaint', actor => {
-        const cr = actor.get_context();
-        const [width, height] = actor.get_surface_size();
-        const color = actor.get_theme_node().get_foreground_color();
-        const {red, green, blue} = color;
-        cr.setSourceRGBA(red / 255, green / 255, blue / 255, 0.23);
-        cr.rectangle(0, 0, width, height);
-        cr.fill();
-        cr.setSourceRGBA(red / 255, green / 255, blue / 255, 1);
-        cr.rectangle(0, 0, width * fraction, height);
-        cr.fill();
-        cr.$dispose();
-    });
-    return {area, show(value) {
-        area.visible = Number.isFinite(value);
-        if (area.visible) {
-            fraction = Math.max(0, Math.min(1, value / 100));
-            area.queue_repaint();
-        }
-    }};
-}
-
 function usage(card, size, daemon, settings) {
+    const small = size === 'small';
     const empty = text(card, '', 'notchfolk-widget-note');
+    const list = new St.BoxLayout({...VERTICAL, y_expand: true, style_class: 'notchfolk-widget-usage-list'});
+    card.add_child(list);
     const rows = Array.from({length: size === 'large' ? 5 : size === 'medium' ? 2 : 1}, () => {
-        const box = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-usage-provider'});
-        card.add_child(box);
-        const line = new St.BoxLayout({style_class: 'notchfolk-widget-usage-line'});
-        box.add_child(line);
-        const title = text(line, '', 'notchfolk-widget-title');
-        line.add_child(new St.Widget({x_expand: true}));
-        const percent = text(line, '', 'notchfolk-widget-used');
-        percent.x_expand = false;
-        const bar = meter(box);
-        const detail = text(box, '', 'notchfolk-widget-note');
-        return {box, title, percent, bar, detail};
+        const box = new St.BoxLayout({...(small ? VERTICAL : {}), y_expand: true,
+            style_class: 'notchfolk-widget-usage-provider'});
+        list.add_child(box);
+        const identity = new St.BoxLayout({x_expand: true, style_class: 'notchfolk-widget-usage-identity'});
+        box.add_child(identity);
+        const badge = new St.Bin({style_class: 'notchfolk-widget-usage-badge', y_align: Clutter.ActorAlign.CENTER});
+        identity.add_child(badge);
+        const names = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        identity.add_child(names);
+        const title = text(names, '', 'notchfolk-widget-title');
+        const detail = text(names, '', 'notchfolk-widget-usage-detail');
+        const reading = new St.BoxLayout({style_class: 'notchfolk-widget-usage-reading',
+            y_align: Clutter.ActorAlign.CENTER});
+        box.add_child(reading);
+        const value = new St.BoxLayout({...VERTICAL, x_expand: small, y_align: Clutter.ActorAlign.CENTER});
+        reading.add_child(value);
+        const percent = text(value, '', 'notchfolk-widget-used');
+        percent.x_align = small ? Clutter.ActorAlign.START : Clutter.ActorAlign.END;
+        const caption = text(value, 'used', 'notchfolk-widget-usage-unit');
+        caption.x_align = percent.x_align;
+        const ring = new Ring({size: small ? 36 : 28, lineWidth: 3});
+        reading.add_child(ring);
+        return {box, title, percent, detail, caption, ring, badge, providerId: null};
     });
     const update = state => {
         const enabled = settings.get_boolean('usage-enabled');
@@ -242,16 +232,27 @@ function usage(card, size, daemon, settings) {
             PROVIDER_ORDER.indexOf(providerOwn(b.id)));
         empty.visible = !providers.length;
         empty.text = enabled ? 'Usage unavailable' : 'AI Usage is off';
-        rows.forEach(({box, title, percent, bar, detail}, index) => {
+        list.visible = providers.length > 0;
+        rows.forEach((row, index) => {
+            const {box, title, percent, detail, caption, ring, badge} = row;
             const provider = providers[index];
             box.visible = Boolean(provider);
             if (!provider)
                 return;
             title.text = provider.name || provider.id;
+            if (row.providerId !== provider.id) {
+                row.providerId = provider.id;
+                badge.get_child()?.destroy();
+                badge.set_child(mark(provider.id, 16));
+                ring.color = AI[providerOwn(provider.id)] ?? [0.45, 0.68, 1];
+            }
             const limit = provider.windows?.filter(window => Number.isFinite(window.percent))
                 .sort((a, b) => b.percent - a.percent)[0];
-            percent.text = limit ? `${Math.round(limit.percent)}% used` : '—';
-            bar.show(limit?.percent);
+            percent.text = limit ? `${Math.round(limit.percent)}%` : '—';
+            percent.accessible_name = limit ? `${Math.round(limit.percent)}% used` : 'Quota unavailable';
+            caption.visible = ring.visible = Boolean(limit);
+            if (limit)
+                ring.progress = limit.percent / 100;
             const reset = limit?.resets_at_ms > 0
                 ? GLib.DateTime.new_from_unix_local(Math.floor(limit.resets_at_ms / 1000)) : null;
             detail.text = [provider.plan, provider.note ? 'May be out of date' : null,
