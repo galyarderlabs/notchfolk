@@ -2,7 +2,7 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// Reminders: a completion summary beside the task list. Finished rows stay checked until midnight.
+// Reminders: active and completed lists with a shared progress summary.
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -86,6 +86,7 @@ class TasksPage extends Page {
         });
         this.name = 'reminders';
         this._editing = false;
+        this._filter = 'Active';
         /** The reminder being renamed, if any; the list holds still meanwhile. */
         this._renaming = null;
         /** Reminders on their way out, each with whether it was ticked or deleted; the list holds still meanwhile. */
@@ -95,8 +96,9 @@ class TasksPage extends Page {
         /** Each shown reminder's row by id, kept while the reminder is unchanged. */
         this._rows = new Map();
 
+        const page = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-reminders-page', x_expand: true, y_expand: true});
+        page.add_child(this._buildHeader());
         const layout = new St.BoxLayout({style_class: 'notchfolk-reminders-layout', x_expand: true, y_expand: true});
-        layout.add_child(this._buildSummary());
         const column = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-reminders-content', x_expand: true, y_expand: true});
         this._list = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-reminder-list'});
         const contents = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-reminders-scroll-content'});
@@ -130,19 +132,24 @@ class TasksPage extends Page {
             y_expand: true,
         });
         this._scroll.set_child(contents);
-        this._newRow = this._buildNewRow();
-        this._newRow.visible = false;
-        // Shown over the list when there are no tasks.
-        this._empty = label('', 'notchfolk-reminders-empty', {x_align: Clutter.ActorAlign.CENTER, y_expand: true});
+        this._empty = label('', 'notchfolk-reminders-empty', {x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
         const middle = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
         middle.add_child(this._scroll);
         middle.add_child(this._empty);
         column.add_child(middle);
+        column.add_child(this._buildNewRow());
         layout.add_child(column);
-        this.add_child(layout);
+        layout.add_child(this._buildSummary());
+        page.add_child(layout);
+        this.add_child(page);
 
         this.watch(['tasks', 'reminders', 'reminderHistory'], () => this._update());
         this._update();
+    }
+
+    /** Room for a reminder with a description above the composer. */
+    get extraHeight() {
+        return 48;
     }
 
     /** Open and done alike, as notchfolkd has them. */
@@ -155,38 +162,39 @@ class TasksPage extends Page {
     }
 
     _syncProgress(tasks = this._tasks(), scheduled = this._scheduledItems()) {
-        const done = tasks.filter(task => task.done || this._leaving.has(task.id) || this._gone.has(task.id)).length;
-        this._progress.text = tasks.length ? `${done}/${tasks.length}` : `${scheduled.length}`;
-        this._progressSummary.text = tasks.length
-            ? 'tasks completed'
-            : scheduled.length === 1 ? 'scheduled reminder' : scheduled.length ? 'scheduled reminders' : 'No reminders yet';
+        const done = tasks.filter(task => task.done || (this._leaving.get(task.id) === 'ticked')).length;
+        const percent = tasks.length ? done / tasks.length : 0;
+        this._pending.text = `·  ${tasks.length - done + scheduled.length} pending`;
+        this._progress.text = `${done}`;
+        this._progressTotal.text = `/ ${tasks.length}`;
+        this._progressPercent.text = `${Math.round(percent * 100)}%`;
+        this._progressFill.scale_x = percent;
     }
 
-    // Building
+    _buildHeader() {
+        const header = new St.BoxLayout({style_class: 'notchfolk-reminders-header'});
+        header.add_child(label('Reminders', 'notchfolk-reminders-title'));
+        this._pending = label('', 'notchfolk-reminders-pending', {x_expand: true, x_align: Clutter.ActorAlign.START});
+        header.add_child(this._pending);
 
-    _buildSummary() {
-        const summary = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-reminders-summary'});
-        summary.add_child(label('Reminders', 'notchfolk-reminders-title'));
-        this._progress = label('0', 'notchfolk-reminders-progress');
-        this._progressSummary = label('No tasks yet', 'notchfolk-reminders-progress-summary');
-        summary.add_child(this._progress);
-        summary.add_child(this._progressSummary);
-
-        const actions = new St.BoxLayout({style_class: 'notchfolk-reminders-actions'});
-        const addContents = new St.BoxLayout({style_class: 'notchfolk-reminders-action-contents'});
-        addContents.add_child(new St.Icon({gicon: icon('notchfolk-plus-symbolic'), icon_size: iconSize(12)}));
-        addContents.add_child(label('Add task', 'notchfolk-reminders-action-label'));
-        const add = new St.Button({
-            style_class: 'notchfolk-reminders-action notchfolk-reminders-add-action',
-            child: addContents,
-            can_focus: true,
-            accessible_name: 'Add a reminder',
-        });
-        soundOnClick(add, () => this._focusNew());
-        actions.add_child(add);
+        const filters = new St.BoxLayout({style_class: 'notchfolk-reminders-filters'});
+        this._filters = new Map();
+        for (const name of ['Active', 'Done', 'All']) {
+            const filter = new St.Button({
+                label: name,
+                style_class: 'notchfolk-reminders-filter',
+                can_focus: true,
+                toggle_mode: true,
+                checked: name === this._filter,
+            });
+            soundOnClick(filter, () => this._setFilter(name));
+            this._filters.set(name, filter);
+            filters.add_child(filter);
+        }
+        header.add_child(filters);
 
         const editContents = new St.BoxLayout({style_class: 'notchfolk-reminders-action-contents'});
-        editContents.add_child(new St.Icon({gicon: icon('notchfolk-text'), icon_size: iconSize(12)}));
+        editContents.add_child(new St.Icon({gicon: icon('notchfolk-edit-symbolic'), icon_size: iconSize(12)}));
         this._editLabel = label('Edit', 'notchfolk-reminders-action-label');
         editContents.add_child(this._editLabel);
         this._editButton = new St.Button({
@@ -196,8 +204,42 @@ class TasksPage extends Page {
             accessible_name: 'Edit reminders',
         });
         soundOnClick(this._editButton, () => this._toggleEditing());
-        actions.add_child(this._editButton);
-        summary.add_child(actions);
+        header.add_child(this._editButton);
+        return header;
+    }
+
+    _setFilter(name) {
+        this._filter = name;
+        for (const [filter, button] of this._filters)
+            button.checked = filter === name;
+        this._update();
+        this._scroll.vadjustment.value = 0;
+    }
+
+    _buildSummary() {
+        const summary = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-reminders-summary'});
+        const heading = new St.BoxLayout({x_expand: true});
+        heading.add_child(label('PROGRESS', 'notchfolk-reminders-progress-caption', {x_expand: true}));
+        this._progressPercent = label('', 'notchfolk-reminders-progress-caption notchfolk-reminders-progress-percent',
+            {x_align: Clutter.ActorAlign.END});
+        heading.add_child(this._progressPercent);
+        summary.add_child(heading);
+
+        const count = new St.BoxLayout({style_class: 'notchfolk-reminders-count'});
+        this._progress = label('', 'notchfolk-reminders-progress');
+        this._progressTotal = label('', 'notchfolk-reminders-progress-total');
+        count.add_child(this._progress);
+        count.add_child(this._progressTotal);
+        summary.add_child(count);
+        summary.add_child(label('completed', 'notchfolk-reminders-progress-summary'));
+
+        const footer = new St.Bin({y_expand: true, y_align: Clutter.ActorAlign.END});
+        const track = new St.Widget({style_class: 'notchfolk-reminders-track', layout_manager: new Clutter.BinLayout(), x_expand: true});
+        this._progressFill = new St.Widget({style_class: 'notchfolk-reminders-fill', x_expand: true, y_expand: true});
+        this._progressFill.set_pivot_point(0, 0.5);
+        track.add_child(this._progressFill);
+        footer.set_child(track);
+        summary.add_child(footer);
         return summary;
     }
 
@@ -210,26 +252,42 @@ class TasksPage extends Page {
         else
             this._editButton.remove_style_pseudo_class('checked');
         for (const row of this._rows.values())
-            row._removeButton.ease({opacity: this._editing || row._hovered ? 255 : 0, duration: 120});
+            row._showActions(false);
     }
 
-    // The last row: a faint ring and a field, where typing a title and Enter adds it.
     _buildNewRow() {
-        // Never y_expand: its column fills the row, and that would pass up (see `_row`).
-        const row = new St.BoxLayout({style_class: 'notchfolk-reminder notchfolk-reminder-new', y_expand: false});
-        row.add_child(new St.Widget({style_class: 'notchfolk-reminder-check faint', y_align: Clutter.ActorAlign.CENTER}));
-        const column = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true});
-        this._entry = new St.Entry({style_class: 'notchfolk-reminder-field', hint_text: 'New reminder', can_focus: true, x_expand: true});
-        const content = new St.BoxLayout({style_class: 'notchfolk-reminder-content', y_expand: true});
-        content.add_child(this._entry);
-        column.add_child(content);
-        row.add_child(column);
+        const row = new St.BoxLayout({style_class: 'notchfolk-reminders-composer'});
+        const field = new St.BoxLayout({
+            style_class: 'notchfolk-reminders-composer-field',
+            x_expand: true,
+            reactive: true,
+        });
+        field.add_child(new St.Icon({gicon: icon('notchfolk-plus-symbolic'), icon_size: iconSize(12)}));
+        this._entry = new St.Entry({
+            style_class: 'notchfolk-reminder-field',
+            hint_text: 'Add a reminder…',
+            accessible_name: 'Add a reminder',
+            can_focus: true,
+            x_expand: true,
+        });
+        field.add_child(this._entry);
+        field.add_child(label('↵', 'notchfolk-reminders-return'));
+        field.connect('button-press-event', () => {
+            this._focusNew();
+            return Clutter.EVENT_PROPAGATE;
+        });
+        row.add_child(field);
+        row.add_child(iconButton('notchfolk-plus-symbolic', 'notchfolk-reminders-add-action', () => {
+            if (this._entry.text.trim())
+                this._add();
+            else
+                this._focusNew();
+        }, {size: 16, accessibleName: 'Add reminder'}));
 
         const text = this._entry.clutter_text;
         // Enter adds it and leaves the field ready for the next.
         text.connect('activate', () => this._add());
-        // The shell only gets keys on request: ask before the field takes focus, as
-        // the grab moves focus itself. Esc or a click outside gives the keyboard back.
+        // The entry needs the keyboard grab before Clutter handles the field click.
         text.connect('button-press-event', () => {
             this.emit('request-keyboard', true);
             return Clutter.EVENT_PROPAGATE;
@@ -243,13 +301,9 @@ class TasksPage extends Page {
         return row;
     }
 
-    /** The + button: into the new row's field, scrolled into view. */
     _focusNew() {
-        this._newRow.visible = true;
-        this._empty.visible = false;
         this.emit('request-keyboard', true);
         this._entry.grab_key_focus();
-        this._revealNew();
     }
 
     /** Scrolls to the bottom once the list has laid out. */
@@ -266,6 +320,8 @@ class TasksPage extends Page {
         if (!text)
             return;
         this._entry.text = '';
+        if (this._filter === 'Done')
+            this._setFilter('Active');
         await this.daemon.call('todo', 'Add', text);
         this._revealNew();
     }
@@ -274,8 +330,6 @@ class TasksPage extends Page {
     _stopAdding() {
         const hadFocus = this._entry.clutter_text.has_key_focus();
         this._entry.text = '';
-        this._newRow.visible = false;
-        this._empty.visible = this._tasks().length === 0 && this._scheduledItems().length === 0;
         if (hadFocus)
             this.emit('request-keyboard', false);
     }
@@ -291,12 +345,11 @@ class TasksPage extends Page {
         const tasks = this._tasks();
         // A ticked row folds away briefly, then returns checked for the rest of the day.
         this._gone = new Set(tasks.filter(task => !task.done && this._gone.has(task.id)).map(task => task.id));
-        const shown = tasks.filter(task => task.done || !this._gone.has(task.id)).sort((a, b) => a.id - b.id);
-
-        // The field stays in place, with what is typed in it and its focus, while the rows above it are
-        // rebuilt: taking it off the stage, even for a moment, would drop the keyboard focus.
-        if (!this._newRow.get_parent())
-            this._list.add_child(this._newRow);
+        const shown = tasks.filter(task => {
+            if (this._filter === 'All')
+                return task.done || !this._gone.has(task.id);
+            return this._filter === 'Done' ? task.done : !task.done && !this._gone.has(task.id);
+        }).sort((a, b) => a.id - b.id);
         // The rows of unchanged reminders stay; those of changed or gone ones go.
         const keys = new Map(shown.map(task => [task.id, JSON.stringify(task)]));
         const going = [...this._rows].filter(([id, row]) => keys.get(id) !== row._key);
@@ -332,17 +385,16 @@ class TasksPage extends Page {
             previous = row;
         }
         this._known = new Set(shown.map(task => task.id));
-        this._empty.visible = tasks.length === 0 && scheduled.length === 0 && !this._newRow.visible;
-        this._empty.text = tasks.length ? 'All done' : 'No reminders';
-
-        this._scheduled.visible = scheduled.length > 0;
+        this._scheduled.visible = this._filter !== 'Done' && scheduled.length > 0;
         this._scheduledCount.text = `${scheduled.length}`;
         this._scheduledRows.destroy_all_children();
         for (const item of scheduled)
             this._scheduledRows.add_child(this._scheduledRow(item));
 
         const history = this.daemon.state.reminderHistory ?? [];
-        this._recent.visible = history.length > 0;
+        this._recent.visible = this._filter !== 'Active' && history.length > 0;
+        this._empty.visible = shown.length === 0 && !this._scheduled.visible && !this._recent.visible;
+        this._empty.text = this._filter === 'Done' ? 'No completed reminders' : tasks.length ? 'All done' : 'No reminders yet';
         this._recentCount.text = `${history.length}`;
         this._recentRows.destroy_all_children();
         for (const item of history)
@@ -424,7 +476,7 @@ class TasksPage extends Page {
         });
     }
 
-    /** One reminder: tick ring, title (click to rename), hover × and hairline. */
+    /** One reminder: tick ring, title, and inline actions. */
     _row(task) {
         // Never y_expand: its column fills it, and once a child changes (a rename) the row would ask to
         // expand too and take all the list's room.
@@ -447,6 +499,7 @@ class TasksPage extends Page {
             style_class: 'notchfolk-reminder-check',
             child: dot,
             accessible_name: task.done ? 'Mark as not done' : 'Mark as done',
+            can_focus: true,
             y_align: Clutter.ActorAlign.START,
         });
         if (task.done) {
@@ -462,16 +515,18 @@ class TasksPage extends Page {
         const content = new St.BoxLayout({style_class: 'notchfolk-reminder-content', y_expand: true});
         const titleBox = new St.Widget({style_class: 'notchfolk-reminder-title-box', layout_manager: new Clutter.BinLayout(),
             x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        const title = label(task.title, 'notchfolk-reminder-title', {reactive: true, x_expand: true});
+        const [heading, ...details] = task.title.split(/\r?\n/);
+        const title = label(heading, 'notchfolk-reminder-title', {reactive: true, x_expand: true});
         // A long one wraps, to be read whole.
         wrapLines(title);
         // Click the title to rename it in place.
-        title.connect('button-release-event', () => {
+        const rename = () => {
             // One rename at a time: starting another would rebuild the list mid focus change.
             if (this._renaming === null && !this._leaving.has(task.id))
-                this._startRenaming(titleBox, title, task);
+                this._startRenaming(titleBox, title, task, heading, details);
             return Clutter.EVENT_STOP;
-        });
+        };
+        title.connect('button-release-event', rename);
         // As wide as the box, scaled from the left to the text's width when ticked.
         const strike = new St.Widget({style_class: 'notchfolk-reminder-strike', scale_x: 0, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         strike.set_pivot_point(0, 0.5);
@@ -491,19 +546,32 @@ class TasksPage extends Page {
         }
         content.add_child(titleBox);
 
-        // × appears while the pointer is on the row.
-        const remove = iconButton('notchfolk-close-symbolic', 'notchfolk-button-flat notchfolk-reminder-remove',
-            () => this._remove(task, row), {size: 9, accessibleName: 'Delete reminder'});
-        remove.opacity = 0;
+        const edit = iconButton('notchfolk-edit-symbolic', 'notchfolk-button-flat notchfolk-reminder-action',
+            rename, {size: 13, accessibleName: 'Rename reminder'});
+        content.add_child(edit);
+        const more = iconButton('view-more-horizontal-symbolic', 'notchfolk-button-flat notchfolk-reminder-action',
+            () => {
+                row._showActions(true);
+                row._removeButton.grab_key_focus();
+            }, {size: 13, accessibleName: 'More reminder actions'});
+        content.add_child(more);
+        const remove = iconButton('notchfolk-close-symbolic', 'notchfolk-button-flat notchfolk-reminder-action notchfolk-reminder-remove',
+            () => this._remove(task, row), {size: 13, accessibleName: 'Delete reminder'});
         row._removeButton = remove;
-        row._hovered = false;
-        remove.opacity = this._editing ? 255 : 0;
-        onHover(row, hovered => {
-            row._hovered = hovered;
-            remove.ease({opacity: this._editing || hovered ? 255 : 0, duration: 120});
-        });
         content.add_child(remove);
+        row._showActions = open => {
+            remove.visible = this._editing || open;
+            more.visible = !remove.visible;
+        };
+        remove.connect('key-focus-out', () => row._showActions(false));
+        row._showActions(false);
+
         column.add_child(content);
+        if (details.join('').trim()) {
+            const description = label(details.join('\n').trim(), 'notchfolk-reminder-description', {x_expand: true});
+            wrapLines(description);
+            column.add_child(description);
+        }
         row.add_child(column);
 
         soundOnClick(check, () => {
@@ -612,8 +680,8 @@ class TasksPage extends Page {
     // Renaming
 
     /** Swaps the title for a field; Enter or a click away saves, Esc cancels. */
-    _startRenaming(titleBox, title, task) {
-        const entry = new St.Entry({style_class: 'notchfolk-reminder-field', text: task.title, x_expand: true, can_focus: true});
+    _startRenaming(titleBox, title, task, heading, details) {
+        const entry = new St.Entry({style_class: 'notchfolk-reminder-field', text: heading, x_expand: true, can_focus: true});
         titleBox.replace_child(title, entry);
         this._renaming = task.id;
         // Built anew once renamed, with its title back in place of the field.
@@ -630,8 +698,8 @@ class TasksPage extends Page {
             const text = entry.text.trim();
             if (this._renaming === task.id)
                 this._renaming = null;
-            if (save && text && text !== task.title)
-                this.daemon.call('todo', 'Rename', task.id, text);
+            if (save && text && text !== heading)
+                this.daemon.call('todo', 'Rename', task.id, [text, ...details].join('\n'));
             // After this event: it may come as focus moves, and the entry must outlive the move. Kept as the page
             // goes (a click outside closes it): its title must come back in place of the field.
             this.later('renamed', 0, () => {

@@ -113,34 +113,114 @@
 .notchfolk-notification-row:hover .notchfolk-dismiss + span, .notchfolk-dismiss:focus-visible + span { opacity: 0; }
 
 /* Reminders */
-.notchfolk-reminders-title { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; color: #ff9f0a; }
-.notchfolk-glass .notchfolk-reminders-title { color: #fff; }
-.notchfolk-rem-row { display: flex; align-items: flex-start; gap: 10px; min-height: 24px; }
+.notchfolk-reminders-page {
+  --reminder-surface: rgba(255, 255, 255, 0.08);
+  --reminder-edge: rgba(255, 255, 255, 0.23);
+  --reminder-muted: rgba(255, 255, 255, 0.68);
+  display: flex; flex-direction: column; gap: 10px; height: 100%; min-width: 0;
+}
+.notchfolk-reminders-header, .notchfolk-reminders-heading, .notchfolk-reminders-controls {
+  display: flex; align-items: center; gap: 8px;
+}
+.notchfolk-reminders-header { justify-content: space-between; flex-wrap: wrap; }
+.notchfolk-reminders-heading { color: var(--reminder-muted); font-size: 13px; white-space: nowrap; }
+.notchfolk-reminders-heading h2 { color: #fff; font-size: 16px; font-weight: 700; }
+.notchfolk-reminders-filters, .notchfolk-reminders-edit, .notchfolk-reminders-field {
+  background: var(--reminder-surface); border: 1px solid var(--reminder-edge); border-radius: 999px;
+}
+.notchfolk-reminders-filters { display: flex; padding: 2px; color: var(--reminder-muted); }
+.notchfolk-reminders-filters button, .notchfolk-reminders-edit {
+  padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  transition: background-color 120ms, color 120ms;
+}
+.notchfolk-reminders-filters button { border: 1px solid transparent; }
+.notchfolk-reminders-filters button[aria-pressed="true"], .notchfolk-reminders-edit[aria-pressed="true"] {
+  color: #fff; background: rgba(255, 255, 255, 0.17); border-color: var(--reminder-edge);
+}
+.notchfolk-reminders-edit { display: inline-flex; align-items: center; gap: 5px; padding-block: 5px; }
+.notchfolk-reminders-filters button:hover, .notchfolk-reminders-edit:hover { color: #fff; background: rgba(255, 255, 255, 0.22); }
+.notchfolk-reminders-page button:focus-visible { outline: 1px solid #fff; outline-offset: -2px; }
+.notchfolk-reminders-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, 28%);
+  gap: 12px; flex: 1; min-height: 0;
+}
+.notchfolk-reminders-content { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.notchfolk-reminders-progress {
+  display: flex; flex-direction: column; padding: 13px; gap: 3px; border-radius: 13px;
+  border: 1px solid var(--reminder-edge); background: var(--reminder-surface);
+  color: var(--reminder-muted); font-size: 12px;
+}
+.notchfolk-reminders-progress-header {
+  display: flex; justify-content: space-between; gap: 5px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+}
+.notchfolk-reminders-count { color: #fff; font-size: 26px; line-height: 1.1; font-weight: 700; margin-top: 5px; }
+.notchfolk-reminders-count span { color: var(--reminder-muted); }
+.notchfolk-reminders-progress progress {
+  appearance: none; width: 100%; height: 6px; border-radius: 999px; margin-top: auto;
+  background: rgba(255, 255, 255, 0.12); overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+.notchfolk-reminders-progress progress::-webkit-progress-bar { background: transparent; }
+.notchfolk-reminders-progress progress::-webkit-progress-value { background: #fff; border-radius: 999px; }
+.notchfolk-reminders-progress progress::-moz-progress-bar { background: #fff; border-radius: 999px; }
+.notchfolk-reminders-progress div:last-of-type { margin-bottom: 7px; }
+.notchfolk-reminders-composer, .notchfolk-reminders-field { display: flex; align-items: center; gap: 8px; }
+.notchfolk-reminders-field { flex: 1; min-width: 0; padding: 4px 9px; height: 34px; color: var(--reminder-muted); }
+.notchfolk-reminders-field:focus-within { border-color: rgba(255, 255, 255, 0.55); }
+.notchfolk-reminders-field kbd { font: inherit; font-size: 12px; padding: 0 4px; border-radius: 4px; background: var(--reminder-surface); }
+.notchfolk-reminders-add {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: none;
+  border-radius: 50%; border: 1px solid var(--reminder-edge); background: #ff453a; color: #fff;
+  transition: background-color 120ms;
+}
+.notchfolk-reminders-add:hover { background: #ff6259; }
+.notchfolk-rem-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start;
+  column-gap: 9px; margin-bottom: 6px; padding: 9px 10px;
+  border-radius: 13px; border: 1px solid var(--reminder-edge); background: var(--reminder-surface);
+}
+.notchfolk-reminders-content li:last-child .notchfolk-rem-row { margin-bottom: 0; }
+.notchfolk-rem-details { min-width: 0; font-size: 13px; }
+.notchfolk-rem-details input { width: 100%; margin-block: 3px; box-shadow: 0 1px rgba(255, 255, 255, 0.55); }
+.notchfolk-rem-details .notchfolk-rem-text { font-weight: 600; }
+.notchfolk-rem-description {
+  grid-column: 2 / -1; font-size: 12px; line-height: 16px;
+  color: rgba(255, 255, 255, 0.78); white-space: pre-line; overflow-wrap: anywhere;
+}
+.notchfolk-rem-actions { display: flex; gap: 2px; align-items: center; color: var(--reminder-muted); }
+.notchfolk-rem-actions button {
+  width: 22px; height: 23px; display: grid; place-items: center; border-radius: 50%; font-size: 10px;
+}
+.notchfolk-rem-actions button[hidden] { display: none; }
+.notchfolk-rem-actions button:hover { color: #fff; background: rgba(255, 255, 255, 0.14); }
+.notchfolk-rem-checkmark { opacity: 0; transform: scale(0); transition: transform 200ms, opacity 160ms; }
+.notchfolk-check.on .notchfolk-rem-checkmark { opacity: 1; transform: scale(1); }
+.notchfolk-reminders-empty { padding: 15px 4px; text-align: center; color: var(--reminder-muted); font-size: 13px; }
+.notchfolk-reminders-page.stacked .notchfolk-reminders-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.notchfolk-reminders-page.stacked .notchfolk-reminders-progress { padding: 9px 11px; display: grid; grid-template-columns: auto 1fr; align-items: baseline; }
+.notchfolk-reminders-page.stacked .notchfolk-reminders-progress-header,
+.notchfolk-reminders-page.stacked progress { grid-column: 1 / -1; }
+.notchfolk-reminders-page.stacked .notchfolk-reminders-count { font-size: 19px; margin: 0; }
+.notchfolk-reminders-page.stacked .notchfolk-reminders-progress div:last-of-type { margin: 0 0 3px; }
+.notchfolk-framed .notchfolk-reminders-page { gap: 8px; }
+.notchfolk-framed .notchfolk-reminders-layout { gap: 8px; }
 .notchfolk-check { width: 18px; height: 18px; border-radius: 9px; border: 1.5px solid rgba(255, 255, 255, 0.32); margin-top: 3px; flex: none; display: flex; align-items: center; justify-content: center; transition: border-color 160ms; }
 button.notchfolk-check:hover { border-color: rgba(255, 255, 255, 0.6); }
-.notchfolk-check.faint { border-color: rgba(255, 255, 255, 0.14); }
 .notchfolk-check.on, button.notchfolk-check.on:hover { border-color: #ff9f0a; }
 .notchfolk-check-dot { width: 10px; height: 10px; border-radius: 5px; background: #ff9f0a; transform: scale(0); transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .notchfolk-check.on .notchfolk-check-dot { transform: scale(1); }
 .notchfolk-glass .notchfolk-check { border-color: rgba(255, 255, 255, 0.46); }
-.notchfolk-glass .notchfolk-check.faint { border-color: rgba(255, 255, 255, 0.22); }
 .notchfolk-glass .notchfolk-check.on, .notchfolk-glass button.notchfolk-check.on:hover { border-color: #fff; }
 .notchfolk-glass .notchfolk-check-dot { background: #fff; }
-.notchfolk-rem-line { flex: 1; min-width: 0; min-height: 24px; display: flex; align-items: center; gap: 6px; padding-right: 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.notchfolk-glass .notchfolk-rem-line { border-color: rgba(255, 255, 255, 0.16); }
-.notchfolk-rem-line.new { border-color: transparent; }
 .notchfolk-rem-text { flex: 1; min-width: 0; font-size: 13px; line-height: 17px; padding: 3px 0; overflow-wrap: anywhere; transition: color 200ms; }
 /* The strike runs through every line of a long one, from its start. */
 .notchfolk-rem-text > span { background: linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) 0 55% / 0 1.5px no-repeat; transition: background-size 180ms ease-out; }
 .notchfolk-rem-text.done { color: rgba(255, 255, 255, 0.38); }
 .notchfolk-glass .notchfolk-rem-text.done { color: rgba(255, 255, 255, 0.58); }
 .notchfolk-rem-text.done > span { background-size: 100% 1.5px; }
-.notchfolk-rem-remove { padding: 3px; border-radius: 999px; color: rgba(255, 255, 255, 0.5); display: inline-flex; opacity: 0; transition: opacity 120ms, color 120ms, background-color 120ms; }
-.notchfolk-rem-row:hover .notchfolk-rem-remove, .notchfolk-rem-remove:focus-visible { opacity: 1; }
-.notchfolk-rem-remove:hover { color: #fff; background-color: rgba(255, 255, 255, 0.1); }
 .notchfolk-rem-input { font-size: 13px; line-height: 17px; flex: 1; min-width: 0; }
-.notchfolk-rem-input::placeholder { color: rgba(255, 255, 255, 0.45); }
-.notchfolk-glass .notchfolk-rem-input::placeholder { color: rgba(255, 255, 255, 0.72); }
+.notchfolk-rem-input::placeholder { color: var(--reminder-muted); }
 
 /* Devices */
 .notchfolk-bluetooth.notchfolk-btn-round { background-color: #0a84ff; }

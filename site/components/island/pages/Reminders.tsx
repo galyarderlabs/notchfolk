@@ -4,88 +4,180 @@ import {AnimatePresence} from 'motion/react';
 import * as m from 'motion/react-m';
 import {useRef, useState} from 'react';
 import {Scroller} from '../Scroller';
+import {type Reminder} from '../data';
 import {useNotchfolk, useNotchfolkApi} from '../store';
 import {useTicking} from '../useTicking';
 import {Icon} from '../widgets';
 
 const FOLD = {opacity: 0, height: 0};
+const FILTERS = ['Active', 'Done', 'All'] as const;
 
 export function RemindersPage() {
   const api = useNotchfolkApi();
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
-  const framed = useNotchfolk(s => s.framed);
   const reminders = useNotchfolk(s => s.reminders);
-  const {tick, drop} = useTicking();
+  const {tick, drop, lingering} = useTicking();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('Active');
+  const [editing, setEditing] = useState(false);
+  const [actions, setActions] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
   const add = () => {
     const text = draft.trim();
-    if (!text)
+    if (!text) {
+      input.current?.focus();
       return;
-    api.getState().set({reminders: [...api.getState().reminders, {id: Date.now(), text, done: false}]});
+    }
+    api.getState().set(s => ({reminders: [...s.reminders, {id: Date.now(), text, done: false}]}));
     setDraft('');
-    // Once its row has opened.
+    if (filter === 'Done')
+      setFilter('Active');
+    // Scroll once the new row has opened.
     setTimeout(() => list.current?.scrollTo({top: list.current.scrollHeight, behavior: 'smooth'}), 230);
   };
 
   const done = reminders.filter(r => r.done).length;
+  const percent = reminders.length ? Math.round(done / reminders.length * 100) : 0;
+  const shown = reminders.filter(r => {
+    const active = !r.done || lingering.has(r.id);
+    return filter === 'All' || (filter === 'Active' ? active : !active);
+  });
+
   return (
-    <div style={{height: '100%', display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : framed ? 14 : 26}} onClick={e => e.stopPropagation()}>
-      <div style={{width: narrow ? '100%' : framed ? 128 : 172, flex: 'none', display: 'flex', flexDirection: narrow ? 'row' : 'column',
-        alignItems: narrow ? 'center' : undefined, gap: narrow ? 10 : 0, flexWrap: narrow ? 'wrap' : undefined, rowGap: narrow ? 8 : undefined}}>
-        <span style={{fontSize: 15, fontWeight: 700}}>Reminders</span>
-        <span className="tnum" aria-label="Tasks completed" style={{fontSize: narrow ? 22 : 34, fontWeight: 700, letterSpacing: '-.02em', paddingTop: narrow ? 0 : 4}}>
-          {done}/{reminders.length}
-        </span>
-        <span style={{fontSize: 12, color: 'rgba(255,255,255,.72)', whiteSpace: 'nowrap'}}>tasks completed</span>
-        <span style={{display: 'flex', gap: 8, marginTop: narrow ? 0 : 'auto', marginLeft: narrow ? 'auto' : undefined, paddingBottom: narrow ? 0 : 6}}>
-          <button type="button" onClick={() => input.current?.focus()}
-            style={{display: 'inline-flex', alignItems: 'center', gap: 6, background: '#ff453a', color: '#fff',
-              fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: '6px 13px', whiteSpace: 'nowrap'}}>
-            <Icon name="notchfolk-plus-symbolic" size={12} />Add task
-          </button>
-          <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(10,10,12,.72)',
-            fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: '6px 13px'}}>
-            <Icon name="notchfolk-edit-symbolic" size={12} />Edit
-          </span>
-        </span>
-      </div>
-      <Scroller scrollRef={list} label="Reminders" style={{flex: 1}}>
-        <ul>
-          <AnimatePresence initial={false}>
-            {reminders.map(r => (
-              <m.li key={r.id} initial={FOLD} animate={{opacity: 1, height: 'auto'}} exit={{...FOLD, transition: {duration: 0.26, ease: [0.5, 1, 0.89, 1]}}}
-                transition={{duration: 0.22, ease: [0.5, 1, 0.89, 1]}} style={{overflow: 'hidden'}}>
-                <div className="notchfolk-rem-row" style={{background: 'rgba(255,255,255,.09)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)', borderRadius: 14, padding: '7px 12px', marginBottom: 7}}>
-                  <button type="button" role="checkbox" aria-checked={r.done} aria-label={r.text} className={`notchfolk-check ${r.done ? 'on' : ''}`} onClick={() => tick(r.id, !r.done)}>
-                    <span className="notchfolk-check-dot" />
-                  </button>
-                  <div className="notchfolk-rem-line">
-                    <span className={`notchfolk-rem-text ${r.done ? 'done' : ''}`}><span>{r.text}</span></span>
-                    <button type="button" aria-label={`Delete “${r.text}”`} title="Delete reminder" className="notchfolk-rem-remove" onClick={() => drop(r.id)}><Icon name="notchfolk-close-symbolic" size={9} /></button>
-                  </div>
-                </div>
-              </m.li>
+    <section aria-label="Reminders" className={`notchfolk-reminders-page${narrow ? ' stacked' : ''}`} onClick={e => e.stopPropagation()}>
+      <header className="notchfolk-reminders-header">
+        <div className="notchfolk-reminders-heading">
+          <h2>Reminders</h2>
+          <span aria-hidden="true">·</span>
+          <span>{reminders.length - done} pending</span>
+        </div>
+        <div className="notchfolk-reminders-controls">
+          <div className="notchfolk-reminders-filters" role="group" aria-label="Show reminders">
+            {FILTERS.map(name => (
+              <button key={name} type="button" aria-pressed={filter === name} onClick={() => {
+                setFilter(name);
+                setActions(null);
+                list.current?.scrollTo({top: 0});
+              }}>{name}</button>
             ))}
-          </AnimatePresence>
-          <li className="notchfolk-rem-row">
-            <span className="notchfolk-check faint" />
-            <label className="notchfolk-rem-line new">
+          </div>
+          <button className="notchfolk-reminders-edit" type="button" aria-pressed={editing} onClick={() => {
+            setEditing(!editing);
+            setActions(null);
+          }}>
+            <Icon name="notchfolk-edit-symbolic" size={13} />{editing ? 'Done' : 'Edit'}
+          </button>
+        </div>
+      </header>
+      <div className="notchfolk-reminders-layout">
+        <div className="notchfolk-reminders-content">
+          <Scroller scrollRef={list} label="Reminder list" style={{flex: 1, minHeight: 0}}>
+            <ul>
+              <AnimatePresence initial={false}>
+                {shown.map(reminder => (
+                  <ReminderRow key={reminder.id} reminder={reminder}
+                    deleting={editing || actions === reminder.id}
+                    onOptions={() => setActions(reminder.id)}
+                    onCloseOptions={() => setActions(null)}
+                    onCheck={() => tick(reminder.id, !reminder.done)}
+                    onDelete={() => {
+                      setActions(null);
+                      drop(reminder.id);
+                    }}
+                    onRename={text => api.getState().set(s => ({reminders: s.reminders.map(r =>
+                      r.id === reminder.id ? {...r, text} : r)}))}
+                  />
+                ))}
+              </AnimatePresence>
+              {!shown.length && <li className="notchfolk-reminders-empty">
+                {filter === 'Done' ? 'No completed reminders' : reminders.length ? 'All done' : 'No reminders yet'}
+              </li>}
+            </ul>
+          </Scroller>
+          <form className="notchfolk-reminders-composer" onSubmit={e => { e.preventDefault(); add(); }}>
+            <label className="notchfolk-reminders-field">
+              <Icon name="notchfolk-plus-symbolic" size={14} />
               <input ref={input} value={draft} maxLength={200} onChange={e => setDraft(e.target.value)} onKeyDown={e => {
-                if (e.key === 'Enter')
-                  add();
                 if (e.key === 'Escape') {
                   e.stopPropagation();
                   setDraft('');
                   e.currentTarget.blur();
                 }
-              }} placeholder="New reminder" aria-label="New reminder" className="notchfolk-rem-input" />
+              }} placeholder="Add a reminder…" aria-label="Add a reminder" className="notchfolk-rem-input" />
+              <kbd aria-hidden="true">↵</kbd>
             </label>
-          </li>
-        </ul>
-      </Scroller>
-    </div>
+            <button className="notchfolk-reminders-add" type="submit" aria-label="Add reminder">
+              <Icon name="notchfolk-plus-symbolic" size={18} />
+            </button>
+          </form>
+        </div>
+        <aside className="notchfolk-reminders-progress" aria-label="Reminder progress">
+          <div className="notchfolk-reminders-progress-header"><span>Progress</span><span>{percent}%</span></div>
+          <div className="notchfolk-reminders-count tnum">{done} <span>/ {reminders.length}</span></div>
+          <div>completed</div>
+          <progress max={Math.max(1, reminders.length)} value={done} aria-label="Reminders completed" />
+        </aside>
+      </div>
+    </section>
+  );
+}
+
+function ReminderRow({reminder, deleting, onOptions, onCloseOptions, onCheck, onDelete, onRename}: {
+  reminder: Reminder; deleting: boolean; onOptions: () => void; onCloseOptions: () => void;
+  onCheck: () => void; onDelete: () => void; onRename: (text: string) => void;
+}) {
+  const [title, ...details] = reminder.text.split(/\r?\n/);
+  const description = details.join('\n').trim();
+  const [renaming, setRenaming] = useState(false);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const finishRename = (value: string) => {
+    const text = value.trim();
+    if (text && text !== title)
+      onRename([text, ...details].join('\n'));
+    setRenaming(false);
+  };
+  return (
+    <m.li initial={FOLD} animate={{opacity: 1, height: 'auto'}} exit={{...FOLD, transition: {duration: 0.26, ease: [0.5, 1, 0.89, 1]}}}
+      transition={{duration: 0.22, ease: [0.5, 1, 0.89, 1]}} style={{overflow: 'hidden'}}>
+      <div className="notchfolk-rem-row">
+        <button type="button" role="checkbox" aria-checked={reminder.done} aria-label={title}
+          className={`notchfolk-check${reminder.done ? ' on' : ''}`} onClick={onCheck}>
+          <Icon className="notchfolk-rem-checkmark" name="notchfolk-check-symbolic" size={11} />
+        </button>
+        <div className="notchfolk-rem-details">
+          {renaming ? (
+            <input autoFocus defaultValue={title} aria-label="Rename reminder" className="notchfolk-rem-input"
+              onFocus={e => e.currentTarget.select()}
+              onBlur={e => finishRename(e.currentTarget.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  finishRename(e.currentTarget.value);
+                }
+                if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  setRenaming(false);
+                }
+              }} />
+          ) : <div className={`notchfolk-rem-text${reminder.done ? ' done' : ''}`}><span>{title}</span></div>}
+        </div>
+        <div className="notchfolk-rem-actions">
+          <button type="button" aria-label={`Rename “${title}”`} title="Rename reminder" onClick={() => setRenaming(true)}>
+            <Icon name="notchfolk-edit-symbolic" size={14} />
+          </button>
+          <button type="button" aria-label={`More actions for “${title}”`} aria-expanded={deleting} hidden={deleting} onClick={() => {
+            onOptions();
+            requestAnimationFrame(() => deleteButton.current?.focus());
+          }}><span aria-hidden="true">•••</span></button>
+          <button type="button" aria-label={`Delete “${title}”`} title="Delete reminder" hidden={!deleting}
+            ref={deleteButton} onBlur={onCloseOptions} onClick={onDelete}>
+            <Icon name="notchfolk-close-symbolic" size={12} />
+          </button>
+        </div>
+        {description && <div className="notchfolk-rem-description">{description}</div>}
+      </div>
+    </m.li>
   );
 }

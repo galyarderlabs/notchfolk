@@ -1007,20 +1007,23 @@ drawn while the page is open, so copying costs nothing on screen. Copies are nev
 when a password manager marks them secret, from ignored apps (password
 managers by default; Settings → Pages → Clipboard History), or while history is off.
 
-**Reminders** (a page of its own, the island's full width), in dark mode:
-an orange "Reminders" with the number still open on the right
-and a +; under it the reminders as rows of a thin ring and the title over a
-hairline that runs from the text to the edge (a long title wraps over as
-many lines as it needs, the ring by its first line), scrolling past what
-fits, and a
-last faint row "New Reminder" (Enter adds and stays ready, Esc stops; + puts
-the cursor there). Clicking the title renames it in place (Enter or clicking
-away saves, Esc cancels); × appears on hover. Ticking one fills its ring
-with an orange dot and strikes the title through at once; it lingers 0.9 s
-(a second tap undoes it), then fades and folds away, the rows below sliding
-up. Closing the island in that moment keeps it done. Empty: "No Reminders",
-or "All Done" once today's are ticked off. Done ones are cleared at
-midnight.
+**Reminders** has a heading with the pending count, Active / Done / All filters,
+and an Edit button. Active includes open tasks and upcoming timed reminders;
+Done includes completed tasks and the last seven days of delivered reminders.
+All shows both. A progress card on the right shows completed tasks, their total,
+and a percentage. The task list scrolls above an always-visible field and +
+button. Enter adds a task and keeps the field ready; Esc clears it and releases
+the keyboard.
+
+Each task has a completion ring, title, rename button and more-actions button.
+When a stored title has multiple lines, the first is the heading and the
+remaining lines appear as a description. Clicking the heading or rename button
+edits the heading (Enter or clicking away saves, Esc cancels) and keeps the
+description. More actions reveals Delete; Edit reveals Delete on every row.
+Ticking a task strikes its title and checks the ring, then after 0.9 s it folds
+away from Active. A second tap during that time undoes it. Closing the island
+during the delay keeps it done. Completed tasks stay available under Done until
+midnight. Empty views show a message for the current filter.
 
 **Calendar** (title "Calendar"), as a calendar widget. Left: the
 month in red capitals with the year (click: back to today) and ‹ › to move
