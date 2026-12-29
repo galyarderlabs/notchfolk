@@ -54,7 +54,7 @@ test('bar items implement the native menus, overflow, and Notchfolk identifiers'
     assert.ok(source.includes('refresh()'));
     assert.ok(source.includes('this._skins.forEach(skin => skin.refresh())'));
     assert.ok(!source.includes('isle-'), 'upstream identifiers are adapted to Notchfolk');
-    for (const label of ['About My System', 'App Grid', 'System Monitor', 'Terminal', 'Extensions', 'Sleep',
+    for (const label of ['About This System', 'App Grid', 'System Monitor', 'Terminal', 'Extensions', 'Sleep',
         'Restart', 'Shut Down', 'Lock Screen', 'Log Out', 'Minimize', 'Maximize',
         'Tile Left', 'Tile Right', 'Move to Workspace', 'Close Window', 'Quit'])
         assert.ok(source.includes(label), `${label} is available`);

@@ -3,7 +3,6 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import Clutter from 'gi://Clutter';
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
@@ -17,6 +16,7 @@ import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
 import {fitCount, overflowRange} from './barRules.js';
+import {createAboutSystemDialog} from './aboutSystem.js';
 import {iconSize, maximize, NO_MENU_ANIMATION, unmaximize} from './compat.js';
 import {menuLogoIcon} from './logoIcons.js';
 import {MenuGlass} from './menuGlass.js';
@@ -309,9 +309,15 @@ export class BarItems extends Signals.EventEmitter {
                     item.setSensitive(ids.some(id => Boolean(apps.lookup_app(id))));
             });
         };
-        this._item(menu, 'About My System', () => {
-            if (GLib.find_program_in_path('gnome-control-center'))
-                Gio.Subprocess.new(['gnome-control-center', 'system', 'about'], Gio.SubprocessFlags.NONE);
+        this._item(menu, 'About This System', () => {
+            menu.close(NO_MENU_ANIMATION);
+            if (this._aboutSystem)
+                return;
+            const dialog = createAboutSystemDialog(this._controller._extension.metadata['version-name']);
+            this._aboutSystem = dialog;
+            dialog.connect('destroy', () => (this._aboutSystem = null));
+            if (!dialog.open())
+                dialog.destroy();
         });
         separator();
         this._item(menu, 'App Grid', () => Main.overview.showApps());
@@ -713,6 +719,7 @@ export class BarItems extends Signals.EventEmitter {
             this._window.disconnect(this._windowGone);
         this._window = this._app = null;
         this._items.menu?.menu.close(NO_MENU_ANIMATION);
+        this._aboutSystem?.destroy();
         this._items.app?.menu.close(NO_MENU_ANIMATION);
         this._skins.splice(0).forEach(skin => skin.destroy());
         Object.values(this._items).forEach(item => item.destroy());
