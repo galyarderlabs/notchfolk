@@ -37,6 +37,7 @@ function Try() {
   const box = useRef<HTMLDivElement>(null);
   const [amount, setAmount] = useState(0.75);
   const [crystal, setCrystal] = useState(false);
+  const [shape, setShape] = useState<'notch' | 'pill'>('notch');
   const [behind, setBehind] = useState<HTMLCanvasElement | null>(null);
   const zoom = 1;
 
@@ -60,7 +61,7 @@ function Try() {
   return (
     <div ref={box}>
       <Reveal>
-        <Screen {...DEMO_SCREEN}><Island areaHeight={AREA.height} zoom={zoom} glass={glass} /></Screen>
+        <Screen {...DEMO_SCREEN}><Island areaHeight={AREA.height} zoom={zoom} glass={glass} shape={shape} /></Screen>
       </Reveal>
       <label data-quiet className="mx-auto mt-7 flex max-w-[440px] items-center gap-5 text-[15px] font-semibold">
         Black
@@ -68,7 +69,12 @@ function Try() {
           aria-label="From black to clear glass" className="range" style={{'--at': `${amount * 100}%`} as CSSProperties} />
         Glass
       </label>
-      <div className="mt-4 flex justify-center"><button type="button" aria-pressed={crystal} onClick={() => setCrystal(value => !value)} className={`btn !px-4 !py-2 !text-[13px] ${crystal ? 'btn-light' : 'btn-dark'}`}>Crystal</button></div>
+      <div className="mt-4 flex flex-wrap justify-center gap-3">
+        <div className="picks" role="group" aria-label="Island shape">
+          {(['notch', 'pill'] as const).map(value => <button key={value} type="button" aria-pressed={shape === value} onClick={() => setShape(value)} className={`pick ${shape === value ? '!bg-[#143c5f] !text-foam' : ''}`}>{value === 'pill' ? 'Pill' : 'Notch'}</button>)}
+        </div>
+        <button type="button" aria-pressed={crystal} onClick={() => setCrystal(value => !value)} className={`btn !px-4 !py-2 !text-[13px] ${crystal ? 'btn-light' : 'btn-dark'}`}>Crystal</button>
+      </div>
     </div>
   );
 }

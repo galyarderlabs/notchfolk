@@ -2,4 +2,4 @@
 :HL["/notchfolk/_next/static/chunks/142ufuyh07uaz.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"akyp1SafW-T9h7hpGsWMt","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"QLAvgK2ScURAkJ7623KDT","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
