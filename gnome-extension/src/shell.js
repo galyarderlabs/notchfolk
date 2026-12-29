@@ -17,7 +17,7 @@ import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
 import {BarBackdrop} from './barBackdrop.js';
 import {alongTop, blendsWithBar, centreRoom} from './barRules.js';
-import {barClockDayFormat, barClockFits, barClockText, barClockVisible, keptClockAction, notchfolkBarClockWanted} from './clockRules.js';
+import {barClockDayFormat, barClockText, barClockVisible, keptClockAction, notchfolkBarClockWanted} from './clockRules.js';
 import {clutterBackend, uiScale} from './compat.js';
 import * as Format from './format.js';
 import {normalized, restyle} from './panelStyle.js';
@@ -733,25 +733,14 @@ export class TopBar extends Signals.EventEmitter {
         });
     }
 
-    /** Notchfolk's clock is the extra on its side: it shows only while that side has room for it beside what the
-     * other items need, never pushing them (or itself) over the island (see clockRules.js `barClockFits`). */
+    /** Notchfolk's clock anchors the end of its side: it always shows, and the items nearer the island are
+     * the ones that give way for it (see barItems.js `_fit`). */
     _fitBarClock() {
         const clock = this._barClock?.container;
-        const box = clock?.get_parent();
-        if (!box)
+        if (!clock?.get_parent())
             return;
-        const [, centre] = Main.panel._centerBox.get_preferred_width(-1);
-        const [, all] = box.get_preferred_width(-1);
-        const [, own] = clock.get_preferred_width(-1);
-        const fits = barClockFits({
-            panelWidth: Main.panel.width,
-            centreWidth: centre,
-            reserved: Math.max(0, this._reserved),
-            others: all - (clock.visible ? own : 0),
-            own,
-        });
-        if (clock.visible !== fits)
-            clock.visible = fits;
+        if (!clock.visible)
+            clock.visible = true;
         this._tellClock();
     }
 

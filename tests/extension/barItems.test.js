@@ -49,7 +49,7 @@ test('bar items implement the native menus, overflow, and Notchfolk identifiers'
     assert.ok(source.includes('export class BarItems'));
     assert.ok(source.includes('SystemActions'));
     assert.ok(source.includes('PopupSubMenuMenuItem'));
-    assert.ok(source.includes('fitCount') && source.includes('overflowRange'));
+    assert.ok(source.includes('anchoredFit') && source.includes('overflowRange'));
     assert.ok(source.includes('MenuGlass'));
     assert.ok(source.includes('refresh()'));
     assert.ok(source.includes('this._skins.forEach(skin => skin.refresh())'));

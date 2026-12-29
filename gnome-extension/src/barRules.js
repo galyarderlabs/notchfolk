@@ -114,6 +114,18 @@ export function fitCount(widths, room) {
     return count;
 }
 
+/** Which of one side's items (`widths`, edge first, centre last) show in `room`: the edge item is an anchor and
+ * always shows; the rest give way from the centre end first, since those are the ones the island covers. */
+export function anchoredFit(widths, room) {
+    const shown = widths.map(() => true);
+    let used = widths.reduce((sum, width) => sum + width, 0);
+    for (let i = widths.length - 1; i > 0 && used > room; i--) {
+        shown[i] = false;
+        used -= widths[i];
+    }
+    return shown;
+}
+
 /** Which of other extensions' items (`widths`, left to right) show in `room`, as `{from, to, hidden, pages}`: all
  * of them if they fit; else as many as fit beside a "+n" button `more` wide: the last ones (nearest the system's)
  * on `page` 0, and the ones before them a group at a time on each page after (a click on "+n"), round to the last
