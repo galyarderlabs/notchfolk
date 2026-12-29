@@ -60,14 +60,7 @@ const POLL_FAILED: Duration = Duration::from_secs(10);
 /// Polls in a row at 0 after which a player is taken to answer polls with 0: read every [`POLL`] again.
 const ZERO_POLLS: u8 = 3;
 /// The player's properties notchfolkd never reads (see [`snapshot`]).
-const UNREAD: &[&str] = &[
-    "Volume",
-    "LoopStatus",
-    "Shuffle",
-    "MinimumRate",
-    "MaximumRate",
-    "CanControl",
-];
+const UNREAD: &[&str] = &["Volume", "MinimumRate", "MaximumRate"];
 
 /// The MPRIS player controls Notchfolk uses.
 #[proxy(
@@ -85,6 +78,10 @@ pub trait Player {
     fn seek(&self, offset: i64) -> zbus::Result<()>;
     /// Jumps to `position` microseconds, if `track_id` is still the track playing.
     fn set_position(&self, track_id: &ObjectPath<'_>, position: i64) -> zbus::Result<()>;
+    #[zbus(property)]
+    fn set_shuffle(&self, enabled: bool) -> zbus::Result<()>;
+    #[zbus(property)]
+    fn set_loop_status(&self, status: &str) -> zbus::Result<()>;
     /// Where playback is now, in microseconds.
     #[zbus(property)]
     fn position(&self) -> zbus::Result<i64>;
@@ -156,6 +153,8 @@ struct Snapshot {
     can_go_previous: bool,
     can_play_pause: bool,
     can_seek: bool,
+    shuffle: Option<bool>,
+    loop_status: Option<String>,
     /// `Position` was in the read. Absent is not the same as a reported 0.
     position_known: bool,
     /// A read that fell behind, passed over until the next confirms it: (position_us, sampled_at_ms).
@@ -897,6 +896,8 @@ impl Watcher {
                     can_go_previous: s.can_go_previous,
                     can_play_pause: s.can_play_pause,
                     can_seek: s.can_seek,
+                    shuffle: s.shuffle,
+                    loop_status: s.loop_status.clone(),
                     resting: rests(entry.browser, s, entry.paused_at),
                 };
                 let art_url = s.art_url.clone();
@@ -1167,6 +1168,7 @@ fn lyrics_step(online: Option<bool>, query: &TrackQuery, length_coming: bool) ->
 fn snapshot(all: &HashMap<String, OwnedVariant>) -> Snapshot {
     let get = |key: &str| all.get(key).map(|value| &**value);
     let flag = |key: &str| get(key).and_then(boolean).unwrap_or(false);
+    let can_control = get("CanControl").and_then(boolean) != Some(false);
 
     let metadata: HashMap<String, &Variant> = match get("Metadata") {
         Some(Variant::Dict(dict)) => dict
@@ -1212,6 +1214,11 @@ fn snapshot(all: &HashMap<String, OwnedVariant>) -> Snapshot {
         can_go_previous: flag("CanGoPrevious"),
         can_play_pause: flag("CanPause") || flag("CanPlay"),
         can_seek: flag("CanSeek"),
+        shuffle: get("Shuffle").filter(|_| can_control).and_then(boolean),
+        loop_status: get("LoopStatus")
+            .filter(|_| can_control)
+            .and_then(string)
+            .filter(|status| matches!(status.as_str(), "None" | "Playlist" | "Track")),
         doubt: None,
         pace: Pace::default(),
         whole: 0,
@@ -1686,9 +1693,11 @@ mod tests {
 
     #[test]
     fn only_a_change_notchfolkd_may_show_is_read_again() {
-        // A volume slider dragged in the player, or its shuffle and repeat: nothing to read.
+        // A volume slider dragged in the player: nothing to read.
         assert!(!worth_reading(["Volume"], false));
-        assert!(!worth_reading(["LoopStatus", "Shuffle"], false));
+        assert!(worth_reading(["LoopStatus"], false));
+        assert!(worth_reading(["Shuffle"], false));
+        assert!(worth_reading(["CanControl"], false));
         // Anything else, or with them, is.
         assert!(worth_reading(["Volume", "Metadata"], false));
         assert!(worth_reading(["PlaybackStatus"], false));
@@ -2587,6 +2596,8 @@ mod bus_tests {
         title: &'static str,
         art_url: String,
         playing: bool,
+        shuffle: bool,
+        loop_status: String,
         hung: Arc<AtomicBool>,
         reads: Arc<AtomicUsize>,
     }
@@ -2629,6 +2640,26 @@ mod bus_tests {
         #[zbus(property)]
         fn rate(&self) -> f64 {
             1.0
+        }
+
+        #[zbus(property)]
+        fn shuffle(&self) -> bool {
+            self.shuffle
+        }
+
+        #[zbus(property)]
+        fn set_shuffle(&mut self, enabled: bool) {
+            self.shuffle = enabled;
+        }
+
+        #[zbus(property)]
+        fn loop_status(&self) -> &str {
+            &self.loop_status
+        }
+
+        #[zbus(property)]
+        fn set_loop_status(&mut self, status: String) {
+            self.loop_status = status;
         }
     }
 
@@ -2681,6 +2712,8 @@ mod bus_tests {
                 title,
                 art_url,
                 playing,
+                shuffle: false,
+                loop_status: "None".into(),
                 hung: Arc::clone(&hung),
                 reads: Arc::clone(&reads),
             };
@@ -2778,6 +2811,63 @@ mod bus_tests {
 
     async fn art_path(iface: &InterfaceRef<MediaService>) -> String {
         iface.get().await.now_playing.art_path.clone()
+    }
+
+    #[tokio::test]
+    async fn playback_modes_roundtrip_while_paused() {
+        let Some(bus) = Bus::start() else {
+            eprintln!("no dbus-daemon: skipped");
+            return;
+        };
+        let _player = Fake::start(&bus, "player", "Song", false).await;
+        let (daemon, iface) = notchfolkd(&bus).await;
+        let client = bus.connect().await;
+        let destination = daemon.unique_name().unwrap();
+        let interface = Some("io.galyarderlabs.notchfolk.Media1");
+        let within = Duration::from_secs(3);
+        assert!(
+            until(within, async || {
+                let service = iface.get().await;
+                service.now_playing.shuffle == Some(false)
+                    && service.now_playing.loop_status.as_deref() == Some("None")
+            })
+            .await
+        );
+
+        client
+            .call_method(
+                Some(destination),
+                NOTCHFOLKD_PATH,
+                interface,
+                "SetShuffle",
+                &(true,),
+            )
+            .await
+            .unwrap();
+        assert!(
+            until(within, async || iface.get().await.now_playing.shuffle
+                == Some(true))
+            .await
+        );
+        for mode in ["Playlist", "Track", "None"] {
+            client
+                .call_method(
+                    Some(destination),
+                    NOTCHFOLKD_PATH,
+                    interface,
+                    "SetLoopStatus",
+                    &(mode,),
+                )
+                .await
+                .unwrap();
+            assert!(
+                until(within, async || {
+                    iface.get().await.now_playing.loop_status.as_deref() == Some(mode)
+                })
+                .await,
+                "repeat should change to {mode}"
+            );
+        }
     }
 
     #[tokio::test]

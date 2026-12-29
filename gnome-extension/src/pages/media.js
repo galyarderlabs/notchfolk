@@ -23,8 +23,9 @@ import {Art, Bars, Slider, fence, icon, iconButton, label, memoByFile, ownIcon, 
 import {LyricsPane} from './lyrics.js';
 import {Page} from './page.js';
 
-/** The cover beside the player: as tall as its column. Sizes in CSS pixels (see `px`). */
+/** The cover beside the player. Sizes in CSS pixels (see `px`). */
 const ART_SIZE = 104;
+const ART_RADIUS = 18;
 /** The island widens to this while lyrics are shown. */
 export const LYRICS_WIDTH = 720;
 /** The lyrics fade in over the last this many px the island widens to them (see `uncover`). */
@@ -33,6 +34,8 @@ const UNCOVER_FADE = 24;
 const PROGRESS_REFRESH_MS = 250;
 /** The music bars' opacity while the song is paused, as on the closed island. */
 const PAUSED_BARS_OPACITY = 110;
+/** The repeat button cycles through the MPRIS loop modes in this order. */
+const REPEAT_MODES = ['None', 'Playlist', 'Track'];
 /** A cover on Home's banner is enlarged at most this far from the 256 px copy. */
 const BANNER_ZOOM = 2.25;
 
@@ -79,12 +82,8 @@ class LyricsWidthLayout extends Clutter.LayoutManager {
 });
 
 /** The music page: the player, with lyrics or volume and outputs as its other modes. */
-export const MediaPage = GObject.registerClass({
-    Signals: {
-        // The lyrics' pin asked for (true) or let go (false): the island's one pin, set by the controller.
-        'pin-requested': {param_types: [GObject.TYPE_BOOLEAN]},
-    },
-}, class MediaPage extends Page {
+export const MediaPage = GObject.registerClass(
+class MediaPage extends Page {
     /** Builds all three layouts up front; only the mode's is shown. */
     _init(daemon, audio, settings, {height}) {
         super._init(daemon, {
@@ -107,8 +106,6 @@ export const MediaPage = GObject.registerClass({
         });
         /** 'player', 'lyrics' or 'audio' (volume and outputs). */
         this._mode = 'player';
-        /** The island's pin as the lyrics show it (the header's pin, asked for from here too); see `showPin`. */
-        this._pinOn = false;
         this._tint = null;
         this._tintPath = null;
         // Each layout has its own copy of these; they update together.
@@ -165,7 +162,7 @@ export const MediaPage = GObject.registerClass({
 
     /** Settings → Size: the cover as much larger as the page is taller, the lyrics as much wider as the island. */
     onPageHeight(height) {
-        this._playerArt?.resize(Math.round(ART_SIZE * height / PAGE_HEIGHT / 2) * 2, 16);
+        this._playerArt?.resize(Math.round(ART_SIZE * height / PAGE_HEIGHT / 2) * 2, ART_RADIUS);
         this.emit('width-changed');
     }
 
@@ -239,11 +236,11 @@ export const MediaPage = GObject.registerClass({
     }
 
     /** Elapsed time, scrubber and time left; letting go of the scrubber seeks. */
-    _progress() {
+    _progress({alwaysShowKnob = false} = {}) {
         const row = new St.BoxLayout({style_class: 'notchfolk-player-progress'});
         const elapsed = label('0:00', 'notchfolk-time');
         const remaining = label('\u22120:00', 'notchfolk-time notchfolk-time-end');
-        const scrubber = new Slider();
+        const scrubber = new Slider({alwaysShowKnob});
         scrubber.connect('released', (_slider, fraction) => {
             const length = this.daemon.state.nowPlaying?.length_us ?? 0;
             if (length > 0)
@@ -258,8 +255,8 @@ export const MediaPage = GObject.registerClass({
         return row;
     }
 
-    /** Previous, play or pause, and next. */
-    _transport() {
+    /** Previous, play or pause, and next, with playback modes on the main player. */
+    _transport({playbackModes = false} = {}) {
         const row = new St.BoxLayout({style_class: 'notchfolk-transport', y_align: Clutter.ActorAlign.CENTER});
         const play = iconButton('notchfolk-play-symbolic', 'notchfolk-button-flat notchfolk-play',
             () => this.daemon.call('media', 'PlayPause'), {size: 22, accessibleName: 'Play or pause'});
@@ -267,8 +264,22 @@ export const MediaPage = GObject.registerClass({
             () => this.daemon.call('media', 'Previous'), {size: 18, accessibleName: 'Previous'});
         const next = iconButton('notchfolk-forward-symbolic', 'notchfolk-button-flat',
             () => this.daemon.call('media', 'Next'), {size: 18, accessibleName: 'Next'});
+        if (playbackModes) {
+            const style = 'notchfolk-button-flat notchfolk-playback-mode';
+            this._shuffle = iconButton('notchfolk-shuffle-symbolic', style,
+                () => this.daemon.call('media', 'SetShuffle', !this.daemon.state.nowPlaying?.shuffle),
+                {size: 18, accessibleName: 'Shuffle'});
+            this._repeat = iconButton('notchfolk-repeat-symbolic', style, () => {
+                const current = REPEAT_MODES.indexOf(this.daemon.state.nowPlaying?.loop_status);
+                if (current !== -1)
+                    this.daemon.call('media', 'SetLoopStatus', REPEAT_MODES[(current + 1) % REPEAT_MODES.length]);
+            }, {size: 18, accessibleName: 'Repeat'});
+            row.add_child(this._shuffle);
+        }
         for (const button of [previous, play, next])
             row.add_child(button);
+        if (playbackModes)
+            row.add_child(this._repeat);
         this._playButtons.push(play);
         this._transports.push({previous, play, next});
         return row;
@@ -285,7 +296,7 @@ export const MediaPage = GObject.registerClass({
     /** The standard view: cover beside title, mode buttons, progress and controls. */
     _buildPlayer() {
         const player = new St.BoxLayout({style_class: 'notchfolk-player', x_expand: true, y_expand: true});
-        player.add_child(this._art(ART_SIZE, 16));
+        player.add_child(this._art(ART_SIZE, ART_RADIUS));
         // The cover itself (`_art` gives it with its badge round it), resized with the page (`onPageHeight`).
         this._playerArt = this._arts[this._arts.length - 1];
 
@@ -316,7 +327,7 @@ export const MediaPage = GObject.registerClass({
             if (this._nextPlayer)
                 this.daemon.call('media', 'Choose', this._nextPlayer.name);
         });
-                modes.add_child(this._karaoke);
+        modes.add_child(this._karaoke);
         modes.add_child(this._playerSwitch);
         modes.add_child(this._modeButton('lyrics', 'notchfolk-lyrics', 'Show lyrics', false));
         modes.add_child(this._modeButton('audio', 'notchfolk-output', 'Volume and output', false));
@@ -325,14 +336,18 @@ export const MediaPage = GObject.registerClass({
             () => this.daemon.call('media', 'Dismiss'), {size: 14, accessibleName: 'Hide until it plays again'});
         this._dismiss.visible = false;
         modes.add_child(this._dismiss);
-        // The last icon on the page's right edge, as the header's settings; its padding hangs past it.
-        onUiScale(modes, scale => (modes.translation_x = 5 * scale));
         head.add_child(modes);
         column.add_child(head);
-        column.add_child(this._progress());
-        const transport = this._transport();
-        transport.x_align = Clutter.ActorAlign.CENTER;
-        column.add_child(transport);
+        column.add_child(this._progress({alwaysShowKnob: true}));
+        const controls = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true});
+        const transport = this._transport({playbackModes: true});
+        transport.set({x_expand: true, x_align: Clutter.ActorAlign.CENTER});
+        controls.add_child(transport);
+        this._playerBars = new Bars({height: 18, count: 5});
+        this._playerBars.set({x_expand: true, x_align: Clutter.ActorAlign.END});
+        this._playerBars.add_style_class_name('notchfolk-player-bars');
+        controls.add_child(this._playerBars);
+        column.add_child(controls);
         player.add_child(column);
         return player;
     }
@@ -349,19 +364,6 @@ export const MediaPage = GObject.registerClass({
         this._lyricsBars.x_align = Clutter.ActorAlign.START;
         this._lyricsBars.add_style_class_name('notchfolk-side-bars');
         texts.add_child(this._lyricsBars);
-        // The lyrics' pin, right of the title, small so the title keeps most of the line (it is cut short only just
-        // before it). It is the island's own pin - the header's - asked for from here (see `showPin`): one pin,
-        // not a second system beside it.
-        this._pin = iconButton('notchfolk-pin', 'notchfolk-button-flat notchfolk-mode-toggle notchfolk-lyrics-pin',
-            () => this.emit('pin-requested', !this._pinOn), {size: 13, accessibleName: 'Keep the lyrics open'});
-        this._pin.set({x_expand: false, y_align: Clutter.ActorAlign.CENTER});
-        const title = this._titles[this._titles.length - 1];
-        texts.remove_child(title);
-        title.x_expand = true;
-        const titleLine = new St.BoxLayout({style_class: 'notchfolk-lyrics-title-line'});
-        titleLine.add_child(title);
-        titleLine.add_child(this._pin);
-        texts.insert_child_at_index(titleLine, 0);
         top.add_child(texts);
         side.add_child(top);
         side.add_child(this._progress());
@@ -434,20 +436,6 @@ export const MediaPage = GObject.registerClass({
     uncover(past) {
         const covered = past - this.get_theme_node().get_padding(St.Side.RIGHT);
         this._lyricsPane.opacity = Math.round(255 * Math.min(1, Math.max(0, 1 - covered / px(UNCOVER_FADE))));
-    }
-
-    /** The island's pin as it shows on the lyrics' own button: lit while the island is pinned open. The
-     * controller keeps this in step with the header's pin (its presses come back as `pin-requested`). */
-    showPin(on) {
-        if (this._destroyed || Boolean(on) === this._pinOn)
-            return;
-        this._pinOn = Boolean(on);
-        setButtonIcon(this._pin, this._pinOn ? 'notchfolk-pin-fill' : 'notchfolk-pin');
-        if (this._pinOn)
-            this._pin.add_style_class_name('on');
-        else
-            this._pin.remove_style_class_name('on');
-        this._pin.accessible_name = this._pinOn ? 'Let the lyrics close' : 'Keep the lyrics open';
     }
 
     /** Opens `mode`, or goes back to the player if it is open already. */
@@ -531,6 +519,14 @@ export const MediaPage = GObject.registerClass({
             setEnabled(play, nowPlaying.can_play_pause);
             setEnabled(next, nowPlaying.can_go_next);
         }
+        const {shuffle, loop_status: repeat} = nowPlaying;
+        setEnabled(this._shuffle, typeof shuffle === 'boolean');
+        this._shuffle.checked = shuffle === true;
+        this._shuffle.accessible_name = shuffle === true ? 'Shuffle on' : shuffle === false ? 'Shuffle off' : 'Shuffle unavailable';
+        setEnabled(this._repeat, REPEAT_MODES.includes(repeat));
+        this._repeat.checked = repeat === 'Playlist' || repeat === 'Track';
+        this._repeat.accessible_name = {None: 'Repeat off', Playlist: 'Repeat playlist', Track: 'Repeat track'}[repeat] ?? 'Repeat unavailable';
+        setButtonIcon(this._repeat, repeat === 'Track' ? 'notchfolk-repeat-one-symbolic' : 'notchfolk-repeat-symbolic');
 
         this._syncBadges();
 
@@ -755,13 +751,15 @@ export const MediaPage = GObject.registerClass({
             card.frame.remove_style_class_name('cover');
     }
 
-    /** The bars by the title dance while the song plays and the page is open. */
+    /** The visible bars dance while the song plays and the page is open. */
     _syncBars() {
         const playing = Playback.isPlaying(this.daemon.state.nowPlaying);
-        this._lyricsBars.playing = this.active && playing;
         const opacity = playing ? 255 : PAUSED_BARS_OPACITY;
-        if (!restsAt(this._lyricsBars, 'opacity', opacity))
-            this._lyricsBars.ease({opacity, duration: 200});
+        for (const [bars, mode] of [[this._playerBars, 'player'], [this._lyricsBars, 'lyrics']]) {
+            bars.playing = this.active && this._mode === mode && playing;
+            if (!restsAt(bars, 'opacity', opacity))
+                bars.ease({opacity, duration: 200});
+        }
         this._syncWave();
     }
 
@@ -798,6 +796,7 @@ export const MediaPage = GObject.registerClass({
 
     /** Stops the bars and leaves the audio view. */
     onDeactivate() {
+        this._playerBars.playing = false;
         this._lyricsBars.playing = false;
         // Reopening the island starts on the player, not a sub-view.
         if (this._mode === 'audio')

@@ -24,6 +24,8 @@ const INTERFACES = {
             <method name="PlayPause"/>
             <method name="Next"/>
             <method name="Previous"/>
+            <method name="SetShuffle"><arg name="enabled" type="b" direction="in"/></method>
+            <method name="SetLoopStatus"><arg name="status" type="s" direction="in"/></method>
             <method name="SetPosition"><arg name="position_us" type="x" direction="in"/></method>
             <method name="Raise"/>
             <method name="Choose"><arg name="name" type="s" direction="in"/></method>
