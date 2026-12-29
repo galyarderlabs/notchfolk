@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import Clutter from 'gi://Clutter';
-import Cairo from 'cairo';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -77,75 +76,7 @@ function readFirmware() {
     };
 }
 
-function paintDevice(area, portable) {
-    const [width, height] = area.get_surface_size();
-    const cr = area.get_context();
-    cr.scale(width / 240, height / 145);
-    const rounded = (x, y, w, h, r) => {
-        cr.newSubPath();
-        for (const [cx, cy, start] of [[x + w - r, y + r, -0.5], [x + w - r, y + h - r, 0],
-            [x + r, y + h - r, 0.5], [x + r, y + r, 1]])
-            cr.arc(cx, cy, r, start * Math.PI, (start + 0.5) * Math.PI);
-        cr.closePath();
-    };
-    const metal = new Cairo.LinearGradient(0, 105, 0, 140);
-    metal.addColorStopRGB(0, 0.77, 0.84, 0.91);
-    metal.addColorStopRGB(1, 0.35, 0.45, 0.57);
-    if (!portable) {
-        cr.setSource(metal);
-        rounded(108, 102, 24, 33, 3);
-        cr.fill();
-        rounded(76, 132, 88, 8, 4);
-        cr.fill();
-    }
-
-    const inset = portable ? 32 : 13;
-    const bottom = portable ? 116 : 114;
-    cr.setSourceRGB(0.62, 0.71, 0.82);
-    rounded(inset, 5, 240 - inset * 2, bottom - 5, 9);
-    cr.fill();
-    cr.setSourceRGB(0.065, 0.09, 0.14);
-    rounded(inset + 1.5, 6.5, 237 - inset * 2, bottom - 8, 8);
-    cr.fill();
-    const screen = new Cairo.LinearGradient(inset, 14, 240 - inset, bottom);
-    screen.addColorStopRGB(0, 0.16, 0.73, 0.76);
-    screen.addColorStopRGB(0.52, 0.19, 0.41, 0.70);
-    screen.addColorStopRGB(1, 0.12, 0.17, 0.39);
-    rounded(inset + 6, 13, 228 - inset * 2, bottom - 21, 4);
-    cr.setSource(screen);
-    cr.fillPreserve();
-    cr.save();
-    cr.clip();
-    cr.moveTo(inset, 96);
-    cr.curveTo(99, 119, 130, 32, 240 - inset, 40);
-    cr.lineTo(240 - inset, bottom);
-    cr.lineTo(inset, bottom);
-    cr.closePath();
-    cr.setSourceRGBA(0.36, 0.85, 0.95, 0.24);
-    cr.fill();
-    cr.restore();
-    cr.arc(120, 9.5, 1.4, 0, Math.PI * 2);
-    cr.setSourceRGB(0.33, 0.45, 0.57);
-    cr.fill();
-
-    if (portable) {
-        cr.moveTo(33, 114);
-        cr.lineTo(207, 114);
-        cr.lineTo(234, 127);
-        cr.curveTo(237, 129, 234, 136, 223, 136);
-        cr.lineTo(17, 136);
-        cr.curveTo(6, 136, 3, 129, 6, 127);
-        cr.closePath();
-        cr.setSource(metal);
-        cr.fill();
-        rounded(99, 118, 42, 8, 3);
-        cr.setSourceRGBA(0.14, 0.22, 0.34, 0.34);
-        cr.fill();
-    }
-    cr.$dispose();
-}
-
-export function createAboutSystemDialog(version) {
+export function createAboutSystemDialog(version, extensionDir) {
     const dialog = new ModalDialog({styleClass: 'notchfolk-about-system', shellReactive: true});
     dialog.accessible_name = 'About This System';
     const content = dialog.contentLayout;
@@ -180,9 +111,12 @@ export function createAboutSystemDialog(version) {
     });
 
     const center = {x_align: Clutter.ActorAlign.CENTER};
-    const device = new St.DrawingArea({...center, style_class: 'notchfolk-about-device'});
-    let laptop = false;
-    device.connect('repaint', () => paintDevice(device, laptop));
+    const device = new St.Icon({...center, style_class: 'notchfolk-about-device', icon_size: 228});
+    const showDevice = portable => {
+        device.gicon = Gio.FileIcon.new(extensionDir.resolve_relative_path(
+            `data/about-${portable ? 'laptop' : 'desktop'}.png`));
+    };
+    showDevice(false);
     content.add_child(device);
     const title = new St.Label({style_class: 'notchfolk-about-title'});
     title.clutter_text.set_line_wrap(true);
@@ -196,8 +130,7 @@ export function createAboutSystemDialog(version) {
         title.text = model;
         subtitle.text = name && name !== model ? `${type} · ${name}` : type;
         subtitle.visible = subtitle.text !== model;
-        laptop = portable;
-        device.queue_repaint();
+        showDevice(portable);
     };
     updateIdentity({});
     const request = new Gio.Cancellable();

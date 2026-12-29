@@ -313,7 +313,7 @@ export class BarItems extends Signals.EventEmitter {
             menu.close(NO_MENU_ANIMATION);
             if (this._aboutSystem)
                 return;
-            const dialog = createAboutSystemDialog(this._controller._extension.metadata['version-name']);
+            const dialog = createAboutSystemDialog(this._controller._extension.metadata['version-name'], this._controller._extension.dir);
             this._aboutSystem = dialog;
             dialog.connect('destroy', () => (this._aboutSystem = null));
             if (!dialog.open())
