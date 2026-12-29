@@ -2,9 +2,10 @@
 // (served with the site, so its workflow can tell when a newer release is out). Notchfolk is Linux/GNOME only.
 // With it goes the star count, for the page to show until the visitor's
 // browser has asked GitHub itself. Run before every build. Offline, or with GitHub not answering, what is already in
-// lib/release.json stays.
+// lib/release.json stays. NOTCHFOLK_RELEASE_STRICT=1 fails instead of publishing stale or incomplete data.
 import {readFile, writeFile} from 'node:fs/promises';
 
+const strict = process.env.NOTCHFOLK_RELEASE_STRICT === '1';
 const REPO = 'galyarderlabs/notchfolk';
 const API = `https://api.github.com/repos/${REPO}`;
 const LIB = new URL('../lib/release.json', import.meta.url);
@@ -44,6 +45,8 @@ let release;
 try {
   // NOTCHFOLK_RELEASE=<version> shows that version, dated today: to preview a release not out yet.
   if (process.env.NOTCHFOLK_RELEASE) {
+    if (strict)
+      throw new Error('cannot preview an unpublished release in strict mode');
     const version = process.env.NOTCHFOLK_RELEASE.replace(/^v/, '');
     const tag = `v${version}`;
     const date = day(new Date().toISOString());
@@ -67,9 +70,14 @@ try {
   const linux = newest('linux');
   if (!linux)
     throw new Error('no release with Notchfolk\'s files among the newest');
+  if (strict && (linux.tag !== out[0]?.tag_name ||
+      !Object.keys(FILES.linux(linux.version)).every(key => linux[key])))
+    throw new Error('newest stable release does not have all three Linux packages');
   release = {version: linux.version, date: linux.date, tag: linux.tag, linux};
 } catch (e) {
   if (!release) {
+    if (strict)
+      throw e;
     release = kept;
     console.warn(`release: kept ${release.version} (${e.message})`);
   }
