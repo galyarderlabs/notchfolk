@@ -6,14 +6,22 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
-## [Unreleased]
+## [1.12.0] - 2026-12-29
 
 ### Added
 
 - The extension bundles the MacTahoe GTK and Shell themes, icon and cursor themes, Inter, and JetBrains Mono, with license notices and checksums. User installs apply the appearance once; system packages provide non-locking dconf defaults and enable Notchfolk at login.
 - Settings → Control Center → Appearance now has an apply/restore switch and light/dark application and monospace font pickers alongside the existing theme and wallpaper choices.
 
+- Desktop widgets for GNOME: calendar, weather, clock, battery, photos, AI usage, notes and daily-life cards, edited from a bottom gallery; clicking a widget opens its Island page. Crystal is the default style, with a wide note card and a seconds hand on the analog clock.
+- Bundled wallpapers, settable from Notchfolk, including the misty-coast wallpaper.
+- The Global Menu is bundled, GlideDock's Show Apps button is on by default with the MacTahoe icon, and the Prayer page is redesigned.
+- The website demo shows the full desktop: menu bar, dock, widgets, Spotlight and Control Center matching the codebase, scaled down whole on mobile.
+
 ### Removed
+
+- NixOS packaging (flake, modules, guide). Notchfolk focuses on GNOME.
+
 
 - The world MCP domains (System, Browser, Memory, Notes, Skills, Office, and
   Composio) and their Settings group and scopes. Beyond the island, the single
