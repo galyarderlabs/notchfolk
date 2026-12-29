@@ -272,78 +272,42 @@ export function WaterPage() {
 /* ---------- Router (router.png) ---------- */
 
 export function RouterPage() {
-  const narrow = useNotchfolk(s => s.narrow);
-  const framed = useNotchfolk(s => s.framed);
   const [range, setRange] = useState<'Today' | '24h' | '7d'>('24h');
-  const [scope, setScope] = useState<'read' | 'write'>('read');
-  const stats = {
-    Today: ['96', '0.9M / 11K', '$0.08'],
-    '24h': ['193', '1.7M / 19K', '$0.16'],
-    '7d': ['1,204', '10.4M / 121K', '$0.97'],
-  }[range];
-  const rows: [string, string, string][] = [['3K → 53', 'OK', 'now'], ['3K → 8', 'OK', '3h ago'],
-    ['3K → 10', 'OK', '3h ago'], ['3K → 9', 'OK', '3h ago'], ['3K → 10', 'OK', '3h ago'], ['3K → 6', 'OK', '4h ago']];
+  const stats = {Today: ['48', '1.0M', '24K', '$0.03'], '24h': ['97', '2.1M', '53K', '$0.07'], '7d': ['604', '12.4M', '310K', '$0.42']}[range];
+  const rows = ['54', '143', '232', '321', '410', '499', '588', '677'];
+  const panel: CSSProperties = {...card, borderRadius: 11, padding: '8px 10px', minWidth: 0};
   return (
-    <Page>
-      <span style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', rowGap: 8}}>
-        <Icon name="notchfolk-router-fill" size={17} />
-        <span style={heading}>Router</span>
-        <span style={{display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 600,
-          background: 'rgba(255,255,255,.1)', borderRadius: 999, padding: '4px 12px 4px 9px'}}>
-          <span style={{width: 4, height: 14, borderRadius: 2, background: '#30d158'}} />Connected
-        </span>
-        <span style={{flex: 1}} /><Demo />
+    <Page style={{gap: 8}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+        <Icon name="notchfolk-router-fill" size={16} /><strong style={heading}>Router</strong>
+        <span style={{fontSize: 11, color: '#78dba6', background: 'rgba(255,255,255,.1)', borderRadius: 12, padding: '3px 8px'}}>● Connected</span>
+        <Demo /><span style={{flex: 1}} />
         <Segmented options={['Today', '24h', '7d']} value={range} onPick={setRange} />
-      </span>
-      <span style={{display: 'grid', gridTemplateColumns: '1fr 1.5fr 1fr', gap: 8, paddingTop: 10}}>
-        {[['Requests', stats[0]], ['Tokens in / out', stats[1]], ['Est. cost', stats[2]]].map(([n, v]) => (
-          <span key={n} style={{...card, padding: '8px 13px', display: 'block'}}>
-            <span style={{...small, display: 'block'}}>{n}</span>
-            <b className="tnum" style={{fontSize: narrow ? 15 : 17, whiteSpace: 'nowrap'}}>{v}</b>
-          </span>
-        ))}
-      </span>
-      <div style={{display: 'flex', gap: 26, flex: 1, minHeight: 0, paddingTop: 10}}>
-        <div style={{flex: 1.15, minWidth: 0, display: 'flex', flexDirection: 'column'}}>
-          <span style={{display: 'flex', justifyContent: 'space-between'}}>
-            <span style={{fontSize: 13, fontWeight: 700}}>Activity</span>
-            <span style={small}>10 recent</span>
-          </span>
-          <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden style={{width: '100%', flex: 1, marginTop: 4}}>
-            <path d="M0 8 L100 8 L100 40 L0 40 Z" fill="rgba(48,209,88,.22)" />
-            <path d="M0 8 L100 8" stroke="#3ddc74" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            <circle cx="18" cy="8" r="2" fill="#3ddc74" />
-          </svg>
-          <span className="tnum notchfolk-ellipsis" style={{fontSize: 11.5, paddingTop: 5, lineHeight: 1.45}}>
-            <b style={{color: '#3ddc74'}}>TOP</b> <span style={dim}>mock-model-1 (mock-provider) · 1.7M</span>
-          </span>
-          <span style={{display: 'flex', alignItems: 'center', gap: 6, paddingTop: 5}}>
-            <span style={{fontSize: 11.5, ...dim}}>MCP · 150 tools ·</span>
-            {(['read', 'write'] as const).map(s => (
-              <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)}
-                style={{fontSize: 11, fontWeight: 700, borderRadius: 999, padding: '2px 9px',
-                  background: scope === s ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.1)',
-                  color: scope === s ? '#fff' : 'rgba(255,255,255,.7)'}}>{s}</button>
-            ))}
-          </span>
+      </div>
+      <div style={{display: 'grid', gridTemplateColumns: '3fr 5fr 5fr', gap: 6, flex: 1, minHeight: 0}}>
+        <div style={{...panel, display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
+          {[['Requests', stats[0]], ['Tokens in / out', `${stats[1]} / ${stats[2]}`], ['Est. cost', stats[3]]].map(([name, value], i) => (
+            <div key={name} style={{borderBottom: i < 2 ? '1px solid rgba(255,255,255,.13)' : undefined, padding: '2px 0 6px'}}>
+              <div style={{...small, fontSize: 10}}>{name}</div><b className="tnum" style={{fontSize: 16}}>{value}</b>
+              {i === 1 && <div style={{marginTop: 5}}><Bar share={0.95} color="#e6f1ff" height={4} /></div>}
+            </div>
+          ))}
         </div>
-        {!narrow && (
-          <div style={{flex: 1, minWidth: 0}}>
-            <span style={{display: 'flex', justifyContent: 'space-between'}}>
-              <span style={{fontSize: 13, fontWeight: 700}}>Recent requests</span>
-              <span className="tnum" style={small}>193 total</span>
-            </span>
-            {rows.map(([tok, ok, when], i) => (
-              <span key={i} className="tnum" style={{display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, paddingTop: 5}}>
-                <span className="notchfolk-ellipsis" style={{flex: 1, minWidth: 0, ...dim}}>mock-model-1</span>
-                <span style={dim}>{tok}</span>
-                <span style={{width: 4, height: 13, borderRadius: 2, background: '#30d158'}} />
-                <b style={{color: '#3ddc74', fontSize: 11.5}}>{ok}</b>
-                <span style={{...dim, minWidth: 44, textAlign: 'right'}}>{when}</span>
-              </span>
-            ))}
+        <div style={{display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0}}>
+          <div style={{...panel, flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', fontSize: 12}}><b>Activity</b><span style={dim}>Idle · 10h ago</span></div>
+            <svg viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Demo token activity" style={{width: '100%', flex: 1, minHeight: 0}}>
+              <path d="M0 64 L139 64 C147 64 146 8 151 8 C156 8 154 64 163 64 L300 64" fill="none" stroke="#42da99" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <div style={{...small, fontSize: 10, display: 'flex', justifyContent: 'space-between'}}><span>{range === '7d' ? '7d ago' : range === 'Today' ? 'Today' : '24h ago'}</span><span>{range === '7d' ? '3d ago' : '12h ago'}</span><span>Now</span></div>
           </div>
-        )}
+          <div style={panel}><div style={{...small, fontSize: 10}}>TOP MODEL</div><div style={{display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12}}><b className="notchfolk-ellipsis">demo-model</b><b>{stats[1]} tok</b></div></div>
+        </div>
+        <div style={{...panel, display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12}}><b>Recent Requests</b><span style={{...small, fontSize: 10}}>{stats[0]} total</span></div>
+          <div style={{...small, fontSize: 10, display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 8, borderBottom: '1px solid #ffffff25', padding: '4px 0'}}><span>MODEL</span><span>IN → OUT</span><span>AGE</span></div>
+          <div aria-label="Recent Router requests" style={{overflowY: 'auto', minHeight: 0}}>{rows.map((out, i) => <div key={out} style={{display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 8, fontSize: 11, padding: '3px 0', borderBottom: '1px solid #ffffff18'}}><span className="notchfolk-ellipsis"><span style={{color: '#30d158'}}>●</span> demo-model</span><span className="tnum">62K → {out}</span><span style={dim}>{i ? '10h' : 'now'}</span></div>)}</div>
+        </div>
       </div>
     </Page>
   );
@@ -400,53 +364,49 @@ export function VitalsPage() {
 /* ---------- Calories (calories.png) ---------- */
 
 export function CaloriesPage() {
-  const narrow = useNotchfolk(s => s.narrow && !s.framed);
-  const [meals, setMeals] = useState<[string, number][]>([['nasi goreng with eggs', 1359]]);
+  const [meals, setMeals] = useState<{id: number; name: string; calories: number; time: string}[]>([
+    {id: 1, name: 'Ayam', calories: 220, time: '09:00'},
+    {id: 2, name: 'Nasi goreng with eggs', calories: 640, time: '08:10'},
+    {id: 3, name: 'Kopi', calories: 40, time: '07:35'},
+  ]);
   const [draft, setDraft] = useState('');
-  const total = meals.reduce((a, [, k]) => a + k, 0);
-  const add = () => {
-    setMeals(m => [...m.slice(-1), [draft.trim() || 'snack', 120]]);
-    setDraft('');
+  const [kcal, setKcal] = useState('');
+  const [error, setError] = useState('');
+  const now = useNow(60000);
+  const total = meals.reduce((sum, meal) => sum + meal.calories, 0);
+  const add = (name: string, calories: number) => {
+    if (!name.trim() || !Number.isFinite(calories) || calories <= 0) { setError('Enter a food and calories.'); return; }
+    setMeals(current => [{id: Date.now() + Math.random(), name: name.trim(), calories, time: new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}, ...current]);
+    setDraft(''); setKcal(''); setError('');
   };
+  const shortcuts: [string, number][] = [['Ayam', 220], ['Kopi', 40], ['Nasi', 200], ['Telur', 140]];
+  const history = [1200, 1400, 1100, 1300, 1250, 1180, total];
   return (
-    <Page style={{flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 22}}>
-      <div style={{width: narrow ? '100%' : 128, flex: 'none', display: 'flex', flexDirection: narrow ? 'row' : 'column', alignItems: 'center', justifyContent: narrow ? 'center' : undefined, gap: narrow ? 18 : 6}}>
-        <Ring size={104} width={6} value={total / 2000} color="#ff453a" track={0.16}>
-          <span style={{display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-            <Icon name="notchfolk-flame-fill" size={13} style={{color: '#ff6961'}} />
-            <b className="tnum" style={{fontSize: 24, lineHeight: 1.1}}>{total.toLocaleString('id-ID')}</b>
-            <span style={{fontSize: 10.5, ...dim}}>kcal</span>
-          </span>
+    <Page style={{flexDirection: 'row', gap: 12}}>
+      <div style={{width: 110, flex: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 6, borderRight: '1px solid rgba(255,255,255,.14)', paddingRight: 10}}>
+        <Ring size={100} width={5} value={total / 2000} color="#ff453a" track={0.2}>
+          <span style={{display: 'flex', flexDirection: 'column', alignItems: 'center'}}><Icon name="notchfolk-flame-fill" size={13} /><b className="tnum" style={{fontSize: 25, lineHeight: 1.15}}>{total.toLocaleString()}</b><span style={{fontSize: 10, ...dim}}>kcal</span></span>
         </Ring>
-        <span className="tnum" style={{fontSize: 11.5, textAlign: 'center'}}>
-          <b>{Math.round((total / 2000) * 100)}% of 2,000 kcal</b><br />
-          <span style={dim}>{Math.max(0, 2000 - total)} kcal left</span>
-        </span>
+        <span className="tnum" style={{fontSize: 11, textAlign: 'center'}}><b>{Math.round(total / 2000 * 100)}% of 2,000 kcal</b><br /><span style={dim}>{total <= 2000 ? `${(2000 - total).toLocaleString()} kcal left` : `${(total - 2000).toLocaleString()} kcal over`}</span></span>
       </div>
-      <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column'}}>
-        <span style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-          <span style={{...heading, fontSize: 13.5, flex: 1, whiteSpace: 'nowrap'}}>Today&rsquo;s Intake</span>
-          <Demo />
-          <span className="tnum" style={{fontSize: 11, fontWeight: 600, background: 'rgba(255,255,255,.14)',
-            borderRadius: 999, padding: '2px 9px'}}>{meals.length} meal{meals.length > 1 ? 's' : ''}</span>
-        </span>
-        {meals.map(([n, k], i) => (
-          <span key={i} style={{...card, display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, padding: '9px 13px'}}>
-            <span style={{flex: 1, fontSize: 13, lineHeight: 1.35}}>{n}</span>
-            <b className="tnum" style={{fontSize: 12.5, color: '#ff6961'}}>+{k} kcal</b>
-          </span>
-        ))}
-        <span style={{display: 'flex', gap: 8, marginTop: narrow ? 12 : 'auto', paddingBottom: 4}}>
-          <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Food item..."
-            aria-label="Food item" onKeyDown={e => e.key === 'Enter' && add()}
-            style={{flex: 1, minWidth: 0, background: 'rgba(255,255,255,.09)', borderRadius: 999,
-              padding: '8px 15px', fontSize: 13, color: '#fff'}} />
-          <button type="button" aria-label="Log food" onClick={add}
-            style={{width: 34, height: 34, borderRadius: 17, background: '#ff453a', color: '#fff',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none'}}>
-            <Icon name="notchfolk-plus-symbolic" size={15} />
-          </button>
-        </span>
+      <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, borderRight: '1px solid rgba(255,255,255,.14)', paddingRight: 12}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 6}}><b style={{...heading, flex: 1}}>Today’s Intake</b><Demo /><span style={{...small, fontSize: 11}}>{meals.length} meal{meals.length === 1 ? '' : 's'}</span></div>
+        <div aria-label="Today's meals" style={{flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4}}>
+          {meals.length === 0 && <span style={small}>No meals recorded today yet</span>}
+          {meals.map(meal => <div key={meal.id} style={{...card, borderRadius: 7, padding: '5px 8px', display: 'flex', gap: 6, alignItems: 'center', fontSize: 12}}><span className="notchfolk-ellipsis" style={{flex: 1}}>{meal.name} <span style={{...dim, fontSize: 10}}>{meal.time}</span></span><b style={{color: '#ff6961', whiteSpace: 'nowrap'}}>+{meal.calories} kcal</b><button type="button" aria-label={`Remove ${meal.name}`} onClick={() => setMeals(current => current.filter(item => item.id !== meal.id))} style={{padding: '1px 4px', ...dim}}>×</button></div>)}
+        </div>
+        {error && <span role="alert" style={{color: '#ff6961', fontSize: 11}}>{error}</span>}
+        <form onSubmit={event => {event.preventDefault(); add(draft, Number(kcal));}} style={{display: 'flex', alignItems: 'center', gap: 5, borderRadius: 99, background: 'rgba(255,255,255,.09)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.16)', padding: '3px 4px 3px 10px'}}>
+          <input value={draft} onChange={event => setDraft(event.target.value)} placeholder="Food item..." aria-label="Food item" style={{flex: 1, minWidth: 0, fontSize: 12}} />
+          <input value={kcal} onChange={event => setKcal(event.target.value)} placeholder="kcal" inputMode="numeric" aria-label="Calories (kcal)" style={{width: 43, borderLeft: '1px solid #ffffff30', paddingLeft: 6, fontSize: 12}} />
+          <button type="submit" aria-label="Add meal" style={{width: 25, height: 25, borderRadius: 20, background: '#ff453a', flex: 'none'}}>+</button>
+        </form>
+      </div>
+      <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6}}>
+        <b style={{...small, fontSize: 12}}>Frequent Logs</b>
+        <div style={{display: 'flex', gap: 4}}>{shortcuts.map(([name, calories]) => <button key={name} type="button" onClick={() => add(name, calories)} aria-label={`Log ${name}, ${calories} kcal`} style={{flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderRadius: 20, background: 'rgba(255,255,255,.12)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.14)', fontSize: 10, padding: '5px 2px'}}>{name} · {calories}</button>)}</div>
+        <b style={{...small, fontSize: 12, marginTop: 2}}>7-Day History</b>
+        <div role="img" aria-label={`Seven day calorie history, today ${total} kcal`} style={{flex: 1, minHeight: 0, display: 'flex', alignItems: 'end', justifyContent: 'space-around', borderTop: '1px dashed rgba(255,255,255,.2)', gap: 6, padding: '6px 5px 0'}}>{history.map((value, i) => { const day = new Date(now); day.setDate(day.getDate() - 6 + i); return <div key={i} style={{height: '100%', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'end', gap: 3}}><div style={{width: '42%', minWidth: 7, height: `${Math.min(100, value / 2000 * 100)}%`, borderRadius: 3, background: 'rgba(255,255,255,.16)', border: '1px solid rgba(255,255,255,.25)'}} /><span style={{...small, fontSize: 10}}>{day.toLocaleDateString(undefined, {weekday: 'narrow'})}</span></div>; })}</div>
       </div>
     </Page>
   );
