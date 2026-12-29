@@ -114,7 +114,10 @@ export function createAboutSystemDialog(version, extensionDir) {
 
     const center = {x_align: Clutter.ActorAlign.CENTER};
     const device = new St.Widget({...center, style_class: 'notchfolk-about-device',
+        layout_manager: new Clutter.BinLayout()});
+    const deviceImage = new Clutter.Actor({x_expand: true, y_expand: true,
         content_gravity: Clutter.ContentGravity.RESIZE_ASPECT});
+    device.add_child(deviceImage);
     const showDevice = portable => {
         const path = extensionDir.resolve_relative_path(
             `data/about-${portable ? 'laptop' : 'desktop'}.png`).get_path();
@@ -150,7 +153,7 @@ export function createAboutSystemDialog(version, extensionDir) {
             }
             if (!uploaded)
                 throw new Error('image upload is not supported');
-            device.content = image;
+            deviceImage.content = image;
         } catch (error) {
             console.warn(`Notchfolk: could not load device image: ${error.message}`);
         }
