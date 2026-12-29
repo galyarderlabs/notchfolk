@@ -2925,7 +2925,7 @@ function vitalsGroup(settings) {
     group.add(switchRow(settings, 'vitals-gpu', 'GPU', 'Use and frequency as AMD, Intel or NVIDIA graphics report them'));
     group.add(switchRow(settings, 'vitals-memory', 'Memory', 'Used and total RAM, and its share'));
     group.add(switchRow(settings, 'vitals-network', 'Network', 'Download and upload speeds on physical interfaces'));
-    group.add(switchRow(settings, 'vitals-graphs', 'Graphs', 'Each selected card\'s last sixty seconds'));
+    group.add(switchRow(settings, 'vitals-graphs', 'Graphs', 'Show the last sixty seconds for CPU, GPU, network and fans'));
     group.add(switchRow(settings, 'vitals-fan', 'Fans', 'Read-only RPM and sixty-second history for each detected fan'));
     const homeLook = new Adw.ComboRow({title: 'Home card',
         model: Gtk.StringList.new(['Bars', 'Tiles']),

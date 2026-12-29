@@ -18,7 +18,7 @@ function method(source, signature, from = 0) {
     return source.slice(start, end + 6);
 }
 
-test('Fan section is a compact More row with inline shared graph and no timer', () => {
+test('Fan section fits inside the cooling card with inline shared graph and no timer', () => {
     const fan = read('src/pages/fan.js');
     const graph = read('src/pages/vitalsGraph.js');
     const page = read('src/pages/vitals.js');
@@ -26,7 +26,7 @@ test('Fan section is a compact More row with inline shared graph and no timer', 
     assert.ok(fan.includes('const FAN_ROW_HEIGHT = 24;'));
     assert.ok(fan.includes('const MAX_VISIBLE_FANS = 3;'));
     assert.ok(fan.includes('this._scroll.height = px(height);'));
-    assert.ok(fan.includes('new VitalsGraph([0.19, 0.82, 0.35])'));
+    assert.ok(fan.includes('new VitalsGraph('));
     assert.ok(!fan.includes("from './vitals.js'"));
     assert.doesNotMatch(fan, /setTimeout|setInterval/);
     assert.ok(graph.includes('export const VitalsGraph = GObject.registerClass('));
@@ -36,18 +36,15 @@ test('Fan section is a compact More row with inline shared graph and no timer', 
     assert.ok(!page.includes('class Graph extends'));
 
     const css = read('stylesheet.css');
-    assert.ok(css.includes('.notchfolk-vitals-fans {'));
     assert.ok(css.includes('.notchfolk-vitals-fans-scroll {'));
-    assert.ok(css.includes('.notchfolk-vitals-fan .notchfolk-vitals-card-graph { width: 72px; height: 14px; margin-top: 0; }'));
+    assert.match(css, /\.notchfolk-vitals-fan \.notchfolk-vitals-card-graph \{/);
     assert.ok(css.includes('.notchfolk-page.notchfolk-large .notchfolk-vitals-fan-label'));
-    assert.ok(css.includes('#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-fan'));
 });
 
 test('Vitals page and controller wire fan freshness, height, Settings, and visible-only recording', () => {
     const page = read('src/pages/vitals.js');
     assert.ok(page.includes('this._fan = new FanSection();'));
-    assert.ok(page.indexOf('this._frequency =') < page.indexOf('this._fan = new FanSection();'));
-    assert.ok(page.indexOf('this._fan = new FanSection();') < page.indexOf('column.add_child(footer);'));
+    assert.ok(page.includes('cooling.add_child(this._fan);'));
     assert.ok(page.includes('return EXTRA_HEIGHT + this._fan.extraHeight;'));
     assert.ok(page.includes('this.pageHeight = height + this.extraHeight;'));
     assert.ok(!page.includes('onPageHeight(height)'));

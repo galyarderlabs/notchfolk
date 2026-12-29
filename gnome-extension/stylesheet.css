@@ -2094,19 +2094,14 @@
 .notchfolk-page.notchfolk-large .notchfolk-weather-quake-where { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-weather-quake-meta { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-weather-empty { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-title { font-size: 23.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-identity, .notchfolk-page.notchfolk-large .notchfolk-vitals-chip-text { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-vitals-card-name { font-size: 13.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-card-value { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-card-value { font-size: 23.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-vitals-card-detail { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-vitals-empty-title { font-size: 15.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-vitals-empty-hint { font-size: 13.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-more-title { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-info-name { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-info-value { font-size: 12.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-storage-name { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-storage-value { font-size: 12.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-detail { font-size: 12.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-footer-value { font-size: 12.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-vitals-fans-title { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-vitals-section-title { font-size: 17px; }
 .notchfolk-page.notchfolk-large .notchfolk-vitals-fan-label { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-vitals-fan-value { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-home-caption-label { font-size: 13.5px; }
@@ -3042,83 +3037,69 @@
 .notchfolk-weather-quake-meta { font-size: 11px; color: rgba(255, 255, 255, 0.74); }
 .notchfolk-weather-empty { font-size: 13px; color: rgba(255, 255, 255, 0.78); }
 
-/* Vitals: four metric cards, then Notchfolk's retained More rows. */
-.notchfolk-vitals-column { spacing: 4px; padding: 0 6px; }
+/* Vitals dashboard */
+.notchfolk-vitals-column { spacing: 10px; }
+.notchfolk-vitals-header { spacing: 9px; padding: 2px 0 1px 0; }
+.notchfolk-vitals-header-icon { color: #f5f9fd; }
+.notchfolk-vitals-title { font-size: 21px; font-weight: 700; color: #f5f9fd; }
+.notchfolk-vitals-chip {
+  padding: 5px 8px; border-radius: 8px; background-color: rgba(197, 222, 246, 0.10);
+}
+.notchfolk-vitals-summary { spacing: 6px; color: #e4edf5; }
+.notchfolk-vitals-identity, .notchfolk-vitals-chip-text {
+  font-size: 11px; color: #e4edf5; font-feature-settings: "tnum";
+}
 .notchfolk-vitals-cards { spacing: 8px; }
-.notchfolk-vitals-card { padding: 8px 10px 7px 10px; spacing: 1px; border-radius: 12px; background-color: #1c1c1e; }
-.notchfolk-vitals-card.unavailable { background-color: rgba(28, 28, 30, 0.6); }
-.notchfolk-vitals-card.unavailable .notchfolk-vitals-card-name,
-.notchfolk-vitals-card.unavailable .notchfolk-vitals-card-value,
-.notchfolk-vitals-card.unavailable .notchfolk-vitals-card-detail { color: rgba(255, 255, 255, 0.35); }
-.notchfolk-vitals-card-name { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
-.notchfolk-vitals-card-value { font-size: 16px; font-weight: 700; color: #ffffff; font-feature-settings: "tnum"; }
-.notchfolk-vitals-card-value.warm { color: #ffb748; }
-.notchfolk-vitals-card-value.hot { color: #ff6961; }
-.notchfolk-vitals-card-detail { font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.55); font-feature-settings: "tnum"; }
-.notchfolk-vitals-card-detail.warm { color: #ffb748; }
-.notchfolk-vitals-card-detail.hot { color: #ff6961; }
-.notchfolk-vitals-card-graph { height: 34px; margin-top: 4px; }
-.notchfolk-vitals-empty { spacing: 4px; padding: 0 12px; }
-.notchfolk-vitals-empty-title { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
-.notchfolk-vitals-empty-hint { font-size: 12px; color: rgba(255, 255, 255, 0.55); }
-.notchfolk-vitals-more-title { margin-top: 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255, 255, 255, 0.42); }
-.notchfolk-vitals-info-row { spacing: 8px; padding: 0 4px; }
-.notchfolk-vitals-info-name {
-  width: 92px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
-  text-transform: uppercase; color: rgba(255, 255, 255, 0.42);
+.notchfolk-vitals-card {
+  padding: 8px 9px; spacing: 2px; border-radius: 12px;
+  border: 1px solid rgba(211, 232, 252, 0.16);
+  background-color: rgba(139, 171, 202, 0.09);
 }
-.notchfolk-vitals-info-value {
-  font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.78);
-  font-feature-settings: "tnum"; text-align: right;
+.notchfolk-vitals-card.unavailable { background-color: rgba(139, 171, 202, 0.05); }
+.notchfolk-vitals-card.unavailable .notchfolk-vitals-card-value { color: rgba(234, 243, 252, 0.56); }
+.notchfolk-vitals-card-name { font-size: 12px; font-weight: 600; color: #dbe6f1; }
+.notchfolk-vitals-card-value { font-size: 21px; font-weight: 700; color: #f5f9fd; font-feature-settings: "tnum"; }
+.notchfolk-vitals-card-detail {
+  font-size: 11px; color: #c9d6e3; font-feature-settings: "tnum";
 }
-.notchfolk-vitals-storage { spacing: 8px; padding: 0 4px; }
-.notchfolk-vitals-storage-name {
-  width: 92px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
-  text-transform: uppercase; color: rgba(255, 255, 255, 0.42);
+.notchfolk-vitals-card-value.warm, .notchfolk-vitals-card-detail.warm { color: #ffbd65; }
+.notchfolk-vitals-card-value.hot, .notchfolk-vitals-card-detail.hot { color: #ff847b; }
+.notchfolk-vitals-card-graph { height: 26px; margin-top: 4px; }
+.notchfolk-vitals-empty { spacing: 4px; padding: 8px 12px; }
+.notchfolk-vitals-empty-title { font-size: 14px; font-weight: 600; color: #f5f9fd; }
+.notchfolk-vitals-empty-hint { font-size: 12px; color: #c9d6e3; }
+.notchfolk-vitals-section-title { margin-top: 2px; font-size: 15px; font-weight: 700; color: #f5f9fd; }
+.notchfolk-vitals-storage-line { spacing: 8px; }
+.notchfolk-vitals-bar-track {
+  height: 7px; border-radius: 4px; background-color: rgba(204, 224, 244, 0.17);
 }
-.notchfolk-vitals-storage-value {
-  font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.78);
-  font-feature-settings: "tnum";
-}
-.notchfolk-vitals-values { spacing: 6px; }
-.notchfolk-vitals-detail {
-  font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.5);
-  font-feature-settings: "tnum";
-}
-.notchfolk-vitals-bar-track { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); }
+.notchfolk-vitals-bar-track.memory { margin-top: 6px; margin-bottom: 3px; }
+.notchfolk-vitals-bar-track.disk { margin-top: 4px; }
 .notchfolk-vitals-bar-fill {
-  height: 4px; border-radius: 2px;
-  background-gradient-direction: horizontal; background-gradient-start: #ffce5c; background-gradient-end: #ff9f0a;
+  border-radius: 4px; background-gradient-direction: vertical;
+  background-gradient-start: #edf5fb; background-gradient-end: #aabecf;
 }
-.notchfolk-vitals-footer { spacing: 14px; padding: 0 4px; }
-.notchfolk-vitals-footer-value {
-  font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.62);
-  font-feature-settings: "tnum";
+.notchfolk-vitals-bar-track.disk .notchfolk-vitals-bar-fill {
+  background-gradient-start: #ffd282; background-gradient-end: #f3a543;
 }
-.notchfolk-vitals-fans { spacing: 8px; padding: 0 4px; }
-.notchfolk-vitals-fans-title {
-  width: 92px; padding-top: 5px; font-size: 10px; font-weight: 700;
-  letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255, 255, 255, 0.42);
+.notchfolk-vitals-bar-track.disk .notchfolk-vitals-bar-fill.warm {
+  background-gradient-start: #ffc76d; background-gradient-end: #ed922c;
+}
+.notchfolk-vitals-bar-track.disk .notchfolk-vitals-bar-fill.hot {
+  background-gradient-start: #ff9b8c; background-gradient-end: #f05c53;
 }
 .notchfolk-vitals-fans-scroll { min-width: 0; }
 .notchfolk-vitals-fans-list { spacing: 4px; }
-.notchfolk-vitals-fan { spacing: 8px; min-width: 0; }
-.notchfolk-vitals-fan-label { font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.72); }
-.notchfolk-vitals-fan-value {
-  font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.82); font-feature-settings: "tnum";
+.notchfolk-vitals-fan { spacing: 6px; min-width: 0; }
+.notchfolk-vitals-fan-label { font-size: 11px; color: #dbe6f1; }
+.notchfolk-vitals-fan-value { font-size: 11px; font-weight: 600; color: #eef5fc; font-feature-settings: "tnum"; }
+.notchfolk-vitals-fan .notchfolk-vitals-card-graph { width: 44px; height: 14px; margin-top: 0; }
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card {
+  background-color: rgba(196, 223, 251, 0.10);
 }
-.notchfolk-vitals-fan .notchfolk-vitals-card-graph { width: 72px; height: 14px; margin-top: 0; }
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-fan-label,
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-fans-title { color: rgba(255, 255, 255, 0.72); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card { border: 1px solid rgba(255, 255, 255, 0.1); background-color: rgba(255, 255, 255, 0.08); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable { border-color: rgba(255, 255, 255, 0.06); background-color: rgba(255, 255, 255, 0.04); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card-name,
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card-detail,
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-empty-hint { color: rgba(255, 255, 255, 0.72); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable .notchfolk-vitals-card-name,
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable .notchfolk-vitals-card-value,
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable .notchfolk-vitals-card-detail { color: rgba(255, 255, 255, 0.45); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-bar-track { background-color: rgba(255, 255, 255, 0.16); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-vitals-card.unavailable {
+  background-color: rgba(196, 223, 251, 0.05);
+}
 
 /* ── Home cards ─────────────────────────────────────────
  * One card per picked page, in the fixed tab order (homeRules.js sizes and places them). The full pages keep

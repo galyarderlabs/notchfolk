@@ -11,7 +11,7 @@ import {fanGraphLines, formatFanRpm, pushHistory} from '../vitalsScale.js';
 import {label} from '../widgets.js';
 import {VitalsGraph} from './vitalsGraph.js';
 
-// Keep Fans in More, with enough room for three rows before scrolling.
+// Leave room for three fans in the cooling card before scrolling.
 const FAN_ROW_HEIGHT = 24;
 const FAN_ROW_GAP = 4;
 const MAX_VISIBLE_FANS = 3;
@@ -26,7 +26,7 @@ class FanRow extends St.BoxLayout {
         this._label = label(id, 'notchfolk-vitals-fan-label', {x_expand: true});
         this._label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._value = label('Not available', 'notchfolk-vitals-fan-value');
-        this._graph = new VitalsGraph([0.19, 0.82, 0.35]);
+        this._graph = new VitalsGraph([0.78, 0.85, 0.91]);
         this._graph.x_expand = false;
         this._graph.y_expand = false;
         this._graph.y_align = Clutter.ActorAlign.CENTER;
@@ -63,8 +63,6 @@ class FanSection extends St.BoxLayout {
         this._rows = new Map();
         this._order = '';
         this.extraHeight = 0;
-        const title = label('Fans', 'notchfolk-vitals-fans-title', {y_align: Clutter.ActorAlign.START});
-        this.add_child(title);
         this._scroll = new St.ScrollView({
             style_class: 'notchfolk-vitals-fans-scroll',
             hscrollbar_policy: St.PolicyType.NEVER,
