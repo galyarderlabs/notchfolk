@@ -379,15 +379,21 @@ class CameraPage extends Page {
             return;
         }
         this._previewStarting = true;
+        this._retry.reactive = this._retry.can_focus = false;
         const {result, error, unknownMethod} = await this.daemon.attempt('camera', 'StartPreview');
         this._previewStarting = false;
-        if (this._destroyed || !this.active)
+        if (this._destroyed)
+            return;
+        this._retry.reactive = this._retry.can_focus = true;
+        if (!this.active)
             return;
         if (error || unknownMethod) {
             // Kept, not just said: a preview that never starts keeps stalling, and the tick that says so must not
             // overwrite the daemon's own refusal with its own guess.
             this._lastError = error ?? 'Restart notchfolkd to use the camera';
-            if (!again)
+            if (this._statusPill.visible)
+                this._status.text = this._lastError;
+            else
                 this._say(this._lastError);
             this._retryPreview();
             return;
@@ -395,7 +401,9 @@ class CameraPage extends Page {
         if (!result) {
             // The call never reached the daemon (no proxy, or the method is
             // not on it): say so, instead of a black preview with no reason.
-            if (!again)
+            if (this._statusPill.visible)
+                this._status.text = 'The preview could not be started';
+            else
                 this._say('The preview could not be started');
             this._retryPreview();
             return;
@@ -406,6 +414,10 @@ class CameraPage extends Page {
         // that change was missed, with nothing to read and nothing to press.
         // Read with `asPath`, because it arrives as one element of an array.
         this._path = asPath(result);
+        if (this._path) {
+            this._showPreview();
+            this._syncActions();
+        }
         this._tickPreview();
     }
 
@@ -798,11 +810,7 @@ class CameraPage extends Page {
             this._retryPreview();
             return;
         }
-        this._liveBin.visible = true;
-        this._header.visible = true;
-        this._grid.visible = this._gridToggle.checked;
-        this._controls.visible = true;
-        this._statusPill.visible = false;
+        this._showPreview();
         const recording = Boolean(state.recording);
         if (recording)
             this._cancelCountdown();
@@ -823,6 +831,14 @@ class CameraPage extends Page {
         if (!recording && !this._previewStallShown)
             this._say(state.error ?? '');
         this._updateCapture(state.last_capture);
+    }
+
+    _showPreview() {
+        this._liveBin.visible = true;
+        this._header.visible = true;
+        this._grid.visible = this._gridToggle.checked;
+        this._controls.visible = true;
+        this._statusPill.visible = false;
     }
 
     _showMessage(text, retry = true) {

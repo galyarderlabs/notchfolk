@@ -435,8 +435,9 @@ export function CameraPage() {
   useEffect(() => {
     if (countdown === 0) return;
     const tick = setTimeout(() => {
-      if (countdown === 1) setLastCapture('photo');
-      setCountdown(countdown - 1);
+      const remaining = countdown - 1;
+      setCountdown(remaining);
+      if (remaining === 0) setLastCapture('photo');
     }, 1000);
     return () => clearTimeout(tick);
   }, [countdown]);

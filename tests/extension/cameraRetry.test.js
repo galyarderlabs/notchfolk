@@ -33,3 +33,38 @@ test('the retry is bounded and ends with the page or with a running preview', ()
     assert.ok(source.includes('if (this.daemon.state.camera?.preview)'),
         'a preview that runs must end the retries');
 });
+
+test('a successful retry restores the view before a delayed state update', async () => {
+    const source = page();
+    const start = source.indexOf('    async _startPreview({again = false} = {}) {');
+    const end = source.indexOf('\n    /** One frame into the image content', start);
+    const method = source.slice(start, end);
+    const Camera = new Function('asPath', `return class { ${method} }`)(
+        answer => Array.isArray(answer) ? answer[0] : answer);
+    let resolveStart;
+    const camera = new Camera();
+    Object.assign(camera, {
+        active: true,
+        _destroyed: false,
+        _previewStarting: false,
+        _retry: {reactive: true, can_focus: true},
+        _statusPill: {visible: true},
+        daemon: {
+            state: {camera: {available: false}},
+            attempt: () => new Promise(resolve => { resolveStart = resolve; }),
+        },
+        _showPreview() { this._statusPill.visible = false; },
+        _syncActions() { this.actionsSynced = true; },
+        _tickPreview() { this.previewTicked = true; },
+    });
+
+    const started = camera._startPreview({again: true});
+    assert.equal(camera._retry.reactive, false);
+    resolveStart({result: ['/tmp/camera-preview.jpg']});
+    await started;
+    assert.equal(camera._retry.reactive, true);
+    assert.equal(camera._path, '/tmp/camera-preview.jpg');
+    assert.equal(camera._statusPill.visible, false);
+    assert.equal(camera.actionsSynced, true);
+    assert.equal(camera.previewTicked, true);
+});
