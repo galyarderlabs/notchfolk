@@ -2094,6 +2094,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
                 row_spacing: CUSTOM_SPACING,
             }),
             x_expand: true,
+            y_expand: false,
+            y_align: Clutter.ActorAlign.START,
         });
         this._customGrid = this._toggleGrid;
         this._customLayout = this._toggleGrid.layout_manager;
