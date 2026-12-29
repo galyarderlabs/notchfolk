@@ -3323,15 +3323,31 @@ export class ControlCenterPanel extends PanelMenu.Button {
     _relayoutCustomGrid() {
         this._resolveCollisions();
 
-        // Rows left empty by hidden adopted toggles collapse: the visible
-        // controls keep their order and columns, the blank rows between
-        // them do not survive into the grid.
-        const occupiedRows = new Set();
-        for (const rect of [...this._builtInGridRects, ...this._liveRects()])
-            for (let y = rect.y; y < rect.y + rect.h; y++)
-                occupiedRows.add(y);
-        const rowMap = new Map([...occupiedRows].sort((a, b) => a - b)
-            .map((y, index) => [y, index]));
+        // When some adopted toggles are absent (no Caffeine, no Airplane
+        // Mode on a fresh machine), the visible ones reflow into the first
+        // free cells in their saved order instead of keeping holes where
+        // the missing controls would have sat. With every toggle present
+        // the saved arrangement stands untouched.
+        const anyHidden = [...this._adopted.values()]
+            .some(record => !record.item.visible);
+        const reflowed = new Map();
+        if (anyHidden) {
+            const occupied = [...this._builtInGridRects];
+            const visible = [...this._adopted.entries()]
+                .filter(([, record]) => record.item.visible)
+                .sort(([a], [b]) => {
+                    const ra = this._layout.get(a) ?? {x: 0, y: 0};
+                    const rb = this._layout.get(b) ?? {x: 0, y: 0};
+                    return ra.y - rb.y || ra.x - rb.x;
+                });
+            for (const [identifier] of visible) {
+                const stored = this._layout.get(identifier);
+                const rect = this._firstFreeSlot(occupied,
+                    stored?.w ?? DEFAULT_SPAN_W, stored?.h ?? DEFAULT_SPAN_H);
+                reflowed.set(identifier, rect);
+                occupied.push(rect);
+            }
+        }
 
         for (const [identifier, record] of this._adopted) {
             if (!record.item.visible) {
@@ -3344,8 +3360,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
             const storedRect = this._layout.get(identifier);
             if (!storedRect)
                 continue;
-            const effective = this._effectiveCustomRect(storedRect);
-            const rect = {...effective, y: rowMap.get(effective.y) ?? effective.y};
+            const rect = reflowed.get(identifier) ??
+                this._effectiveCustomRect(storedRect);
 
             this._placeCustomRecord(record, rect);
 
