@@ -19,7 +19,8 @@ const SECTIONS = [
 
 test('all demo sections use the main Demo screen preset', () => {
   const screen = read('site/components/Screen.tsx');
-  assert.match(screen, /export const DEMO_SCREEN = \{[\s\S]*?wallpaper: 'coast',[\s\S]*?width: 1160,[\s\S]*?height: 580,[\s\S]*?narrowHeight: 860,[\s\S]*?framed: true,[\s\S]*?\} as const;/);
+  assert.match(screen, /export const DEMO_SCREEN = \{[\s\S]*?wallpaper: 'coast',[\s\S]*?width: 1160,[\s\S]*?height: 580,[\s\S]*?framed: true,[\s\S]*?\} as const;/);
+  assert.doesNotMatch(screen, /narrowHeight/);
 
   for (const path of SECTIONS) {
     assert.match(read(path), /<Screen \{\.\.\.DEMO_SCREEN\}[^>]*>/, `${path} must spread DEMO_SCREEN`);
