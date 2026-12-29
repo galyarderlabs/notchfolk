@@ -11,6 +11,13 @@ import Gtk from 'gi://Gtk';
 import Pango from 'gi://Pango';
 
 const GLASS_SCHEMA = 'org.gnome.shell.extensions.macos-control-center.glass';
+const WALLPAPERS = [
+    ['tahoe-4k.jpg', 'Tahoe 4K'],
+    ['tahoe-turquoise.jpg', 'Tahoe Turquoise'],
+    ['misty-coast.jpg', 'Misty Coast'],
+    ['misty-coast-sunrise.jpg', 'Misty Coast Sunrise'],
+    ['alpine-lake.webp', 'Alpine Lake'],
+];
 
 function hasDirectory(path) {
     return Gio.File.new_for_path(path).query_file_type(
@@ -295,6 +302,10 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
 
     const addWallpaperChoice = (group, mode, title) => {
         const key = `${mode}-wallpaper`;
+        const folder = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent().get_parent()
+            .resolve_relative_path('appearance/wallpapers');
+        const presets = WALLPAPERS.map(([name, label]) => [folder.get_child(name), _(label)])
+            .filter(([file]) => file.query_exists(null));
         const row = new Adw.ActionRow({
             title,
             subtitle: _('Use the desktop wallpaper unless you choose an image'),
@@ -303,6 +314,11 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
             const uri = clockSettings.get_string(key);
             if (!uri) {
                 row.subtitle = _('Use the desktop wallpaper unless you choose an image');
+                return;
+            }
+            const preset = presets.find(([file]) => file.get_uri() === uri);
+            if (preset) {
+                row.subtitle = preset[1];
                 return;
             }
             try {
@@ -349,6 +365,27 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
         });
         clear.connect('clicked', () => clockSettings.set_string(key, ''));
         watch(row, key, updateSubtitle);
+        if (presets.length) {
+            const options = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 4});
+            const popover = new Gtk.Popover({child: options});
+            const bundled = new Gtk.MenuButton({
+                label: _('Built-in Wallpapers'), popover, valign: Gtk.Align.CENTER,
+            });
+            for (const [file, label] of presets) {
+                const content = new Gtk.Box({spacing: 8});
+                const thumbnail = new Gtk.Picture({file, width_request: 72, height_request: 40,
+                    content_fit: Gtk.ContentFit.COVER});
+                content.append(thumbnail);
+                content.append(new Gtk.Label({label}));
+                const button = new Gtk.Button({child: content});
+                button.connect('clicked', () => {
+                    clockSettings.set_string(key, file.get_uri());
+                    popover.popdown();
+                });
+                options.append(button);
+            }
+            row.add_suffix(bundled);
+        }
         row.add_suffix(choose);
         row.add_suffix(clear);
         row.activatable_widget = choose;

@@ -99,6 +99,24 @@ apply_appearance_preset() {
     fi
 
     local schema=org.gnome.shell.extensions.notchfolk.macos-control-center
+    local mode image key uri
+    for mode in light dark; do
+        if [ "$mode" = light ]; then
+            image=tahoe-4k.jpg
+            key=picture-uri
+        else
+            image=misty-coast.jpg
+            key=picture-uri-dark
+        fi
+        if [ -r "$DEST/appearance/wallpapers/$image" ]; then
+            uri=$(LC_ALL=C gio info -a standard::name "$DEST/appearance/wallpapers/$image" |
+                sed -n 's/^uri: //p')
+            if [ -n "$uri" ]; then
+                gsettings set org.gnome.desktop.background "$key" "$uri"
+                gsettings "${schema_args[@]}" set "$schema" "$mode-wallpaper" "$uri"
+            fi
+        fi
+    done
     gsettings "${schema_args[@]}" set "$schema" appearance-enabled true
     gsettings "${schema_args[@]}" set "$schema" light-shell-theme 'MacTahoe-Light'
     gsettings "${schema_args[@]}" set "$schema" dark-shell-theme 'MacTahoe-Dark'
