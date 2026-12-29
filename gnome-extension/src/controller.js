@@ -2301,7 +2301,7 @@ export class Controller {
             const header = this._expandedHeader();
             size = {
                 width: this._expanded.preferredWidth,
-                height: header + (this._expanded.pageHeight + BOTTOM_PADDING) * scale,
+                height: header + (this._expanded.pageHeight + this._expanded.bottomPadding) * scale,
                 radius: EXPANDED_RADIUS * scale,
                 shoulder: gap === null ? EXPANDED_SHOULDER * scale : 0,
             };

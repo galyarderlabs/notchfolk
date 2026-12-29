@@ -1990,9 +1990,11 @@
 .notchfolk-page.notchfolk-large .notchfolk-devices-heading { font-size: 15.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-device-tile-card .notchfolk-device-name { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-device-level { font-size: 13.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-camera-timer { font-size: 12.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-camera-hint { font-size: 12.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-camera-status { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-pill { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-zoom-label { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-choice { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-countdown { font-size: 47px; }
+.notchfolk-page.notchfolk-large .notchfolk-camera-status { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-phone-page-name { font-size: 18px; }
 .notchfolk-page.notchfolk-large .notchfolk-phone-page-connection { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-phone-page-battery-caption { font-size: 11px; }
@@ -2564,105 +2566,160 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-device-level { color: rgba(255, 255, 255, 0.7); }
 #notchfolkIsland.notchfolk-glass-dark .notchfolk-device-tile { background-color: rgba(255, 255, 255, 0.1); }
 
-/* The camera page: a preview edge to edge, the shutter, the record toggle and
-   the last capture floating over its foot. Nothing here pads the four sides:
-   the photo is the page's face, and .notchfolk-page's room would show the
-   island's black round it. The bar is held off by its own margin (camera.js),
-   so the room past its foot follows the rounding of the island's foot. */
+/* Camera viewfinder and floating controls. */
 .notchfolk-camera-page { padding: 0; }
-/* Black, not a tint: the preview cuts a camera's frame to the page's shape,
-   and the first frames, the pause for a shot and a crop that lands a pixel
-   short all show this under the image. The face is square behind the pad;
-   camera.js rounds the preview's own foot to the island's, so the black
-   outside the frame's corners is the island's black. */
 .notchfolk-camera-preview { background-color: black; }
+.notchfolk-camera-guide-horizontal,
+.notchfolk-camera-guide-vertical { background-color: rgba(255, 255, 255, 0.28); }
+.notchfolk-camera-guide-horizontal { height: 1px; }
+.notchfolk-camera-guide-vertical { width: 1px; }
 
-/* The bar: what a camera's own foot has, a shade over the photo so the
-   shutter and its neighbours read on a bright frame as on a dark one. That
-   shade needs the bar above the preview, which CSS cannot order; camera.js
-   adds the preview first, so the bar and the message follow this opacity the
-   way St stacks (opacity starts a layer, and a new layer paints above). */
-.notchfolk-camera-controls {
-  spacing: 10px;
-  opacity: 0.999;
-  padding: 8px 10px;
-  border-radius: 16px;
-  background-color: rgba(0, 0, 0, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.notchfolk-camera-header {
+  spacing: 8px;
+  padding: 12px 12px 0;
 }
+.notchfolk-camera-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background-color: rgba(23, 24, 28, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.notchfolk-camera-readout { font-feature-settings: "tnum"; }
+.notchfolk-camera-round {
+  padding: 0;
+  min-width: 34px;
+  min-height: 34px;
+}
+.notchfolk-camera-header .notchfolk-camera-round {
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.notchfolk-camera-controls {
+  padding: 0 12px 12px;
+  spacing: 9px;
+}
+.notchfolk-camera-deck {
+  padding: 6px 12px 9px;
+  spacing: 3px;
+  border-radius: 18px;
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(53, 54, 59, 0.61);
+  background-gradient-end: rgba(25, 26, 30, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.notchfolk-camera-zoom {
+  padding: 3px;
+  spacing: 2px;
+}
+.notchfolk-camera-zoom-label {
+  padding: 0 6px 0 7px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.84);
+}
+.notchfolk-camera-choice {
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.75);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.notchfolk-camera-choice:checked {
+  background-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+.notchfolk-camera-mode {
+  min-width: 34px;
+  padding: 4px 10px;
+}
+.notchfolk-camera-mode:checked {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.notchfolk-camera-actions { spacing: 10px; }
 .notchfolk-camera-shutter {
   padding: 5px;
-  background-color: rgba(0, 0, 0, 0.3);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  background-color: rgba(16, 17, 19, 0.44);
+  border: 2px solid rgba(255, 255, 255, 0.84);
 }
-.notchfolk-camera-shutter:hover {
-  background-color: rgba(0, 0, 0, 0.42);
-  box-shadow: inset 0 0 0 2px #ffffff;
+.notchfolk-camera-shutter-disc {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background-color: #ffffff;
 }
-/* Pressed, the disc dims under the finger, as a camera's does. */
-.notchfolk-camera-shutter:active .notchfolk-camera-shutter-disc { background-color: rgba(255, 255, 255, 0.72); }
-.notchfolk-camera-shutter-disc { border-radius: 999px; background-color: #ffffff; }
-.notchfolk-camera-record { color: #ff453a; }
-/* The recording's time, at the bar's right: a red dot and the seconds, in the
-   notch's small second-line type (card subtitles and timestamps). */
-.notchfolk-camera-time { spacing: 5px; }
-.notchfolk-camera-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background-color: #ff453a;
+.notchfolk-camera-shutter.video .notchfolk-camera-shutter-disc { background-color: #ff5149; }
+.notchfolk-camera-shutter.recording .notchfolk-camera-shutter-disc {
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 7px #2e2022;
 }
-.notchfolk-camera-timer {
-  font-size: 11px;
-  font-weight: 600;
-  color: #ffffff;
-  font-feature-settings: "tnum";
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-/* What is happening, where it happens: the same small type, in the pill over
-   the preview's top, so the words never move the shutter under them. */
-.notchfolk-camera-hint {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
-}
-/* The last capture as a round well, the size of the shutter's button, with
-   the same ring, so the foot reads as a camera's: a dark, see-through fill and
-   a white rim. It keeps .notchfolk-shelf-preview's 12 px corners under the
-   999 px round. */
+.notchfolk-camera-shutter.counting .notchfolk-camera-shutter-disc { background-color: #ffdc80; }
+.notchfolk-camera-shutter:active .notchfolk-camera-shutter-disc { opacity: 0.72; }
+.notchfolk-camera-record, .notchfolk-camera-record:focus { color: #ff716a; }
+.notchfolk-camera-delay { min-height: 24px; padding: 1px 8px; }
+.notchfolk-camera-delay-content { spacing: 5px; }
+
 .notchfolk-camera-thumb {
-  background-color: transparent;
   padding: 0;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+  border: 2px solid rgba(255, 255, 255, 0.76);
+  color: rgba(255, 255, 255, 0.8);
 }
-.notchfolk-camera-thumb:hover { box-shadow: inset 0 0 0 2px #ffffff; }
-.notchfolk-camera-thumb > * { border-radius: 999px; background-color: rgba(0, 0, 0, 0.42); }
-#notchfolkIsland.notchfolk-glass-mid .notchfolk-camera-thumb,
-#notchfolkIsland.notchfolk-glass-dark .notchfolk-camera-thumb { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); }
-/* A shot taken: the image fills the well, cropped, as the preview does. */
-.notchfolk-camera-thumb .notchfolk-shelf-preview.thumbnail { background-size: cover; }
-
-/* What the page says when it cannot show a camera: a pill of the same shade
-   as the bar, over the black in the middle of the page. */
-.notchfolk-camera-pill {
-  padding: 7px 14px;
+.notchfolk-camera-thumbnail {
   border-radius: 999px;
-  background-color: rgba(0, 0, 0, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  opacity: 0.999;
+  background-color: rgba(0, 0, 0, 0.30);
+  background-size: cover;
 }
+.notchfolk-camera-pill:hover, .notchfolk-camera-choice:hover,
+.notchfolk-camera-pill:checked, .notchfolk-camera-shutter:hover {
+  background-color: rgba(108, 110, 116, 0.72);
+}
+.notchfolk-camera-pill:active, .notchfolk-camera-choice:active {
+  background-color: rgba(140, 142, 149, 0.72);
+}
+.notchfolk-camera-choice:focus, .notchfolk-camera-pill:focus,
+.notchfolk-camera-thumb:focus, .notchfolk-camera-shutter:focus {
+  box-shadow: inset 0 0 0 2px #ffdc80;
+}
+.notchfolk-camera-pill:insensitive, .notchfolk-camera-thumb:insensitive { opacity: 0.54; }
+
+.notchfolk-camera-recording-header { padding-top: 12px; }
+.notchfolk-camera-time {
+  spacing: 6px;
+  background-color: rgba(79, 19, 23, 0.85);
+  border-color: rgba(255, 112, 105, 0.55);
+}
+.notchfolk-camera-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #ff5149;
+}
+.notchfolk-camera-timer { font-feature-settings: "tnum"; }
+.notchfolk-camera-countdown {
+  padding: 10px 20px;
+  font-size: 42px;
+  color: #ffdc80;
+  font-feature-settings: "tnum";
+}
+.notchfolk-camera-feedback { padding: 50px 20px 0; }
+.notchfolk-camera-hint { text-align: center; }
+.notchfolk-camera-status-card {
+  spacing: 12px;
+  padding: 8px 24px;
+}
+.notchfolk-camera-status-icon { color: rgba(255, 255, 255, 0.82); }
 .notchfolk-camera-status {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
   text-align: center;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
-/* No camera, or the daemon still starting: the page is plain black, to the
-   island's foot, and the pill is the only thing on it. The page's padding
-   holds it off the black instead (camera.js drops the bar's margin). */
-#notchfolkIsland .notchfolk-camera-page.notchfolk-camera-no-preview { padding: 6px 20px 0 20px; }
 .notchfolk-phone-page-list { spacing: 12px; }
 .notchfolk-phone-page-card {
   spacing: 12px;
