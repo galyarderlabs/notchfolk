@@ -72,7 +72,7 @@ Hover it and it springs open: music, calls, timer, calendar, weather, and your A
 <b>Weather.</b>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="docs/images/router.png?v=20261223" alt="Router: 193 requests, 1.7M / 19K tokens, $0.16 estimated cost, connected" width="100%"><br>
+<img src="docs/images/router.png?v=20261229" alt="Router dashboard in Crystal mode with example usage, activity, top model and recent requests" width="100%"><br>
 <b>Router.</b>
 </td>
 </tr>

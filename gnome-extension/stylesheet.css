@@ -2002,20 +2002,16 @@
 .notchfolk-page.notchfolk-large .notchfolk-voice-chat-label { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-chat-archive-when { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-chat-archive-count { font-size: 12.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-title { font-size: 15.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-status { font-size: 10px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-period { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-metric-label { font-size: 10px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-metric-value { font-size: 15.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-section-title { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-activity-meta { font-size: 10px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-top-tag { font-size: 9px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-top-name { font-size: 10px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-request-model { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-request-tokens { font-size: 10px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-request-state { font-size: 10px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-request-time { font-size: 10px; }
-.notchfolk-page.notchfolk-large .notchfolk-router-empty { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-title { font-size: 18px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-status { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-period { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-metric-value { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-muted { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-metric-value.notchfolk-router-muted { font-size: 19px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-section-title, .notchfolk-page.notchfolk-large .notchfolk-router-top-name { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-count { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-request-model, .notchfolk-page.notchfolk-large .notchfolk-router-request-tokens { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-router-columns .notchfolk-router-request-tokens { font-size: 11px; }
 .notchfolk-page.notchfolk-large .notchfolk-weather-section-title { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-weather-quakes-title { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-weather-location { font-size: 14.5px; }
@@ -2750,56 +2746,85 @@
 .notchfolk-chat-archive-now { background-color: rgba(255, 255, 255, 0.09); }
 .notchfolk-chat-archive-now .notchfolk-chat-archive-when { color: #7dd87d; }
 
-/* Router: a small live analytics surface sized for the island, not a page-sized dashboard. */
-.notchfolk-router-layout { spacing: 6px; }
-.notchfolk-router-heading { spacing: 8px; min-height: 22px; }
-.notchfolk-router-title { font-size: 14px; font-weight: 700; letter-spacing: -0.2px; }
-.notchfolk-router-status-pill { spacing: 5px; padding: 3px 8px; border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.06); }
+/* Router dashboard, layered on the island's glass surface. */
+.notchfolk-router-layout { spacing: 9px; }
+.notchfolk-router-heading { spacing: 8px; min-height: 27px; }
+.notchfolk-router-title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+.notchfolk-router-status-pill, .notchfolk-router-count {
+  border-radius: 999px;
+  background-color: rgba(210, 228, 246, 0.09);
+  border: 1px solid rgba(220, 235, 249, 0.15);
+}
+.notchfolk-router-status-pill { spacing: 5px; padding: 2px 7px; }
 .notchfolk-router-status-dot { width: 6px; height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.34); }
-.notchfolk-router-status-dot.connected { background-color: #30d158; }
+.notchfolk-router-status-dot.connected { background-color: #59d199; }
 .notchfolk-router-status-dot.error { background-color: #ff6961; }
 .notchfolk-router-status-dot.setup { background-color: #ffb340; }
 .notchfolk-router-status-dot.busy { animation: notchfolk-router-status-pulse 1.3s ease-in-out infinite; }
-.notchfolk-router-status { font-size: 9px; font-weight: 650; color: rgba(255, 255, 255, 0.62); }
-.notchfolk-router-status.connected { color: #8aefae; }
+.notchfolk-router-status { font-size: 10px; font-weight: 650; color: rgba(239, 247, 255, 0.73); }
+.notchfolk-router-status.connected { color: #85e3b3; }
 .notchfolk-router-status.error { color: #ff938d; }
 .notchfolk-router-status.setup { color: #ffd17a; }
-.notchfolk-router-periods { spacing: 2px; padding: 2px; border-radius: 9px;
-  background-color: rgba(255, 255, 255, 0.055); }
-.notchfolk-router-period { padding: 2px 7px; border-radius: 7px; font-size: 10px; font-weight: 600;
-  color: rgba(255, 255, 255, 0.52); }
-.notchfolk-router-period:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.08); }
-.notchfolk-router-period.picked { color: #ffffff; background-color: rgba(48, 209, 88, 0.22); }
-.notchfolk-router-metrics { spacing: 6px; }
-.notchfolk-router-metric { padding: 3px 9px; spacing: 1px; border-radius: 9px;
-  background-color: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.065); }
-.notchfolk-router-metric-label { font-size: 9px; font-weight: 500; color: rgba(255, 255, 255, 0.48); }
-.notchfolk-router-metric-value { font-size: 14px; font-weight: 700; font-feature-settings: "tnum"; }
-.notchfolk-router-content { spacing: 12px; min-height: 0; }
-.notchfolk-router-activity { width: 190px; spacing: 4px; }
-.notchfolk-router-section { spacing: 4px; min-width: 0; }
-.notchfolk-router-section-heading { spacing: 6px; min-height: 13px; }
-.notchfolk-router-section-title { font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, 0.66); }
-.notchfolk-router-activity-meta { font-size: 9px; font-weight: 500; color: rgba(255, 255, 255, 0.43); }
-.notchfolk-router-chart { min-height: 40px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.035); }
-.notchfolk-router-top-model { spacing: 5px; min-height: 11px; }
-.notchfolk-router-top-tag { font-size: 8px; font-weight: 700; color: #79e6a0; letter-spacing: 0.4px; }
-.notchfolk-router-top-name { font-size: 9px; color: rgba(255, 255, 255, 0.54); }
-.notchfolk-router-recent-scroll { -st-vfade-offset: 8px; }
-.notchfolk-router-request-list { spacing: 1px; }
-.notchfolk-router-request { spacing: 6px; padding: 1px 4px; border-radius: 5px; min-height: 16px; }
-.notchfolk-router-request:hover { background-color: rgba(255, 255, 255, 0.045); }
-.notchfolk-router-request-model { font-size: 10px; color: rgba(255, 255, 255, 0.82); }
-.notchfolk-router-request-tokens { font-size: 9px; font-feature-settings: "tnum"; color: rgba(255, 255, 255, 0.55);
-  min-width: 54px; text-align: right; }
-.notchfolk-router-request-result { spacing: 4px; min-width: 30px; }
-.notchfolk-router-result-dot { width: 5px; height: 5px; border-radius: 3px; background-color: #30d158; }
+.notchfolk-router-periods {
+  spacing: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background-color: rgba(209, 227, 246, 0.12);
+  border: 1px solid rgba(220, 235, 249, 0.07);
+}
+.notchfolk-router-period {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  color: rgba(239, 247, 255, 0.74);
+  transition-duration: 120ms;
+}
+.notchfolk-router-period:hover, .notchfolk-router-period:focus {
+  color: #ffffff;
+  background-color: rgba(239, 247, 255, 0.12);
+}
+.notchfolk-router-period:checked { color: #ffffff; background-color: rgba(228, 240, 252, 0.23); }
+.notchfolk-router-period:active { background-color: rgba(228, 240, 252, 0.31); }
+.notchfolk-router-period:focus { box-shadow: inset 0 0 0 1px rgba(239, 247, 255, 0.58); }
+
+.notchfolk-router-card {
+  border-radius: 12px;
+  border: 1px solid rgba(219, 235, 250, 0.17);
+  background-color: rgba(196, 218, 240, 0.065);
+}
+.notchfolk-router-metrics { padding: 0 10px; }
+.notchfolk-router-metric { padding: 7px 0; spacing: 3px; }
+.notchfolk-router-metric-tokens, .notchfolk-router-metric-cost { border-top: 1px solid rgba(219, 235, 250, 0.15); }
+.notchfolk-router-metric-value { font-size: 17px; font-weight: 700; font-feature-settings: "tnum"; }
+.notchfolk-router-token-values { spacing: 4px; }
+.notchfolk-router-token-bar { height: 5px; margin: 4px 0 1px; }
+.notchfolk-router-muted { font-size: 10px; color: rgba(228, 240, 252, 0.70); }
+.notchfolk-router-metric-value.notchfolk-router-muted { font-size: 17px; }
+
+.notchfolk-router-center { spacing: 7px; margin: 0 7px; }
+.notchfolk-router-activity, .notchfolk-router-top-model { padding: 7px 10px; spacing: 4px; }
+.notchfolk-router-section-heading { spacing: 6px; }
+.notchfolk-router-section-title, .notchfolk-router-top-name { font-size: 12px; font-weight: 700; }
+.notchfolk-router-chart { min-height: 28px; }
+.notchfolk-router-top-name { font-feature-settings: "tnum"; }
+.notchfolk-router-recent-heading { padding: 5px 9px; }
+.notchfolk-router-count { padding: 2px 6px; font-size: 10px; font-weight: 650; font-feature-settings: "tnum"; }
+.notchfolk-router-recent-scroll { -st-vfade-offset: 0; }
+.notchfolk-router-request {
+  spacing: 6px;
+  padding: 3px 9px;
+  border-top: 1px solid rgba(219, 235, 250, 0.13);
+}
+.notchfolk-router-columns { padding: 2px 9px; background-color: rgba(210, 228, 246, 0.07); }
+.notchfolk-router-request-model, .notchfolk-router-request-tokens { font-size: 11px; }
+.notchfolk-router-columns .notchfolk-router-request-tokens { font-size: 10px; }
+.notchfolk-router-request-tokens, .notchfolk-router-request-time { font-feature-settings: "tnum"; text-align: right; }
+.notchfolk-router-request-tokens { width: 70px; }
+.notchfolk-router-request-time { width: 26px; }
+.notchfolk-router-result-dot { width: 6px; height: 6px; border-radius: 3px; background-color: #59d199; }
 .notchfolk-router-result-dot.error { background-color: #ff6961; }
-.notchfolk-router-request-state { font-size: 9px; font-weight: 700; color: #8aefae; }
-.notchfolk-router-request.error .notchfolk-router-request-state { color: #ff938d; }
-.notchfolk-router-request-time { min-width: 34px; font-size: 9px; color: rgba(255, 255, 255, 0.43); text-align: right; }
-.notchfolk-router-empty { font-size: 10px; color: rgba(255, 255, 255, 0.42); padding-top: 3px; }
+.notchfolk-router-empty { padding: 8px 9px; border-top: 1px solid rgba(219, 235, 250, 0.13); }
 @keyframes notchfolk-router-status-pulse {
   0%, 100% { opacity: 1.0; }
   50% { opacity: 0.42; }
