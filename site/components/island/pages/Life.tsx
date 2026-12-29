@@ -4,7 +4,8 @@
 // weather, prayer, water, calories, camera, router, vitals, app usage, terminal and shelf-on-phone.
 // Every number is fixture data and says so on the page.
 
-import {useState, type CSSProperties, type ReactNode} from 'react';
+import {useId, useState, type CSSProperties, type ReactNode} from 'react';
+import {asset} from '@/lib/asset';
 import {useNotchfolk} from '../store';
 import {DAYS_ID, Icon, Ring, dateID, useNow} from '../widgets';
 
@@ -127,72 +128,85 @@ export function WeatherPage() {
 
 /* ---------- Prayer (prayer.png) ---------- */
 
-const PRAYERS: [string, string][] = [['Subuh', '04:11'], ['Dzuhur', '11:52'], ['Ashar', '15:19'],
-  ['Maghrib', '18:07'], ['Isya', '19:23']];
+const PRAYERS = [
+  {name: 'Subuh', time: '04:11', color: '#4facff'},
+  {name: 'Dzuhur', time: '11:52', color: '#d9e0a6'},
+  {name: 'Ashar', time: '15:19', color: '#ffcf7a'},
+  {name: 'Maghrib', time: '18:07', color: '#ff9c45'},
+  {name: 'Isya', time: '19:23', color: '#ad7dff'},
+];
+const prayerMinute = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+const prayerArcY = (x: number) => 55 - 40 * 4 * x * (1 - x);
 
 export function PrayerPage() {
-  const framed = useNotchfolk(s => s.framed);
-  const narrow = useNotchfolk(s => s.narrow && !s.framed);
+  const stacked = useNotchfolk(s => s.framed || s.narrow);
+  const gradient = useId();
+  const [reminders, setReminders] = useState(true);
   const now = new Date(useNow(30000));
   const mins = now.getHours() * 60 + now.getMinutes();
-  const at = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3));
-  let next = PRAYERS.findIndex(([, t]) => at(t) > mins);
-  if (next < 0)
-    next = 0;
-  const [name, time] = PRAYERS[next];
-  const prevAt = next === 0 ? at(PRAYERS[PRAYERS.length - 1][1]) - 1440 : at(PRAYERS[next - 1][1]);
-  const nextAt = at(time) + (next === 0 && mins > at(time) ? 1440 : 0);
-  const left = Math.max(0, nextAt - mins);
-  const share = Math.min(1, Math.max(0, (mins - prevAt) / Math.max(1, nextAt - prevAt)));
-  const f = (at(PRAYERS[0][1]) <= mins && mins <= at(PRAYERS[PRAYERS.length - 1][1]))
-    ? (mins - at(PRAYERS[0][1])) / (at(PRAYERS[PRAYERS.length - 1][1]) - at(PRAYERS[0][1])) : share;
-  const dotX = 12 + f * 576;
-  const dotY = (1 - f) * (1 - f) * 88 + 2 * (1 - f) * f * -6 + f * f * 88;
+  const upcoming = PRAYERS.findIndex(({time}) => prayerMinute(time) > mins);
+  const tomorrow = upcoming < 0;
+  const next = tomorrow ? 0 : upcoming;
+  const {name, time} = PRAYERS[next];
+  const nextAt = prayerMinute(time) + (tomorrow ? 1440 : 0);
+  const prevAt = next === 0
+    ? prayerMinute(PRAYERS[PRAYERS.length - 1].time) - (tomorrow ? 0 : 1440)
+    : prayerMinute(PRAYERS[next - 1].time);
+  const left = nextAt - mins;
+  const countdown = left >= 60 ? `${Math.floor(left / 60)}h ${left % 60}m` : `${left}m`;
+  const share = (mins - prevAt) / (nextAt - prevAt);
+  const currentX = (next - 0.5 + share) / PRAYERS.length;
+
   return (
     <Page>
-      <span style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-        <Icon name="notchfolk-prayer-fill" size={16} />
+      <div className="notchfolk-prayer-heading">
+        <Icon name="notchfolk-prayer" size={17} />
         <span style={{...heading, flex: 1}}>Prayer</span>
-        <span style={{...small, whiteSpace: 'nowrap'}}>Bogor · {dateID(now)}</span><Demo />
-      </span>
-      <div style={{display: 'flex', flexDirection: narrow || framed ? 'column' : 'row', gap: narrow ? 10 : framed ? 8 : 30, alignItems: narrow || framed ? 'stretch' : 'center', flex: 1, minHeight: 0, paddingTop: narrow || framed ? 10 : 0}}>
-        <div style={{...card, width: narrow || framed ? '100%' : 252, flex: 'none', padding: framed ? '10px 16px' : '14px 16px'}}>
-          <span style={{display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700,
-            letterSpacing: '.08em', color: '#ffb340'}}>UP NEXT <Icon name="notchfolk-sun-symbolic" size={12} /></span>
-          <div style={{fontSize: narrow || framed ? 26 : 32, fontWeight: 700, letterSpacing: '-.02em', padding: '2px 0 4px'}}>{name}</div>
-          <span style={{display: 'flex', alignItems: 'baseline', gap: 8, paddingBottom: 10}}>
-            <b className="tnum" style={{fontSize: 17, color: '#ffb340'}}>{time}</b>
-            <span className="tnum" style={small}>in {Math.floor(left / 60)}h {left % 60}m</span>
-          </span>
-          <Bar share={share} color="#ff9f0a" height={4} />
+        <span className="notchfolk-prayer-date">Bogor · {dateID(now)}</span><Demo />
+      </div>
+      <div className={`notchfolk-prayer-layout${stacked ? ' stacked' : ''}`}>
+        <div className="notchfolk-prayer-card" style={{'--mosque': `url(${asset('/pictures/prayer-mosque.png')})`} as CSSProperties}>
+          <span className="notchfolk-prayer-up-next">UP NEXT <Icon name="notchfolk-prayer" size={12} /></span>
+          <div className="notchfolk-prayer-next-name">{name}</div>
+          <div className="notchfolk-prayer-details tnum">
+            <b>{time}</b>
+            <span>{tomorrow ? 'Tomorrow · ' : 'in '}{countdown}</span>
+            <span aria-hidden><Ring size={23} value={share} width={2.5} color="#ffcb79" /></span>
+          </div>
+          <button type="button" className="notchfolk-prayer-reminder" aria-pressed={reminders}
+            aria-label="Prayer reminders" onClick={() => setReminders(value => !value)}>
+            <span>Adzan {name} · Notification {reminders ? 'on' : 'off'}</span>
+            <Icon name={reminders ? 'notchfolk-bell' : 'notchfolk-bell-off'} size={14} />
+          </button>
         </div>
-        <div style={{flex: 1, minWidth: 0}}>
-          <svg viewBox="0 0 600 100" aria-hidden style={{width: '100%', display: 'block'}}>
-            <defs>
-              <linearGradient id="nfk-arc" x1="0" x2="1">
-                <stop offset="0" stopColor="#2f7fe0" /><stop offset="1" stopColor="#8b5cf6" />
-              </linearGradient>
-            </defs>
-            <path d="M12 88 Q 300 -6 588 88" fill="none" stroke="url(#nfk-arc)" strokeWidth="3" strokeLinecap="round" />
-            {PRAYERS.map(([, t], i) => {
-              const p = (at(t) - at(PRAYERS[0][1])) / (at(PRAYERS[PRAYERS.length - 1][1]) - at(PRAYERS[0][1]));
-              const y = (1 - p) * (1 - p) * 88 + 2 * (1 - p) * p * -6 + p * p * 88;
-              return <circle key={i} cx={12 + p * 576} cy={y} r="3.4" fill="#cfe4ff" />;
+        <div className="notchfolk-prayer-timeline">
+          <div className="notchfolk-prayer-arc" aria-hidden>
+            <svg viewBox="0 0 500 64" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id={gradient}>
+                  {PRAYERS.map(({color}, i) => <stop key={color} offset={(i + 0.5) / PRAYERS.length} stopColor={color} />)}
+                </linearGradient>
+              </defs>
+              <path d="M2 54.36 Q250 -24.36 498 54.36" fill="none" stroke={`url(#${gradient})`}
+                strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {PRAYERS.map(({name: prayer, color}, i) => {
+              const x = (i + 0.5) / PRAYERS.length;
+              return <span key={prayer} className={`notchfolk-prayer-stem${i === next ? ' next' : ''}`}
+                style={{left: `${x * 100}%`, top: `${prayerArcY(x) / 64 * 100}%`, '--dot': i === next ? '#ffab50' : color} as CSSProperties} />;
             })}
-            <circle cx={dotX} cy={dotY} r="9" fill="rgba(255,159,10,.3)" />
-            <circle cx={dotX} cy={dotY} r="4.6" fill="#ffb340" />
-          </svg>
-          <span style={{display: 'flex', justifyContent: 'space-between'}}>
-            {PRAYERS.map(([n, t], i) => (
-              <span key={n} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minWidth: framed ? 30 : 40}}>
-                <span style={{fontSize: framed ? 10.5 : 12, fontWeight: i === next ? 700 : 500,
-                  color: i === next ? '#fff' : 'rgba(255,255,255,.62)'}}>{n}</span>
-                <span className="tnum" style={{fontSize: framed ? 10.5 : 12, fontWeight: i === next ? 700 : 500,
-                  color: i === next ? '#ffb340' : 'rgba(255,255,255,.62)'}}>{t}</span>
-              </span>
+            {next > 0 && share > 0.12 && share < 0.82 && <span className="notchfolk-prayer-current"
+              style={{left: `${currentX * 100}%`, top: `${prayerArcY(currentX) / 64 * 100}%`}} />}
+          </div>
+          <div className="notchfolk-prayer-times">
+            {PRAYERS.map(({name: prayer, time: value}, i) => (
+              <div key={prayer} aria-current={i === next ? 'true' : undefined}>
+                <span>{prayer}</span>
+                <time className="tnum" dateTime={value}>{value}</time>
+              </div>
             ))}
-          </span>
-          <div style={{...small, fontSize: 11, textAlign: 'center', paddingTop: 8}}>Aladhan · Asia/Jakarta</div>
+          </div>
+          <div className="notchfolk-prayer-source">Aladhan · Asia/Jakarta</div>
         </div>
       </div>
     </Page>

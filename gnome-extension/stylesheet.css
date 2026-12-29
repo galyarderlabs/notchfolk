@@ -1165,47 +1165,72 @@
 
 /* ── Prayer Times ─────────────────────────────────────── */
 
-.notchfolk-prayer { padding: 5px 26px 1px; }
-.notchfolk-prayer-column { spacing: 1px; }
+.notchfolk-prayer { padding: 5px 20px 1px; }
+.notchfolk-prayer-column { spacing: 3px; }
 .notchfolk-prayer-heading { height: 22px; spacing: 7px; }
-.notchfolk-prayer-heading-icon { opacity: 0.82; color: #f4c869; }
-.notchfolk-prayer-title { font-size: 14px; font-weight: 700; letter-spacing: -0.1px; }
-.notchfolk-prayer-date { font-size: 10px; color: rgba(255, 255, 255, 0.48); }
-.notchfolk-prayer-row { spacing: 18px; padding: 0; }
+.notchfolk-prayer-heading-icon { color: #ffcb79; }
+.notchfolk-prayer-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+.notchfolk-prayer-date { font-size: 10px; color: rgba(255, 255, 255, 0.62); }
+.notchfolk-prayer-row { spacing: 15px; }
 .notchfolk-prayer-hero {
-  width: 228px;
-  spacing: 4px;
-  padding: 8px 13px;
-  border-radius: 15px;
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-}
-.notchfolk-prayer-hero-top { spacing: 5px; }
-.notchfolk-prayer-eyebrow { font-size: 9px; font-weight: 700; letter-spacing: 0.4px; color: rgba(255, 211, 107, 0.7); }
-.notchfolk-prayer-next-name { font-size: 25px; font-weight: 700; letter-spacing: -0.7px; color: #ffffff; }
-.notchfolk-prayer-next-details { spacing: 10px; }
-.notchfolk-prayer-next-time { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; color: #ffd36b; }
-.notchfolk-prayer-next-countdown { font-size: 10px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
-.notchfolk-prayer-progress-track { height: 3px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.12); }
-.notchfolk-prayer-progress-fill {
-  height: 3px;
-  border-radius: 2px;
+  width: 198px;
+  border-radius: 14px;
   background-gradient-direction: horizontal;
-  background-gradient-start: #ffce5c;
-  background-gradient-end: #ff9f0a;
+  background-gradient-start: rgba(255, 192, 104, 0.16);
+  background-gradient-end: rgba(255, 204, 137, 0.06);
+  border: 1px solid rgba(255, 214, 155, 0.25);
 }
-.notchfolk-prayer-timeline { spacing: 0; }
-.notchfolk-prayer-arc { height: 76px; }
-.notchfolk-prayer-labels { height: 30px; spacing: 0; }
+.notchfolk-prayer-hero-content { padding: 8px 11px 5px; spacing: 3px; }
+.notchfolk-prayer-mosque {
+  width: 116px;
+  height: 84px;
+  margin: 7px 3px 0 0;
+  background-size: contain;
+}
+.notchfolk-prayer-hero-top {
+  spacing: 5px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 204, 132, 0.3);
+  background-color: rgba(255, 199, 118, 0.13);
+}
+.notchfolk-prayer-eyebrow { font-size: 8px; font-weight: 700; letter-spacing: 0.45px; color: #ffcc81; }
+.notchfolk-prayer-next-name { font-size: 25px; font-weight: 700; letter-spacing: -0.7px; color: #ffffff; }
+.notchfolk-prayer-next-details { spacing: 5px; }
+.notchfolk-prayer-next-time {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffcb79;
+  font-feature-settings: "tnum";
+  text-shadow: 0 0 8px rgba(255, 171, 71, 0.32);
+}
+.notchfolk-prayer-next-countdown { font-size: 10px; color: rgba(255, 255, 255, 0.9); }
+.notchfolk-prayer-reminder {
+  padding: 4px 1px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.19);
+  color: rgba(255, 255, 255, 0.73);
+  transition-duration: 120ms;
+}
+.notchfolk-prayer-reminder:hover, .notchfolk-prayer-reminder:focus { color: #ffcb79; }
+.notchfolk-prayer-reminder:focus { box-shadow: inset 0 1px 0 rgba(255, 203, 121, 0.8); }
+.notchfolk-prayer-reminder:active { color: #ffffff; }
+.notchfolk-prayer-reminder-content { spacing: 6px; }
+.notchfolk-prayer-reminder-text { font-size: 9px; }
+.notchfolk-prayer-timeline { spacing: 2px; }
+.notchfolk-prayer-arc { height: 59px; }
 .notchfolk-prayer-mark { spacing: 1px; }
-.notchfolk-prayer-mark-name { font-size: 9px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
-.notchfolk-prayer-mark-time { font-size: 10px; font-weight: 600; color: rgba(255, 255, 255, 0.43); }
-.notchfolk-prayer-mark.past .notchfolk-prayer-mark-name,
-.notchfolk-prayer-mark.past .notchfolk-prayer-mark-time { color: rgba(255, 255, 255, 0.3); }
-.notchfolk-prayer-mark.next .notchfolk-prayer-mark-name { font-size: 10px; font-weight: 700; color: #ffffff; }
-.notchfolk-prayer-mark.next .notchfolk-prayer-mark-time { color: #ffd36b; font-weight: 700; }
-.notchfolk-prayer-footer { margin-top: 0; }
-.notchfolk-prayer-source { font-size: 8px; font-weight: 500; color: rgba(255, 255, 255, 0.3); }
+.notchfolk-prayer-mark-name { font-size: 10px; font-weight: 500; color: rgba(255, 255, 255, 0.88); }
+.notchfolk-prayer-mark-time { font-size: 10px; color: rgba(255, 255, 255, 0.64); font-feature-settings: "tnum"; }
+.notchfolk-prayer-mark.next .notchfolk-prayer-mark-name { font-weight: 700; color: #ffffff; }
+.notchfolk-prayer-mark.next .notchfolk-prayer-mark-time { color: #ffcb79; font-weight: 700; }
+.notchfolk-prayer-source { padding-top: 4px; font-size: 8px; color: rgba(255, 255, 255, 0.56); }
+.notchfolk-prayer.notchfolk-large .notchfolk-prayer-column { spacing: 8px; }
+.notchfolk-prayer.notchfolk-large .notchfolk-prayer-hero {
+  width: 222px;
+}
+.notchfolk-prayer.notchfolk-large .notchfolk-prayer-hero-content { padding: 12px 13px 8px; spacing: 5px; }
+.notchfolk-prayer.notchfolk-large .notchfolk-prayer-mosque { width: 137px; height: 96px; }
+.notchfolk-prayer.notchfolk-large .notchfolk-prayer-arc { height: 72px; }
 .notchfolk-prayer-empty {
   font-size: 12.5px;
   font-weight: 500;
@@ -1854,15 +1879,15 @@
 .notchfolk-page.notchfolk-large .notchfolk-calorie-kcal { font-size: 13px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-empty { font-size: 13.5px; }
 #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field, #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field:focus { font-size: 13.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-prayer-title { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-title { font-size: 17px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-date { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-prayer-eyebrow { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-eyebrow { font-size: 9px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-next-name { font-size: 28px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-next-time { font-size: 20px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-next-countdown { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-prayer-mark-name { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-reminder-text { font-size: 10px; }
+.notchfolk-page.notchfolk-large .notchfolk-prayer-mark-name { font-size: 11px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-mark-time { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-prayer-mark.next .notchfolk-prayer-mark-name { font-size: 11px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-source { font-size: 9px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-empty { font-size: 14px; }
 .notchfolk-page.notchfolk-large .notchfolk-water-title { font-size: 17px; }

@@ -546,6 +546,11 @@ Pages sit 20 px in from the island's sides and from its bottom (cards' 12 px cor
 the island's 32); on each page rows and columns line up on shared edges, and buttons and switches
 come in one size each (text buttons 25 px tall, an alert's own included).
 
+**Prayer** shows the city and date above an amber Up Next card and the day's five prayer times
+on a curved timeline. The card shows the next prayer's local name, time, countdown and a progress
+ring. Its bell switches prayer reminders on or off using the same preference as Settings → Island →
+Daily Life. The timeline highlights the next prayer and names the schedule source and time zone.
+
 **Home** (on by default; Settings → Pages turns it off like any page) is the other pages at
 a glance. Settings → Pages → Home picks its cards (`home-cards`; Notifications, Timer, Reminders and
 Calendar at first), in the fixed tab order whatever order the setting stores. A card appears only
