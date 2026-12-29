@@ -76,10 +76,11 @@ function auraFor(s: NotchfolkStore, time: number): {colors: RGB[]; strength: num
 }
 
 /** What shows through a glass island: a blurred picture of what is behind its area, and how much of it (0 is black). */
-export type Glass = {behind: HTMLCanvasElement | null; amount: number};
+export type Glass = {behind: HTMLCanvasElement | null; amount: number; crystal?: boolean};
+const openRadius = (height: number) => height < 60 ? height / 2 : 24;
 
 /** `zoom`: how large it is drawn, at most; it shrinks as it opens where its container is too narrow. */
-export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number; zoom?: number; glass?: Glass}) {
+export function Island({areaHeight = 240, zoom = 1, glass, shape = 'notch'}: {areaHeight?: number; zoom?: number; glass?: Glass; shape?: 'pill' | 'notch'}) {
   const api = useNotchfolkApi();
   const presentation = useNotchfolk(s => s.presentation);
   const alertId = useNotchfolk(s => s.alert?.id);
@@ -88,8 +89,8 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
   const hitRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const scaleRef = useRef<HTMLDivElement>(null);
-  const look = useRef({zoom, glass});
-  look.current = {zoom, glass};
+  const look = useRef({zoom, glass, shape});
+  look.current = {zoom, glass, shape};
   const springs = useRef({
     w: new Spring(232, ISLAND), h: new Spring(32, ISLAND),
     r: new Spring(10, GENTLE), s: new Spring(7, GENTLE),
@@ -127,19 +128,25 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
     const left = (CANVAS_W - width) / 2;
     const right = left + width;
     const radius = Math.max(0, Math.min(r.value, height - shoulder, width / 2));
-    const outline = () => traceNotch(cr, left, width, height, radius, shoulder);
+    const pill = look.current.shape === 'pill';
+    const outline = () => {
+      if (pill) {
+        cr.beginPath();
+        cr.roundRect(left, 0, width, height, Math.min(height / 2, openRadius(height)));
+      } else traceNotch(cr, left, width, height, radius, shoulder);
+    };
     outline();
     // The product's own look: the black notch is the default, closed and open alike, hanging from
     // the top edge. Glass is the option the Look slider demonstrates, so only an explicit amount
     // mixes the grey glass in; everywhere else the island stays black like the closed notch.
-    const {behind, amount} = look.current.glass ?? {behind: null, amount: 0};
+    const {behind, amount, crystal} = look.current.glass ?? {behind: null, amount: 0, crystal: false};
     const pres = api.getState().presentation;
     const open = pres === 'expanded' || pres === 'voice';
-    const mix = open ? amount * Math.max(0, Math.min(1, (height - 40) / 90)) : 0;
+    const mix = crystal || !open ? amount : amount * Math.max(0, Math.min(1, (height - 40) / 90));
     if (blurRef.current) {
       blurRef.current.style.opacity = String(mix);
       const r = Math.round(radius);
-      blurRef.current.style.clipPath = `path('M0 0 L${Math.round(width)} 0 L${Math.round(width)} ${Math.round(height - r)} A${r} ${r} 0 0 1 ${Math.round(width - r)} ${Math.round(height)} L${r} ${Math.round(height)} A${r} ${r} 0 0 1 0 ${Math.round(height - r)} Z')`;
+      blurRef.current.style.clipPath = pill ? `inset(0 round ${Math.min(height / 2, openRadius(height))}px)` : `path('M0 0 L${Math.round(width)} 0 L${Math.round(width)} ${Math.round(height - r)} A${r} ${r} 0 0 1 ${Math.round(width - r)} ${Math.round(height)} L${r} ${Math.round(height)} A${r} ${r} 0 0 1 0 ${Math.round(height - r)} Z')`;
     }
     if (mix > 0.003) {
       cr.save();
@@ -174,7 +181,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
       rim.addColorStop(Math.min(0.5, shoulder / Math.max(1, height)), 'rgba(255,255,255,0)');
       rim.addColorStop(0.55, `rgba(255,255,255,${0.3 * mix})`);
       rim.addColorStop(1, `rgba(255,255,255,${0.42 * mix})`);
-      traceNotchSides(cr, left, width, height, radius, shoulder);
+      if (pill) outline(); else traceNotchSides(cr, left, width, height, radius, shoulder);
       cr.lineWidth = 1.6;
       cr.strokeStyle = rim;
       cr.stroke();
@@ -257,7 +264,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
     ro.observe(rootRef.current!);
     return () => ro.disconnect();
   }, [zoom, fit]);
-  useEffect(() => draw(), [glass, draw]);
+  useEffect(() => draw(), [glass, shape, draw]);
 
   // Each view reports its size; the island's springs go there.
   const onSize = useCallback((key: string, w: number, h: number) => {
@@ -464,7 +471,7 @@ export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number
 
   return (
     <div ref={rootRef} className={`notchfolk-root ${(presentation === 'expanded' || presentation === 'voice') && glass && glass.amount > 0.04 ? 'notchfolk-glass' : ''}`} style={{height: areaHeight}}>
-      <div ref={scaleRef} className="notchfolk-scale">
+      <div ref={scaleRef} className="notchfolk-scale" style={{top: shape === 'pill' ? 4 : 0}}>
         <canvas ref={canvasRef} aria-hidden
           style={{position: 'absolute', top: 0, left: '50%', width: CANVAS_W, height: areaHeight, transform: 'translateX(-50%)'}} />
         <div ref={hitRef} onPointerEnter={onEnter} onPointerLeave={onLeave} onPointerMove={onMove} onPointerUp={onPointerUp} onDragEnter={onDragEnter} onClick={onClick}

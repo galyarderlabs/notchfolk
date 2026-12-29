@@ -36,6 +36,7 @@ function Try() {
   const api = useNotchfolkApi();
   const box = useRef<HTMLDivElement>(null);
   const [amount, setAmount] = useState(0.75);
+  const [crystal, setCrystal] = useState(false);
   const [behind, setBehind] = useState<HTMLCanvasElement | null>(null);
   const zoom = 1;
 
@@ -55,7 +56,7 @@ function Try() {
     return () => io.disconnect();
   }, [api]);
 
-  const glass: Glass = {behind, amount};
+  const glass: Glass = crystal ? {behind: null, amount: 0.8, crystal: true} : {behind, amount};
   return (
     <div ref={box}>
       <Reveal>
@@ -63,10 +64,11 @@ function Try() {
       </Reveal>
       <label data-quiet className="mx-auto mt-7 flex max-w-[440px] items-center gap-5 text-[15px] font-semibold">
         Black
-        <input type="range" min={0} max={1} step={0.01} value={amount} onChange={e => setAmount(Number(e.target.value))}
+        <input type="range" min={0} max={1} step={0.01} value={amount} onChange={e => { setCrystal(false); setAmount(Number(e.target.value)); }}
           aria-label="From black to clear glass" className="range" style={{'--at': `${amount * 100}%`} as CSSProperties} />
         Glass
       </label>
+      <div className="mt-4 flex justify-center"><button type="button" aria-pressed={crystal} onClick={() => setCrystal(value => !value)} className={`btn !px-4 !py-2 !text-[13px] ${crystal ? 'btn-light' : 'btn-dark'}`}>Crystal</button></div>
     </div>
   );
 }

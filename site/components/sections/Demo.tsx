@@ -33,6 +33,8 @@ export function Demo() {
   const toggleSound = useIslandSounds(s => s.toggle);
   const [more, setMore] = useState(false);
   const [showWidgets, setShowWidgets] = useState(true);
+  const [shape, setShape] = useState<'pill' | 'notch'>('notch');
+  const [finish, setFinish] = useState<'black' | 'glass' | 'crystal'>('black');
   const act = (fn: (s: NotchfolkStore) => void) => {
     if (api.getState().presentation === 'voice')
       api.getState().closeVoice();
@@ -40,23 +42,32 @@ export function Demo() {
   };
   return (
     <section id="demo" className="wrap">
-      <Reveal><Screen {...DEMO_SCREEN} showWidgets={showWidgets}><Island areaHeight={580} /></Screen></Reveal>
+      <Reveal><Screen {...DEMO_SCREEN} showWidgets={showWidgets}><Island areaHeight={580} shape={shape} glass={{behind: null, amount: finish === 'black' ? 0 : finish === 'glass' ? 0.5 : 0.8, crystal: finish === 'crystal'}} /></Screen></Reveal>
       <Reveal className="mt-7 flex flex-col items-center gap-5 text-center">
         <p data-quiet className="max-w-[19rem] text-[15px] text-soft sm:max-w-none">
           <span className="font-semibold text-foam">Try the top bar, dock, and island with demo data.</span>{' '}
           <span className="[@media(hover:none)]:hidden">Hover it — pin it open if you want to stay.</span><span className="hidden [@media(hover:none)]:inline">Tap it — pin it open if you want to stay.</span>
         </p>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-3">
+          <div className="picks" role="group" aria-label="Island shape">
+            {(['notch', 'pill'] as const).map(value => <button key={value} type="button" aria-pressed={shape === value} onClick={() => setShape(value)} className={`pick ${shape === value ? '!bg-[#143c5f] !text-foam' : ''}`}>{value === 'pill' ? 'Pill' : 'Notch'}</button>)}
+          </div>
+          <div className="picks" role="group" aria-label="Island appearance">
+            {(['black', 'glass', 'crystal'] as const).map(value => <button key={value} type="button" aria-pressed={finish === value} onClick={() => setFinish(value)} className={`pick ${finish === value ? '!bg-[#143c5f] !text-foam' : ''}`}>{value[0].toUpperCase() + value.slice(1)}</button>)}
+          </div>
+          <button type="button" aria-expanded={more} aria-controls="demo-more" onClick={() => setMore(m => !m)} className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
+            {more ? 'Less' : 'More'}
+            <span className={`inline-flex transition-transform duration-300 ${more ? 'rotate-180' : ''}`}><Icon name="notchfolk-chevron-down-symbolic" size={10} /></span>
+          </button>
+        </div>
+      </Reveal>
+      {more && <div id="demo-more" className="panel swap mt-5 p-5 sm:p-7"><div className="mb-5 flex flex-wrap justify-center gap-2">
           {TRY.map(q => (
             <button key={q.label} type="button" onClick={() => act(q.act)}
               className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
               <Icon name={q.icon} size={14} /> {q.label}
             </button>
           ))}
-          <button type="button" aria-expanded={more} onClick={() => setMore(m => !m)} className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
-            {more ? 'Less' : 'More'}
-            <span className={`inline-flex transition-transform duration-300 ${more ? 'rotate-180' : ''}`}><Icon name="notchfolk-chevron-down-symbolic" size={10} /></span>
-          </button>
           {/* A product setting, so its control lives down here with the buttons, not in the notch:
               show or hide the clock and date beside the assistant in the closed island. */}
           <button type="button" aria-pressed={showClockDate} onClick={toggleClockDate}
@@ -77,9 +88,7 @@ export function Demo() {
             className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${showWidgets ? 'btn-light' : 'btn-dark'}`}>
             <Icon name="notchfolk-apps" size={14} /> Widgets
           </button>
-        </div>
-      </Reveal>
-      {more && <div className="panel swap mt-5 p-5 sm:p-7"><Controls /></div>}
+        </div><Controls /></div>}
     </section>
   );
 }
