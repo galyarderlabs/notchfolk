@@ -116,6 +116,7 @@ export function createAboutSystemDialog(version, extensionDir) {
     const device = new St.Widget({...center, style_class: 'notchfolk-about-device',
         layout_manager: new Clutter.BinLayout()});
     const deviceImage = new Clutter.Actor({x_expand: true, y_expand: true,
+        request_mode: Clutter.RequestMode.CONTENT_SIZE,
         content_gravity: Clutter.ContentGravity.RESIZE_ASPECT});
     device.add_child(deviceImage);
     const showDevice = portable => {
