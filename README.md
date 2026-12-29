@@ -278,9 +278,11 @@ for more details.
 
 The bundled [Inter](https://rsms.me/inter/) typeface (`data/fonts`) is under
 the [SIL Open Font License 1.1](data/fonts/Inter-LICENSE.txt). Lyrics come
-from [LRCLIB](https://lrclib.net). The Claude and OpenAI logos on the AI usage page
-come from [Simple Icons](https://simpleicons.org) (CC0); they are trademarks of
-Anthropic and OpenAI, shown only to name their plans. The assistant's face
+from [LRCLIB](https://lrclib.net). The provider logos on the AI usage page (Claude, OpenAI, Mistral, Grok,
+Antigravity, OpenCode and Qwen) come from
+[Simple Icons](https://simpleicons.org) (CC0); they are trademarks of their
+respective owners, shown only to name their plans. Notchfolk is not affiliated
+with or endorsed by any of them. The assistant's face
 takes its expressions from [bloub](https://github.com/jeremy-prt/bloub) by
 Jérémy Perret, under the MIT License
 ([notice](gnome-extension/NOTICE-bloub.txt)). The calendar icon takes its shape
