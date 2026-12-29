@@ -1,5 +1,5 @@
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/tahoe-4k.jpg'
+picture-uri='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/misty-coast.jpg'
 picture-uri-dark='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/misty-coast.jpg'
 
 [org/gnome/desktop/interface]
@@ -46,5 +46,5 @@ light-font='Inter 11'
 dark-font='Inter 11'
 light-monospace-font='JetBrains Mono 10'
 dark-monospace-font='JetBrains Mono 10'
-light-wallpaper='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/tahoe-4k.jpg'
+light-wallpaper='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/misty-coast.jpg'
 dark-wallpaper='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/misty-coast.jpg'

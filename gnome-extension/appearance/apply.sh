@@ -102,7 +102,7 @@ apply_appearance_preset() {
     local mode image key uri
     for mode in light dark; do
         if [ "$mode" = light ]; then
-            image=tahoe-4k.jpg
+            image=misty-coast.jpg
             key=picture-uri
         else
             image=misty-coast.jpg

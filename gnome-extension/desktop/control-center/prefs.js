@@ -12,11 +12,7 @@ import Pango from 'gi://Pango';
 
 const GLASS_SCHEMA = 'org.gnome.shell.extensions.macos-control-center.glass';
 const WALLPAPERS = [
-    ['tahoe-4k.jpg', 'Tahoe 4K'],
-    ['tahoe-turquoise.jpg', 'Tahoe Turquoise'],
     ['misty-coast.jpg', 'Misty Coast'],
-    ['misty-coast-sunrise.jpg', 'Misty Coast Sunrise'],
-    ['alpine-lake.webp', 'Alpine Lake'],
 ];
 
 function hasDirectory(path) {
