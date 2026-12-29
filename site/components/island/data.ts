@@ -31,9 +31,7 @@ export const OUTPUTS = [
 
 export type Reminder = {id: number; text: string; done: boolean};
 export const REMINDERS: Reminder[] = [
-  {id: 1, text: 'Kirim invoice ke Raka', done: false},
-  {id: 2, text: 'Minum air sebelum Dzuhur', done: false},
-  {id: 3, text: 'Review PR Notchfolk sebelum maghrib', done: false},
+  {id: 1, text: 'Finalize Notchfolk MCP access\nConnect Notchfolk to the native system MCP tools so its AI can safely access and operate the local system, creating a little world in the notch.', done: false},
 ];
 
 /** Whose icon something carries (AppTile.tsx draws them). */
