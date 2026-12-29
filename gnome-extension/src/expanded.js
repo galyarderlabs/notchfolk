@@ -170,7 +170,7 @@ export const ExpandedView = GObject.registerClass({
         const bottom = this.menuAnchor = new St.Widget();
         this.add_child(bottom);
         onUiScale(bottom, scale => {
-            bottom.height = BOTTOM_PADDING * scale;
+            bottom.height = this.bottomPadding * scale;
             this._pagerArea.height = this.pageHeight * scale;
         });
 
@@ -593,6 +593,11 @@ export const ExpandedView = GObject.registerClass({
         return this.page.pageHeight ?? PAGE_HEIGHT;
     }
 
+    /** The camera's preview reaches the foot of the island. */
+    get bottomPadding() {
+        return this.page.name === 'camera' ? 0 : BOTTOM_PADDING;
+    }
+
     /** Large (Settings → Size): wider, and every page taller, laid out for it (see `Page.onPageHeight`). */
     set large(large) {
         if (large === this._large)
@@ -661,8 +666,11 @@ export const ExpandedView = GObject.registerClass({
      * at its bottom, the header where it is. */
     syncHeight() {
         const height = this.pageHeight;
-        if (height === this._shownHeight)
+        const padding = this.bottomPadding;
+        if (height === this._shownHeight && padding === this._shownBottomPadding)
             return;
+        this._shownBottomPadding = padding;
+        this.menuAnchor.height = px(padding);
         // Shorter: the page sliding out keeps its room until it is gone, as the island shrinks round it.
         const shrinking = this._shownHeight !== undefined && height < this._shownHeight && this._sliding;
         this._shownHeight = height;

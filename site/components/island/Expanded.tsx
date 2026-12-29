@@ -73,14 +73,14 @@ const PAGES: Record<Tab, () => ReactNode> = {
 
 /** A page's height where it is more than the usual: Home has two rows of cards, the others are lists. */
 const HEIGHT: Partial<Record<Tab, number>> = {home: 180, weather: 336, router: 316, vitals: 360, terminal: 236,
-  camera: 228, notifications: 322, devices: 228, reminders: 218, calendar: 222, shelf: 204, apps: 256, phone: 220,
+  camera: 364, notifications: 322, devices: 228, reminders: 218, calendar: 222, shelf: 204, apps: 256, phone: 220,
   prayer: 202, usage: 232, focus: 204, water: 232, calories: 212, music: 192, call: 212};
 /** In the frame the island keeps the product's proportion of its screen (760 of 1160 on the
  *  desktop), so it opens centred with wallpaper showing either side and below, never wall to
  *  wall; its pages stand shorter to match, rows tightened in island.css. */
 const HEIGHT_FRAMED: Partial<Record<Tab, number>> = {home: 166, weather: 278, router: 286, vitals: 324,
   water: 288, calendar: 212, music: 166, notifications: 320, devices: 212, reminders: 256,
-  shelf: 180, apps: 240, phone: 248, prayer: 296, terminal: 206, camera: 196, call: 198,
+  shelf: 180, apps: 240, phone: 248, prayer: 296, terminal: 206, camera: 250, call: 198,
   usage: 216, focus: 186, calories: 212};
 /** On a phone some pages stack, so they stand taller instead of squeezing. */
 const HEIGHT_NARROW: Partial<Record<Tab, number>> = {home: 180, music: 264, notifications: 232, focus: 212,
@@ -216,7 +216,7 @@ export function Expanded() {
         onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={swipeUp} onPointerCancel={swipeUp}
         onWheel={swipeWheel}>
         <AnimatePresence initial={false} custom={dir}>
-          <m.div key={tab} custom={dir} className="notchfolk-page" variants={slide}
+          <m.div key={tab} custom={dir} className={tab === 'camera' ? 'notchfolk-page notchfolk-camera-demo-page' : 'notchfolk-page'} variants={slide}
             initial="enter" animate="center" exit="exit" transition={{duration: 0.26, ease: [0.33, 1, 0.68, 1]}}
             style={{position: 'absolute', inset: 0}}>
             {PAGES[tab]()}

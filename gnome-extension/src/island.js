@@ -771,6 +771,8 @@ export const Island = GObject.registerClass({
             this._driver.start();
         }
         this._showView(view, growing);
+        if (view.bottomPadding === 0 && !this._viewsMask.enabled)
+            this._syncViews(this._room);
         // The capsules part or join only once the island rests: at its size already, no frame would run (see
         // `_partSplit`), so the shape is redrawn here.
         if (changed && !firstShow && this._springs.every(spring => spring.settled))
@@ -1280,9 +1282,10 @@ export const Island = GObject.registerClass({
         return this._room;
     }
 
-    /** Cut views while moving and around a native card; otherwise draw them straight. */
+    /** Cut views while moving, around a native card, and when a page reaches the rounded foot. */
     _syncViews(room) {
-        const masking = !this._springs.every(spring => spring.settled) || Boolean(this._nativeViewport);
+        const masking = !this._springs.every(spring => spring.settled)
+            || Boolean(this._nativeViewport) || this._view?.bottomPadding === 0;
         this._viewsMask.enabled = masking;
         if (!masking)
             return;

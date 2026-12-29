@@ -85,7 +85,9 @@ test('representative computed and NotchFolk-custom icon sizes keep their exact C
             ['icon_size: iconSize(ICON_SIZE * 0.6)', 1],
             ['icon_size: iconSize(ICON_SIZE)', 1],
         ],
-        'pages/camera.js': [['icon_size: iconSize(28)', 3]],
+        'pages/camera.js': [
+            ['icon_size: iconSize(28)', 1], ['icon_size: iconSize(20)', 3], ['icon_size: iconSize(15)', 1],
+        ],
         'pages/terminal.js': [
             ['icon_size: iconSize(24)', 1],
             ['icon_size: iconSize(16)', 1],
@@ -149,14 +151,6 @@ test('the other audited inline CSS math uses cssLength with stage-to-CSS convers
     const widgets = read('widgets.js');
     assert.ok(widgets.includes('const base = `border-radius: ${cssLength(this._radius)};`;'));
     assert.ok(!widgets.includes('${this._radius}px'));
-
-    const camera = read('pages/camera.js');
-    assert.ok(camera.includes('const corner = cssLength(radius / uiScale());'));
-    assert.ok(camera.includes('box-shadow: inset 0 0 0 ${cssLength(1000)} black;'));
-    assert.ok(camera.includes('const margin = cssLength(inset / uiScale());'));
-    assert.ok(!camera.includes('${radius}px'));
-    assert.ok(!camera.includes('${inset}px'));
-    assert.ok(!camera.includes('0 1000px black'));
 
     const files = read('pages/files.js');
     assert.ok(files.includes('padding-left: ${cssLength(pad / uiScale())};'));

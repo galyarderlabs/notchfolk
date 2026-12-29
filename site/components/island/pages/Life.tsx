@@ -4,7 +4,7 @@
 // weather, prayer, water, calories, camera, router, vitals, app usage, terminal and shelf-on-phone.
 // Every number is fixture data and says so on the page.
 
-import {useId, useState, type CSSProperties, type ReactNode} from 'react';
+import {useEffect, useId, useState, type CSSProperties, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
 import {useNotchfolk} from '../store';
 import {DAYS_ID, Icon, Ring, dateID, useNow} from '../widgets';
@@ -412,33 +412,126 @@ export function CaloriesPage() {
   );
 }
 
-/* ---------- Camera (camera.png) ---------- */
+/* ---------- Camera ---------- */
+
+const CAMERA_SCENE = asset('/pictures/fuji.webp');
+const CAMERA_DELAYS = [0, 3, 10];
 
 export function CameraPage() {
-  const [shots, setShots] = useState(0);
-  const [rec, setRec] = useState(false);
-  return (
-    <Page>
-      <div style={{position: 'relative', flex: 1, borderRadius: 16, overflow: 'hidden',
-        background: 'repeating-linear-gradient(90deg, #6b6f7d 0 34px, #4c4f63 34px 52px, #83879a 52px 78px)'}}>
-        <span style={{position: 'absolute', top: 10, left: 12, display: 'flex', gap: 8, alignItems: 'center'}}>
-          <Demo />
-          <span style={{fontSize: 11.5, color: 'rgba(255,255,255,.85)'}}>This demo never opens your camera</span>
-        </span>
-        {rec && <span style={{position: 'absolute', top: 10, right: 14, color: '#ff6961', fontWeight: 700, fontSize: 12}}>● REC</span>}
-        <span style={{position: 'absolute', left: 12, bottom: 12, fontSize: 12, color: 'rgba(255,255,255,.9)'}}>
-          {shots ? `Last shot kept · ${shots} taken in this demo` : 'Camera'}
-        </span>
-        <span style={{position: 'absolute', left: '50%', bottom: 12, transform: 'translateX(-50%)',
-          display: 'flex', alignItems: 'center', gap: 16}}>
-          <button type="button" aria-label="Take photo" onClick={() => setShots(s => s + 1)}
-            style={{width: 44, height: 44, borderRadius: 22, border: '3px solid #fff', background: 'rgba(255,255,255,.25)'}} />
-          <button type="button" aria-label={rec ? 'Stop recording' : 'Record'} onClick={() => setRec(r => !r)}
-            style={{width: 20, height: 20, borderRadius: rec ? 5 : 10, background: '#ff453a',
-              boxShadow: '0 0 0 2px rgba(255,255,255,.7)'}} />
-        </span>
+  const [mode, setMode] = useState<'photo' | 'video'>('photo');
+  const [grid, setGrid] = useState(true);
+  const [mirror, setMirror] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [delayIndex, setDelayIndex] = useState(0);
+  const [countdown, setCountdown] = useState(0);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [lastCapture, setLastCapture] = useState<'photo' | 'video' | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const now = useNow();
+  const recording = startedAt !== null;
+  const video = recording || mode === 'video';
+  const delay = CAMERA_DELAYS[delayIndex];
+
+  useEffect(() => {
+    if (countdown === 0) return;
+    const tick = setTimeout(() => {
+      if (countdown === 1) setLastCapture('photo');
+      setCountdown(countdown - 1);
+    }, 1000);
+    return () => clearTimeout(tick);
+  }, [countdown]);
+
+  function toggleRecording() {
+    setCountdown(0);
+    if (recording) {
+      setLastCapture('video');
+      setStartedAt(null);
+    } else {
+      setStartedAt(Date.now());
+    }
+  }
+
+  function activateShutter() {
+    if (video) toggleRecording();
+    else if (countdown > 0) setCountdown(0);
+    else if (delay > 0) setCountdown(delay);
+    else setLastCapture('photo');
+  }
+
+  const elapsed = recording ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
+  const time = [Math.floor(elapsed / 60), elapsed % 60].map(part => String(part).padStart(2, '0')).join(':');
+  const shutterLabel = recording ? 'Stop recording' : video ? 'Start recording'
+    : countdown ? 'Cancel photo timer' : 'Take a photo';
+
+  if (reviewing) {
+    return (
+      <div className="notchfolk-demo-camera notchfolk-demo-camera-review" onClick={event => event.stopPropagation()}>
+        <img src={CAMERA_SCENE} alt="Mount Fuji at dusk" draggable={false} />
+        <div className="notchfolk-demo-camera-header">
+          <span className="notchfolk-demo-camera-pill">{lastCapture === 'video' ? 'Demo video still' : 'Demo photo'}</span>
+          <button type="button" className="notchfolk-demo-camera-pill" onClick={() => setReviewing(false)}>Back to camera</button>
+        </div>
       </div>
-    </Page>
+    );
+  }
+
+  return (
+    <div className="notchfolk-demo-camera" onClick={event => event.stopPropagation()}>
+      <img className="notchfolk-demo-camera-scene" src={CAMERA_SCENE} alt=""
+        style={{transform: `scale(${mirror ? -zoom : zoom}, ${zoom})`}} draggable={false} />
+      {grid && <div className="notchfolk-demo-camera-grid" aria-hidden="true" />}
+      <div className="notchfolk-demo-camera-header">
+        <span className="notchfolk-demo-camera-pill">Demo preview</span>
+        {recording && <span className="notchfolk-demo-camera-pill notchfolk-demo-camera-time"
+          aria-label={`Recording, ${time} elapsed`}><span aria-hidden="true" />{time}</span>}
+        <button type="button" className="notchfolk-demo-camera-pill notchfolk-demo-camera-round"
+          title="Composition grid" aria-label="Composition grid" aria-pressed={grid} onClick={() => setGrid(!grid)}>
+          <span className="notchfolk-demo-camera-grid-icon" aria-hidden="true" />
+        </button>
+      </div>
+      {countdown > 0 && <span role="status" className="notchfolk-demo-camera-pill notchfolk-demo-camera-countdown"
+        aria-label={`Photo in ${countdown} seconds`}>{countdown}</span>}
+      <div className="notchfolk-demo-camera-controls">
+        <div className="notchfolk-demo-camera-pill notchfolk-demo-camera-zoom" role="group" aria-label="Preview zoom">
+          <span>Preview zoom</span>
+          {[1, 1.5, 2].map(value => (
+            <button type="button" key={value} aria-pressed={zoom === value}
+              onClick={() => setZoom(value)}>{value}×</button>
+          ))}
+        </div>
+        <div className="notchfolk-demo-camera-deck">
+          <div className="notchfolk-demo-camera-modes" role="group" aria-label="Capture mode">
+            {(['video', 'photo'] as const).map(value => (
+              <button type="button" key={value} disabled={recording} aria-pressed={value === (video ? 'video' : 'photo')}
+                onClick={() => {setMode(value); setCountdown(0);}}>{value === 'video' ? 'Video' : 'Photo'}</button>
+            ))}
+          </div>
+          <div className="notchfolk-demo-camera-row">
+            <button type="button" className="notchfolk-demo-camera-thumb"
+              title="Open the last capture" aria-label="Open the last capture"
+              disabled={!lastCapture || recording} onClick={() => setReviewing(true)}>
+              {lastCapture ? <img src={CAMERA_SCENE} alt="" draggable={false} /> : <Icon name="notchfolk-image" size={19} />}
+            </button>
+            <div className="notchfolk-demo-camera-actions">
+              <button type="button" className="notchfolk-demo-camera-pill notchfolk-demo-camera-round"
+                title="Mirror preview" aria-label="Mirror preview" aria-pressed={mirror} onClick={() => setMirror(!mirror)}>
+                <span className="notchfolk-demo-camera-mirror-icon" aria-hidden="true" />
+              </button>
+              <button type="button" className={`notchfolk-demo-camera-shutter${recording ? ' recording' : video ? ' video' : countdown ? ' counting' : ''}`}
+                title={shutterLabel} aria-label={shutterLabel} onClick={activateShutter}><span /></button>
+              <button type="button" className="notchfolk-demo-camera-pill notchfolk-demo-camera-round notchfolk-demo-camera-record"
+                title="Record a video" aria-label="Record a video" style={{visibility: video ? 'hidden' : 'visible'}}
+                onClick={toggleRecording}><span /></button>
+            </div>
+            <button type="button" className="notchfolk-demo-camera-pill notchfolk-demo-camera-delay"
+              aria-label={`Photo timer, ${delay ? `${delay} seconds` : 'off'}`} disabled={video || countdown > 0}
+              onClick={() => setDelayIndex((delayIndex + 1) % CAMERA_DELAYS.length)}>
+              <Icon name="notchfolk-timer-symbolic" size={14} /><span>{delay ? `${delay} s` : 'Off'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
