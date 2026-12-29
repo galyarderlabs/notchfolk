@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Galyarder Labs
 
 import Clutter from 'gi://Clutter';
+import Cogl from 'gi://Cogl';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -9,7 +11,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {PACKAGE_VERSION} from 'resource:///org/gnome/shell/misc/config.js';
 import {ModalDialog} from 'resource:///org/gnome/shell/ui/modalDialog.js';
-import {VERTICAL, iconSize} from './compat.js';
+import {VERTICAL} from './compat.js';
 import {GlassBackdrop} from './glass.js';
 import {lookOf} from './theme.js';
 
@@ -111,10 +113,51 @@ export function createAboutSystemDialog(version, extensionDir) {
     });
 
     const center = {x_align: Clutter.ActorAlign.CENTER};
-    const device = new St.Icon({...center, style_class: 'notchfolk-about-device', icon_size: iconSize(228)});
+    const device = new St.Widget({...center, style_class: 'notchfolk-about-device',
+        layout_manager: new Clutter.BinLayout()});
+    const deviceImage = new Clutter.Actor({x_expand: true, y_expand: true,
+        request_mode: Clutter.RequestMode.CONTENT_SIZE,
+        content_gravity: Clutter.ContentGravity.RESIZE_ASPECT});
+    device.add_child(deviceImage);
     const showDevice = portable => {
-        device.gicon = Gio.FileIcon.new(extensionDir.resolve_relative_path(
-            `data/about-${portable ? 'laptop' : 'desktop'}.png`));
+        const path = extensionDir.resolve_relative_path(
+            `data/about-${portable ? 'laptop' : 'desktop'}.png`).get_path();
+        try {
+            const pixbuf = GdkPixbuf.Pixbuf.new_from_file(path);
+            const image = new St.ImageContent();
+            const width = pixbuf.get_width();
+            const height = pixbuf.get_height();
+            const format = pixbuf.get_has_alpha() ? Cogl.PixelFormat.RGBA_8888 : Cogl.PixelFormat.RGB_888;
+            image.set_preferred_width(width);
+            image.set_preferred_height(height);
+            let context = null;
+            try {
+                context = global.stage.context.get_backend().get_cogl_context();
+            } catch {
+                // GNOME 46 and 47 do not require a Cogl context.
+            }
+            const shapes = [
+                ['set_bytes', [context, pixbuf.read_pixel_bytes(), format, width, height, pixbuf.get_rowstride()]],
+                ['set_bytes', [pixbuf.read_pixel_bytes(), format, width, height, pixbuf.get_rowstride()]],
+                ['set_data', [context, pixbuf.get_pixels(), format, width, height, pixbuf.get_rowstride()]],
+                ['set_data', [pixbuf.get_pixels(), format, width, height, pixbuf.get_rowstride()]],
+            ];
+            let uploaded = false;
+            for (const [method, args] of shapes) {
+                try {
+                    image[method](...args);
+                    uploaded = true;
+                    break;
+                } catch {
+                    // Try the signature provided by this GNOME Shell version.
+                }
+            }
+            if (!uploaded)
+                throw new Error('image upload is not supported');
+            deviceImage.content = image;
+        } catch (error) {
+            console.warn(`Notchfolk: could not load device image: ${error.message}`);
+        }
     };
     showDevice(false);
     content.add_child(device);
