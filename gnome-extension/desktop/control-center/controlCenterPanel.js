@@ -3064,6 +3064,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
             addPressFeedback(submenuButton, this);
         }
         item.connectObject('notify::checked', () => this._pulseAdoptedToggle(item), this);
+        item.connectObject('notify::visible', () => this._relayoutCustomGrid(), this);
 
         this._adopted.set(identifier, {
             item, parent, index, span, menuEnabled,
@@ -3236,7 +3237,9 @@ export class ControlCenterPanel extends PanelMenu.Button {
      */
     _liveRects() {
         const rects = [];
-        for (const identifier of this._adopted.keys()) {
+        for (const [identifier, record] of this._adopted) {
+            if (!record.item.visible)
+                continue;
             const storedRect = this._layout.get(identifier);
             const rect = storedRect ? this._effectiveCustomRect(storedRect) : null;
             if (rect)
@@ -3317,6 +3320,13 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._resolveCollisions();
 
         for (const [identifier, record] of this._adopted) {
+            if (!record.item.visible) {
+                // A toggle whose service is absent (no Bluetooth, no battery)
+                // hides itself; its cell must not leave a blank row behind.
+                record.item.get_parent()?.remove_child(record.item);
+                record.tint?.get_parent()?.remove_child(record.tint);
+                continue;
+            }
             const storedRect = this._layout.get(identifier);
             if (!storedRect)
                 continue;
