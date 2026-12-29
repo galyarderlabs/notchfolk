@@ -290,6 +290,20 @@ from [Lucide](https://lucide.dev)'s "calendar-days", under the ISC License
 GPL-licensed effects attributed to Blur My Shell
 ([notice](gnome-extension/NOTICE-crystal.txt)).
 
+The desktop modules are bundled from their upstream projects, each under its
+own licence, with the full texts beside the source: the dock from
+[GlideDock](https://github.com/bquangthien25-hub/GlideDock) (GPL-2.0-or-later,
+[license](gnome-extension/desktop/dock/LICENSE)), the Control Center and
+Spotlight from [macOS Control Center](https://github.com/keyunge/macos-cc)
+(GPL-2.0-or-later, [license](gnome-extension/desktop/control-center/LICENSE)),
+and the menu bar's global menu from
+[Orbit Global Menu](https://github.com/Unmade760/orbit-global-menu) by
+Unmade760 and contributors (GPL-3.0,
+[license](gnome-extension/desktop/global-menu/LICENSE.txt)). The bundled
+appearance carries the MacTahoe icon theme (GPL-3.0) and the Inter and
+JetBrains Mono typefaces (SIL Open Font License 1.1); their notices live in
+[`gnome-extension/appearance/licenses/`](gnome-extension/appearance/licenses/).
+
 ---
 
 <div align="center">
