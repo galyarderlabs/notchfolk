@@ -98,8 +98,8 @@ export function createAboutSystemDialog(version, extensionDir) {
     };
     surface.connect('notify::allocation', placeGlass);
     dialog.connect('opened', placeGlass);
-    const close = new St.Button({label: '×', accessible_name: 'Close', can_focus: true,
-        style_class: 'notchfolk-about-close', x_align: Clutter.ActorAlign.END});
+    const close = new St.Button({accessible_name: 'Close', can_focus: true,
+        style_class: 'notchfolk-about-close', x_align: Clutter.ActorAlign.START});
     close.connect('clicked', () => dialog.close());
     content.add_child(close);
     dialog.setInitialKeyFocus(close);
