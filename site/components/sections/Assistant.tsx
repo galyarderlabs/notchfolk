@@ -64,11 +64,11 @@ function Talk() {
   };
 
   return (
-    <div data-quiet className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
-      <div ref={box} className="talk lg:order-2" onPointerDown={() => setTurns(false)}>
-        <Reveal><Screen {...DEMO_SCREEN}><Island areaHeight={420} /></Screen></Reveal>
+    <div data-quiet className="mt-5 grid gap-5">
+      <div ref={box} className="talk" onPointerDown={() => setTurns(false)}>
+        <Reveal><Screen {...DEMO_SCREEN}><Island areaHeight={580} /></Screen></Reveal>
       </div>
-      <ul className="grid gap-3 lg:grid-rows-3">
+      <ul className="grid gap-3 lg:grid-cols-3">
         {ASKS.map((a, i) => (
           <li key={a.ask}>
             <Reveal delay={i * 90} className="h-full">

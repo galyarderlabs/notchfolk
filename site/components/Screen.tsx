@@ -3,8 +3,7 @@
 // A screen with Notchfolk on it. Its desktop is drawn at a fixed size and scaled to fit, so the island keeps its real
 // proportions at every window width: on a phone it is the same desktop island, only smaller — same tabs, same
 // header, same pages, no phone layout of its own. A framed screen (the demo) sits inside the page's margins;
-// the rest run edge to edge on a phone. `narrowHeight` is the design height on a narrow window, taller than
-// the desktop's so the scaled frame keeps a landscape shape instead of flattening.
+// the rest run edge to edge on a phone. The desktop keeps the same aspect ratio at every size.
 
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
@@ -15,18 +14,15 @@ export type Wallpaper = 'night' | 'dawn' | 'deep' | 'moon' | 'coast';
 
 const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon', 'coast'];
 
-const NARROW_BELOW = 640;
-
 export const DEMO_SCREEN = {
   wallpaper: 'coast',
   width: 1160,
   height: 580,
-  narrowHeight: 860,
   framed: true,
 } as const;
 
-export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 584, framed = false, showWidgets = true, children}: {
-  wallpaper: Wallpaper; width?: number; height?: number; narrowHeight?: number; framed?: boolean;
+export function Screen({wallpaper, width = 1160, height = 580, framed = false, showWidgets = true, children}: {
+  wallpaper: Wallpaper; width?: number; height?: number; framed?: boolean;
   showWidgets?: boolean; children: ReactNode;
 }) {
   const api = useNotchfolkApi();
@@ -38,15 +34,15 @@ export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 58
   useLayoutEffect(() => {
     const el = outer.current!;
     const measure = () => {
-      const room = el.clientWidth, narrow = room < NARROW_BELOW;
+      const room = el.clientWidth;
       api.getState().set({narrow: false, framed: false, room: width});
-      setFit({width, height: narrow ? narrowHeight : height, scale: room / width});
+      setFit({width, height, scale: room / width});
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [api, width, height, narrowHeight, framed]);
+  }, [api, width, height]);
 
   return (
     <div className={`${framed ? 'screen screen-framed' : 'screen'}${presentation !== 'compact' ? ' screen-open' : ''}`}>

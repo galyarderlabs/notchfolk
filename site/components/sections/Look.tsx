@@ -8,7 +8,7 @@ import {Opening} from '../Type';
 import {Island, NotchfolkProvider, type Glass} from '../island/Island';
 import {useNotchfolkApi, type NotchfolkInit} from '../island/store';
 
-const DESK = {width: 1160, height: 580, narrowHeight: 860};
+const DESK = {width: 1160, height: 580};
 /** The island's drawing, and how much smaller what is behind it is drawn, which is what blurs it. */
 const AREA = {width: 820, height: 580}, BLUR = 24;
 
@@ -37,7 +37,7 @@ function Try() {
   const box = useRef<HTMLDivElement>(null);
   const [amount, setAmount] = useState(0.75);
   const [behind, setBehind] = useState<HTMLCanvasElement | null>(null);
-  const zoom = 1.3;
+  const zoom = 1;
 
   useEffect(() => {
     const picture = new Image();
