@@ -15,7 +15,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
-import {fitCount, overflowRange} from './barRules.js';
+import {anchoredFit, overflowRange} from './barRules.js';
 import {createAboutSystemDialog} from './aboutSystem.js';
 import {iconSize, maximize, NO_MENU_ANIMATION, unmaximize} from './compat.js';
 import {menuLogoIcon} from './logoIcons.js';
@@ -30,7 +30,6 @@ const ROLE = {
 /** The left side's, in the order they stand; and in the order they stay where the island leaves them no room (the
  * last gives way first). */
 const LEFT = ['menu', 'appName', 'window', 'workspaces'];
-const LEFT_KEEP = ['menu', 'workspaces', 'appName', 'window'];
 /** GNOME's own items on the right: never counted among other extensions', nor put behind "+n". */
 const GNOME_ROLES = ['quickSettings', 'screenRecording', 'screenSharing', 'keyboard', 'a11y', 'dwellClick', 'dateMenu',
     'activities'];
@@ -633,17 +632,29 @@ export class BarItems extends Signals.EventEmitter {
         const room = Math.max(0, (Main.panel.width - Math.max(0, this._topBar.reserved)) / 2);
 
         const has = this._has ?? {app: false, appName: false, window: false};
-        const mine = LEFT_KEEP.filter(name => this._items[name] && (has[name] ?? true));
-        const containers = new Set(LEFT.map(name => this._items[name]?.container));
-        const foreign = Main.panel._leftBox.get_children().filter(item => item.visible && !containers.has(item))
-            .reduce((sum, item) => sum + width(item), 0);
-        const kept = fitCount(mine.map(name => width(this._items[name].container)), room - foreign);
-        for (const name of LEFT) {
-            const item = this._items[name]?.container;
-            const shown = mine.indexOf(name) >= 0 && mine.indexOf(name) < kept;
-            if (item && item.visible !== shown)
-                item.visible = shown;
+        // The logo menu anchors the left edge and never moves or hides for other items: whatever else is on
+        // the side, Notchfolk's or another extension's, gives way from the island end first.
+        for (const item of this._leftTucked ?? []) {
+            if (item.get_parent() && !LEFT.some(name => this._items[name]?.container === item))
+                item.visible = item.get_first_child()?.visible ?? true;
         }
+        this._leftTucked = new Set();
+        const ownHidden = new Set(LEFT.filter(name => !(has[name] ?? true))
+            .map(name => this._items[name]?.container));
+        const left = Main.panel._leftBox.get_children()
+            .filter(item => (item.visible || ownHidden.has(item)) && !ownHidden.has(item));
+        const menu = this._items.menu?.container;
+        if (menu && left.includes(menu)) {
+            left.splice(left.indexOf(menu), 1);
+            left.unshift(menu);
+        }
+        const shownLeft = anchoredFit(left.map(width), room);
+        left.forEach((item, index) => {
+            if (!shownLeft[index])
+                this._leftTucked.add(item);
+            if (item.visible !== shownLeft[index])
+                item.visible = shownLeft[index];
+        });
         const app = this._items.app?.container;
         if (app && app.visible !== has.app)
             app.visible = has.app;
@@ -726,7 +737,7 @@ export class BarItems extends Signals.EventEmitter {
         this._items = {};
         this._dots = this._moreLabel = null;
         // Shown again as their own extensions have them.
-        for (const item of this._tucked) {
+        for (const item of [...this._tucked, ...(this._leftTucked ?? [])]) {
             if (item.get_parent())
                 item.visible = item.get_first_child()?.visible ?? true;
         }
