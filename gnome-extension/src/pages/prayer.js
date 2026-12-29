@@ -8,46 +8,36 @@ import St from 'gi://St';
 
 import {VERTICAL, iconSize, px} from '../compat.js';
 import * as Format from '../format.js';
-import {icon, label} from '../widgets.js';
+import {Ring, icon, label, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
 const LOCAL_NAMES = {Fajr: 'Subuh', Dhuhr: 'Dzuhur', Asr: 'Ashar', Isha: 'Isya'};
 
-/** The time of day each prayer falls in, as the GNOME weather's own icon says it. */
-const TIME_ICONS = {
-    Fajr: 'weather-few-clouds-night-symbolic',
-    Dhuhr: 'weather-clear-symbolic',
-    Asr: 'weather-few-clouds-symbolic',
-    Maghrib: 'weather-sunset-symbolic',
-    Isha: 'weather-clear-night-symbolic',
-};
+const ARC_COLORS = [
+    [0.31, 0.67, 1],
+    [0.85, 0.88, 0.65],
+    [1, 0.81, 0.48],
+    [1, 0.61, 0.27],
+    [0.68, 0.49, 1],
+];
 
 function prayerName(name) {
     return LOCAL_NAMES[name] ?? name;
 }
 
-function arcPoint(t, left, right, top, bottom) {
-    const inverse = 1 - t;
-    const span = right - left;
-    const p0 = {x: left, y: bottom};
-    const p1 = {x: left + span * 0.24, y: top};
-    const p2 = {x: right - span * 0.24, y: top};
-    const p3 = {x: right, y: bottom};
-    return {
-        x: inverse ** 3 * p0.x + 3 * inverse ** 2 * t * p1.x + 3 * inverse * t ** 2 * p2.x + t ** 3 * p3.x,
-        y: inverse ** 3 * p0.y + 3 * inverse ** 2 * t * p1.y + 3 * inverse * t ** 2 * p2.y + t ** 3 * p3.y,
-    };
-}
-
 export const PrayerPage = GObject.registerClass(
 class PrayerPage extends Page {
-    _init(daemon, {height}) {
+    _init(daemon, settings, {height, mosqueUri}) {
         super._init(daemon, {
             style_class: 'notchfolk-page notchfolk-prayer',
             layout_manager: new Clutter.BinLayout(),
             height,
         });
         this.name = 'prayer';
+        this._settings = settings;
+        this._mosqueStyle = `background-image: url("${mosqueUri}");`;
+        const handler = settings.connect('changed::prayer-reminders', () => this._syncReminder());
+        this.connect('destroy', () => settings.disconnect(handler));
         this._column = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true, style_class: 'notchfolk-prayer-column'});
         this.add_child(this._column);
         this.watch(['prayer'], () => this._update());
@@ -100,108 +90,119 @@ class PrayerPage extends Page {
 
     _heading(city = '') {
         const heading = new St.BoxLayout({style_class: 'notchfolk-prayer-heading'});
-        heading.add_child(new St.Icon({gicon: icon('notchfolk-prayer'), icon_size: iconSize(15), style_class: 'notchfolk-prayer-heading-icon'}));
+        heading.add_child(new St.Icon({icon_name: 'weather-clear-night-symbolic', icon_size: iconSize(15), style_class: 'notchfolk-prayer-heading-icon'}));
         heading.add_child(label('Prayer', 'notchfolk-prayer-title', {x_expand: true}));
         heading.add_child(label([city, Format.longDate()].filter(Boolean).join(' · '), 'notchfolk-prayer-date'));
         return heading;
     }
 
     _syncProgress(progress) {
-        if (this._progressTrack && this._progressFill)
-            this._progressFill.width = Math.max(0, this._progressTrack.width * progress);
+        this._ring.progress = progress;
+        this._arcData.progress = progress;
+        this._arc.queue_repaint();
+    }
+
+    _syncReminder() {
+        if (!this._reminder)
+            return;
+        const enabled = this._settings.get_boolean('prayer-reminders');
+        const status = enabled ? 'Notification on' : 'Notification off';
+        this._reminderText.text = `Adzan ${this._reminderPrayer} · ${status}`;
+        this._reminder.accessible_name = `${this._reminderText.text}. Turn ${enabled ? 'off' : 'on'} prayer reminders`;
+        this._reminderIcon.gicon = icon(enabled ? 'notchfolk-bell' : 'notchfolk-bell-off');
     }
 
     _update() {
         this.cancel('prayer-countdown');
         this._column.destroy_all_children();
         this._nextCountdown = null;
-        this._progressTrack = null;
-        this._progressFill = null;
+        this._reminder = null;
         const schedule = this.daemon.state.prayer;
-        if (schedule?.status !== 'ready') {
-            this._column.add_child(this._heading(schedule?.city));
-            const text = schedule?.status === 'error'
-                ? 'Could not load prayer times. Check your connection.'
-                : 'Set a city in Settings → Island → Daily Life';
-            this._column.add_child(label(text, 'notchfolk-prayer-empty', {
+        const prayers = schedule?.prayers ?? [];
+        const info = schedule?.status === 'ready' ? this._prayerStatus(prayers) : null;
+        this._column.add_child(this._heading(schedule?.city));
+        if (!info) {
+            const messages = {
+                error: 'Could not load prayer times. Check your connection.',
+                needs_location: 'Set a city in Settings → Island → Daily Life',
+                ready: 'No prayer times available.',
+            };
+            this._column.add_child(label(messages[schedule?.status] ?? 'Loading prayer times…', 'notchfolk-prayer-empty', {
                 x_align: Clutter.ActorAlign.CENTER,
                 y_expand: true,
             }));
             return;
         }
 
-        const info = this._prayerStatus(schedule.prayers);
-        const prayers = schedule.prayers ?? [];
-        this._column.add_child(this._heading(schedule.city));
         const row = new St.BoxLayout({style_class: 'notchfolk-prayer-row', x_expand: true, y_expand: true});
 
-        const hero = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-prayer-hero', y_align: Clutter.ActorAlign.CENTER});
-        const heroTop = new St.BoxLayout({style_class: 'notchfolk-prayer-hero-top'});
-        heroTop.add_child(label('UP NEXT', 'notchfolk-prayer-eyebrow'));
-        this._timeIcon = new St.Icon({icon_name: 'weather-clear-symbolic', icon_size: iconSize(11),
-            style_class: 'notchfolk-prayer-time-icon'});
-        heroTop.add_child(this._timeIcon);
-        hero.add_child(heroTop);
-        hero.add_child(label(info ? prayerName(info.nextName) : 'Prayer times', 'notchfolk-prayer-next-name'));
-        const nextDetails = new St.BoxLayout({style_class: 'notchfolk-prayer-next-details', y_align: Clutter.ActorAlign.CENTER});
-        nextDetails.add_child(label(info ? prayers[info.nextIndex].time : '—', 'notchfolk-prayer-next-time'));
-        this._nextCountdown = label(info ? this._countdownText(info) : 'No upcoming time', 'notchfolk-prayer-next-countdown', {
+        const card = new St.Widget({
+            style_class: 'notchfolk-prayer-hero',
+            layout_manager: new Clutter.BinLayout(),
             y_align: Clutter.ActorAlign.CENTER,
         });
-        nextDetails.add_child(this._nextCountdown);
-        hero.add_child(nextDetails);
-        this._progressTrack = new St.Widget({
-            layout_manager: new Clutter.BinLayout(),
-            style_class: 'notchfolk-prayer-progress-track',
-            x_expand: true,
-        });
-        this._progressFill = new St.Widget({
-            style_class: 'notchfolk-prayer-progress-fill',
+        const backdrop = new St.BoxLayout({x_expand: true, y_align: Clutter.ActorAlign.START});
+        backdrop.add_child(new St.Widget({x_expand: true}));
+        backdrop.add_child(new St.Widget({style_class: 'notchfolk-prayer-mosque', style: this._mosqueStyle}));
+        card.add_child(backdrop);
+        const hero = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-prayer-hero-content',
+            x_expand: true, y_expand: true});
+        card.add_child(hero);
+        const heroTop = new St.BoxLayout({
+            style_class: 'notchfolk-prayer-hero-top',
             x_align: Clutter.ActorAlign.START,
-            y_expand: true,
         });
-        this._progressTrack.add_child(this._progressFill);
-        this._progressTrack.connect('notify::width', () => this._syncProgress(info?.progress ?? 0));
-        hero.add_child(this._progressTrack);
-        row.add_child(hero);
+        heroTop.add_child(label('UP NEXT', 'notchfolk-prayer-eyebrow'));
+        heroTop.add_child(new St.Icon({icon_name: 'weather-clear-night-symbolic', icon_size: iconSize(11),
+            style_class: 'notchfolk-prayer-heading-icon'}));
+        hero.add_child(heroTop);
+        hero.add_child(label(prayerName(info.nextName), 'notchfolk-prayer-next-name'));
+        const details = new St.BoxLayout({style_class: 'notchfolk-prayer-next-details'});
+        details.add_child(label(prayers[info.nextIndex].time, 'notchfolk-prayer-next-time', {x_expand: true}));
+        this._nextCountdown = label(this._countdownText(info, '\n'), 'notchfolk-prayer-next-countdown');
+        details.add_child(this._nextCountdown);
+        this._ring = new Ring({size: 20, lineWidth: 2.5, color: [1, 0.78, 0.38], trackOpacity: 0.18});
+        details.add_child(this._ring);
+        hero.add_child(details);
 
-        this._arcData = {prayers, nextIndex: info?.nextIndex ?? -1, isTomorrow: Boolean(info?.isTomorrow)};
+        this._reminderPrayer = prayerName(info.nextName);
+        this._reminder = new St.Button({style_class: 'notchfolk-prayer-reminder', can_focus: true});
+        const reminderContent = new St.BoxLayout({style_class: 'notchfolk-prayer-reminder-content'});
+        this._reminderText = label('', 'notchfolk-prayer-reminder-text', {x_expand: true});
+        this._reminderIcon = new St.Icon({icon_size: iconSize(12)});
+        reminderContent.add_child(this._reminderText);
+        reminderContent.add_child(this._reminderIcon);
+        this._reminder.set_child(reminderContent);
+        soundOnClick(this._reminder, () => this._settings.set_boolean(
+            'prayer-reminders', !this._settings.get_boolean('prayer-reminders')));
+        this._syncReminder();
+        hero.add_child(this._reminder);
+        row.add_child(card);
+
+        this._arcData = {count: prayers.length, nextIndex: info.nextIndex};
         this._arc = new St.DrawingArea({style_class: 'notchfolk-prayer-arc', x_expand: true});
         this._arc.connect('repaint', area => this._paintArc(area));
-        const timeline = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-prayer-timeline', x_expand: true, y_expand: true});
+        const timeline = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-prayer-timeline',
+            x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         timeline.add_child(this._arc);
         const labels = new St.BoxLayout({style_class: 'notchfolk-prayer-labels', x_expand: true});
-        for (let i = 0; i < prayers.length; i++) {
-            const prayer = prayers[i];
-            const isNext = Boolean(info && i === info.nextIndex);
-            const isPast = Boolean(info && (info.isTomorrow ? i !== info.nextIndex : i < info.nextIndex));
-            let markClass = 'notchfolk-prayer-mark';
-            if (isNext)
-                markClass += ' next';
-            else if (isPast)
-                markClass += ' past';
-            const mark = new St.BoxLayout({...VERTICAL, x_expand: true, style_class: markClass});
+        labels.layout_manager.homogeneous = true;
+        prayers.forEach((prayer, i) => {
+            const mark = new St.BoxLayout({...VERTICAL, x_expand: true,
+                style_class: i === info.nextIndex ? 'notchfolk-prayer-mark next' : 'notchfolk-prayer-mark'});
             mark.add_child(label(prayerName(prayer.name), 'notchfolk-prayer-mark-name', {x_align: Clutter.ActorAlign.CENTER}));
             mark.add_child(label(prayer.time, 'notchfolk-prayer-mark-time', {x_align: Clutter.ActorAlign.CENTER}));
             labels.add_child(mark);
-        }
+        });
         timeline.add_child(labels);
+        const source = ['Aladhan', schedule.timezone].filter(Boolean).join(' · ');
+        timeline.add_child(label(source, 'notchfolk-prayer-source', {x_align: Clutter.ActorAlign.CENTER}));
         row.add_child(timeline);
         this._column.add_child(row);
-        this._arc.queue_repaint();
-        this._syncProgress(info?.progress ?? 0);
+        this._syncProgress(info.progress);
 
-        const footer = new St.BoxLayout({style_class: 'notchfolk-prayer-footer'});
-        footer.add_child(label(`Aladhan · ${schedule.timezone}`, 'notchfolk-prayer-source', {
-            x_expand: true,
-            x_align: Clutter.ActorAlign.CENTER,
-        }));
-        this._column.add_child(footer);
-
-        this._nextIndex = info?.nextIndex ?? -1;
-        this._nextIsTomorrow = Boolean(info?.isTomorrow);
-        if (this._timeIcon && info)
-            this._timeIcon.icon_name = TIME_ICONS[prayers[info.nextIndex]?.name] ?? 'weather-clear-symbolic';
+        this._nextIndex = info.nextIndex;
+        this._nextIsTomorrow = info.isTomorrow;
         this._scheduleCountdown();
     }
 
@@ -226,64 +227,74 @@ class PrayerPage extends Page {
             cr.$dispose();
             return;
         }
-        const {prayers, nextIndex} = this._arcData ?? {};
-        if (!prayers?.length) {
-            cr.$dispose();
-            return;
+        const {count, nextIndex, progress} = this._arcData;
+        const inset = px(3);
+        const baseline = height - px(3);
+        const bottom = height - px(9);
+        const rise = height - px(25);
+        const arcY = x => bottom - rise * 4 * x / width * (1 - x / width);
+        // Use the same column centers as the homogeneous label row.
+        const markerX = i => width * (i + 0.5) / count;
+
+        const path = new Cairo.LinearGradient(0, 0, width, 0);
+        ARC_COLORS.forEach(([r, g, b], i) => {
+            path.addColorStopRGBA((i + 0.5) / ARC_COLORS.length, r, g, b, 0.95);
+        });
+        cr.setLineCap(Cairo.LineCap.ROUND);
+        const endY = arcY(inset);
+        const span = width - 2 * inset;
+        const controlY = endY - rise * 4 / 3 * (span / width) ** 2;
+        cr.moveTo(inset, endY);
+        cr.curveTo(inset + span / 3, controlY, inset + 2 * span / 3, controlY, width - inset, endY);
+        cr.setLineWidth(px(7));
+        cr.setSourceRGBA(0.73, 0.73, 1, 0.08);
+        cr.strokePreserve();
+        cr.setLineWidth(px(2.4));
+        cr.setSource(path);
+        cr.stroke();
+
+        if (nextIndex > 0 && progress > 0.12 && progress < 0.82) {
+            const x = markerX(nextIndex - 1 + progress);
+            cr.setSourceRGBA(1, 0.8, 0.42, 0.9);
+            cr.arc(x, arcY(x), px(2.5), 0, Math.PI * 2);
+            cr.fill();
         }
 
-        const left = px(12);
-        const right = width - px(12);
-        const top = px(8);
-        const bottom = height - px(11);
-        const drawArc = () => {
-            cr.moveTo(left, bottom);
-            cr.curveTo(left + (right - left) * 0.24, top, right - (right - left) * 0.24, top, right, bottom);
-        };
+        for (let i = 0; i < count; i++) {
+            const x = markerX(i);
+            const y = arcY(x);
+            const next = i === nextIndex;
+            const [r, g, b] = next ? [1, 0.66, 0.29] : ARC_COLORS[i % ARC_COLORS.length];
+            cr.setLineWidth(px(1));
+            cr.setSourceRGBA(0.9, 0.92, 1, 0.23);
+            cr.moveTo(x, y + px(next ? 10 : 6));
+            cr.lineTo(x, baseline);
+            cr.stroke();
 
-        cr.setLineCap(Cairo.LineCap.ROUND);
-        cr.setLineWidth(px(8));
-        cr.setSourceRGBA(0.18, 0.38, 0.92, 0.14);
-        drawArc();
-        cr.stroke();
-
-        const path = new Cairo.LinearGradient(left, 0, right, 0);
-        path.addColorStopRGBA(0, 0.16, 0.62, 1, 0.94);
-        path.addColorStopRGBA(0.56, 0.23, 0.43, 1, 0.96);
-        path.addColorStopRGBA(1, 0.62, 0.28, 0.94, 0.9);
-        cr.setSource(path);
-        cr.setLineWidth(px(2.5));
-        drawArc();
-        cr.stroke();
-
-        for (let i = 0; i < prayers.length; i++) {
-            const t = prayers.length === 1 ? 0.5 : i / (prayers.length - 1);
-            const {x, y} = arcPoint(t, left, right, top, bottom);
-            if (i === nextIndex) {
-                const halo = new Cairo.RadialGradient(x, y, px(1), x, y, px(15));
-                halo.addColorStopRGBA(0, 1, 0.72, 0.24, 0.54);
-                halo.addColorStopRGBA(1, 1, 0.58, 0.12, 0);
-                cr.setSource(halo);
-                cr.arc(x, y, px(15), 0, Math.PI * 2);
-                cr.fill();
-                cr.setSourceRGBA(1, 0.78, 0.34, 1);
-                cr.arc(x, y, px(4.5), 0, Math.PI * 2);
-                cr.fill();
-                cr.setSourceRGBA(1, 0.94, 0.72, 1);
-                cr.arc(x, y, px(1.6), 0, Math.PI * 2);
-                cr.fill();
-            } else {
-                const past = this._arcData.isTomorrow || i < nextIndex;
-                cr.setSourceRGBA(0.82, 0.88, 1, past ? 0.72 : 0.42);
-                cr.arc(x, y, px(2.2), 0, Math.PI * 2);
+            const radius = px(next ? 14 : 8);
+            const halo = new Cairo.RadialGradient(x, y, 0, x, y, radius);
+            halo.addColorStopRGBA(0, r, g, b, next ? 0.68 : 0.55);
+            halo.addColorStopRGBA(1, r, g, b, 0);
+            cr.setSource(halo);
+            cr.arc(x, y, radius, 0, Math.PI * 2);
+            cr.fill();
+            if (next) {
+                cr.setSourceRGBA(r, g, b, 0.28);
+                cr.arc(x, y, px(8.5), 0, Math.PI * 2);
                 cr.fill();
             }
+            cr.setSourceRGBA(r, g, b, 1);
+            cr.arc(x, y, px(next ? 4.6 : 3.4), 0, Math.PI * 2);
+            cr.fill();
+            cr.setSourceRGBA((1 + r) / 2, (1 + g) / 2, (1 + b) / 2, 1);
+            cr.arc(x, y, px(next ? 2.9 : 2), 0, Math.PI * 2);
+            cr.fill();
         }
         cr.$dispose();
     }
 
-    _countdownText(info) {
-        return info.isTomorrow ? `Tomorrow · ${info.countdown}` : `in ${info.countdown}`;
+    _countdownText(info, separator = ' · ') {
+        return info.isTomorrow ? `Tomorrow${separator}${info.countdown}` : `in ${info.countdown}`;
     }
 
     _scheduleCountdown() {
@@ -298,7 +309,7 @@ class PrayerPage extends Page {
                 this._update();
                 return;
             }
-            this._nextCountdown.text = this._countdownText(info);
+            this._nextCountdown.text = this._countdownText(info, '\n');
             this._syncProgress(info.progress);
             this._scheduleCountdown();
         });
@@ -310,10 +321,10 @@ class PrayerPage extends Page {
             this._update();
             return;
         }
-        if (info && this._nextCountdown)
-            this._nextCountdown.text = this._countdownText(info);
-        if (info)
+        if (info && this._nextCountdown) {
+            this._nextCountdown.text = this._countdownText(info, '\n');
             this._syncProgress(info.progress);
+        }
         this._scheduleCountdown();
     }
 

@@ -752,7 +752,9 @@ export class Controller {
             () => page('./pages/calendar.js', 'CalendarPage', [this._daemon, this._settings, size]),
             () => page('./pages/calories.js', 'CaloriesPage', [this._daemon, this._settings, size]),
             () => page('./pages/water.js', 'WaterPage', [this._daemon, this._settings, size]),
-            () => page('./pages/prayer.js', 'PrayerPage', [this._daemon, size]),
+            () => page('./pages/prayer.js', 'PrayerPage', [this._daemon, this._settings, {
+                ...size, mosqueUri: this._extension.dir.resolve_relative_path('appearance/prayer/mosque.png').get_uri(),
+            }]),
             () => page('./pages/weather.js', 'WeatherPage', [this._daemon, this._settings, size]),
             () => page('./pages/usage.js', 'UsagePage', [this._daemon, this._settings, size]),
             () => page('./pages/router.js', 'RouterPage', [this._daemon, this._settings, size]),
