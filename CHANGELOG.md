@@ -6,6 +6,23 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
+## [1.12.4] - 2026-12-29
+
+### Added
+
+- About This System in the logo menu: the machine's name, OS, processor,
+  memory, GNOME and NotchFolk versions, with a laptop or desktop picture
+  matching the chassis and a red close dot, macOS style.
+
+### Changed
+
+- Camera viewfinder and controls redesigned.
+
+### Fixed
+
+- GSConnect event queue deadlock.
+- Camera retry.
+
 ## [1.12.3] - 2026-12-29
 
 ### Changed
