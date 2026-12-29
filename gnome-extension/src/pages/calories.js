@@ -106,6 +106,10 @@ class CaloriesPage extends Page {
         listStack.add_child(this._emptyLabel);
         intake.add_child(listStack);
 
+        this._error = label('', 'notchfolk-calorie-error');
+        this._error.visible = false;
+        intake.add_child(this._error);
+
         // Form at bottom
         const form = new St.BoxLayout({style_class: 'notchfolk-calorie-form'});
         this._food = new St.Entry({
@@ -334,18 +338,43 @@ class CaloriesPage extends Page {
         cr.$dispose();
     }
 
-    _add() {
+    async _add() {
         const food = this._food.text.trim();
-        const calories = Number.parseInt(this._kcal.text, 10);
-        if (!food || !Number.isInteger(calories) || calories < 0 || calories > 100_000)
+        const input = this._kcal.text.trim();
+        const calories = Number(input);
+        if (!food || !/^\d+$/.test(input) || !Number.isSafeInteger(calories) || calories > 100_000) {
+            this._error.text = 'Enter a food and a valid calorie amount';
+            this._error.visible = true;
             return;
-        this._food.text = '';
-        this._kcal.text = '';
-        this._log(food, calories);
+        }
+        if (this._adding)
+            return;
+        this._adding = true;
+        const success = await this._log(food, calories);
+        this._adding = false;
+        if (success && !this._destroyed) {
+            if (this._food.text.trim() === food && this._kcal.text.trim() === input) {
+                this._food.text = '';
+                this._kcal.text = '';
+            }
+        }
     }
 
     async _log(food, calories) {
-        if (await this.daemon.call('calories', 'Add', food, calories) !== null)
+        let success = false;
+        try {
+            success = await this.daemon.call('calories', 'Add', food, calories) !== null;
+        } catch (error) {
+            console.warn(`Notchfolk: Add meal failed: ${error.message}`);
+        }
+        if (this._destroyed)
+            return false;
+        this._error.visible = !success;
+        if (success) {
             islandSound('bite');
+        } else {
+            this._error.text = 'Could not add meal. Please try again.';
+        }
+        return success;
     }
 });

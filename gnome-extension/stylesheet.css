@@ -1108,6 +1108,7 @@
   font-weight: 500;
   color: rgba(255, 255, 255, 0.62);
 }
+.notchfolk-calorie-error { font-size: 10px; color: #ff9992; }
 
 .notchfolk-calorie-form {
   padding: 3px 4px 3px 11px;
@@ -1887,6 +1888,7 @@
 .notchfolk-page.notchfolk-large .notchfolk-calorie-time { font-size: 12px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-kcal { font-size: 13px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-empty { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-error { font-size: 11px; }
 #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field, #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field:focus { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-subtitle { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-shortcut-label { font-size: 12px; }
