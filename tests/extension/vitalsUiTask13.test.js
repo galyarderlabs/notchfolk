@@ -39,14 +39,15 @@ test('Vitals look and fan keys are additive with compatible defaults', () => {
     assert.match(fan, /<default>true<\/default>/);
 });
 
-test('the four cards keep Notchfolk More metrics and omit the external monitor footer', () => {
+test('the dashboard groups live metrics and system status into cards', () => {
     for (const name of ['cpu', 'memory', 'gpu', 'network'])
         assert.match(page, new RegExp(`${name}: \\['`));
-    assert.match(page, /label\('More', 'notchfolk-vitals-more-title'\)/);
-    assert.match(page, /this\._disk = this\._storageRow\('Disk'/);
-    assert.match(page, /this\._swap = this\._storageRow\('Swap'/);
-    assert.match(page, /this\._load = this\._infoRow\('Load'/);
-    assert.match(page, /this\._frequency = this\._infoRow\('CPU frequency'/);
+    assert.match(page, /label\('Storage & System Status'/);
+    assert.match(page, /this\._disk = this\._storageCard\('Disk'/);
+    assert.match(page, /this\._swap = this\._storageCard\('Swap'/);
+    assert.match(page, /label\('Cooling & Battery'/);
+    assert.match(page, /this\._summary\.text = .*Load:/);
+    assert.match(page, /this\._frequency\.visible = !this\._flags\.cpu/);
     assert.doesNotMatch(page, /external|footnote|Open System Monitor/i);
     assert.match(page, /metricAvailable\(current\.cpu_available, current\.cpu_percent\)/);
     assert.match(page, /metricAvailable\(current\.network_available, down\)/);
