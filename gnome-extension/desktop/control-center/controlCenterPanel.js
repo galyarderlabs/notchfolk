@@ -2089,7 +2089,9 @@ export class ControlCenterPanel extends PanelMenu.Button {
             layout_manager: new Clutter.GridLayout({
                 orientation: Clutter.Orientation.HORIZONTAL,
                 column_homogeneous: true,
-                row_homogeneous: true,
+                // Not row-homogeneous: the two-row media card would set
+                // every row's height and leave blank bands between pills.
+                row_homogeneous: false,
                 column_spacing: CUSTOM_SPACING,
                 row_spacing: CUSTOM_SPACING,
             }),
