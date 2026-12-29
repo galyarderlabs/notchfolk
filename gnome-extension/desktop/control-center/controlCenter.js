@@ -39,6 +39,21 @@ import {isActorValid} from './lg/actors/lifecycle.js';
 const LIQUID_GLASS_UUID = 'liquid-glass@thinkingcoding1231.gmail.com';
 const LIQUID_GLASS_SCHEMA = `org.gnome.shell.extensions.${LIQUID_GLASS_UUID}`;
 
+
+// Clutter.ClickGesture landed in GNOME 49; on 46-48 the same press
+// recognition is Clutter.ClickAction's clicked signal.
+function activationGesture(onRecognize, owner) {
+    if (typeof Clutter.ClickGesture === 'function') {
+        const gesture = new Clutter.ClickGesture();
+        gesture.set_recognize_on_press(true);
+        gesture.connectObject('recognize', onRecognize, owner);
+        return gesture;
+    }
+    const action = new Clutter.ClickAction();
+    action.connectObject('clicked', onRecognize, owner);
+    return action;
+}
+
 const SpotlightPanelButton = GObject.registerClass(
 class SpotlightPanelButton extends PanelMenu.Button {
     _init({gettext, onActivate}) {
@@ -49,9 +64,7 @@ class SpotlightPanelButton extends PanelMenu.Button {
         // on the PanelMenu.Button itself; the panel's St.Bin wrapper is only
         // layout and does not participate in the native click path.
         this._clickGesture?.set_enabled(false);
-        this._activationGesture = new Clutter.ClickGesture();
-        this._activationGesture.set_recognize_on_press(true);
-        this._activationGesture.connectObject('recognize',
+        this._activationGesture = activationGesture(
             () => this._onActivate?.(), this);
         this.add_action(this._activationGesture);
 
@@ -110,9 +123,7 @@ class QuickTogglePanelIndicator extends PanelMenu.Button {
         // This button performs a direct action instead of opening its unused
         // PanelMenu popup. Use a Clutter action for GNOME 50, where the native
         // PanelMenu ClickGesture runs before widget vfunc_event handlers.
-        this._activationGesture = new Clutter.ClickGesture();
-        this._activationGesture.set_recognize_on_press(true);
-        this._activationGesture.connectObject('recognize',
+        this._activationGesture = activationGesture(
             () => this._toggleSource(), this);
         this.add_action(this._activationGesture);
         this.add_style_class_name('cc-panel-button');
