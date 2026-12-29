@@ -53,6 +53,8 @@ export type NotchfolkState = {
   tab: Tab;
   tabDir: number;
   musicMode: 'player' | 'lyrics' | 'audio';
+  /** Show the current synced line in the closed island while music is playing. */
+  karaoke: boolean;
   track: number;
   playing: boolean;
   pos0: number;
@@ -166,6 +168,7 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
     tab: 'home',
     tabDir: 0,
     musicMode: 'player',
+    karaoke: false,
     track: 0,
     playing: true,
     pos0: 82,

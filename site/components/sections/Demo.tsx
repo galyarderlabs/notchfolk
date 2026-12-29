@@ -14,7 +14,7 @@ import {Icon} from '../island/widgets';
 const TRY: {icon: string; label: string; act: (s: NotchfolkStore) => void}[] = [
   {icon: 'notchfolk-sparkle-symbolic', label: 'Ask it to install', act: s => { s.openVoice(); setTimeout(() => s.ask('Install Mock Player'), 1200); }},
   {icon: 'notchfolk-claude', label: 'Approve Claude Code', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
-  {icon: 'notchfolk-lyrics', label: 'Sing along', act: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
+  {icon: 'notchfolk-lyrics', label: 'Sing along', act: s => { if (!s.playing) s.togglePlay(); s.seek(6); s.set({karaoke: true, tab: 'music', musicMode: 'player', presentation: 'compact', locked: false}); }},
   {icon: 'notchfolk-video-symbolic', label: 'Meeting in 5', act: s => s.showAlert('meeting')},
   {icon: 'notchfolk-bolt', label: 'Plug in', act: s => s.showAlert('charging')},
 ];

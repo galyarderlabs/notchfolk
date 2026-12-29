@@ -83,6 +83,7 @@ function Player() {
   const api = useNotchfolkApi();
   const narrow = useNotchfolk(s => s.narrow && !s.framed);
   const framed = useNotchfolk(s => s.framed);
+  const karaoke = useNotchfolk(s => s.karaoke);
   const t = TRACKS[useNotchfolk(s => s.track)];
   return (
     <div style={{display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: narrow ? 12 : 20,
@@ -109,8 +110,8 @@ function Player() {
             </div>
           )}
           <div style={{display: 'flex', gap: 2, marginRight: -6, marginLeft: narrow ? 'auto' : undefined, alignItems: 'center'}}>
-            <button type="button" onClick={e => { e.stopPropagation(); api.getState().set({musicMode: 'lyrics'}); }}
-              style={{fontSize: 13.5, fontWeight: 700, color: '#ffb340', padding: '4px 2px'}}>Karaoke</button>
+            <button type="button" aria-pressed={karaoke} onClick={e => { e.stopPropagation(); api.getState().set({karaoke: !karaoke}); }}
+              style={{fontSize: 13.5, fontWeight: 700, color: karaoke ? '#ffb340' : 'rgba(255,255,255,.7)', background: karaoke ? 'rgba(255,179,64,.16)' : 'rgba(255,255,255,.08)', borderRadius: 999, padding: '4px 9px'}}>Karaoke</button>
             <IconButton icon="notchfolk-lyrics" size={18} pad={5} label="Lyrics" style={{color: 'rgba(255,255,255,.85)'}} onClick={() => api.getState().set({musicMode: 'lyrics'})} />
             <IconButton icon="notchfolk-headphones-symbolic" size={18} pad={5} label="Sound output" style={{color: 'rgba(255,255,255,.85)'}} onClick={() => api.getState().set({musicMode: 'audio'})} />
           </div>
