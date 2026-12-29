@@ -70,7 +70,7 @@ const noShadowGlobal = {
 
 export default [
     // The shipped upstream snapshots retain their own formatting and lint conventions.
-    {ignores: ['target/', 'dist/', 'gnome-extension/desktop/']},
+    {ignores: ['target/', 'dist/', 'gnome-extension/desktop/', 'site/.next/', 'site/out/', 'docs/_next/']},
     {
         files: ['gnome-extension/**/*.js'],
         plugins: {notchfolk: {rules: {'no-shadow-global': noShadowGlobal}}},
