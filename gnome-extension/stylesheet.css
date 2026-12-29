@@ -1050,28 +1050,26 @@
 
 /* ── Calories ─────────────────────────────────────────── */
 
-.notchfolk-calories { padding: 0 4px; }
-.notchfolk-calorie-layout { spacing: 14px; }
+.notchfolk-calories { padding: 6px 20px 0; }
+.notchfolk-calorie-layout { spacing: 12px; }
 
-/* Left Ring Column */
-.notchfolk-calorie-left { width: 130px; spacing: 4px; }
-.notchfolk-calorie-flame-icon { color: #ff453a; margin-bottom: 1px; }
-.notchfolk-calorie-ring-val { font-size: 24px; font-weight: 700; color: #ffffff; letter-spacing: -0.6px; }
-.notchfolk-calorie-ring-unit { font-size: 10px; font-weight: 600; color: rgba(255, 255, 255, 0.45); text-transform: uppercase; letter-spacing: 0.5px; }
-.notchfolk-calorie-goal-sub { font-size: 10.5px; font-weight: 600; color: rgba(255, 255, 255, 0.75); }
-.notchfolk-calorie-remaining { font-size: 10px; font-weight: 500; color: rgba(255, 255, 255, 0.42); }
+.notchfolk-calorie-left { width: 108px; spacing: 4px; }
+.notchfolk-calorie-ring-center { spacing: 2px; }
+.notchfolk-calorie-flame-icon { color: #ffffff; }
+.notchfolk-calorie-ring-val { font-size: 27px; font-weight: 700; color: #ffffff; letter-spacing: -0.6px; }
+.notchfolk-calorie-ring-unit { font-size: 10px; color: rgba(255, 255, 255, 0.62); }
+.notchfolk-calorie-goal-sub { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.86); }
+.notchfolk-calorie-remaining { font-size: 10.5px; color: rgba(255, 255, 255, 0.62); }
 
-/* Vertical Divider */
-.notchfolk-calorie-divider { width: 1px; height: 128px; background-color: rgba(255, 255, 255, 0.08); margin: 6px 0; }
+.notchfolk-calorie-divider { width: 1px; background-color: rgba(255, 255, 255, 0.14); margin: 4px 0; }
 
-/* Right Column */
-.notchfolk-calorie-right { spacing: 6px; }
-.notchfolk-calorie-header { height: 22px; padding: 0; spacing: 8px; }
-.notchfolk-calorie-title { font-size: 13px; font-weight: 700; color: #ffffff; letter-spacing: -0.2px; }
+.notchfolk-calorie-intake { min-width: 196px; spacing: 8px; }
+.notchfolk-calorie-header { min-height: 22px; spacing: 8px; }
+.notchfolk-calorie-title { font-size: 14px; font-weight: 700; color: #ffffff; letter-spacing: -0.2px; }
 .notchfolk-calorie-badge {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.8);
   background-color: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
@@ -1081,58 +1079,50 @@
 .notchfolk-calorie-scroll { -st-vfade-offset: 14px; }
 .notchfolk-calorie-list { spacing: 4px; }
 .notchfolk-calorie-row {
-  min-height: 25px;
-  padding: 3px 8px;
+  padding: 5px 8px;
   spacing: 8px;
   border-radius: 8px;
   background-color: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition-duration: 120ms;
-}
-.notchfolk-calorie-row:hover {
-  background-color: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.12);
+  border-width: 1px;
 }
 .notchfolk-calorie-food { font-size: 12.5px; font-weight: 500; color: #ffffff; }
+.notchfolk-calorie-time { font-size: 10.5px; color: rgba(255, 255, 255, 0.62); }
 .notchfolk-calorie-kcal {
   font-size: 11.5px;
-  font-weight: 700;
-  color: #ff453a;
-  background-color: rgba(255, 69, 58, 0.14);
-  border-radius: 5px;
-  padding: 1px 6px;
+  font-weight: 600;
+  color: #ff665d;
 }
 .notchfolk-calorie-remove {
   padding: 3px;
   border-radius: 999px;
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.6);
   transition-duration: 120ms;
 }
-.notchfolk-calorie-remove:hover {
+.notchfolk-calorie-remove:hover, .notchfolk-calorie-remove:focus {
   color: #ff453a;
   background-color: rgba(255, 69, 58, 0.15);
 }
 .notchfolk-calorie-empty {
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.38);
+  color: rgba(255, 255, 255, 0.62);
 }
 
-/* Glass Form Pill */
 .notchfolk-calorie-form {
-  height: 28px;
-  padding: 2px 4px 2px 10px;
+  padding: 3px 4px 3px 11px;
   spacing: 8px;
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   transition-duration: 120ms;
 }
 .notchfolk-calorie-form:focus-within {
   background-color: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.22);
 }
-.notchfolk-calorie-field-sep { width: 1px; height: 16px; background-color: rgba(255, 255, 255, 0.12); }
+.notchfolk-calorie-field-sep { width: 1px; background-color: rgba(255, 255, 255, 0.16); margin: 1px 0; }
+.notchfolk-calorie-field-kcal { width: 43px; }
 #notchfolkIsland .notchfolk-calorie-field,
 #notchfolkIsland .notchfolk-calorie-field:focus {
   font-size: 12px;
@@ -1146,22 +1136,40 @@
   selected-color: #ffffff;
 }
 #notchfolkIsland .notchfolk-calorie-field StLabel.hint-text {
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.58);
   margin-left: 0;
   padding-left: 0;
 }
 .notchfolk-calorie-add-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border-radius: 999px;
   color: #ffffff;
   background-color: #ff453a;
   transition-duration: 120ms;
 }
-.notchfolk-calorie-add-btn:hover {
+.notchfolk-calorie-add-btn:hover, .notchfolk-calorie-add-btn:focus {
   background-color: #ff5f55;
 }
+
+.notchfolk-calorie-insights { min-width: 190px; spacing: 6px; }
+.notchfolk-calorie-subtitle { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.74); }
+.notchfolk-calorie-shortcuts { min-height: 26px; spacing: 5px; }
+.notchfolk-calorie-shortcut {
+  padding: 4px 5px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  transition-duration: 120ms;
+}
+.notchfolk-calorie-shortcut:hover, .notchfolk-calorie-shortcut:focus {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+.notchfolk-calorie-shortcut-label { font-size: 10.5px; font-weight: 500; color: #ffffff; }
+.notchfolk-calorie-history-title { margin-top: 5px; }
+.notchfolk-calories.notchfolk-large .notchfolk-calorie-left { width: 122px; }
 
 /* ── Prayer Times ─────────────────────────────────────── */
 
@@ -1869,16 +1877,19 @@
 .notchfolk-page.notchfolk-large .notchfolk-reminder-title { font-size: 15px; }
 .notchfolk-page.notchfolk-large .notchfolk-reminders-empty { font-size: 14.5px; }
 #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-reminder-field, #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-reminder-field:focus { font-size: 15px; }
-.notchfolk-page.notchfolk-large .notchfolk-calorie-ring-val { font-size: 27px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-ring-val { font-size: 30px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-ring-unit { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-calorie-goal-sub { font-size: 12px; }
-.notchfolk-page.notchfolk-large .notchfolk-calorie-remaining { font-size: 11px; }
-.notchfolk-page.notchfolk-large .notchfolk-calorie-title { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-goal-sub { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-remaining { font-size: 12px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-title { font-size: 15.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-badge { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-food { font-size: 14px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-time { font-size: 12px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-kcal { font-size: 13px; }
 .notchfolk-page.notchfolk-large .notchfolk-calorie-empty { font-size: 13.5px; }
 #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field, #notchfolkIsland .notchfolk-page.notchfolk-large .notchfolk-calorie-field:focus { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-subtitle { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-calorie-shortcut-label { font-size: 12px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-title { font-size: 17px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-date { font-size: 11px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-eyebrow { font-size: 9px; }
