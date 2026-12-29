@@ -16,11 +16,6 @@ const TRY: {icon: string; label: string; act: (s: NotchfolkStore) => void}[] = [
   {icon: 'notchfolk-claude', label: 'Approve Claude Code', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
   {icon: 'notchfolk-lyrics', label: 'Sing along', act: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
   {icon: 'notchfolk-video-symbolic', label: 'Meeting in 5', act: s => s.showAlert('meeting')},
-  {icon: 'notchfolk-sun-symbolic', label: 'Bogor weather', act: s => s.open('weather')},
-  {icon: 'notchfolk-moon', label: 'Next prayer', act: s => s.open('prayer')},
-  {icon: 'notchfolk-water-tab', label: 'Log 250 ml', act: s => s.open('water')},
-  {icon: 'notchfolk-flame', label: "Today's calories", act: s => s.open('calories')},
-  {icon: 'notchfolk-globe', label: 'Router cost & MCP', act: s => s.open('router')},
   {icon: 'notchfolk-bolt', label: 'Plug in', act: s => s.showAlert('charging')},
 ];
 
@@ -47,7 +42,9 @@ export function Demo() {
           <span className="[@media(hover:none)]:hidden">Hover it — pin it open if you want to stay.</span><span className="hidden [@media(hover:none)]:inline">Tap it — pin it open if you want to stay.</span>
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          {TRY.slice(0, 4).map(q => <button key={q.label} type="button" onClick={() => act(q.act)} className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]"><Icon name={q.icon} size={14} /> {q.label}</button>)}
+          {TRY.map(q => <button key={q.label} type="button" onClick={() => act(q.act)} className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]"><Icon name={q.icon} size={14} /> {q.label}</button>)}
+          <button type="button" aria-pressed={showClockDate} onClick={toggleClockDate} className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${showClockDate ? 'btn-light' : 'btn-dark'}`}><Icon name="notchfolk-clock-symbolic" size={14} /> Clock &amp; date</button>
+          <button type="button" onClick={() => act(s => s.set({presentation: 'hello'}))} className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]"><Icon name="notchfolk-hello" size={14} /> Hello</button>
           <button type="button" aria-pressed={soundOn} onClick={toggleSound} className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${soundOn ? 'btn-light' : 'btn-dark'}`}><Icon name={soundOn ? 'notchfolk-speaker-2-symbolic' : 'notchfolk-speaker-off-symbolic'} size={14} /> Sound</button>
           <button type="button" aria-pressed={showWidgets} onClick={() => setShowWidgets(visible => !visible)} className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${showWidgets ? 'btn-light' : 'btn-dark'}`}><Icon name="notchfolk-apps" size={14} /> Widgets</button>
           <button type="button" aria-expanded={more} aria-controls="demo-more" onClick={() => setMore(m => !m)} className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
@@ -56,24 +53,7 @@ export function Demo() {
           </button>
         </div>
       </Reveal>
-      {more && <div id="demo-more" className="panel swap mt-5 p-5 sm:p-7"><div className="mb-5 flex flex-wrap justify-center gap-2">
-          {TRY.slice(4).map(q => (
-            <button key={q.label} type="button" onClick={() => act(q.act)}
-              className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
-              <Icon name={q.icon} size={14} /> {q.label}
-            </button>
-          ))}
-          {/* A product setting, so its control lives down here with the buttons, not in the notch:
-              show or hide the clock and date beside the assistant in the closed island. */}
-          <button type="button" aria-pressed={showClockDate} onClick={toggleClockDate}
-            className={`btn !gap-2 !px-3.5 !py-2 !text-[13px] ${showClockDate ? 'btn-light' : 'btn-dark'}`}>
-            <Icon name="notchfolk-clock-symbolic" size={14} /> Clock &amp; date
-          </button>
-          <button type="button" onClick={() => act(s => s.set({presentation: 'hello'}))}
-            className="btn btn-dark !gap-2 !px-3.5 !py-2 !text-[13px]">
-            <Icon name="notchfolk-hello" size={14} /> Hello
-          </button>
-        </div><Controls /></div>}
+      {more && <div id="demo-more" className="panel swap mt-5 p-5 sm:p-7"><Controls /></div>}
     </section>
   );
 }

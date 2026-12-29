@@ -30,7 +30,7 @@ export function Controls() {
   // Every page is a text button down here, so on a phone nothing is reachable only from
   // inside the notch, whose header keeps just the essential icons.
   const page = (label: string, icon: string, to: Tab) => (
-    <Chip key={to} on={expanded && tab === to} icon={<Icon name={icon} size={14} />}
+    <Chip key={label} on={expanded && tab === to} icon={<Icon name={icon} size={14} />}
       onClick={() => { s().closeVoice(); s().open(to); }}>{label}</Chip>
   );
 
@@ -47,6 +47,10 @@ export function Controls() {
         {page('Terminal', 'notchfolk-terminal', 'terminal')}
       </Group>
       <Group label="Body & day">
+        {page('Bogor weather', 'notchfolk-sun-symbolic', 'weather')}
+        {page('Next prayer', 'notchfolk-moon', 'prayer')}
+        {page('Log 250 ml', 'notchfolk-water-tab', 'water')}
+        {page("Today's calories", 'notchfolk-flame', 'calories')}
         {page('Calories', 'notchfolk-flame', 'calories')}
         {page('Water', 'notchfolk-water-tab', 'water')}
         {page('Prayer', 'notchfolk-prayer', 'prayer')}
@@ -54,7 +58,7 @@ export function Controls() {
         {page('Phone', 'notchfolk-smartphone-symbolic', 'phone')}
       </Group>
       <Group label="Machine">
-        {page('Router & MCP', 'notchfolk-router', 'router')}
+        {page('Router cost & MCP', 'notchfolk-globe', 'router')}
         {page('Apps', 'notchfolk-apps', 'apps')}
         {page('Usage', 'notchfolk-gauge', 'usage')}
         {page('Devices', 'notchfolk-devices', 'devices')}
