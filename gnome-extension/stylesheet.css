@@ -1966,10 +1966,11 @@
 .notchfolk-page.notchfolk-large .notchfolk-prayer-mark-time { font-size: 11px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-source { font-size: 9px; }
 .notchfolk-page.notchfolk-large .notchfolk-prayer-empty { font-size: 14px; }
-.notchfolk-page.notchfolk-large .notchfolk-water-title { font-size: 17px; }
-.notchfolk-page.notchfolk-large .notchfolk-water-total { font-size: 38px; }
-.notchfolk-page.notchfolk-large .notchfolk-water-goal { font-size: 15.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-water-status { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-title, .notchfolk-page.notchfolk-large .notchfolk-water-section-title { font-size: 17px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-total { font-size: 36px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-goal { font-size: 14.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-status, .notchfolk-page.notchfolk-large .notchfolk-water-caption { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-water-percent { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-water-button-label { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-cal-month-name { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-cal-year { font-size: 13.5px; }
