@@ -3501,3 +3501,56 @@
 .notchfolk-desktop-widget.monochrome .notchfolk-widget-weather-symbol,
 .notchfolk-desktop-widget.high-contrast .notchfolk-widget-calendar-weekday,
 .notchfolk-desktop-widget.high-contrast .notchfolk-widget-weather-symbol { color: inherit; }
+
+/* About This System */
+.notchfolk-about-system {
+    background-color: rgba(21, 30, 42, 0.55);
+    color: #f4f8ff;
+    border: 1px solid rgba(226, 238, 255, 0.40);
+    border-radius: 22px;
+}
+.notchfolk-about-content { width: 305px; spacing: 10px; }
+.notchfolk-about-close {
+    width: 12px;
+    height: 12px;
+    min-width: 12px;
+    min-height: 12px;
+    padding: 0;
+    background-color: #ff5f57;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    border-radius: 999px;
+}
+.notchfolk-about-close:hover, .notchfolk-about-close:focus {
+    background-color: #ff7369;
+}
+.notchfolk-about-device { width: 228px; height: 138px; margin: 9px 0 12px; }
+.notchfolk-about-title {
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+}
+.notchfolk-about-subtitle, .notchfolk-about-copyright {
+    text-align: center;
+    color: #cbdaeb;
+}
+.notchfolk-about-subtitle { font-size: 13px; }
+.notchfolk-about-copyright { font-size: 11px; margin-top: 6px; }
+.notchfolk-about-specs {
+    spacing: 8px;
+    margin: 13px 0 8px;
+    font-size: 13px;
+}
+.notchfolk-about-row { spacing: 13px; }
+.notchfolk-about-key { width: 110px; text-align: right; color: #cbdaeb; font-weight: bold; }
+.notchfolk-about-more {
+    margin-top: 7px;
+    padding: 8px 20px;
+    color: #f4f8ff;
+    background-color: rgba(202, 226, 255, 0.18);
+    border: 1px solid rgba(225, 239, 255, 0.28);
+    border-radius: 10px;
+    font-weight: bold;
+}
+.notchfolk-about-more:hover, .notchfolk-about-more:focus {
+    background-color: rgba(202, 226, 255, 0.32);
+}
