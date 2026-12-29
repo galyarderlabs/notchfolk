@@ -6,6 +6,12 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
+## [1.12.1] - 2026-12-29
+
+### Fixed
+
+- Control Center starts on GNOME 46-48 again: the panel buttons use Clutter.ClickAction there, ClickGesture only existing from GNOME 49. Without it the right side of the bar, Spotlight and the date vanished on a fresh install.
+
 ## [1.12.0] - 2026-12-29
 
 ### Added
