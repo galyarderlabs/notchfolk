@@ -49,6 +49,10 @@ pub struct NowPlaying {
     pub can_go_previous: bool,
     pub can_play_pause: bool,
     pub can_seek: bool,
+    /// Absent if the player does not expose shuffle.
+    pub shuffle: Option<bool>,
+    /// "None", "Playlist", "Track", or absent if the player does not expose repeat.
+    pub loop_status: Option<String>,
     /// A browser's media that is over (at its end, or paused a minute): the closed island leaves it out.
     pub resting: bool,
 }
@@ -188,6 +192,23 @@ impl MediaService {
             "Previous",
             |player, _| async move { player.previous().await },
         )
+    }
+
+    /// Sets shuffle on the active player.
+    fn set_shuffle(&self, enabled: bool) -> fdo::Result<()> {
+        self.send("SetShuffle", move |player, _| async move {
+            player.set_shuffle(enabled).await
+        })
+    }
+
+    /// Sets repeat off, for the playlist, or for the current track.
+    fn set_loop_status(&self, status: String) -> fdo::Result<()> {
+        if !matches!(status.as_str(), "None" | "Playlist" | "Track") {
+            return Err(fdo::Error::InvalidArgs("unknown repeat mode".into()));
+        }
+        self.send("SetLoopStatus", move |player, _| async move {
+            player.set_loop_status(&status).await
+        })
     }
 
     /// Seeks to an absolute position in microseconds.

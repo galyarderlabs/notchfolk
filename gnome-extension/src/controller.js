@@ -827,9 +827,6 @@ export class Controller {
                 this._syncTerminalHover();
             }
         });
-        // The lyrics' own pin button (the Music page) is this same one pin, not a second system:
-        // its presses go through the header's, and its look follows them (expanded.js `setPin`).
-        expanded.pageNamed('music')?.connect('pin-requested', (_page, pinned) => expanded.setPin(pinned));
         expanded.connect('tint-motion', (_view, time, level, bloom) => {
             if (this._presentation === 'expanded')
                 this._island.setTintMotion(time, level, 0, bloom);

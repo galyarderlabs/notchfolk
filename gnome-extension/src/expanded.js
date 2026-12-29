@@ -359,12 +359,10 @@ export const ExpandedView = GObject.registerClass({
     }
 
     /** The pin's state, and the telling of it: lit while the island stays open.
-     * `resetPin` puts it back for the next opening - a pin lasts one opening. The Music page's lyrics pin is
-     * this same pin asked for from the lyrics (see `pin-requested` in controller.js), so it is kept in step. */
+     * `resetPin` puts it back for the next opening - a pin lasts one opening. */
     setPin(pinned) {
         this._pinned = Boolean(pinned);
         this._pinButton.style_class = `notchfolk-button notchfolk-button-flat notchfolk-header-pin${this._pinned ? ' on' : ''}`;
-        this.pageNamed('music')?.showPin(this._pinned);
         this.emit('pin-toggled', this._pinned);
     }
 

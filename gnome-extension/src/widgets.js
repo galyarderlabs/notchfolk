@@ -1703,7 +1703,7 @@ export const Slider = GObject.registerClass({
     },
 }, class Slider extends St.Widget {
     /** `scrollStep` is how far one scroll moves it; 0 leaves scrolling to the parent. */
-    _init({scrollStep = 0} = {}) {
+    _init({scrollStep = 0, alwaysShowKnob = false} = {}) {
         super._init({
             style_class: 'notchfolk-slider',
             reactive: true,
@@ -1712,13 +1712,14 @@ export const Slider = GObject.registerClass({
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._scrollStep = scrollStep;
+        this._alwaysShowKnob = alwaysShowKnob;
         this._track = new St.Widget({style_class: 'notchfolk-slider-track'});
         this._fill = new St.Widget({style_class: 'notchfolk-slider-fill'});
         // The played part as a wave moving with the music (see `levels`), made only when first wanted.
         this._wave = null;
         this._levels = null;
         this._phase = 0;
-        this._knob = new St.Widget({style_class: 'notchfolk-slider-knob', opacity: 0});
+        this._knob = new St.Widget({style_class: 'notchfolk-slider-knob', opacity: alwaysShowKnob ? 255 : 0});
         this.add_child(this._track);
         this.add_child(this._fill);
         this.add_child(this._knob);
@@ -1861,10 +1862,10 @@ export const Slider = GObject.registerClass({
         cr.$dispose();
     }
 
-    /** The knob shows while hovered or dragged. */
+    /** The knob also shows while hovered, dragged, or attached to the wave. */
     _syncKnob() {
-        // Also while the wave moves: it ends at the knob.
-        this._knob.ease({opacity: this.hover || this._grab || this._waving ? 255 : 0, duration: 120});
+        if (!this._alwaysShowKnob)
+            this._knob.ease({opacity: this.hover || this._grab || this._waving ? 255 : 0, duration: 120});
     }
 
     /** Track, fill and knob laid out by hand, the knob centred on the value. */

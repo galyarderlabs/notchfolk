@@ -492,9 +492,7 @@ The pin: the open island's header carries a pin that keeps it open when the poin
 leaves - for reading lyrics, watching a timer, dragging files to the shelf while working
 in another window. Pressed again it unpins, and the island closes as usual; a real close
 (Esc, the pages' own) still closes, and a pin lasts one opening only: the next time the
-island opens, it is unpinned. The lyrics carry a second button for this same one pin,
-small at the right of the title (the Music page's lyrics view): it asks for the header's
-pin and lights with it, so reading the words hands-free needs no reach for the header.
+island opens, it is unpinned.
 
 The karaoke compact: while the Music page's Karaoke switch is on, a song plays and its
 lyrics are synced, the closed island's centre becomes the line being sung - the cover left,
@@ -699,14 +697,17 @@ every app; white and "Muted" while on) and green **Open call** (brings the
 call's window to the front, switching workspace if needed, and closes the
 island). When the call ends the tab goes and an open island moves to the next page.
 
-**Music**, laid out as a now-playing card. On the left a 104 px cover
+**Music**, laid out as a rounded glass now-playing card. On the left a 104 px cover
 (click: bring the player forward) with the playing app's icon on its corner
 (Spotify, Chrome, …; found by name when the player gives no desktop entry).
 GNOME Web and its installed web apps are found from their MPRIS bus name; app metadata that was unavailable
 at first is read again on a later player refresh, updating the name and icon in the same session.
-Beside it: title and artist — album (or the app's name) with the lyrics and
-output buttons small at the right, the scrubber with elapsed / remaining
-time, and previous · play/pause · next centred under them. An app's logo
+Beside it: title and artist — album (or the app's name) with Karaoke, lyrics and
+output at the top right. The scrubber shows elapsed and remaining time.
+Shuffle, previous, play/pause, next and repeat sit centred below it, with a round
+play/pause button and an equalizer at the right edge. Repeat cycles through off,
+playlist and track. Shuffle and repeat are dimmed when the player does not expose
+them. An app's logo
 sent in place of a cover is shown whole, without the badge. Built for Spotify and YouTube in
 the browser; any MPRIS player works. With nothing playing: "Nothing
 playing" and "Play something in Spotify or on YouTube". With Settings → Alerts → Music →
@@ -720,7 +721,7 @@ A remote cover that fails to download is retried after 5, 10, 20… seconds,
 up to 300 seconds, only while its song remains current. A late cover appears
 without another player signal; an old song is not retried in the background.
 
-**Volume and output** (Music page, the output button at the bottom right).
+**Volume and output** (Music page, the output button at the top right).
 The volume with a mute button and percentage, then the outputs (speakers,
 headphones, earbuds, HDMI) with a check on the current one; click one to
 switch. The output button lights up and fills in while this is shown; it
