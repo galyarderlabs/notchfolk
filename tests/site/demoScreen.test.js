@@ -19,7 +19,7 @@ const SECTIONS = [
 
 test('all demo sections use the main Demo screen preset', () => {
   const screen = read('site/components/Screen.tsx');
-  assert.match(screen, /export const DEMO_SCREEN = \{[\s\S]*?wallpaper: 'coast',[\s\S]*?width: 1160,[\s\S]*?height: 580,[\s\S]*?framed: true,[\s\S]*?\} as const;/);
+  assert.match(screen, /export const DEMO_SCREEN = \{[\s\S]*?wallpaper: 'coast',[\s\S]*?width: 1160,[\s\S]*?height: 652\.5,[\s\S]*?framed: true,[\s\S]*?\} as const;/);
   assert.doesNotMatch(screen, /narrowHeight/);
 
   for (const path of SECTIONS) {

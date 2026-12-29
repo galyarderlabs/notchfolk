@@ -8,7 +8,7 @@ import {Opening} from '../Type';
 import {Island, NotchfolkProvider, type Glass} from '../island/Island';
 import {useNotchfolkApi, type NotchfolkInit} from '../island/store';
 
-const DESK = {width: 1160, height: 580};
+const DESK = DEMO_SCREEN;
 /** The island's drawing, and how much smaller what is behind it is drawn, which is what blurs it. */
 const AREA = {width: 820, height: 580}, BLUR = 24;
 

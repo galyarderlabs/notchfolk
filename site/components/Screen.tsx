@@ -17,11 +17,11 @@ const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon', 'coast'];
 export const DEMO_SCREEN = {
   wallpaper: 'coast',
   width: 1160,
-  height: 580,
+  height: 652.5,
   framed: true,
 } as const;
 
-export function Screen({wallpaper, width = 1160, height = 580, framed = false, showWidgets = true, children}: {
+export function Screen({wallpaper, width = 1160, height = 652.5, framed = false, showWidgets = true, children}: {
   wallpaper: Wallpaper; width?: number; height?: number; framed?: boolean;
   showWidgets?: boolean; children: ReactNode;
 }) {
