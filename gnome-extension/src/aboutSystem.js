@@ -9,7 +9,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {PACKAGE_VERSION} from 'resource:///org/gnome/shell/misc/config.js';
 import {ModalDialog} from 'resource:///org/gnome/shell/ui/modalDialog.js';
-import {VERTICAL} from './compat.js';
+import {VERTICAL, iconSize} from './compat.js';
 import {GlassBackdrop} from './glass.js';
 import {lookOf} from './theme.js';
 
@@ -111,7 +111,7 @@ export function createAboutSystemDialog(version, extensionDir) {
     });
 
     const center = {x_align: Clutter.ActorAlign.CENTER};
-    const device = new St.Icon({...center, style_class: 'notchfolk-about-device', icon_size: 228});
+    const device = new St.Icon({...center, style_class: 'notchfolk-about-device', icon_size: iconSize(228)});
     const showDevice = portable => {
         device.gicon = Gio.FileIcon.new(extensionDir.resolve_relative_path(
             `data/about-${portable ? 'laptop' : 'desktop'}.png`));
