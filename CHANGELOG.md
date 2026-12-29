@@ -6,6 +6,12 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
+## [1.12.2] - 2026-12-29
+
+### Fixed
+
+- Control Center no longer leaves blank bands between its controls: grid rows size to their own controls instead of the two-row media card, and when some adopted toggles are absent on a fresh machine the visible ones reflow into one line instead of keeping holes.
+
 ## [1.12.1] - 2026-12-29
 
 ### Fixed
