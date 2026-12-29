@@ -3319,6 +3319,16 @@ export class ControlCenterPanel extends PanelMenu.Button {
     _relayoutCustomGrid() {
         this._resolveCollisions();
 
+        // Rows left empty by hidden adopted toggles collapse: the visible
+        // controls keep their order and columns, the blank rows between
+        // them do not survive into the grid.
+        const occupiedRows = new Set();
+        for (const rect of [...this._builtInGridRects, ...this._liveRects()])
+            for (let y = rect.y; y < rect.y + rect.h; y++)
+                occupiedRows.add(y);
+        const rowMap = new Map([...occupiedRows].sort((a, b) => a - b)
+            .map((y, index) => [y, index]));
+
         for (const [identifier, record] of this._adopted) {
             if (!record.item.visible) {
                 // A toggle whose service is absent (no Bluetooth, no battery)
@@ -3330,7 +3340,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
             const storedRect = this._layout.get(identifier);
             if (!storedRect)
                 continue;
-            const rect = this._effectiveCustomRect(storedRect);
+            const effective = this._effectiveCustomRect(storedRect);
+            const rect = {...effective, y: rowMap.get(effective.y) ?? effective.y};
 
             this._placeCustomRecord(record, rect);
 
