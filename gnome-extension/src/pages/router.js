@@ -2,7 +2,7 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-// Router: compact usage totals, a live token-flow sparkline, and the latest requests.
+// Router: usage totals, a time-based activity chart, and the latest requests.
 
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
@@ -20,8 +20,9 @@ const PERIODS = ['today', '24h', '7d'];
 const PERIOD_LABELS = {today: 'Today', '24h': '24h', '7d': '7d'};
 /** The gateway keeps at most ten recent requests; the compact list scrolls through them. */
 const RECENT_REQUESTS = 10;
-/** A small graph repaint only while this page is visible. */
-const ACTIVITY_TICK_MS = 40;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const ACTIVITY_BUCKETS = 36;
 /** The recent list needs this much room above the Size setting's base height. */
 const EXTRA_HEIGHT = 60;
 
@@ -34,18 +35,20 @@ function tokens(count) {
     return `${count ?? 0}`;
 }
 
-/** A relative time: "2m ago", "3h ago". */
-function ago(atMs) {
-    const seconds = Math.max(0, (Date.now() - atMs) / 1000);
+/** The compact age shown in the request table. */
+function age(atMs, now) {
+    if (!(atMs > 0))
+        return '—';
+    const seconds = Math.max(0, (now - atMs) / 1000);
     if (seconds < 60)
         return 'now';
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60)
-        return `${minutes}m ago`;
+        return `${minutes}m`;
     const hours = Math.floor(minutes / 60);
     if (hours < 24)
-        return `${hours}h ago`;
-    return `${Math.floor(hours / 24)}d ago`;
+        return `${hours}h`;
+    return `${Math.floor(hours / 24)}d`;
 }
 
 /** Hide provider routing IDs when they are appended to an otherwise useful model name. */
@@ -71,28 +74,32 @@ class RouterPage extends Page {
         this.pageHeight = height + this.extraHeight;
         this._settings = settings;
         this._homeShown = false;
-        this._activityPhase = 0;
         this._activitySamples = [];
+        this._requestAges = [];
+        this._tokenRatio = 0;
 
         const layout = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-layout',
             x_expand: true, y_expand: true});
 
         const heading = new St.BoxLayout({style_class: 'notchfolk-router-heading'});
-        heading.add_child(new St.Icon({gicon: icon('notchfolk-router'), icon_size: iconSize(16)}));
+        heading.add_child(new St.Icon({gicon: icon('notchfolk-router'), icon_size: iconSize(16),
+            y_align: Clutter.ActorAlign.CENTER}));
         heading.add_child(label('Router', 'notchfolk-router-title'));
-        const status = new St.BoxLayout({style_class: 'notchfolk-router-status-pill'});
-        this._statusDot = new St.Widget({style_class: 'notchfolk-router-status-dot waiting'});
+        const status = new St.BoxLayout({style_class: 'notchfolk-router-status-pill',
+            y_align: Clutter.ActorAlign.CENTER});
+        this._statusDot = new St.Widget({style_class: 'notchfolk-router-status-dot waiting',
+            y_align: Clutter.ActorAlign.CENTER});
         this._statusLine = label('Connecting', 'notchfolk-router-status');
         status.add_child(this._statusDot);
         status.add_child(this._statusLine);
         heading.add_child(status);
         // The period toggle in the header, kept in step with Settings.
-        this._periodToggle = new St.BoxLayout({style_class: 'notchfolk-segmented'});
+        this._periodToggle = new St.BoxLayout({style_class: 'notchfolk-router-periods', y_align: Clutter.ActorAlign.CENTER});
         this._periodToggle.x_expand = true;
         this._periodToggle.x_align = Clutter.ActorAlign.END;
         this._periodButtons = {};
         for (const period of PERIODS) {
-            const button = new St.Button({style_class: 'notchfolk-segment', can_focus: true,
+            const button = new St.Button({style_class: 'notchfolk-router-period', can_focus: true,
                 label: PERIOD_LABELS[period], accessible_name: `Router period ${PERIOD_LABELS[period]}`});
             soundOnClick(button, () => this._setPeriod(period));
             this._periodToggle.add_child(button);
@@ -101,52 +108,88 @@ class RouterPage extends Page {
         heading.add_child(this._periodToggle);
         layout.add_child(heading);
 
-        // Three clear totals stay legible in the notch: requests, token flow, and estimated cost.
-        const metrics = new St.BoxLayout({style_class: 'notchfolk-router-metrics', x_expand: true});
+        const grid = new Clutter.GridLayout({column_homogeneous: true});
+        const content = new St.Widget({layout_manager: grid, x_expand: true, y_expand: true});
+
+        const metrics = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-card notchfolk-router-metrics',
+            x_expand: true, y_expand: true});
         this._metricValues = {};
         for (const [key, title] of Object.entries({
             requests: 'Requests',
             tokens: 'Tokens in / out',
             cost: 'Est. cost',
         })) {
-            const card = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-metric', x_expand: true});
-            card.add_child(label(title, 'notchfolk-router-metric-label'));
+            const metric = new St.BoxLayout({...VERTICAL, y_expand: true,
+                style_class: `notchfolk-router-metric notchfolk-router-metric-${key}`});
+            metric.add_child(label(title, 'notchfolk-router-muted'));
             const value = label('—', 'notchfolk-router-metric-value');
-            card.add_child(value);
             this._metricValues[key] = value;
-            metrics.add_child(card);
+            if (key === 'tokens') {
+                const flow = new St.BoxLayout({style_class: 'notchfolk-router-token-values'});
+                flow.add_child(value);
+                this._outputTokens = label('', 'notchfolk-router-metric-value notchfolk-router-muted');
+                flow.add_child(this._outputTokens);
+                metric.add_child(flow);
+                this._tokenBar = new St.DrawingArea({style_class: 'notchfolk-router-token-bar', x_expand: true});
+                this._tokenBar.connect('repaint', area => this._paintTokenBar(area));
+                metric.add_child(this._tokenBar);
+            } else {
+                metric.add_child(value);
+            }
+            metrics.add_child(metric);
         }
-        layout.add_child(metrics);
+        grid.attach(metrics, 0, 0, 3, 1);
 
-        // A live sparkline and the latest requests use the same short row instead of competing for height.
-        const content = new St.BoxLayout({style_class: 'notchfolk-router-content', x_expand: true, y_expand: true});
-        const activity = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-activity', y_expand: true});
+        const center = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-center',
+            x_expand: true, y_expand: true});
+        const activity = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-card notchfolk-router-activity',
+            y_expand: true});
         const activityHeading = new St.BoxLayout({style_class: 'notchfolk-router-section-heading'});
         activityHeading.add_child(label('Activity', 'notchfolk-router-section-title'));
-        this._activityMeta = label('Waiting', 'notchfolk-router-activity-meta', {x_expand: true,
+        this._activityMeta = label('Waiting', 'notchfolk-router-muted', {x_expand: true,
             x_align: Clutter.ActorAlign.END});
         activityHeading.add_child(this._activityMeta);
         activity.add_child(activityHeading);
         this._activityGraph = new St.DrawingArea({style_class: 'notchfolk-router-chart', x_expand: true, y_expand: true,
-            accessible_name: 'Token activity for recent requests'});
+            accessible_name: 'Token activity from recent requests in the selected period'});
         this._activityGraph.connect('repaint', area => this._paintActivity(area));
         activity.add_child(this._activityGraph);
-        const topModel = new St.BoxLayout({style_class: 'notchfolk-router-top-model'});
-        topModel.add_child(label('TOP', 'notchfolk-router-top-tag'));
+
+        const axisGrid = new Clutter.GridLayout({column_homogeneous: true});
+        const axis = new St.Widget({layout_manager: axisGrid, x_expand: true});
+        this._axisStart = label('', 'notchfolk-router-muted', {x_expand: true, x_align: Clutter.ActorAlign.START});
+        this._axisMiddle = label('', 'notchfolk-router-muted', {x_expand: true, x_align: Clutter.ActorAlign.CENTER});
+        axisGrid.attach(this._axisStart, 0, 0, 1, 1);
+        axisGrid.attach(this._axisMiddle, 1, 0, 1, 1);
+        axisGrid.attach(label('Now', 'notchfolk-router-muted', {x_expand: true, x_align: Clutter.ActorAlign.END}),
+            2, 0, 1, 1);
+        activity.add_child(axis);
+        center.add_child(activity);
+
+        const topModel = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-card notchfolk-router-top-model'});
+        topModel.add_child(label('TOP MODEL', 'notchfolk-router-muted'));
+        const modelUsage = new St.BoxLayout({style_class: 'notchfolk-router-section-heading'});
         this._topModel = label('No model activity', 'notchfolk-router-top-name', {x_expand: true});
         this._topModel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        topModel.add_child(this._topModel);
-        activity.add_child(topModel);
-        content.add_child(activity);
+        modelUsage.add_child(this._topModel);
+        this._topTokens = label('', 'notchfolk-router-top-name');
+        modelUsage.add_child(this._topTokens);
+        topModel.add_child(modelUsage);
+        center.add_child(topModel);
+        grid.attach(center, 3, 0, 5, 1);
 
-        this._recent = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-section notchfolk-router-recent',
+        const recent = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-card notchfolk-router-recent',
             x_expand: true, y_expand: true});
-        const recentHeading = new St.BoxLayout({style_class: 'notchfolk-router-section-heading'});
-        recentHeading.add_child(label('Recent requests', 'notchfolk-router-section-title'));
-        this._recentMeta = label('', 'notchfolk-router-activity-meta', {x_expand: true,
-            x_align: Clutter.ActorAlign.END});
+        const recentHeading = new St.BoxLayout({style_class: 'notchfolk-router-section-heading notchfolk-router-recent-heading'});
+        recentHeading.add_child(label('Recent Requests', 'notchfolk-router-section-title', {x_expand: true}));
+        this._recentMeta = label('', 'notchfolk-router-count');
         recentHeading.add_child(this._recentMeta);
-        this._recent.add_child(recentHeading);
+        recent.add_child(recentHeading);
+        const columns = new St.BoxLayout({style_class: 'notchfolk-router-request notchfolk-router-columns'});
+        columns.add_child(label('MODEL', 'notchfolk-router-muted', {x_expand: true}));
+        columns.add_child(label('IN → OUT', 'notchfolk-router-request-tokens notchfolk-router-muted'));
+        columns.add_child(label('AGE', 'notchfolk-router-request-time notchfolk-router-muted'));
+        recent.add_child(columns);
         this._recentScroll = new St.ScrollView({
             style_class: 'notchfolk-router-recent-scroll',
             accessible_name: 'Recent Router requests',
@@ -158,8 +201,8 @@ class RouterPage extends Page {
         });
         this._recentList = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-router-request-list', x_expand: true});
         this._recentScroll.set_child(this._recentList);
-        this._recent.add_child(this._recentScroll);
-        content.add_child(this._recent);
+        recent.add_child(this._recentScroll);
+        grid.attach(recent, 8, 0, 5, 1);
         layout.add_child(content);
 
         this.add_child(layout);
@@ -203,12 +246,11 @@ class RouterPage extends Page {
     onActivate() {
         this._syncWatching();
         this.daemon.attemptQuietly('router', 'Refresh');
-        this._animateActivity();
+        this._refreshTimeline();
     }
 
     onDeactivate() {
         // The chip and Home keep their own watch; the full page's ends with it.
-        this.cancel('router-activity');
         this._syncWatching();
     }
 
@@ -223,8 +265,13 @@ class RouterPage extends Page {
         const stats = router?.stats ?? {};
         const connected = router?.status === 'connected';
         this._metricValues.requests.text = connected ? Number(stats.requests ?? 0).toLocaleString() : '—';
-        this._metricValues.tokens.text = connected
-            ? `${tokens(stats.prompt_tokens)} / ${tokens(stats.completion_tokens)}` : '—';
+        const input = stats.prompt_tokens ?? 0;
+        const output = stats.completion_tokens ?? 0;
+        this._metricValues.tokens.text = connected ? tokens(input) : '—';
+        this._outputTokens.text = connected ? `/ ${tokens(output)}` : '';
+        this._tokenRatio = input + output > 0 ? input / (input + output) : 0;
+        this._tokenBar.visible = connected;
+        this._tokenBar.queue_repaint();
         this._metricValues.cost.text = connected ? `$${Number(stats.cost ?? 0).toFixed(2)}` : '—';
         const statusText = {
             connected: router?.version ? `Connected · ${router?.version}` : 'Connected',
@@ -258,16 +305,14 @@ class RouterPage extends Page {
                 .includes(router?.status) ? 'setup' : 'offline';
         this._statusLine.set_style_class_name(`notchfolk-router-status ${statusClass}`);
         this._statusDot.set_style_class_name(`notchfolk-router-status-dot ${statusClass}${stats.active ? ' busy' : ''}`);
-        this._activitySamples = connected ? (stats.recent ?? []).slice(0, 10).reverse()
-            .map(request => Math.max(0, Number(request.prompt_tokens ?? 0) + Number(request.completion_tokens ?? 0))) : [];
-        this._activityMeta.text = stats.active ? `${stats.active} live` : this._activitySamples.length
-            ? `${this._activitySamples.length} recent` : 'Waiting';
         this._recentMeta.text = connected ? `${Number(stats.requests ?? 0).toLocaleString()} total` : '';
-        const leader = (stats.by_model ?? [])[0];
-        this._topModel.text = connected && leader ? `${displayModel(leader.model)} · ${tokens(leader.tokens)}`
-            : 'No model activity';
-        this._buildRecent(stats.recent ?? []);
-        this._activityGraph.queue_repaint();
+        this._recentMeta.visible = connected;
+        const leader = connected ? (stats.by_model ?? [])[0] : null;
+        this._topModel.text = leader ? displayModel(leader.model) : 'No model activity';
+        this._topModel.tooltip_text = leader?.model ?? null;
+        this._topTokens.text = leader ? `${tokens(leader.tokens)} tok` : '';
+        this._buildRecent(connected ? stats.recent ?? [] : []);
+        this._refreshTimeline();
     }
 
     _syncAvailability() {
@@ -285,140 +330,164 @@ class RouterPage extends Page {
             this._periodButtons[period].set_checked(period === picked);
     }
 
-    /** The header's period toggle changes both the page and the notch chip. */
-    /** The recent list's room above Size's base, added by expanded.js before assigning pageHeight. Keeping it here
-     * rather than assigning height + 60 inside onPageHeight avoids Standard 210 colliding with Large's base 210. */
+    get preferredWidth() {
+        return px(920);
+    }
+
+    /** The room the dashboard adds above Size's base height. */
     get extraHeight() {
         return EXTRA_HEIGHT;
     }
 
+    /** The header's period toggle changes both the page and the notch chip. */
     _setPeriod(period) {
         this._settings.set_string('router-period', period);
         this._syncPeriodButtons();
         this.daemon.attemptQuietly('router', 'Refresh');
     }
 
-    /** The glow cursor moves over real request samples; an idle wave says the chart is waiting for data. */
-    _animateActivity() {
-        if (!this.active || !St.Settings.get().enable_animations)
-            return;
-        this._activityPhase = (this._activityPhase + 0.012) % 1;
+    _refreshTimeline() {
+        const router = this._router;
+        const now = Date.now();
+        const midnight = new Date(now).setHours(0, 0, 0, 0);
+        const period = router?.period || this._settings.get_string('router-period');
+        const start = {today: midnight, '24h': now - DAY_MS, '7d': now - 7 * DAY_MS}[period] ?? midnight;
+        this._axisStart.text = {today: '00:00', '24h': '24h ago', '7d': '7d ago'}[period] ?? '00:00';
+        this._axisMiddle.text = {
+            today: new Date((midnight + now) / 2).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
+            '24h': '12h ago',
+            '7d': '3.5d ago',
+        }[period] ?? '';
+
+        const samples = Array(ACTIVITY_BUCKETS).fill(0);
+        let latest = 0;
+        for (const {request, timeLabel} of this._requestAges) {
+            timeLabel.text = age(request.at_ms, now);
+            if (request.at_ms > 0 && request.at_ms <= now)
+                latest = Math.max(latest, request.at_ms);
+            if (!(request.at_ms > 0 && request.at_ms >= start && request.at_ms <= now))
+                continue;
+            const bucket = Math.min(samples.length - 1,
+                Math.floor((request.at_ms - start) / Math.max(1, now - start) * samples.length));
+            samples[bucket] += (request.prompt_tokens ?? 0) + (request.completion_tokens ?? 0);
+        }
+        this._activitySamples = samples;
+        const active = router?.stats?.active ?? 0;
+        const lastAge = age(latest, now);
+        if (router?.status !== 'connected')
+            this._activityMeta.text = 'Waiting';
+        else if (active > 0)
+            this._activityMeta.text = `${active} live`;
+        else
+            this._activityMeta.text = latest && lastAge !== 'now' ? `Idle · ${lastAge} ago` : 'Idle';
         this._activityGraph.queue_repaint();
-        this.later('router-activity', ACTIVITY_TICK_MS, () => this._animateActivity());
+
+        if (this.active)
+            this.later('router-timeline', 30_000, () => this._refreshTimeline());
+    }
+
+    _paintTokenBar(area) {
+        const cr = area.get_context();
+        const [width, height] = area.get_surface_size();
+        const drawBar = () => {
+            cr.moveTo(height / 2, height / 2);
+            cr.lineTo(Math.max(height / 2, width - height / 2), height / 2);
+            cr.stroke();
+        };
+        cr.setLineWidth(height);
+        cr.setLineCap(Cairo.LineCap.ROUND);
+        cr.setSourceRGBA(0.84, 0.89, 0.94, 0.36);
+        drawBar();
+        cr.rectangle(0, 0, width * this._tokenRatio, height);
+        cr.clip();
+        cr.setSourceRGBA(0.95, 0.97, 1, 0.94);
+        drawBar();
+        cr.$dispose();
     }
 
     _paintActivity(area) {
         const cr = area.get_context();
         const [width, height] = area.get_surface_size();
-        if (width <= 0 || height <= 0) {
+        const top = px(3);
+        const bottom = height - px(5);
+        if (width <= 0 || bottom <= top || !this._activitySamples.length) {
             cr.$dispose();
             return;
         }
 
-        const left = px(4);
-        const right = Math.max(left + 1, width - px(4));
-        const top = px(5);
-        const bottom = Math.max(top + 1, height - px(5));
-        const span = right - left;
-        const rise = bottom - top;
-
         cr.setLineWidth(px(1));
-        cr.setSourceRGBA(1, 1, 1, 0.055);
-        for (const fraction of [0.35, 0.72]) {
-            const y = top + rise * fraction;
-            cr.moveTo(left, y);
-            cr.lineTo(right, y);
-            cr.stroke();
+        cr.setSourceRGBA(0.84, 0.89, 0.94, 0.20);
+        cr.moveTo(0, bottom);
+        cr.lineTo(width, bottom);
+        for (const x of [px(0.5), width / 2, width - px(0.5)]) {
+            cr.moveTo(x, bottom);
+            cr.lineTo(x, height);
         }
+        cr.stroke();
 
-        let values = this._activitySamples;
-        let points;
-        if (values.length) {
-            if (values.length === 1)
-                values = [values[0], values[0]];
-            const peak = Math.max(1, ...values);
-            points = values.map((value, index) => ({
-                x: left + span * index / (values.length - 1),
-                y: bottom - Math.max(0.08, Math.log1p(value) / Math.log1p(peak)) * rise,
-            }));
-        } else {
-            points = Array.from({length: 20}, (_, index) => {
-                const t = index / 19;
-                const pulse = Math.sin(t * Math.PI * 4 + this._activityPhase * Math.PI * 2);
-                return {x: left + span * t, y: bottom - px(4) - pulse * px(1.4)};
-            });
+        const values = this._activitySamples;
+        const peak = Math.max(0, ...values);
+        if (!peak && this._router?.status !== 'connected') {
+            cr.$dispose();
+            return;
         }
+        const step = width / values.length;
+        const trace = () => {
+            let x = 0;
+            let y = bottom;
+            cr.moveTo(x, y);
+            for (const [index, value] of values.entries()) {
+                const nextX = (index + 0.5) * step;
+                const nextY = bottom - value / Math.max(1, peak) * (bottom - top);
+                const midX = (x + nextX) / 2;
+                cr.curveTo(midX, y, midX, nextY, nextX, nextY);
+                x = nextX;
+                y = nextY;
+            }
+            cr.lineTo(width, y);
+        };
 
-        cr.moveTo(points[0].x, bottom);
-        cr.lineTo(points[0].x, points[0].y);
-        for (const point of points.slice(1))
-            cr.lineTo(point.x, point.y);
-        cr.lineTo(points[points.length - 1].x, bottom);
+        trace();
+        cr.lineTo(width, bottom);
         cr.closePath();
-        const areaFill = new Cairo.LinearGradient(0, top, 0, bottom);
-        areaFill.addColorStopRGBA(0, 0.18, 0.92, 0.6, this._activitySamples.length ? 0.2 : 0.08);
-        areaFill.addColorStopRGBA(1, 0.18, 0.92, 0.6, 0.005);
-        cr.setSource(areaFill);
+        const fill = new Cairo.LinearGradient(0, top, 0, bottom);
+        fill.addColorStopRGBA(0, 0.32, 0.81, 0.59, 0.28);
+        fill.addColorStopRGBA(1, 0.32, 0.81, 0.59, 0.015);
+        cr.setSource(fill);
         cr.fill();
 
-        const line = () => {
-            cr.moveTo(points[0].x, points[0].y);
-            for (const point of points.slice(1))
-                cr.lineTo(point.x, point.y);
-        };
-        cr.setLineCap(Cairo.LineCap.ROUND);
-        cr.setLineJoin(Cairo.LineJoin.ROUND);
-        cr.setSourceRGBA(0.16, 0.94, 0.62, 0.15);
-        cr.setLineWidth(px(5));
-        line();
+        trace();
+        cr.setLineWidth(px(1.6));
+        cr.setSourceRGBA(0.35, 0.82, 0.60, 1);
         cr.stroke();
-        cr.setSourceRGBA(0.34, 0.98, 0.68, 0.96);
-        cr.setLineWidth(px(1.5));
-        line();
-        cr.stroke();
-
-        const progress = this._activityPhase * (points.length - 1);
-        const segment = Math.min(points.length - 2, Math.floor(progress));
-        const mix = progress - segment;
-        const cursor = {
-            x: points[segment].x + (points[segment + 1].x - points[segment].x) * mix,
-            y: points[segment].y + (points[segment + 1].y - points[segment].y) * mix,
-        };
-        const halo = new Cairo.RadialGradient(cursor.x, cursor.y, 0, cursor.x, cursor.y, px(8));
-        halo.addColorStopRGBA(0, 0.36, 1, 0.74, 0.55);
-        halo.addColorStopRGBA(1, 0.18, 0.92, 0.6, 0);
-        cr.setSource(halo);
-        cr.arc(cursor.x, cursor.y, px(8), 0, Math.PI * 2);
-        cr.fill();
-        cr.setSourceRGBA(0.78, 1, 0.88, 1);
-        cr.arc(cursor.x, cursor.y, px(1.8), 0, Math.PI * 2);
-        cr.fill();
         cr.$dispose();
     }
 
     /** Rebuilds the last requests: model, in→out tokens, ok/error, relative time. */
     _buildRecent(recent) {
         this._recentList.destroy_all_children();
+        this._requestAges = [];
         if (!recent.length) {
-            this._recentList.add_child(label('No requests in this period', 'notchfolk-router-empty'));
+            const message = this._router?.status === 'connected' ? 'No requests in this period'
+                : 'Request history unavailable';
+            this._recentList.add_child(label(message, 'notchfolk-router-empty notchfolk-router-muted'));
             return;
         }
         for (const request of recent.slice(0, RECENT_REQUESTS)) {
-            const row = new St.BoxLayout({style_class: `notchfolk-router-request${request.ok ? '' : ' error'}`,
-                x_expand: true});
+            const row = new St.BoxLayout({style_class: 'notchfolk-router-request', x_expand: true});
+            row.add_child(new St.Widget({style_class: `notchfolk-router-result-dot${request.ok ? '' : ' error'}`,
+                y_align: Clutter.ActorAlign.CENTER}));
             const name = label(displayModel(request.model), 'notchfolk-router-request-model', {x_expand: true,
-                accessible_name: request.model});
+                accessible_name: `${request.model}, ${request.ok ? 'succeeded' : 'failed'}`});
             name.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             name.tooltip_text = request.model;
             row.add_child(name);
             const flow = label(`${tokens(request.prompt_tokens)} → ${tokens(request.completion_tokens)}`,
                 'notchfolk-router-request-tokens', {accessible_name: `${tokens(request.prompt_tokens)} input tokens, ${tokens(request.completion_tokens)} output tokens`});
             row.add_child(flow);
-            const result = new St.BoxLayout({style_class: 'notchfolk-router-request-result'});
-            result.add_child(new St.Widget({style_class: `notchfolk-router-result-dot${request.ok ? '' : ' error'}`}));
-            result.add_child(label(request.ok ? 'OK' : 'ERR', 'notchfolk-router-request-state'));
-            row.add_child(result);
-            row.add_child(label(request.at_ms ? ago(request.at_ms) : '—', 'notchfolk-router-request-time'));
+            const timeLabel = label('', 'notchfolk-router-request-time notchfolk-router-muted');
+            row.add_child(timeLabel);
+            this._requestAges.push({request, timeLabel});
             this._recentList.add_child(row);
         }
     }
