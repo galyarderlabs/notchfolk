@@ -31,6 +31,10 @@ const LOW: i16 = 15;
 
 /// Follows GSConnect: each connected device and its battery, published to the state as it changes.
 pub async fn watch(session: Connection, iface: InterfaceRef<SystemService>) -> anyhow::Result<()> {
+    // A burst can fill a signal queue while read_devices waits for a reply. zbus stops
+    // reading that connection until the queue is drained, so receive signals on a
+    // separate connection from the device queries and the daemon's method handlers.
+    let signals = Connection::session().await?;
     // ObjectManager signals say a device came or went; Device property signals update its
     // identity and connection. Battery is an org.gtk.Actions state, so its Changed signal
     // is watched separately. Every signal re-reads the list rather than keeping properties
@@ -40,7 +44,7 @@ pub async fn watch(session: Connection, iface: InterfaceRef<SystemService>) -> a
         .sender(SERVICE)
         .interface("org.freedesktop.DBus.ObjectManager")
         .build()?;
-    let mut manager = MessageStream::for_match_rule(manager, &session, None).await?;
+    let mut manager = MessageStream::for_match_rule(manager, &signals, None).await?;
     let properties = MatchRule::builder()
         .msg_type(MessageType::Signal)
         .sender(SERVICE)
@@ -48,14 +52,14 @@ pub async fn watch(session: Connection, iface: InterfaceRef<SystemService>) -> a
         .member("PropertiesChanged")
         .arg(0, DEVICE)
         .build()?;
-    let mut properties = MessageStream::for_match_rule(properties, &session, None).await?;
+    let mut properties = MessageStream::for_match_rule(properties, &signals, None).await?;
     let actions = MatchRule::builder()
         .msg_type(MessageType::Signal)
         .sender(SERVICE)
         .interface("org.gtk.Actions")
         .member("Changed")
         .build()?;
-    let mut actions = MessageStream::for_match_rule(actions, &session, None).await?;
+    let mut actions = MessageStream::for_match_rule(actions, &signals, None).await?;
 
     // Devices that were already paired when Notchfolk started, before their first change is an event.
     let mut before: Vec<Device> = read_devices(&session).await;
