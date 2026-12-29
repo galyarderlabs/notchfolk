@@ -6,13 +6,13 @@ import {Island, NotchfolkProvider} from '../island/Island';
 import {useNotchfolkApi, type AlertKind, type NotchfolkStore, type Tab} from '../island/store';
 import {Icon} from '../island/widgets';
 import {Reveal} from '../Reveal';
-import {Screen, type Wallpaper} from '../Screen';
+import {Screen, DEMO_SCREEN} from '../Screen';
 import {Opening} from '../Type';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 type Run = (api: StoreApi<NotchfolkStore>, alive: () => boolean) => Promise<void>;
-type Slide = {key: string; label: string; icon: string; title: string; body: string; wallpaper: Wallpaper; ms: number; run: Run};
+type Slide = {key: string; label: string; icon: string; title: string; body: string; ms: number; run: Run};
 
 /** Waits until `done` holds, or the slide is over. */
 async function until(done: () => boolean, alive: () => boolean) {
@@ -31,7 +31,7 @@ const ALERTS: [AlertKind, Record<string, unknown>?][] = [
 const DAY: Tab[] = ['home', 'weather', 'prayer', 'water', 'calories', 'focus', 'calendar', 'router', 'vitals', 'camera', 'usage'];
 
 const SLIDES: Slide[] = [
-  {key: 'day', label: 'Your day', icon: 'notchfolk-calendar', wallpaper: 'dawn', ms: 18500,
+  {key: 'day', label: 'Your day', icon: 'notchfolk-calendar', ms: 18500,
     title: 'Morning check, five seconds.', body: 'Bogor weather and the next prayer before you leave; water and calories as the day goes; router cost, vitals and camera when you need them. Home gathers the lot.',
     run: async (api, alive) => {
       const s = api.getState();
@@ -41,7 +41,7 @@ const SLIDES: Slide[] = [
         await sleep(2600);
       }
     }},
-  {key: 'agents', label: 'Agents', icon: 'notchfolk-terminal-symbolic', wallpaper: 'deep', ms: 11000,
+  {key: 'agents', label: 'Agents', icon: 'notchfolk-terminal-symbolic', ms: 11000,
     title: 'Permission, where you can see it.', body: 'Claude Code wants to push, Codex wants to build. The exact command sits in the notch until you allow or refuse — and outside agents only reach Notchfolk through scoped MCP keys.',
     run: async (api, alive) => {
       for (let i = 0; alive(); i++) {
@@ -55,7 +55,7 @@ const SLIDES: Slide[] = [
         await sleep(700);
       }
     }},
-  {key: 'assistant', label: 'Assistant', icon: 'notchfolk-sparkle-symbolic', wallpaper: 'night', ms: 15000,
+  {key: 'assistant', label: 'Assistant', icon: 'notchfolk-sparkle-symbolic', ms: 15000,
     title: 'Chores, spoken once.', body: '“Catat minum 250 ml” logs the water and answers with Dzuhur. Installs and fixes arrive as commands that wait for your Run.',
     run: async (api, alive) => {
       api.getState().openVoice();
@@ -68,7 +68,7 @@ const SLIDES: Slide[] = [
       if (alive())
         api.getState().runCard();
     }},
-  {key: 'alerts', label: 'Alerts', icon: 'notchfolk-bell', wallpaper: 'night', ms: 13000,
+  {key: 'alerts', label: 'Alerts', icon: 'notchfolk-bell', ms: 13000,
     title: 'Interruptions with an exit.', body: 'A meeting carries Join, a message carries Reply, low battery says so once. Everything folds away on its own.',
     run: async (api, alive) => {
       for (let i = 0; alive(); i++) {
@@ -77,12 +77,12 @@ const SLIDES: Slide[] = [
         await sleep(2200);
       }
     }},
-  {key: 'music', label: 'Music', icon: 'notchfolk-lyrics', wallpaper: 'dawn', ms: 9000,
+  {key: 'music', label: 'Music', icon: 'notchfolk-lyrics', ms: 9000,
     title: 'The line being sung, up top.', body: 'Synced lyrics take the cover’s colour, in the open page or the closed pill. Pause without hunting for the player window.',
     run: async api => {
       api.getState().set({presentation: 'expanded', tab: 'music', musicMode: 'lyrics', playing: true});
     }},
-  {key: 'calls', label: 'Calls', icon: 'notchfolk-phone-symbolic', wallpaper: 'deep', ms: 8000,
+  {key: 'calls', label: 'Calls', icon: 'notchfolk-phone-symbolic', ms: 8000,
     title: 'Mute without switching apps.', body: 'Meetings and voice calls stay visible while you keep working. One click mutes; the call never owns your screen.',
     run: async (api, alive) => {
       api.getState().startCall();
@@ -149,7 +149,7 @@ export function Stage() {
           <div onPointerDown={() => setPaused(true)}>
             <NotchfolkProvider init={{locked: true}}>
               <Director slide={slide} active={inView} />
-              <Screen wallpaper={slide.wallpaper} height={520}><Island areaHeight={580} zoom={1.15} /></Screen>
+              <Screen {...DEMO_SCREEN}><Island areaHeight={580} zoom={1.15} /></Screen>
             </NotchfolkProvider>
           </div>
         </Reveal>

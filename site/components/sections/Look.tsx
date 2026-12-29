@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {asset} from '@/lib/asset';
 import {Reveal} from '../Reveal';
-import {Screen} from '../Screen';
+import {Screen, DEMO_SCREEN} from '../Screen';
 import {Opening} from '../Type';
 import {Island, NotchfolkProvider, type Glass} from '../island/Island';
 import {useNotchfolkApi, type NotchfolkInit} from '../island/store';
@@ -42,7 +42,7 @@ function Try() {
   useEffect(() => {
     const picture = new Image();
     picture.onload = () => setBehind(blurBehind(picture, DESK.width, DESK.height, zoom));
-    picture.src = asset('/sea/moon.png');
+    picture.src = asset('/sea/coast.jpg');
   }, [zoom]);
 
   // Its song plays only while it is in the window, so it draws nothing for the rest of the page.
@@ -59,7 +59,7 @@ function Try() {
   return (
     <div ref={box}>
       <Reveal>
-        <Screen wallpaper="moon" height={DESK.height} narrowHeight={DESK.narrowHeight}><Island areaHeight={AREA.height} zoom={zoom} glass={glass} /></Screen>
+        <Screen {...DEMO_SCREEN}><Island areaHeight={AREA.height} zoom={zoom} glass={glass} /></Screen>
       </Reveal>
       <label data-quiet className="mx-auto mt-7 flex max-w-[440px] items-center gap-5 text-[15px] font-semibold">
         Black

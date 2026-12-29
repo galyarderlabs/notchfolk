@@ -4,7 +4,7 @@ import {useEffect, useState} from 'react';
 import type {StoreApi} from 'zustand';
 import {useInView} from '@/lib/useSeen';
 import {Reveal} from '../Reveal';
-import {Screen} from '../Screen';
+import {Screen, DEMO_SCREEN} from '../Screen';
 import {Opening} from '../Type';
 import {Island, NotchfolkProvider} from '../island/Island';
 import {useNotchfolkApi, type NotchfolkStore} from '../island/store';
@@ -66,7 +66,7 @@ function Talk() {
   return (
     <div data-quiet className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
       <div ref={box} className="talk lg:order-2" onPointerDown={() => setTurns(false)}>
-        <Reveal><Screen wallpaper="dawn" width={700} height={520} narrowHeight={520}><Island areaHeight={420} /></Screen></Reveal>
+        <Reveal><Screen {...DEMO_SCREEN}><Island areaHeight={420} /></Screen></Reveal>
       </div>
       <ul className="grid gap-3 lg:grid-rows-3">
         {ASKS.map((a, i) => (

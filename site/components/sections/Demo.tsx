@@ -3,7 +3,7 @@
 import {useState} from 'react';
 import {Controls} from '../Controls';
 import {Reveal} from '../Reveal';
-import {Screen} from '../Screen';
+import {Screen, DEMO_SCREEN} from '../Screen';
 import {Island} from '../island/Island';
 import {useClockDate, useNotchfolkApi, type NotchfolkStore} from '../island/store';
 import {useIslandSounds} from '../island/sounds';
@@ -40,7 +40,7 @@ export function Demo() {
   };
   return (
     <section id="demo" className="wrap">
-      <Reveal><Screen wallpaper="coast" framed narrowHeight={860} showWidgets={showWidgets}><Island areaHeight={580} /></Screen></Reveal>
+      <Reveal><Screen {...DEMO_SCREEN} showWidgets={showWidgets}><Island areaHeight={580} /></Screen></Reveal>
       <Reveal className="mt-7 flex flex-col items-center gap-5 text-center">
         <p data-quiet className="max-w-[19rem] text-[15px] text-soft sm:max-w-none">
           <span className="font-semibold text-foam">Try the top bar, dock, and island with demo data.</span>{' '}

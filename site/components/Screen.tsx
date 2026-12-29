@@ -17,6 +17,14 @@ const WALLPAPERS: Wallpaper[] = ['night', 'dawn', 'deep', 'moon', 'coast'];
 
 const NARROW_BELOW = 640;
 
+export const DEMO_SCREEN = {
+  wallpaper: 'coast',
+  width: 1160,
+  height: 580,
+  narrowHeight: 860,
+  framed: true,
+} as const;
+
 export function Screen({wallpaper, width = 1160, height = 580, narrowHeight = 584, framed = false, showWidgets = true, children}: {
   wallpaper: Wallpaper; width?: number; height?: number; narrowHeight?: number; framed?: boolean;
   showWidgets?: boolean; children: ReactNode;
