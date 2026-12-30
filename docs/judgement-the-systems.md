@@ -29,10 +29,10 @@ merge, belum menguji instalasi paket rilis baru secara menyeluruh.
 | Pengujian | Hasil |
 | --- | --- |
 | Galeri dan Dock bawah, kiri, kanan | Lulus pada 1280 × 720, 1440 × 900 dan 1920 × 1080. Pada tiap ukuran, enam kombinasi posisi dan intellihide aktif atau mati tidak menghasilkan irisan galeri dan Dock. |
-| Tepi kanan dan penyimpanan | Lulus pada enam kombinasi Dock dengan satu kartu Calendar. Jalur perhitungan drop dan Done dipanggil dari sesi Shell. Simulasi ini tidak melakukan drag mouse. |
+| Tepi kanan dan penyimpanan (simulasi) | Lulus pada enam kombinasi Dock dengan satu kartu Calendar. Jalur perhitungan drop dan Done dipanggil dari sesi Shell. Simulasi ini tidak melakukan drag mouse. |
 | Notes | Lulus untuk teks empat baris, Save, Cancel, sudut 12 px dan indikator fokus saat mengetik. Panjang maksimum, keyboard, dan tema lain masih perlu diuji. |
 | Grid dan Photos | 11 tes Node lulus, termasuk migrasi layout, posisi tepi kanan, sumber foto berbeda dan folder dengan foto rusak. |
-| Drag pointer | Lulus di 1440 × 900 dengan Dock bawah. Galeri berpindah 70 px ke kanan dan bawah. Calendar diseret ke tepi kanan, disimpan, dan posisinya tetap setelah editor dibuka ulang. |
+| Drag pointer | Tes terpisah dari simulasi di atas; lulus di 1440 × 900 dengan Dock bawah. Galeri berpindah 70 px ke kanan dan bawah. Calendar diseret dengan pointer ke tepi kanan, disimpan, dan posisinya tetap setelah editor dibuka ulang. |
 | Pemilih foto asli | Lulus dengan portal GTK di sesi Wayland. Dua file dipilih untuk dua kartu, klik kanan lalu Escape mempertahankan foto, dan kedua foto tampil lagi setelah Shell dimulai ulang. Backend dipilih khusus untuk tes karena Nautilus tidak tersedia. |
 | Kartu dan Dock | Gagal di 1366 × 768 saat intellihide aktif. Kartu bertumpuk dengan Dock pada posisi bawah, kiri dan kanan. Enam posisi diuji dengan memilih sel yang berdekatan dengan Dock melalui jalur editor. |
 | Multimonitor dan skala campuran | Belum diuji. |
