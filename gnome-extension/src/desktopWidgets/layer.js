@@ -34,12 +34,15 @@ export function readMonitorIds(cancellable, callback) {
         });
 }
 
-export function monitors(ids) {
+export function monitors(ids, dockRect) {
     const layout = Main.layoutManager;
     return layout.monitors.map(({index}) => {
         const area = layout.getWorkAreaForMonitor(index);
         const connector = ids.get(index);
-        return {id: connector || `monitor-${index}`, index, area, grid: gridFor(area)};
+        const grid = gridFor(area);
+        if (dockRect)
+            grid.obstacle = {...dockRect, x: dockRect.x - area.x, y: dockRect.y - area.y};
+        return {id: connector || `monitor-${index}`, index, area, grid};
     }).sort((a, b) => Number(b.index === layout.primaryIndex) - Number(a.index === layout.primaryIndex));
 }
 

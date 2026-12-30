@@ -13,7 +13,8 @@ const LEGACY_ACTIVE = 1;
 const HANDOFF_KEY = 'desktop-imported-handoff';
 
 export class DesktopIntegrations {
-    constructor(extension) {
+    constructor(extension, onDockGeometryChanged = () => {}) {
+        this._onDockGeometryChanged = onDockGeometryChanged;
         this._extension = extension;
         this._settings = extension.getSettings();
         this._shellSettings = new Gio.Settings({schema_id: 'org.gnome.shell'});
@@ -39,6 +40,10 @@ export class DesktopIntegrations {
 
     get ownsDock() {
         return this._profiles[0].resource !== undefined;
+    }
+
+    get dockRect() {
+        return this._profiles.find(entry => entry.name === 'dock')?.resource?.rect ?? null;
     }
 
     get ownsPanelClock() {
@@ -170,7 +175,8 @@ export class DesktopIntegrations {
             entry.theme.load_stylesheet(entry.stylesheet);
             if (name === 'dock') {
                 this._extension._controller?._dock?.setExternalOwner(true);
-                entry.resource = new module.Dock(settings(), dir);
+                entry.resource = new module.Dock(settings(), dir, this._onDockGeometryChanged);
+                this._onDockGeometryChanged();
             } else {
                 entry.resource = new module.ControlCenter({
                     dir, getSettings: settings, iconDir: imported,
@@ -194,6 +200,8 @@ export class DesktopIntegrations {
     _stop(entry) {
         const {resource, theme, stylesheet, name} = entry;
         entry.resource = entry.theme = entry.stylesheet = undefined;
+        if (resource && name === 'dock')
+            this._onDockGeometryChanged();
         try {
             if (name === 'dock') {
                 resource?.destroy();
