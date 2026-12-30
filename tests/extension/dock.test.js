@@ -406,3 +406,80 @@ test('footprint uses the display argument and rounds shoulders at the UI scale',
     page._pillGapOn = () => 20;
     assert.equal(footprint.call(page, compact, false), 100);
 });
+
+test('Show Apps follows a pinned file manager without changing favorites or End', () => {
+    const source = read('desktop/dock/lib/dock.js');
+    const app = id => ({get_id: () => id});
+    let defaultId = 'org.gnome.Nautilus.desktop';
+    const wanted = runInNewContext(`({${method(source, '_wantedEntries')}})._wantedEntries`, {
+        Gio: {AppInfo: {get_default_for_type: () => defaultId ? app(defaultId) : null}},
+        SHOW_APPS_KEY: 'apps', SEPARATOR_KEY: 'separator',
+        PLACES_SEPARATOR_KEY: 'places', DOWNLOADS_KEY: 'downloads', TRASH_KEY: 'trash',
+        INSTALL_KEY: 'install:',
+    });
+    const keys = (ids, {atStart = true, showApps = true, running = []} = {}) => {
+        const favorites = ids.map(app);
+        const settings = {'show-apps-button': showApps, 'show-apps-at-start': atStart,
+            'show-separator': true, 'show-places-separator': true};
+        const entries = wanted.call({
+            _model: {favorites, getRunning: () => running.map(app)},
+            _settings: {get_string: () => 'launch', get_boolean: key => settings[key]},
+            _downloads: true, _trash: true,
+        });
+        assert.deepEqual(favorites.map(favorite => favorite.get_id()), ids, 'favorites are not reordered');
+        return Array.from(entries, entry => entry.key);
+    };
+    const files = 'org.gnome.Nautilus.desktop';
+    assert.deepEqual(keys([files, 'browser']), [files, 'apps', 'browser', 'places', 'downloads', 'trash']);
+    assert.deepEqual(keys(['browser', files]), ['browser', files, 'apps', 'places', 'downloads', 'trash']);
+    assert.deepEqual(keys(['browser'], {running: [files]}),
+        ['apps', 'browser', 'separator', files, 'places', 'downloads', 'trash']);
+    assert.deepEqual(keys([]), ['apps', 'places', 'downloads', 'trash']);
+    defaultId = 'org.kde.dolphin.desktop';
+    assert.deepEqual(keys([defaultId, files]), [defaultId, 'apps', files, 'places', 'downloads', 'trash']);
+    defaultId = null;
+    assert.deepEqual(keys([files, 'browser']), [files, 'apps', 'browser', 'places', 'downloads', 'trash']);
+    assert.deepEqual(keys([files, 'browser'], {atStart: false}), [files, 'browser', 'places', 'downloads', 'trash', 'apps']);
+    assert.deepEqual(keys([files, 'browser'], {showApps: false}), [files, 'browser', 'places', 'downloads', 'trash']);
+});
+
+test('dragging pinned apps across Show Apps previews the actual new slots', () => {
+    const source = read('desktop/dock/lib/dock.js');
+    const context = {
+        SHOW_APPS_KEY: 'apps', DRAG_LIFT: 1.12, DRAG_OPACITY: 235,
+        Main: {layoutManager: {uiGroup: {add_child() {}}}},
+        Clutter: {AnimationMode: {EASE_OUT_QUAD: 0}},
+        global: {stage: {grab: () => ({dismiss() {}})}},
+    };
+    const methods = runInNewContext(`({${method(source, '_startAppDrag')},${method(source, '_moveAppDrag')},${method(source, '_cancelAppDrag')}})`, context);
+    const icon = {set_size() {}, set_pivot_point() {}, set_scale() {}, set_position() {}, ease() {}, destroy() {},
+        get_transformed_position: () => [0, 0], get_transformed_size: () => [20, 20]};
+    const makeItem = name => ({name, icon, scale: 1, slot: {}, button: {fake_release() {}},
+        app: {create_icon_texture: () => icon}});
+    const files = makeItem('files'), browser = makeItem('browser'), mail = makeItem('mail');
+    const launcher = makeItem('apps');
+    const layout = [files, launcher, browser, mail];
+    const dock = {
+        _vertical: false, _entries: layout.map(item => ({key: item.name, item})),
+        _settings: {get_boolean: () => true}, _pinnedItems: () => [files, browser, mail],
+        _isReactive: () => true, _restingIconCenter: item => [layout.indexOf(item) * 50 + 10, 10],
+        _hideLabel() {}, _magnifier: {setPointer() {}, refresh() {}}, _updateVisibility() {},
+        _iconMax: 20, _themeContext: {scale_factor: 1}, _restScale: 1,
+    };
+    assert.equal(methods._startAppDrag.call(dock, browser, [10, 10]), true);
+    assert.deepEqual(Array.from(dock._appDrag.centers), [10, 110, 160]);
+    methods._moveAppDrag.call(dock, [10, 10]);
+    assert.equal(dock._appDrag.to, 0);
+    assert.equal(browser.shift, -100);
+    assert.equal(files.shift, 50);
+    assert.equal(launcher.shift, 50);
+    assert.equal(mail.shift, 0);
+    methods._cancelAppDrag.call(dock);
+    assert.ok(layout.every(item => item.shift === 0));
+    assert.equal(methods._startAppDrag.call(dock, files, [10, 10]), true);
+    assert.deepEqual(Array.from(dock._appDrag.centers), [10, 60, 110]);
+    methods._moveAppDrag.call(dock, [110, 10]);
+    assert.equal(dock._appDrag.to, 2);
+    assert.equal(launcher.shift, 100, 'Show Apps moves with the file manager');
+    methods._cancelAppDrag.call(dock);
+});
