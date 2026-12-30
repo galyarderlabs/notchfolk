@@ -1905,20 +1905,42 @@
 .notchfolk-usage-dot:hover { background-color: rgba(255, 255, 255, 0.45); }
 .notchfolk-usage-dot.shown { height: 16px; background-color: #ffffff; }
 
-/* Apps: time in each application, today or over the last seven days */
-
-/* On the page's edges, as the rows below: the heading over their icons, the periods over their times. */
-.notchfolk-apps-bar { spacing: 10px; padding: 0 0 6px 0; }
-.notchfolk-apps-heading { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.6); }
-.notchfolk-apps-total { font-size: 11px; color: rgba(255, 255, 255, 0.46); }
-.notchfolk-apps-scroll { padding: 2px 0 6px 0; -st-vfade-offset: 16px; }
-.notchfolk-apps-list { spacing: 8px; }
-.notchfolk-apps-row { spacing: 10px; }
-.notchfolk-apps-name { font-size: 13px; color: rgba(255, 255, 255, 0.92); }
-.notchfolk-apps-track { width: 250px; height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1); }
-.notchfolk-page.notchfolk-large .notchfolk-apps-track { width: 320px; }
-.notchfolk-apps-fill { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.8); }
-.notchfolk-apps-time { font-size: 12px; color: rgba(255, 255, 255, 0.6); min-width: 44px; text-align: right; }
+/* Apps: the period's total and ranked shares. */
+.notchfolk-apps-bar { spacing: 10px; padding: 0 6px 8px 6px; }
+.notchfolk-apps-heading { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.8); }
+.notchfolk-apps-card {
+  background-color: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 12px;
+}
+.notchfolk-apps-summary { padding: 10px; spacing: 4px; }
+.notchfolk-apps-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.7px; color: rgba(255, 255, 255, 0.66); }
+.notchfolk-apps-total { font-size: 25px; font-weight: 700; letter-spacing: -0.7px; color: #ffffff; }
+.notchfolk-apps-muted { font-size: 11px; color: rgba(255, 255, 255, 0.66); }
+.notchfolk-apps-total, .notchfolk-apps-muted, .notchfolk-apps-time, .notchfolk-apps-percent { font-feature-settings: "tnum"; }
+.notchfolk-apps-legend { spacing: 4px; padding-top: 2px; }
+.notchfolk-apps-ranking { padding: 3px 8px; }
+.notchfolk-apps-row { spacing: 7px; min-height: 27px; }
+.notchfolk-apps-row.divided, .notchfolk-apps-more { border-top: 1px solid rgba(255, 255, 255, 0.11); }
+.notchfolk-apps-more { transition-duration: 120ms; }
+.notchfolk-apps-more:hover, .notchfolk-apps-more:focus { background-color: rgba(255, 255, 255, 0.09); }
+.notchfolk-apps-more:active { background-color: rgba(255, 255, 255, 0.14); }
+.notchfolk-apps-more .notchfolk-apps-icon {
+  color: rgba(255, 255, 255, 0.65);
+  background-color: rgba(255, 255, 255, 0.07);
+  border-radius: 5px;
+}
+.notchfolk-apps-name { width: 132px; min-width: 0; font-size: 13px; color: rgba(255, 255, 255, 0.92); }
+.notchfolk-apps-track { height: 5px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.1); }
+.notchfolk-apps-stack { height: 8px; }
+.notchfolk-apps-fill { border-radius: 999px; }
+.notchfolk-apps-time { font-size: 12px; color: rgba(255, 255, 255, 0.91); width: 69px; text-align: right; }
+.notchfolk-apps-percent { font-size: 11px; color: rgba(255, 255, 255, 0.67); width: 32px; text-align: right; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-summary { padding: 13px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-row { min-height: 39px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-name { width: 160px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-time { width: 78px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-percent { width: 36px; }
 
 /* ── Devices ──────────────────────────────────────────── */
 
@@ -2104,10 +2126,13 @@
 .notchfolk-page.notchfolk-large .notchfolk-usage-name.small { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-usage-plan-plain { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-usage-window.small, .notchfolk-page.notchfolk-large .notchfolk-usage-percent.small { font-size: 13.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-apps-heading { font-size: 14.5px; }
-.notchfolk-page.notchfolk-large .notchfolk-apps-total { font-size: 12.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-heading { font-size: 15.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-kicker { font-size: 11px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-total { font-size: 28px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-muted { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-apps-name { font-size: 14.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-apps-time { font-size: 13.5px; }
+.notchfolk-page.notchfolk-large .notchfolk-apps-percent { font-size: 12.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-device-name { font-size: 15.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-device-status { font-size: 13.5px; }
 .notchfolk-page.notchfolk-large .notchfolk-device-none { font-size: 13.5px; }
@@ -2276,9 +2301,10 @@
 #notchfolkIsland.notchfolk-translucent .notchfolk-usage-stamp.warning { color: rgba(255, 255, 255, 0.8); }
 #notchfolkIsland.notchfolk-translucent .notchfolk-usage-reset,
 #notchfolkIsland.notchfolk-translucent .notchfolk-usage-empty { color: rgba(255, 255, 255, 0.7); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-apps-heading { color: rgba(255, 255, 255, 0.73); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-apps-total { color: rgba(255, 255, 255, 0.64); }
-#notchfolkIsland.notchfolk-translucent .notchfolk-apps-time { color: rgba(255, 255, 255, 0.73); }
+#notchfolkIsland.notchfolk-translucent .notchfolk-apps-card {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.19);
+}
 #notchfolkIsland.notchfolk-translucent .notchfolk-segment:focus { color: #ffffff; }
 
 /* Icon buttons: no fill until the pointer is on them (first: the buttons below have their own). */

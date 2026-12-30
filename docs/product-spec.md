@@ -1075,15 +1075,15 @@ When the account can't be reached the event is kept in Notchfolk and the field
 says "Saved in Notchfolk instead" a moment.
 
 **Apps** (title "App Usage"): where the time went. Off until its switch in
-Settings → Pages is on; off, nothing is timed and the page has no tab. On the
-left the title, then how long the period's apps were in front ("2h 34m
-today"); on the right a segmented **Today** / **7 days** / **30 days**
-switch. Below, one row per app, most used first: its icon (a generic one for
-an app without a desktop file), name, a longer thin bar against the most used
-app, and its time ("1h 12m", or "<1m" under a minute). On Black the bar takes
-the vivid colour of the app's icon, lifted for contrast, or white when the icon
-has no colour; on glass looks the bars are white and dim down the ranking, with
-the most-used app brightest. Empty: "No usage yet
+Settings → Pages is on; off, nothing is timed and the page has no tab. The
+title sits opposite the **Today** / **7d** / **30d** switch. The Total Time
+card shows the time for the selected period, a daily average for 7d and 30d,
+and a stacked breakdown of the top apps and Others. Beside it, the four
+most-used apps have their icon (or a generic fallback), name, share of total
+time, and duration ("1h 12m", or "<1m" under a minute). The Others row groups
+the remaining apps and opens to show them individually. On Black, app bars
+use icon colours when available. On glass, the leading app is white and the
+next three use softer colours. Empty: "No usage yet
 · Time in the app in front shows up here". Only the application in front is
 timed, whether or not there is keyboard or pointer input; it stops when focus
 moves to another application, when no window is in front, when the screen
