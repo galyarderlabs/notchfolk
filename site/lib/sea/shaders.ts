@@ -133,9 +133,9 @@ vec3 isle(vec2 p) {
     return vec3(1., .05, 0.);
   // Not a lighthouse: the notch itself, a glowing capsule floating over the word's left end, with
   // two folk eyes lit inside it. It bobs a little, as the island does.
-  vec2 t = p - vec2(-.5 * uLong + 1.55, FOOT + 1.22 + .03 * sin(uTime * .9));
-  vec2 cap = abs(t) - vec2(.34, .02);
-  float capsule = length(max(cap, 0.)) + min(max(cap.x, cap.y), 0.) - .11;
+  vec2 t = p - vec2(-.5 * uLong + 2.35, FOOT + 1.22 + .03 * sin(uTime * .9));
+  vec2 cap = abs(t) - vec2(.30, .015);
+  float capsule = length(max(cap, 0.)) + min(max(cap.x, cap.y), 0.) - .095;
   if (capsule < 0.) {
     float rim = smoothstep(-.045, -.01, capsule);
     float eyes = step(length(t - vec2(-.13, 0.)), .035) + step(length(t - vec2(.13, 0.)), .035);
@@ -175,9 +175,9 @@ vec3 isle(vec2 p) {
 // The lamp's light: two beams turning about the tower, and a flash as one passes the window.
 float lamp(vec2 p) {
   if (uWord == 0.) return 0.;
-  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - vec2(-.5 * uLong + 1.55, FOOT + 1.22);
+  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - vec2(-.5 * uLong + 2.35, FOOT + 1.22);
   float r = length(q * vec2(.55, 1.));
-  return exp(-r * 2.2) * .9 + exp(-r * 7.) * .8;
+  return exp(-r * 3.4) * .45 + exp(-r * 9.) * .5;
 }
 vec4 above(vec2 p) {
   vec2 q = vec2(p.x, p.y - uDrift);
