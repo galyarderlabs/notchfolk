@@ -288,8 +288,8 @@ export const WeatherPage = GObject.registerClass({
     }
 
     get extraHeight() {
-        // The third earthquake starts a second row in the lower panel.
-        return DASHBOARD_EXTRA_HEIGHT + (this._quakeWatcher.quakes.length > 2 ? QUAKE_ROW_HEIGHT : 0);
+        // Each additional row of earthquakes needs space in the lower panel.
+        return DASHBOARD_EXTRA_HEIGHT + Math.max(0, Math.ceil(this._quakeWatcher.quakes.length / 2) - 1) * QUAKE_ROW_HEIGHT;
     }
 
     /** The latest reading for Home's card. */
@@ -381,7 +381,7 @@ export const WeatherPage = GObject.registerClass({
 
     /** Nearby earthquakes: a severity badge, place name, and compact metadata. */
     _updateQuakes() {
-        const hadSecondRow = this._quakes.get_n_children() > 2;
+        const previousRows = Math.ceil(this._quakes.get_n_children() / 2);
         const quakes = this._quakeWatcher.quakes;
         this._quakes.destroy_all_children();
         for (const [index, quake] of quakes.entries()) {
@@ -403,10 +403,10 @@ export const WeatherPage = GObject.registerClass({
             text.add_child(metadata);
             row.add_child(text);
             this._quakeGrid.attach(row, index % 2, Math.floor(index / 2),
-                quakes.length === 1 || index === 2 ? 2 : 1, 1);
+                quakes.length % 2 === 1 && index === quakes.length - 1 ? 2 : 1, 1);
         }
         this._quakesBlock.visible = quakes.length > 0;
-        if (hadSecondRow !== (quakes.length > 2))
+        if (previousRows !== Math.ceil(quakes.length / 2))
             this.emit('extra-height-changed');
     }
 

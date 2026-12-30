@@ -3099,6 +3099,8 @@
 .notchfolk-weather-quake-badge {
   padding: 3px 7px; border-radius: 999px; font-size: 13px;
   font-weight: 700; color: #ffd18b; font-feature-settings: "tnum";
+}
+.notchfolk-weather-quake-badge.moderate {
   background-color: rgba(255, 194, 110, 0.15);
 }
 .notchfolk-weather-quake-badge.minor {
