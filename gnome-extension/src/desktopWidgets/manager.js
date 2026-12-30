@@ -10,6 +10,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
+import {VERTICAL} from '../compat.js';
 import {GlassBackdrop} from '../glass.js';
 import {lookOf} from '../theme.js';
 import {buildCard, TYPES} from './cards.js';
@@ -286,9 +287,10 @@ export class DesktopWidgets {
         entry.clutter_text.set_max_length(4096);
         const scroller = new St.ScrollView({style_class: 'notchfolk-note-scroll',
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC});
-        const field = new St.BoxLayout();
+        const field = new St.BoxLayout({...VERTICAL});
         field.add_child(entry);
-        entry.x_expand = true;
+        entry.clutter_text.connect('key-focus-in', () => scroller.add_style_pseudo_class('focus'));
+        entry.clutter_text.connect('key-focus-out', () => scroller.remove_style_pseudo_class('focus'));
         scroller.set_child(field);
         dialog.contentLayout.add_child(scroller);
         const message = new St.Label({visible: false});
