@@ -6,6 +6,13 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
+## [1.14.1] - 2026-12-30
+
+### Fixed
+
+- Desktop Photos widgets keep their picture across Overview, stay clear of
+  the dock, and lose the square shadow behind rounded photos.
+
 ## [1.14.0] - 2026-12-30
 
 ### Changed
