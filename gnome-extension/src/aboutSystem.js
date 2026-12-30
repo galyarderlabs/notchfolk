@@ -6,6 +6,7 @@ import Cogl from 'gi://Cogl';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -45,8 +46,11 @@ function hardwareIdentity(host, firmware) {
         firmware.model || firmware.treeModel || firmware.family;
     const name = computerName(host.StaticHostname, firmware.configuredHostname,
         firmware.hostname, host.PrettyHostname);
-    const title = model && vendor && !model.toLowerCase().startsWith(vendor.toLowerCase())
-        ? `${vendor} ${model}` : model || name || vendor || 'Computer';
+    const modelIsCode = /^[a-z0-9][a-z0-9._/-]{4,23}$/i.test(model) && /[0-9]/.test(model);
+    const genericModel = /^(?:virtual machine|standard pc|desktop|laptop|computer|pc)$/i.test(model);
+    const modelTitle = model && vendor && !model.toLowerCase().startsWith(vendor.toLowerCase())
+        ? `${vendor} ${model}` : model;
+    const title = (name && (modelIsCode || genericModel) ? name : modelTitle) || name || vendor || 'Computer';
 
     const chassis = host.Chassis;
     const portable = ['laptop', 'convertible', 'detachable'].includes(chassis) ||
@@ -76,6 +80,56 @@ function readFirmware() {
             line.trim() && !line.trim().startsWith('#')),
         hostname: GLib.get_host_name(),
     };
+}
+
+function pciGraphics(request, update) {
+    const lspci = GLib.find_program_in_path('lspci');
+    if (!lspci)
+        return;
+    let process;
+    try {
+        process = Gio.Subprocess.new([lspci, '-mm'], Gio.SubprocessFlags.STDOUT_PIPE |
+            Gio.SubprocessFlags.STDERR_SILENCE);
+    } catch {
+        return;
+    }
+    process.communicate_utf8_async(null, request, (source, result) => {
+        try {
+            const [, output] = source.communicate_utf8_finish(result);
+            if (!source.get_successful() || request.is_cancelled())
+                return;
+            const names = output.trim().split('\n').flatMap(line => {
+                const [, fields] = GLib.shell_parse_argv(line);
+                const [, deviceClass, vendor, device] = fields;
+                return /^(?:vga compatible|3d|display) controller$/i.test(deviceClass) && device
+                    ? [device.startsWith(vendor) ? device : `${vendor} ${device}`] : [];
+            });
+            update([...new Set(names)].join(', '));
+        } catch {
+            // PCI information is optional on systems without readable hardware data.
+        }
+    });
+}
+
+function readGraphics(bus, request, update) {
+    bus.call('net.hadess.SwitcherooControl', '/net/hadess/SwitcherooControl',
+        'org.freedesktop.DBus.Properties', 'Get',
+        new GLib.Variant('(ss)', ['net.hadess.SwitcherooControl', 'GPUs']),
+        null, Gio.DBusCallFlags.NONE, 1500, request, (connection, reply) => {
+            if (request.is_cancelled())
+                return;
+            let names = [];
+            try {
+                const [devices] = connection.call_finish(reply).deep_unpack();
+                names = devices.deep_unpack().map(device => hardwareText(device.Name?.deep_unpack())).filter(Boolean);
+            } catch {
+                // Some systems do not install switcheroo-control.
+            }
+            if (names.length)
+                update([...new Set(names)].join(', '));
+            else
+                pciGraphics(request, update);
+        });
 }
 
 export function createAboutSystemDialog(version, extensionDir) {
@@ -163,9 +217,11 @@ export function createAboutSystemDialog(version, extensionDir) {
     content.add_child(device);
     const title = new St.Label({style_class: 'notchfolk-about-title'});
     title.clutter_text.set_line_wrap(true);
+    title.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);
     content.add_child(title);
     const subtitle = new St.Label({style_class: 'notchfolk-about-subtitle'});
     subtitle.clutter_text.set_line_wrap(true);
+    subtitle.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);
     content.add_child(subtitle);
     const firmware = readFirmware();
     const updateIdentity = host => {
@@ -176,6 +232,47 @@ export function createAboutSystemDialog(version, extensionDir) {
         showDevice(portable);
     };
     updateIdentity({});
+    const cpuInfo = readSystemFile('/proc/cpuinfo');
+    const processor = /^(?:model name|Hardware)\s*:\s*(.+)$/m.exec(cpuInfo)?.[1];
+    const memoryKiB = Number(/^MemTotal:\s*(\d+)/m.exec(readSystemFile('/proc/meminfo'))?.[1]);
+    const os = GLib.get_os_info('PRETTY_NAME') || GLib.get_os_info('NAME');
+    const formatSize = bytes => GLib.format_size_full(bytes, GLib.FormatSizeFlags.IEC_UNITS);
+    const rows = [
+        ['OS', os],
+        ['Processor', processor],
+        ['Memory', memoryKiB > 0 ? formatSize(memoryKiB * 1024) : null],
+        ['Graphics', null],
+        ['System Storage', null],
+        ['Desktop', `GNOME ${PACKAGE_VERSION}`],
+        ['Windowing', {wayland: 'Wayland', x11: 'X11'}[GLib.getenv('XDG_SESSION_TYPE')]],
+        ['Kernel', readSystemFile('/proc/sys/kernel/osrelease')],
+        ['NotchFolk', version],
+    ];
+    const details = new Map();
+    const scroll = new St.ScrollView({style_class: 'notchfolk-about-scroll',
+        hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC,
+        overlay_scrollbars: true, can_focus: true, accessible_name: 'System details'});
+    const specs = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-about-specs'});
+    scroll.set_child(specs);
+    content.add_child(scroll);
+    const setDetail = (name, value) => {
+        const detail = details.get(name);
+        detail.text = value ? String(value) : '';
+        detail.get_parent().visible = Boolean(value);
+    };
+    for (const [name, value] of rows) {
+        const row = new St.BoxLayout({style_class: 'notchfolk-about-row'});
+        const label = new St.Label({text: name, style_class: 'notchfolk-about-key'});
+        const detail = new St.Label({x_expand: true});
+        detail.clutter_text.set_line_wrap(true);
+        detail.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);
+        row.add_child(label);
+        row.add_child(detail);
+        specs.add_child(row);
+        details.set(name, detail);
+        setDetail(name, value);
+    }
+
     const request = new Gio.Cancellable();
     dialog.connect('destroy', () => request.cancel());
     Gio.bus_get(Gio.BusType.SYSTEM, request, (_source, result) => {
@@ -183,8 +280,11 @@ export function createAboutSystemDialog(version, extensionDir) {
         try {
             bus = Gio.bus_get_finish(result);
         } catch {
+            if (!request.is_cancelled())
+                pciGraphics(request, value => setDetail('Graphics', value));
             return;
         }
+        readGraphics(bus, request, value => setDetail('Graphics', value));
         bus.call('org.freedesktop.hostname1', '/org/freedesktop/hostname1',
             'org.freedesktop.DBus.Properties', 'GetAll', new GLib.Variant('(s)', ['org.freedesktop.hostname1']),
             null, Gio.DBusCallFlags.NONE, 1500, request, (connection, reply) => {
@@ -199,33 +299,30 @@ export function createAboutSystemDialog(version, extensionDir) {
             });
     });
 
-    const processor = /^model name\s*:\s*(.+)$/m.exec(readSystemFile('/proc/cpuinfo'))?.[1];
-    const memoryKiB = Number(/^MemTotal:\s*(\d+)/m.exec(readSystemFile('/proc/meminfo'))?.[1]);
-    const os = GLib.get_os_info('PRETTY_NAME') || GLib.get_os_info('NAME');
-    const rows = [
-        ['OS', os],
-        ['Processor', processor],
-        ['Memory', memoryKiB > 0 ? GLib.format_size_full(memoryKiB * 1024, GLib.FormatSizeFlags.IEC_UNITS) : null],
-        ['Desktop', `GNOME ${PACKAGE_VERSION}`],
-        ['NotchFolk', version],
-    ];
-    const specs = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-about-specs'});
-    content.add_child(specs);
-    for (const [name, value] of rows) {
-        if (!value)
-            continue;
-        const row = new St.BoxLayout({style_class: 'notchfolk-about-row'});
-        const label = new St.Label({text: name, style_class: 'notchfolk-about-key'});
-        const detail = new St.Label({text: String(value), x_expand: true});
-        detail.clutter_text.set_line_wrap(true);
-        row.add_child(label);
-        row.add_child(detail);
-        specs.add_child(row);
-    }
+    const root = Gio.File.new_for_path('/');
+    root.query_filesystem_info_async('filesystem::size', GLib.PRIORITY_DEFAULT, request, (file, reply) => {
+        try {
+            const bytes = file.query_filesystem_info_finish(reply).get_attribute_uint64('filesystem::size');
+            if (bytes > 0 && !request.is_cancelled())
+                setDetail('System Storage', formatSize(bytes));
+        } catch {
+            // Some filesystems do not report a capacity.
+        }
+    });
 
+    const actions = new St.BoxLayout({...center, style_class: 'notchfolk-about-actions'});
+    content.add_child(actions);
+    const copy = new St.Button({label: 'Copy Details', can_focus: true, style_class: 'notchfolk-about-more'});
+    copy.connect('clicked', () => {
+        const report = [...details].filter(([, detail]) => detail.text)
+            .map(([name, detail]) => `${name}: ${detail.text}`).join('\n');
+        St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, report);
+        copy.label = 'Details Copied';
+    });
+    actions.add_child(copy);
     const settings = GLib.find_program_in_path('gnome-control-center');
     if (settings) {
-        const more = new St.Button({...center, label: 'More Info…', can_focus: true,
+        const more = new St.Button({label: 'System Settings…', can_focus: true,
             style_class: 'notchfolk-about-more'});
         more.connect('clicked', () => {
             dialog.close();
@@ -235,7 +332,7 @@ export function createAboutSystemDialog(version, extensionDir) {
                 Main.notifyError('About This System', 'Could not open System Settings.');
             }
         });
-        content.add_child(more);
+        actions.add_child(more);
     }
     content.add_child(new St.Label({text: '© 2026 Galyarder Labs', style_class: 'notchfolk-about-copyright'}));
     return dialog;
