@@ -739,7 +739,11 @@ export class BarItems extends Signals.EventEmitter {
         this._items = {};
         this._dots = this._moreLabel = null;
         // Shown again as their own extensions have them.
-        for (const item of [...this._tucked, ...(this._leftTucked ?? [])]) {
+        for (const item of this._tucked) {
+            if (item.get_parent())
+                item.visible = item.get_first_child()?.visible ?? true;
+        }
+        for (const item of this._leftTucked ?? []) {
             if (item.get_parent())
                 item.visible = true;
         }
