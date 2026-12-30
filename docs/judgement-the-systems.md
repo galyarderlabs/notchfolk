@@ -14,13 +14,10 @@ yang masih tersedia. Kartu Notes sudah memakai kolom multiline bersudut 12 px.
 Pada GNOME 51.2, 11 varian kartu diperiksa memakai data simulasi. PR #235
 telah digabung ke `main` pada commit `54bb6d52`.
 
-Galeri sekarang dibuka di tengah dan kode untuk menyeret judul sudah ada.
-Pada 1440 × 900 galeri tidak menutupi Dock bawah. Tes pointer virtual belum
-berhasil menggerakkan galeri, sehingga interaksi seret masih perlu diverifikasi.
-Grid tepi kanan lulus tes geometri dan penyimpanan melalui jalur drop editor,
-tetapi drag dengan mouse belum diverifikasi.
-Pemilih foto lulus pengujian respons portal simulasi, sedangkan dialog visual
-belum teruji di VM karena Nautilus tidak tersedia.
+Galeri dibuka di tengah dan dapat digeser lewat judul. Pointer virtual berhasil
+menyeret Calendar ke tepi kanan, menyimpan, dan membuka ulang posisi tersebut.
+Pemilih foto GTK diuji dengan dua kartu dan dua gambar berbeda. Pembatalan
+penggantian serta pemulihan setelah memulai ulang Shell juga berhasil.
 
 ### Hasil pengujian widget setelah merge
 
@@ -31,27 +28,35 @@ merge, belum menguji instalasi paket rilis baru secara menyeluruh.
 
 | Pengujian | Hasil |
 | --- | --- |
-| Galeri dan Dock bawah, kiri, kanan | Lulus pada enam kombinasi posisi dan intellihide aktif atau mati. Kotak galeri dan Dock tidak beririsan pada ukuran layar ini. |
+| Galeri dan Dock bawah, kiri, kanan | Lulus pada 1280 × 720, 1440 × 900 dan 1920 × 1080. Pada tiap ukuran, enam kombinasi posisi dan intellihide aktif atau mati tidak menghasilkan irisan galeri dan Dock. |
 | Tepi kanan dan penyimpanan | Lulus pada enam kombinasi Dock dengan satu kartu Calendar. Jalur perhitungan drop dan Done dipanggil dari sesi Shell. Simulasi ini tidak melakukan drag mouse. |
 | Notes | Lulus untuk teks empat baris, Save, Cancel, sudut 12 px dan indikator fokus saat mengetik. Panjang maksimum, keyboard, dan tema lain masih perlu diuji. |
 | Grid dan Photos | 11 tes Node lulus, termasuk migrasi layout, posisi tepi kanan, sumber foto berbeda dan folder dengan foto rusak. |
-| Drag dan file chooser asli | Belum terverifikasi. Pointer virtual sebelumnya tidak menggerakkan galeri. Nautilus belum tersedia di container dan percobaan instalasinya tidak selesai. |
-| Multimonitor dan ukuran layar lain | Belum diuji dalam putaran ini. |
+| Drag pointer | Lulus di 1440 × 900 dengan Dock bawah. Galeri berpindah 70 px ke kanan dan bawah. Calendar diseret ke tepi kanan, disimpan, dan posisinya tetap setelah editor dibuka ulang. |
+| Pemilih foto asli | Lulus dengan portal GTK di sesi Wayland. Dua file dipilih untuk dua kartu, klik kanan lalu Escape mempertahankan foto, dan kedua foto tampil lagi setelah Shell dimulai ulang. Backend dipilih khusus untuk tes karena Nautilus tidak tersedia. |
+| Kartu dan Dock | Gagal di 1366 × 768 saat intellihide aktif. Kartu bertumpuk dengan Dock pada posisi bawah, kiri dan kanan. Enam posisi diuji dengan memilih sel yang berdekatan dengan Dock melalui jalur editor. |
+| Multimonitor dan skala campuran | Belum diuji. |
+
+Pada tes kartu dan Dock 1366 × 768, Dock bawah memakai area
+`[580, 691, 206, 77]` dan Calendar `[603, 584, 160, 160]`. Keduanya
+beririsan 160 × 53 px. Dock kiri dan kanan masing-masing beririsan dengan
+kartu seluas 6.039 px². Pada ketiga posisi itu, overlap yang sama tidak
+muncul ketika intellihide dimatikan dan Dock mencadangkan area kerja.
 
 ### Rencana berdasarkan hasil pengujian
 
-1. **Uji drag memakai pointer di sesi GNOME interaktif.** Reproduksi pergeseran
-   galeri dan drag kartu sampai tepi kanan. Periksa juga Done, Cancel, shortcut,
-   dan buka ulang. Jika seret judul tidak bekerja, perbaiki penerimaan event
-   serta batas posisi sebelum menambah resize atau menyimpan posisi galeri.
-2. **Uji pemilih foto dengan Nautilus dan portal yang aktif.** Pilih dua gambar
-   berbeda untuk dua kartu, ganti salah satunya dengan klik kanan, batalkan
-   pemilihan, lalu mulai ulang sesi. Periksa juga foto yang dipindah atau
-   dihapus. Perbaiki penanganan error berdasarkan hasil uji tersebut.
-3. **Ulangi matriks geometri.** Cakup 1280 × 720 dan 1920 × 1080, monitor
-   ganda dan skala berbeda, termasuk Dock nonaktif. Uji overlap kartu widget
-   dengan Dock yang muncul saat intellihide. Pengecekan 1440 × 900 di atas
-   hanya membandingkan galeri dengan Dock.
+1. **Perbaiki irisan kartu dan Dock saat intellihide.** Gunakan posisi Dock
+   yang tersedia pada monitor terkait untuk menentukan sel yang aman ketika
+   Dock tampil. Jangan mengurangi area dua kali jika GNOME sudah mencadangkan
+   ruang. Pertahankan layout tersimpan saat ruang berubah dan pulihkan posisi
+   ketika Dock dimatikan atau dipindah. Uji reflow dan sel yang penuh.
+2. **Perluas pengujian interaksi.** Ulangi drag galeri dan kartu dengan Dock
+   kiri dan kanan, uji Cancel, shortcut, monitor ganda dan skala campuran.
+   Uji galeri saat Dock dimatikan dan setelah monitor dilepas. Ukuran galeri
+   dan posisi yang disimpan masih perlu dirancang.
+3. **Lengkapi uji Photos.** Ulangi dengan backend GNOME/Nautilus pada instalasi
+   biasa. Uji foto yang dipindah atau dihapus, folder lama dan pergantian sumber
+   saat dialog masih terbuka. Pertahankan cakupan dua kartu dan Cancel.
 4. **Rapikan Settings widget.** Sediakan tombol pembuka editor yang terpisah
    dari shortcut, kelompok tampilan, serta tindakan Restore Default Layout
    dan Clear Layout. Pertahankan pilihan dan layout pengguna saat migrasi.
