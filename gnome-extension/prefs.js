@@ -49,6 +49,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         window.set_default_size(560, 680);
         window.add(this._islandPage(settings, window));
         window.add(this._barPage(settings, window));
+        window.add(this._widgetsPage(settings, window));
         window.add(this._pagesPage(settings, window));
         window.add(this._alertsPage(settings));
         window.add(this._worldPage(settings, window));
@@ -1712,17 +1713,68 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         sync();
         page.add(dock);
         const widgets = new Adw.PreferencesGroup({title: 'Desktop Widgets'});
-        widgets.add(switchRow(settings, 'desktop-widgets', 'Show Desktop Widgets',
-            'Show the saved layout or the starter widgets'));
-        const material = choiceRow(settings, 'desktop-widgets-material', 'Material',
-            'Blur the desktop wallpaper or use each widget’s own colors', [['crystal', 'Crystal'], ['color', 'Color']]);
-        settings.bind('desktop-widgets-monochrome', material, 'sensitive',
-            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        widgets.add(material);
-        widgets.add(switchRow(settings, 'desktop-widgets-monochrome', 'Monochrome',
-            'Use the same surface color for every card'));
-        widgets.add(shortcutRow(settings, 'shortcut-desktop-widgets', 'Edit Desktop Widgets',
-            'Open the widget gallery and layout editor'));
+        const widgetSettings = new Adw.ActionRow({title: 'Desktop Widgets',
+            subtitle: 'Edit the layout, appearance, and shortcut', activatable: true});
+        widgetSettings.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
+        widgetSettings.connect('activated', () => window.set_visible_page_name('desktop-widgets'));
+        widgets.add(widgetSettings);
+        page.add(widgets);
+        const overview = new Adw.PreferencesGroup({title: 'Overview'});
+        overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
+            'Behind Activities, your wallpaper blurred in place of the plain grey. Drawn once, not every frame; left to Blur My Shell while that is on'));
+        page.add(overview);
+        return page;
+    }
+
+    _widgetsPage(settings, window) {
+        const page = new Adw.PreferencesPage({title: 'Desktop Widgets', name: 'desktop-widgets',
+            icon_name: 'view-grid-symbolic'});
+        const main = new Adw.PreferencesGroup();
+        main.add(switchRow(settings, 'desktop-widgets', 'Show Desktop Widgets',
+            'Turning widgets off keeps your layout'));
+        const edit = new Adw.ActionRow({title: 'Edit Layout',
+            subtitle: 'Open the widget gallery on the desktop'});
+        const open = new Gtk.Button({label: 'Edit Layout…', valign: Gtk.Align.CENTER});
+        settings.bind('desktop-widgets', open, 'sensitive', Gio.SettingsBindFlags.GET);
+        open.connect('clicked', () => {
+            const key = 'desktop-widgets-editor-request';
+            if (settings.set_uint(key, (settings.get_uint(key) + 1) >>> 0))
+                window.minimize();
+        });
+        edit.add_suffix(open);
+        main.add(edit);
+        page.add(main);
+
+        const appearance = new Adw.PreferencesGroup({title: 'Appearance'});
+        const materialKey = 'desktop-widgets-material';
+        const monoKey = 'desktop-widgets-monochrome';
+        const surfaces = ['crystal', 'color', 'monochrome'];
+        const surface = new Adw.ComboRow({title: 'Widget Style',
+            subtitle: 'Use blurred wallpaper, individual card colors, or one shared color',
+            model: Gtk.StringList.new(['Crystal', 'Color', 'Monochrome'])});
+        const currentSurface = () => settings.get_boolean(monoKey) ? 2 :
+            surfaces.indexOf(settings.get_string(materialKey));
+        let syncing = false;
+        const syncSurface = () => {
+            syncing = true;
+            surface.selected = Math.max(0, currentSurface());
+            syncing = false;
+        };
+        syncSurface();
+        const surfaceIds = [materialKey, monoKey].map(key => settings.connect(`changed::${key}`, syncSurface));
+        surface.connect('destroy', () => surfaceIds.forEach(id => settings.disconnect(id)));
+        surface.connect('notify::selected', () => {
+            const value = surfaces[surface.selected];
+            if (syncing || !value || currentSurface() === surface.selected)
+                return;
+            if (value !== 'monochrome')
+                settings.set_string(materialKey, value);
+            settings.set_boolean(monoKey, value === 'monochrome');
+        });
+        appearance.add(surface);
+        page.add(appearance);
+
+        const content = new Adw.PreferencesGroup({title: 'Content'});
         const photos = new Adw.ActionRow({title: 'Photos source for existing layouts'});
         const photo = new Gtk.Button({label: 'Photo…', valign: Gtk.Align.CENTER});
         const folder = new Gtk.Button({label: 'Folder…', valign: Gtk.Align.CENTER});
@@ -1759,31 +1811,44 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         clearPhotos.connect('clicked', () => settings.reset(PHOTO_SOURCE));
         for (const control of [photo, folder, clearPhotos])
             photos.add_suffix(control);
-        widgets.add(photos);
-        const resetWidgets = new Adw.ActionRow({title: 'Reset widget layout',
-            subtitle: 'Remove all saved widget positions'});
-        const resetLayout = new Gtk.Button({label: 'Reset…', valign: Gtk.Align.CENTER});
-        resetLayout.connect('clicked', () => {
-            const dialog = new Adw.MessageDialog({transient_for: window, modal: true,
-                heading: 'Reset Desktop Widgets?', body: 'All saved widgets will be removed.'});
-            dialog.add_response('cancel', 'Cancel');
-            dialog.add_response('reset', 'Reset');
-            dialog.set_default_response('cancel');
-            dialog.set_close_response('cancel');
-            dialog.set_response_appearance('reset', Adw.ResponseAppearance.DESTRUCTIVE);
-            dialog.connect('response', (_dialog, response) => {
-                if (response === 'reset')
-                    settings.set_string('desktop-widgets-layout', '{"version":1,"cards":[]}');
+        content.add(photos);
+        page.add(content);
+
+        const shortcuts = new Adw.PreferencesGroup({title: 'Shortcut'});
+        shortcuts.add(shortcutRow(settings, 'shortcut-desktop-widgets', 'Open Widget Editor',
+            'Open the widget gallery and layout editor'));
+        page.add(shortcuts);
+
+        const layout = new Adw.PreferencesGroup({title: 'Layout'});
+        const layoutKey = 'desktop-widgets-layout';
+        for (const {title, subtitle, confirm, apply} of [
+            {title: 'Restore Default Layout', subtitle: 'Replace the layout with the five starter cards',
+                confirm: 'Your current cards and positions will be replaced. Your note and photo files will be kept.',
+                apply: () => settings.reset(layoutKey)},
+            {title: 'Clear Layout', subtitle: 'Remove all cards from the desktop',
+                confirm: 'All cards will be removed. Your note and photo files will be kept.',
+                apply: () => settings.set_string(layoutKey, '{"version":1,"cards":[]}')},
+        ]) {
+            const row = new Adw.ActionRow({title, subtitle});
+            const action = new Gtk.Button({label: `${title}…`, valign: Gtk.Align.CENTER});
+            action.connect('clicked', () => {
+                const dialog = new Adw.MessageDialog({transient_for: window, modal: true,
+                    heading: `${title}?`, body: confirm});
+                dialog.add_response('cancel', 'Cancel');
+                dialog.add_response('apply', title);
+                dialog.set_default_response('cancel');
+                dialog.set_close_response('cancel');
+                dialog.set_response_appearance('apply', Adw.ResponseAppearance.DESTRUCTIVE);
+                dialog.connect('response', (_dialog, response) => {
+                    if (response === 'apply')
+                        apply();
+                });
+                dialog.present();
             });
-            dialog.present();
-        });
-        resetWidgets.add_suffix(resetLayout);
-        widgets.add(resetWidgets);
-        page.add(widgets);
-        const overview = new Adw.PreferencesGroup({title: 'Overview'});
-        overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
-            'Behind Activities, your wallpaper blurred in place of the plain grey. Drawn once, not every frame; left to Blur My Shell while that is on'));
-        page.add(overview);
+            row.add_suffix(action);
+            layout.add(row);
+        }
+        page.add(layout);
         return page;
     }
 

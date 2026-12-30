@@ -5,6 +5,7 @@
 export const PREFS_PAGES = [
     {name: 'island', title: 'Island'},
     {name: 'bar-dock', title: 'Bar & Dock'},
+    {name: 'desktop-widgets', title: 'Desktop Widgets'},
     {name: 'pages', title: 'Pages'},
     {name: 'alerts', title: 'Alerts'},
     {name: 'world-daily-life', title: 'World & Daily Life'},

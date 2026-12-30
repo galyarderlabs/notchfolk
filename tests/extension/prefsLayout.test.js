@@ -29,6 +29,8 @@ const INTERNAL_KEYS = new Map([
     ['dock-hidden-docks', 'other dock UUIDs the user approved hiding, written only after confirmation'],
     ['desktop-imported-handoff', 'one-time request written by Switch to imported desktop'],
     ['desktop-widgets-layout', 'layout saved from the Shell editor'],
+    ['desktop-widgets-gallery-geometry', 'saved gallery geometry per display'],
+    ['desktop-widgets-editor-request', 'request sent by the Edit Layout button'],
     ['desktop-widget-note', 'text saved from the desktop note editor'],
     ['desktop-widget-photo-source', 'chosen using the Photos source row'],
     ['desktop-glide-dock', 'legacy dock switch migrated to the main dock setting at startup'],
@@ -42,6 +44,7 @@ const GENERATED_ROW_KEYS = new Set([
 ]);
 
 const CUSTOM_ROW_KEYS = new Set([
+    'desktop-widgets-material', 'desktop-widgets-monochrome',
     'top-bar-style', 'follow-blur-my-shell', 'terminal-font', 'terminal-external-app', 'glass-tint', 'top-bar-opacity', 'hover-delay',
     'island-motion-ms',
     'hello-greeting', 'hello-preview', 'weather-location', 'weather-temperature-unit', 'home-cards', 'hidden-pages',
@@ -56,10 +59,11 @@ const CUSTOM_ROW_KEYS = new Set([
     'prayer-city', 'prayer-country', 'dock-tint', 'dock-color', 'dock-opacity', 'top-bar-logo-path',
 ]);
 
-test('Settings has the nine reviewed top-level pages in order', () => {
+test('Settings has the reviewed top-level pages in order', () => {
     assert.deepEqual(PREFS_PAGES.map(({name, title}) => [name, title]), [
         ['island', 'Island'],
         ['bar-dock', 'Bar & Dock'],
+        ['desktop-widgets', 'Desktop Widgets'],
         ['pages', 'Pages'],
         ['alerts', 'Alerts'],
         ['world-daily-life', 'World & Daily Life'],
@@ -69,7 +73,7 @@ test('Settings has the nine reviewed top-level pages in order', () => {
         ['about', 'About'],
     ]);
     const added = [...prefs.matchAll(/window\.add\(this\.(_\w+)\(/g)].map(match => match[1]);
-    assert.deepEqual(added, ['_islandPage', '_barPage', '_pagesPage', '_alertsPage', '_worldPage', '_voicePage',
+    assert.deepEqual(added, ['_islandPage', '_barPage', '_widgetsPage', '_pagesPage', '_alertsPage', '_worldPage', '_voicePage',
         '_usagePage', '_integrationsPage', '_aboutPage']);
     for (const {name, title} of PREFS_PAGES) {
         assert.ok(prefs.includes(`title: '${title}'`), `${title} is missing`);

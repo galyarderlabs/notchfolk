@@ -8,7 +8,7 @@ import St from 'gi://St';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {VERTICAL, grabsKeyboard} from '../compat.js';
+import {VERTICAL, grabsKeyboard, iconSize} from '../compat.js';
 import {TYPES} from './cards.js';
 import {bounds, dropPosition, firstFree, fits, placeCards} from './layout.js';
 
@@ -18,6 +18,7 @@ const MOVES = new Map([
 ]);
 const SIZE_NAMES = {small: 'Small', medium: 'Medium', large: 'Large'};
 const FEATURED = {calendar: 'small', weather: 'medium', calories: 'medium', usage: 'medium'};
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const fixed = props => new St.Widget({layout_manager: new Clutter.FixedLayout(), ...props});
 
 function button(box, title, action, style_class = 'notchfolk-gallery-button') {
@@ -36,11 +37,13 @@ function disableInput(widget) {
 }
 
 export class WidgetEditor {
-    constructor({cards, monitors, monitorIndex, buildCard, commit, closed}) {
+    constructor({cards, monitors, monitorIndex, buildCard, loadGeometry, saveGeometry, commit, closed}) {
         this.cards = cards.slice();
         this._monitors = monitors;
         this._monitor = monitors.find(monitor => monitor.index === monitorIndex) ?? monitors[0];
         this._buildCard = buildCard;
+        this._loadGeometry = loadGeometry;
+        this._saveGeometry = saveGeometry;
         this._selected = null;
         this._type = null;
         this._planes = new Map();
@@ -63,29 +66,28 @@ export class WidgetEditor {
         const title = new St.Label({text: 'Desktop Widgets', x_expand: true, reactive: true,
             style_class: 'notchfolk-gallery-title'});
         header.add_child(title);
-        title.connect('button-press-event', (_actor, event) => {
-            if (event.get_button() !== 1)
-                return Clutter.EVENT_PROPAGATE;
-            this._galleryDrag = event.get_coords();
-            return Clutter.EVENT_STOP;
-        });
+        title.connect('button-press-event', (_actor, event) => this._beginGalleryDrag(event, false));
         this._root.connect('captured-event', (_actor, event) => {
-            if (!this._galleryDrag)
+            const drag = this._galleryDrag;
+            if (!drag)
                 return Clutter.EVENT_PROPAGATE;
-            if (event.type() === Clutter.EventType.BUTTON_RELEASE) {
+            if (event.type() === Clutter.EventType.BUTTON_RELEASE && event.get_button() === 1) {
                 this._galleryDrag = null;
+                if (drag.changed)
+                    this._rememberGallery();
                 return Clutter.EVENT_STOP;
             }
             if (event.type() !== Clutter.EventType.MOTION)
                 return Clutter.EVENT_PROPAGATE;
-            const area = this._monitor.area;
-            const [x, y] = this._gallery.get_position();
             const [pointerX, pointerY] = event.get_coords();
-            const [oldX, oldY] = this._galleryDrag;
-            this._galleryDrag = [pointerX, pointerY];
-            this._gallery.set_position(
-                Math.max(area.x, Math.min(area.x + area.width - this._gallery.width, x + pointerX - oldX)),
-                Math.max(area.y, Math.min(area.y + area.height - this._gallery.height, y + pointerY - oldY)));
+            const dx = pointerX - drag.pointerX;
+            const dy = pointerY - drag.pointerY;
+            const {x, y, width, height} = drag.rect;
+            this._applyGallery(drag.resize
+                ? {x, y, width: width + dx, height: height + dy}
+                : {x: x + dx, y: y + dy, width, height}, drag.resize);
+            const rect = this._galleryRect;
+            drag.changed = x !== rect.x || y !== rect.y || width !== rect.width || height !== rect.height;
             return Clutter.EVENT_STOP;
         });
         if (monitors.length > 1) {
@@ -157,6 +159,21 @@ export class WidgetEditor {
             else
                 this._status.text = 'The saved layout changed. Close and reopen the editor to try again.';
         }, 'notchfolk-gallery-button notchfolk-gallery-done');
+        const resize = new St.Button({child: new St.Icon({icon_name: 'view-restore-symbolic', icon_size: iconSize(14)}),
+            accessible_name: 'Resize gallery with arrow keys',
+            style_class: 'notchfolk-gallery-button', can_focus: true});
+        footer.add_child(resize);
+        resize.connect('button-press-event', (_actor, event) => this._beginGalleryDrag(event, true));
+        resize.connect('key-press-event', (_actor, event) => {
+            const direction = MOVES.get(event.get_key_symbol());
+            if (!direction)
+                return Clutter.EVENT_PROPAGATE;
+            const {x, y, width, height} = this._galleryRect;
+            this._applyGallery({x, y, width: width + direction[0] * 24 * this._scale,
+                height: height + direction[1] * 24 * this._scale}, true);
+            this._rememberGallery();
+            return Clutter.EVENT_STOP;
+        });
         this._root.connect('key-press-event', (_actor, event) => {
             const symbol = event.get_key_symbol();
             if (symbol === Clutter.KEY_Escape) {
@@ -205,15 +222,84 @@ export class WidgetEditor {
         (visible ? this._search : this._showGallery).grab_key_focus();
     }
 
+    _beginGalleryDrag(event, resize) {
+        if (event.get_button() !== 1)
+            return Clutter.EVENT_PROPAGATE;
+        const [pointerX, pointerY] = event.get_coords();
+        this._galleryDrag = {pointerX, pointerY, resize, rect: this._galleryRect, changed: false};
+        return Clutter.EVENT_STOP;
+    }
+
+    _galleryArea() {
+        const {area, grid} = this._monitor;
+        const dock = grid.obstacle;
+        if (!dock)
+            return area;
+        const left = Math.max(0, dock.x);
+        const top = Math.max(0, dock.y);
+        const right = Math.min(area.width, dock.x + dock.width);
+        const bottom = Math.min(area.height, dock.y + dock.height);
+        if (left >= right || top >= bottom)
+            return area;
+        // Use the largest uninterrupted rectangle alongside the Dock.
+        const areas = [
+            {x: 0, y: 0, width: left, height: area.height},
+            {x: right, y: 0, width: area.width - right, height: area.height},
+            {x: 0, y: 0, width: area.width, height: top},
+            {x: 0, y: bottom, width: area.width, height: area.height - bottom},
+        ];
+        areas.sort((a, b) => b.width * b.height - a.width * a.height);
+        const safe = areas[0];
+        return safe.width && safe.height ? {...safe, x: area.x + safe.x, y: area.y + safe.y} : area;
+    }
+
     _positionGallery() {
-        const {width, height, x, y} = this._monitor.area;
+        const area = this._galleryArea();
         const scale = this._scale;
-        const trayWidth = Math.max(1, Math.min(width - 32 * scale, 876 * scale));
-        const trayHeight = Math.min(height, Math.min(320 * scale, Math.max(208 * scale, height * 0.55)));
-        this._gallery.set_position(x + (width - trayWidth) / 2, y + (height - trayHeight) / 2);
-        this._gallery.set_size(trayWidth, trayHeight);
-        this._showGallery.set_position(x + 16 * scale, y + height - 46 * scale);
-        this._sampleScale = Math.max(0.20, Math.min(0.52, (trayHeight / scale - 122) / 336)) * scale;
+        const saved = this._loadGeometry(this._monitor.id);
+        const origin = this._monitor.area;
+        const width = Math.max(1, Math.min(area.width - 32 * scale, 876 * scale));
+        const height = Math.min(320 * scale, area.height);
+        this._applyGallery(saved ? {
+            x: origin.x + saved[0] * scale, y: origin.y + saved[1] * scale,
+            width: saved[2] * scale, height: saved[3] * scale,
+        } : {
+            x: area.x + (area.width - width) / 2, y: area.y + (area.height - height) / 2, width, height,
+        });
+        this._showGallery.set_position(area.x + 16 * scale, area.y + area.height - 46 * scale);
+    }
+
+    _applyGallery(rect, resize = false) {
+        const area = this._galleryArea();
+        const minWidth = Math.min(area.width, 680 * this._scale);
+        const minHeight = Math.min(area.height, 240 * this._scale);
+        const right = area.x + area.width;
+        const bottom = area.y + area.height;
+        const maxWidth = resize ? right - rect.x : area.width;
+        const maxHeight = resize ? bottom - rect.y : area.height;
+        const width = clamp(rect.width, minWidth, maxWidth);
+        const height = clamp(rect.height, minHeight, maxHeight);
+        const x = clamp(rect.x, area.x, right - width);
+        const y = clamp(rect.y, area.y, bottom - height);
+        this._galleryRect = {x, y, width, height};
+        this._gallery.set_position(x, y);
+        this._gallery.set_size(width, height);
+        const scale = this._scale;
+        const sampleScale = clamp((height / scale - 122) / 336, 0.20, 0.85) * scale;
+        if (sampleScale !== this._sampleScale) {
+            this._sampleScale = sampleScale;
+            for (const {viewport, sample, width: w, height: h} of this._previews ?? []) {
+                viewport.set_size(Math.ceil(w * sampleScale), Math.ceil(h * sampleScale));
+                sample.set_scale(sampleScale, sampleScale);
+            }
+        }
+    }
+
+    _rememberGallery() {
+        const {x, y, width, height} = this._galleryRect;
+        const origin = this._monitor.area;
+        this._saveGeometry(this._monitor.id,
+            [x - origin.x, y - origin.y, width, height].map(value => Math.round(value / this._scale)));
     }
 
     _addPlane(monitor) {
@@ -301,6 +387,7 @@ export class WidgetEditor {
         for (const [type, choice] of this._types)
             choice.checked = !query && this._type === type;
         this._samples.destroy_all_children();
+        this._previews = [];
         for (const [type, {name, sizes}] of choices) {
             for (const size of this._type || query ? sizes : [FEATURED[type] ?? sizes[0]]) {
                 const item = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-gallery-item'});
@@ -310,6 +397,7 @@ export class WidgetEditor {
                 const {width, height} = bounds(card);
                 viewport.set_size(Math.ceil(width * this._sampleScale), Math.ceil(height * this._sampleScale));
                 const sample = this._buildCard(card, true);
+                this._previews.push({viewport, sample, width, height});
                 sample.set_size(width, height);
                 sample.set_scale(this._sampleScale, this._sampleScale);
                 disableInput(sample);
@@ -328,8 +416,14 @@ export class WidgetEditor {
     }
 
     setDockRect(rect) {
+        const before = this._galleryArea();
         for (const {area, grid} of this._monitors)
             grid.obstacle = rect ? {...rect, x: rect.x - area.x, y: rect.y - area.y} : null;
+        const after = this._galleryArea();
+        if (Object.keys(before).some(key => before[key] !== after[key])) {
+            this._galleryDrag = null;
+            this._positionGallery();
+        }
         this._queueUpdate();
     }
 

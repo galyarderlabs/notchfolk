@@ -24,6 +24,8 @@ const ENABLED = 'desktop-widgets';
 const LAYOUT = 'desktop-widgets-layout';
 const STYLE = 'desktop-widgets-monochrome';
 const MATERIAL = 'desktop-widgets-material';
+const EDITOR_REQUEST = 'desktop-widgets-editor-request';
+const GALLERY_GEOMETRY = 'desktop-widgets-gallery-geometry';
 const SHORTCUT = 'shortcut-desktop-widgets';
 const CRYSTAL = {...lookOf('crystal').blur, radius: 31, lo: 0.035, span: 0.92,
     small: 1.16, large: 1.16, sheen: 0.035, rim: 0.11, rimWidth: 1.3, grain: 0.015};
@@ -64,6 +66,9 @@ export class DesktopWidgets {
         if (this._signals.length)
             return;
         const sync = () => this._syncVisibility();
+        this._connect(this._settings, `changed::${EDITOR_REQUEST}`, () => this.openEditor());
+        // GSettings only emits changed for keys read after the signal is connected.
+        this._settings.get_uint(EDITOR_REQUEST);
         const topology = () => {
             this._editor?.destroy();
             this._attachMenus();
@@ -356,19 +361,26 @@ export class DesktopWidgets {
     }
 
     openEditor() {
-        if (!this._layer || this._editor || this._noteDialog || !this._monitorIds || !this._daemon)
+        if (Main.sessionMode.isLocked || Main.overview.visible || !this._layer || this._editor ||
+            this._noteDialog || !this._monitorIds || !this._daemon)
             return;
         const displays = monitors(this._monitorIds, this._getDockRect());
         const raw = this._settings.get_string(LAYOUT);
         const {cards, unknown, writable} = parseLayout(raw, TYPES);
         if (!writable) {
-            Main.notify('Desktop Widgets', 'Reset the unsupported layout in Notchfolk Preferences to edit widgets.');
+            Main.notify('Desktop Widgets', 'Restore the default layout in Notchfolk Preferences to edit widgets.');
             return;
         }
         if (!displays.length)
             return;
         this._editor = new WidgetEditor({
             cards, monitors: displays, monitorIndex: global.display.get_current_monitor(),
+            loadGeometry: id => this._settings.get_value(GALLERY_GEOMETRY).deep_unpack()[id],
+            saveGeometry: (id, geometry) => {
+                const saved = this._settings.get_value(GALLERY_GEOMETRY).deep_unpack();
+                this._settings.set_value(GALLERY_GEOMETRY,
+                    new GLib.Variant('a{s(iiii)}', {...saved, [id]: geometry}));
+            },
             buildCard: (card, preview) => this._buildCard(card, preview),
             commit: draft => this._settings.get_string(LAYOUT) === raw &&
                 this._settings.set_string(LAYOUT, JSON.stringify({version: 1, cards: [...draft, ...unknown]})),
