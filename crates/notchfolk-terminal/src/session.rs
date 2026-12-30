@@ -98,12 +98,27 @@ impl Session {
                 "display-message",
                 "-p",
                 "-t",
-                "shell:0.0",
+                "shell:",
                 "#{pane_current_path}",
             ],
             "reading the shell's working directory",
         )?;
         parse_directory(output.stdout)
+    }
+
+    pub fn split_right(&self) -> io::Result<()> {
+        self.run(
+            &[
+                "split-window",
+                "-h",
+                "-t",
+                "shell:",
+                "-c",
+                "#{pane_current_path}",
+            ],
+            "splitting the terminal pane",
+        )?;
+        Ok(())
     }
 
     /// Transfers only after a new tmux client confirms attachment. Wave uses an
@@ -833,6 +848,42 @@ mod tests {
         assert!(probe.output().unwrap().status.success());
         drop(session);
         assert!(!probe.output().unwrap().status.success());
+    }
+
+    #[test]
+    fn split_uses_the_active_panes_directory() {
+        let cwd = fs::canonicalize(env::temp_dir()).unwrap();
+        let session = Session::new(Some(&cwd)).unwrap();
+        let initial_pane = session
+            .run(
+                &["display-message", "-p", "-t", "shell:", "#{pane_id}"],
+                "read pane",
+            )
+            .unwrap();
+        session.split_right().unwrap();
+        assert_eq!(session.cwd().unwrap(), cwd);
+        let panes = session
+            .run(
+                &[
+                    "list-panes",
+                    "-t",
+                    "shell:",
+                    "-F",
+                    "#{pane_active} #{pane_left} #{pane_id}",
+                ],
+                "list panes",
+            )
+            .unwrap();
+        let panes = String::from_utf8(panes.stdout).unwrap();
+        let mut panes = panes.lines();
+        let original = String::from_utf8(initial_pane.stdout).unwrap();
+        assert_eq!(
+            panes.next(),
+            Some(format!("0 0 {}", original.trim()).as_str())
+        );
+        let active = panes.next().unwrap();
+        assert!(active.starts_with("1 ") && !active.starts_with("1 0 "));
+        assert!(panes.next().is_none());
     }
 
     #[test]

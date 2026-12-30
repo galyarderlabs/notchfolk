@@ -6,6 +6,21 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
+## [1.13.0] - 2026-12-30
+
+### Changed
+
+- Music player redesigned, with shuffle and repeat playback modes.
+- Water Reminder, Vitals, Reminders and Terminal pages redesigned.
+
+### Fixed
+
+- The logo menu and the clock anchor the bar's edges: they no longer shift or
+  disappear when more features are enabled; items nearer the island give way
+  first.
+- About This System device image keeps its proportions.
+- Updated zbus for RUSTSEC-2026-0740.
+
 ## [1.12.4] - 2026-12-29
 
 ### Added
