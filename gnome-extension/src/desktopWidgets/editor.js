@@ -60,7 +60,34 @@ export class WidgetEditor {
 
         const header = new St.BoxLayout({style_class: 'notchfolk-gallery-header'});
         this._gallery.add_child(header);
-        header.add_child(new St.Label({text: 'Desktop Widgets', x_expand: true, style_class: 'notchfolk-gallery-title'}));
+        const title = new St.Label({text: 'Desktop Widgets', x_expand: true, reactive: true,
+            style_class: 'notchfolk-gallery-title'});
+        header.add_child(title);
+        title.connect('button-press-event', (_actor, event) => {
+            if (event.get_button() !== 1)
+                return Clutter.EVENT_PROPAGATE;
+            this._galleryDrag = event.get_coords();
+            return Clutter.EVENT_STOP;
+        });
+        this._root.connect('captured-event', (_actor, event) => {
+            if (!this._galleryDrag)
+                return Clutter.EVENT_PROPAGATE;
+            if (event.type() === Clutter.EventType.BUTTON_RELEASE) {
+                this._galleryDrag = null;
+                return Clutter.EVENT_STOP;
+            }
+            if (event.type() !== Clutter.EventType.MOTION)
+                return Clutter.EVENT_PROPAGATE;
+            const area = this._monitor.area;
+            const [x, y] = this._gallery.get_position();
+            const [pointerX, pointerY] = event.get_coords();
+            const [oldX, oldY] = this._galleryDrag;
+            this._galleryDrag = [pointerX, pointerY];
+            this._gallery.set_position(
+                Math.max(area.x, Math.min(area.x + area.width - this._gallery.width, x + pointerX - oldX)),
+                Math.max(area.y, Math.min(area.y + area.height - this._gallery.height, y + pointerY - oldY)));
+            return Clutter.EVENT_STOP;
+        });
         if (monitors.length > 1) {
             this._displays = monitors.map((monitor, i) => [monitor, button(header, `Display ${i + 1}`, () => {
                 this._monitor = monitor;
@@ -183,7 +210,7 @@ export class WidgetEditor {
         const scale = this._scale;
         const trayWidth = Math.max(1, Math.min(width - 32 * scale, 876 * scale));
         const trayHeight = Math.min(height, Math.min(320 * scale, Math.max(208 * scale, height * 0.55)));
-        this._gallery.set_position(x + (width - trayWidth) / 2, y + height - trayHeight - 10 * scale);
+        this._gallery.set_position(x + (width - trayWidth) / 2, y + (height - trayHeight) / 2);
         this._gallery.set_size(trayWidth, trayHeight);
         this._showGallery.set_position(x + 16 * scale, y + height - 46 * scale);
         this._sampleScale = Math.max(0.20, Math.min(0.52, (trayHeight / scale - 122) / 336)) * scale;
