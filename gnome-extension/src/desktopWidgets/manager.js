@@ -313,6 +313,7 @@ export class DesktopWidgets {
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC});
         const field = new St.BoxLayout({...VERTICAL});
         field.add_child(entry);
+        entry.x_expand = true;
         entry.clutter_text.connect('key-focus-in', () => scroller.add_style_pseudo_class('focus'));
         entry.clutter_text.connect('key-focus-out', () => scroller.remove_style_pseudo_class('focus'));
         scroller.set_child(field);

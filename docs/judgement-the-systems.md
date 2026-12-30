@@ -2,8 +2,23 @@
 
 Rencana pengembangan Notchfolk berdasarkan tinjauan kode dan dokumentasi
 [`main` pada a8870b32](https://github.com/galyarderlabs/notchfolk/commit/a8870b32f340a5901d8b3d705703126bd30f67a0).
-Nomor versi di bawah adalah usulan urutan kerja. Semua kotak menandai
-pekerjaan yang masih perlu dilakukan atau diverifikasi.
+Nomor versi di bawah adalah usulan urutan kerja. Kotak yang belum dicentang
+menandai pekerjaan yang masih perlu dilakukan atau diverifikasi.
+
+## Status PR #235
+
+PR ini sudah mengubah ukuran pilihan kartu, memperbarui tampilan Reminders,
+Water, Calories dan Prayer Times, serta memungkinkan setiap kartu Photos
+memakai gambar sendiri. Widget lama yang ukurannya dihapus dialihkan ke ukuran
+yang masih tersedia. Kartu Notes sudah memakai kolom multiline bersudut 12 px.
+Pada GNOME 51.2, 11 varian kartu diperiksa memakai data simulasi.
+
+Galeri sekarang dibuka di tengah dan kode untuk menyeret judul sudah ada.
+Pada 1440 × 900 galeri tidak menutupi Dock bawah. Tes pointer virtual belum
+berhasil menggerakkan galeri, sehingga interaksi seret masih perlu diverifikasi.
+Grid tepi kanan lulus tes geometri, tetapi drag langsung belum diverifikasi.
+Pemilih foto lulus pengujian respons portal simulasi, sedangkan dialog visual
+belum teruji di VM karena Nautilus tidak tersedia.
 
 ## Keputusan utama
 
@@ -46,19 +61,17 @@ berhasil berjalan meski gambar perangkat gepeng atau ikon keluar dari Dock.
 
 ### JS-02 · Pisahkan galeri, pengaturan, dan tata letak widget
 
-**Masalah dengan galeri sekarang.** [Editor](../gnome-extension/src/desktopWidgets/editor.js)
-menampilkan panel modal di GNOME Shell. Panel selalu berada di tengah
-horizontal, 10 piksel logis dari bawah [area kerja](../gnome-extension/src/desktopWidgets/layer.js).
-Saat intellihide aktif, [Dock](../gnome-extension/desktop/dock/lib/dock.js)
-tidak mencadangkan ruang di area tersebut. Akibatnya panel dan Dock yang
-terlihat bisa memakai tempat yang sama. Tombol **Hide Gallery** hanya
-menolong setelah pengguna menyembunyikan panel.
+**Kondisi galeri.** [Editor](../gnome-extension/src/desktopWidgets/editor.js)
+menampilkan panel modal di tengah area kerja. Saat intellihide aktif,
+[Dock](../gnome-extension/desktop/dock/lib/dock.js) tidak mencadangkan ruang
+di area kerja, jadi posisi aman pada monitor dan sisi Dock lain perlu diuji.
 
 **Terukur di v1.12.4.** Pada GNOME 51.2 dengan layar 1440 × 900 dan
 intellihide aktif, galeri berukuran 876 × 320 mulai di (282, 570).
 Dock yang terlihat berukuran 206 × 69 mulai di (617, 823). Batas bawah
-galeri berada di y = 890. Keduanya bertumpuk **206 × 67 piksel**, hampir
-seluruh tinggi Dock. Gunakan kasus ini sebagai uji regresi pertama.
+galeri berada di y = 890. Keduanya bertumpuk **206 × 67 piksel**. Pada versi
+PR, galeri berada di y = 310–630 dan Dock di y = 823–892 pada pengujian yang
+sama. Gunakan kasus ini sebagai uji regresi pertama.
 
 #### Jendela Edit Desktop Widgets
 
@@ -131,11 +144,10 @@ masih mengikuti aturan `StEntry` sebesar `9999px` di tema
 [terang](../gnome-extension/appearance/themes/MacTahoe-Light/gnome-shell/gnome-shell.css)
 dan [gelap](../gnome-extension/appearance/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css).
 
-- [ ] Beri kolom Notes bentuk persegi panjang dengan radius usulan 12 piksel
-  dan jarak dalam 12–16 piksel. Mulai teks, petunjuk, dan kursor dari kiri
-  atas. Pertahankan garis fokus saat pengguna mengetik atau menggulir.
-  Batasi gaya ini pada editor teks panjang. Pertahankan bentuk kolom
-  pencarian, tombol, dan pill utama.
+- [x] Beri kolom Notes radius 12 piksel dan jarak dalam 12 piksel.
+  Teks dan kursor dimulai dari kiri atas. Garis fokus terlihat saat mengetik.
+  Gaya ini khusus editor Notes.
+- [ ] Uji garis fokus saat menggulir dan periksa kolom teks panjang lain.
 - [ ] Uji catatan kosong, satu baris, empat baris, teks panjang tanpa spasi,
   serta batas 4.096 karakter. Enter menambah baris. **Save** menyimpan dan
   memperbarui kartu. Escape dan **Cancel** mempertahankan catatan lama.
@@ -246,10 +258,11 @@ irisan galeri dengan Dock yang tampil di Shell.
 - [ ] Pisahkan perhitungan batas jendela dari pembuatan aktor. Tambahkan
   tes regresi dengan koordinat hasil pengamatan, area kerja yang sudah
   dipotong Dock, dan monitor kedua dengan koordinat negatif.
-- [ ] Telusuri 50 peringatan `Ignoring excess values in shadow definition`
+- [x] Telusuri 50 peringatan `Ignoring excess values in shadow definition`
   yang tercatat selama enam siklus editor. Periksa deklarasi bayangan ganda
   di [stylesheet](../gnome-extension/stylesheet.css) dan bandingkan hasil
-  visual sebelum dan sesudah perbaikan. Targetkan nol peringatan tersebut.
+  visual sebelum dan sesudah perbaikan. Perbaikan memakai satu bayangan dan
+  pengujian galeri GNOME 51.2 tidak mencatat peringatan tersebut.
 - [ ] Pindahkan bagian widget dari `prefs.js` (4.341 baris) ke modul halaman
   tersendiri. Pakai satu daftar tipe dan ukuran untuk galeri dan pengaturan.
   Uji perubahan draf bersamaan, tata letak versi baru, dan pembatalan.
