@@ -45,7 +45,10 @@ export function parseLayout(raw, types) {
             const {id, type, monitor, column, row} = item;
             // Older layouts can contain a larger card for a type now offered in one size.
             const size = sizes.includes(item.size) ? item.size : sizes[0];
-            cards.push({id, type, size, monitor, column, row});
+            const card = {id, type, size, monitor, column, row};
+            if (type === 'photos' && typeof item.photoSource === 'string')
+                card.photoSource = item.photoSource;
+            cards.push(card);
         }
         return {cards, unknown, writable: true};
     } catch {

@@ -235,7 +235,7 @@ export class WidgetEditor {
                 const target = this._dropTarget(source, monitor, x, y);
                 if (!target)
                     return false;
-                this._place(source.add ? {...target, id: GLib.uuid_string_random()} : target);
+                this._place(source.add ? this._newCard(target) : target);
                 this._queueUpdate();
                 return true;
             },
@@ -331,8 +331,13 @@ export class WidgetEditor {
         return placeCards(this.cards, this._monitors);
     }
 
-    _addCard(type, size, id = GLib.uuid_string_random()) {
-        const card = {id, type, size, monitor: this._monitor.id};
+    _newCard(card) {
+        return {...card, id: GLib.uuid_string_random(), ...(card.type === 'photos' ? {photoSource: ''} : {})};
+    }
+
+    _addCard(type, size, id) {
+        const existing = this.cards.find(card => card.id === id);
+        const card = {...(existing ?? this._newCard({type, size})), monitor: this._monitor.id};
         const position = firstFree(card, this._monitor.grid, this._positions().placed);
         if (!position) {
             this._status.text = 'No space for this size on this display.';

@@ -49,6 +49,22 @@ test('hotplug reflow preserves saved positions and reports overflow', () => {
     assert.deepEqual(placeCards(original, [primary, external]).placed, original);
 });
 
+test('Photos cards keep independent sources across layout reload and monitor reflow', () => {
+    const displays = [display('primary', 720, 720)];
+    const types = {photos: {sizes: ['small']}};
+    const items = [
+        {...clock('one', 'external'), type: 'photos', photoSource: '/tmp/one.png'},
+        {...clock('two', 'primary', 1), type: 'photos', photoSource: '/tmp/two.jpg'},
+        {...clock('empty', 'primary', 2), type: 'photos', photoSource: ''},
+        {...clock('legacy', 'primary', 3), type: 'photos'},
+    ];
+    const {cards} = parseLayout(JSON.stringify({version: 1, cards: items}), types);
+    const {placed} = placeCards(cards, displays);
+    const restored = parseLayout(JSON.stringify({version: 1, cards: placed}), types).cards;
+    assert.deepEqual(Object.fromEntries(restored.map(card => [card.id, card.photoSource])),
+        {one: '/tmp/one.png', two: '/tmp/two.jpg', empty: '', legacy: undefined});
+});
+
 test('invalid and newer layouts cannot be overwritten by the editor', () => {
     const types = {clock: {sizes: ['small', 'medium']}};
     assert.equal(parseLayout('invalid JSON', types).writable, false);

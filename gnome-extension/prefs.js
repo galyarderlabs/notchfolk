@@ -1723,7 +1723,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             'Use the same surface color for every card'));
         widgets.add(shortcutRow(settings, 'shortcut-desktop-widgets', 'Edit Desktop Widgets',
             'Open the widget gallery and layout editor'));
-        const photos = new Adw.ActionRow({title: 'Photos source'});
+        const photos = new Adw.ActionRow({title: 'Photos source for existing layouts'});
         const photo = new Gtk.Button({label: 'Photo…', valign: Gtk.Align.CENTER});
         const folder = new Gtk.Button({label: 'Folder…', valign: Gtk.Align.CENTER});
         const clearPhotos = new Gtk.Button({label: 'Clear', valign: Gtk.Align.CENTER});

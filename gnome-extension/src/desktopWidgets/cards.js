@@ -329,9 +329,9 @@ function sampleDaemon() {
     };
 }
 
-export function buildCard(type, size, {daemon, settings, openPage, preview = false}) {
+export function buildCard(type, size, {daemon, settings, openPage, photoSource, preview = false}) {
     if (type === 'photos')
-        return buildPhotoCard(settings, openPage, preview);
+        return buildPhotoCard(settings, photoSource, openPage, preview);
     if (preview)
         daemon = sampleDaemon();
     const activate = () => openPage(TYPES[type].page);
