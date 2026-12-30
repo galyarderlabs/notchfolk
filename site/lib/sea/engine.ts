@@ -220,7 +220,7 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
       // The word keeps most of its width-driven size even when the words above it run tall (the hero's
       // two-line headline): shrinking it to the leftover sky alone leaves a small, lost isle.
       const word = canvas.clientWidth < NARROW ? Math.min(0.075, below / 1.32, room * 0.54 / (0.505 * long()))
-        : Math.min(0.34, Math.max(below / 1.32, room / (long() + 0.35)), room / (long() + 0.35));
+        : Math.min(0.34, Math.max(below / 1.32, room / (long() - 0.4)), room / (long() - 0.4));
       return word * tall < SMALLEST ? 0 : word;
     });
     // On a narrow window the moon hangs big at the right, between the buttons and the word, as upstream's does;
