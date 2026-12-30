@@ -2,7 +2,7 @@
 // Copyright (C) 2026 zickrian
 // Copyright (C) 2026 Galyarder Labs
 
-const GLASS_SHADES = [1, 0.78, 0.6, 0.45];
+const GLASS_FALLBACKS = [[153, 177, 204], [198, 165, 229], [224, 118, 126]];
 const PLAIN = [255, 255, 255];
 
 export function iconColor(pixels, width, height, rowstride) {
@@ -29,8 +29,11 @@ export function iconColor(pixels, width, height, rowstride) {
 }
 
 export function barColor(color, place, glass) {
-    if (glass)
-        return `rgba(255, 255, 255, ${GLASS_SHADES[Math.min(place, GLASS_SHADES.length - 1)]})`;
-    const [red, green, blue] = color ?? PLAIN;
+    if (glass && place >= 4)
+        return 'rgba(255, 255, 255, 0.45)';
+    const rgb = glass && place > 0
+        ? color?.map(channel => Math.round(channel * 0.64 + 255 * 0.36)) ?? GLASS_FALLBACKS[place - 1]
+        : glass ? PLAIN : color ?? PLAIN;
+    const [red, green, blue] = rgb;
     return `rgb(${red}, ${green}, ${blue})`;
 }

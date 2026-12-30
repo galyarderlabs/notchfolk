@@ -22,10 +22,11 @@ test('grey, black and transparent icons have no colour', () => {
     assert.equal(iconColor(...image([255, 0, 0, 20])), null);
 });
 
-test('bars use icon colours on black and ranked white shades on glass', () => {
+test('bars use icon colours on black and a white leader with softer accents on glass', () => {
     assert.equal(barColor([10, 20, 30], 3, false), 'rgb(10, 20, 30)');
     assert.equal(barColor(null, 0, false), 'rgb(255, 255, 255)');
-    assert.equal(barColor([10, 20, 30], 0, true), 'rgba(255, 255, 255, 1)');
-    assert.equal(barColor([10, 20, 30], 1, true), 'rgba(255, 255, 255, 0.78)');
-    assert.equal(barColor(null, 9, true), barColor(null, 3, true));
+    assert.equal(barColor([10, 20, 30], 0, true), 'rgb(255, 255, 255)');
+    assert.equal(barColor([10, 20, 30], 1, true), 'rgb(98, 105, 111)');
+    assert.equal(barColor(null, 2, true), 'rgb(198, 165, 229)');
+    assert.equal(barColor(null, 9, true), 'rgba(255, 255, 255, 0.45)');
 });

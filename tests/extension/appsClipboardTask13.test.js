@@ -20,12 +20,13 @@ test('Apps reads icon colours once, repaints on look changes, and releases its c
     assert.match(apps, /colors\.clear\(\);/);
     assert.match(apps, /iconTheme = null;/);
     assert.match(apps, /syncTheme\(\) \{\s*this\._paint\(\);/);
-    assert.match(apps, /row\.paint\(barColor\(row\.iconColor, place, glass\)\)/);
+    assert.match(apps, /const color = barColor\(row\.iconColor, place, glass\);\s*row\.paint\(color\);/);
 });
 
-test('Apps bars use the wider standard and Large tracks', () => {
-    assert.match(css, /\.notchfolk-apps-track \{ width: 250px;/);
-    assert.match(css, /\.notchfolk-page\.notchfolk-large \.notchfolk-apps-track \{ width: 320px; \}/);
+test('Apps tracks flex beside app names, times and percentages', () => {
+    assert.match(apps, /x_expand: true, y_align: Clutter\.ActorAlign\.CENTER/);
+    const track = css.match(/\.notchfolk-apps-track \{([^}]+)\}/)[1];
+    assert.doesNotMatch(track, /\bwidth:/);
 });
 
 test('Clipboard actions stay above the source header and age yields on hover', () => {
