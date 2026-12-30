@@ -6,6 +6,20 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
+## [1.14.0] - 2026-12-30
+
+### Changed
+
+- Weather and App Usage pages redesigned.
+- Desktop widgets refined: Notes layout, per-widget Photos pictures with a
+  chooser, centred movable widget gallery, right work-area alignment.
+- Show Apps sits after the pinned file manager in the dock.
+
+### Fixed
+
+- The global menu and other left bar items come back when the island shrinks
+  instead of staying hidden.
+
 ## [1.13.0] - 2026-12-30
 
 ### Changed
