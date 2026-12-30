@@ -10,7 +10,7 @@ import {PRINT, SCENE, VERTEX} from './shaders';
 const WIDE = {cell: 3, box: [6, 10]}, FINE = {cell: 2, box: [5, 8]};
 const NARROW = 700;
 /** The isle's letters: how long they are for their height, and how thick their strokes. */
-const LONG = 11.4, STROKE = 0.235;
+const LONG = 12.6, STROKE = 0.235;
 /** On a narrow window the whole word stands on one line, centred and fitted across the screen: the same
  *  length for its height as on a wide window, drawn at its natural letter proportions, only heavier.
  *  Squeezing it sideways to fit more width crushed the first letter past reading. */
@@ -90,10 +90,10 @@ function drawLetters() {
   cr.fillRect(0, 0, canvas.width, canvas.height);
   cr.fillStyle = '#fff';
   const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace';
-  cr.font = `700 ${tall * 0.82}px ${mono}`;
+  cr.font = `800 ${tall * 0.95}px ${mono}`;
   cr.textAlign = 'center';
   cr.textBaseline = 'middle';
-  (cr as any).letterSpacing = `${tall * 0.16}px`;
+  (cr as any).letterSpacing = `${tall * 0.30}px`;
   cr.fillText('NOTCHFOLK', canvas.width / 2, tall * 0.54);
   cr.save();
   cr.translate(canvas.width / 2, tall * 1.54);
@@ -221,7 +221,7 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
       // The word keeps most of its width-driven size even when the words above it run tall (the hero's
       // two-line headline): shrinking it to the leftover sky alone leaves a small, lost isle.
       const word = canvas.clientWidth < NARROW ? Math.min(0.075, below / 1.32, room * 0.54 / (0.505 * long()))
-        : Math.min(0.30, below / 1.18, room / (long() + 0.4));
+        : Math.min(0.32, below / 1.12, room / (long() + 0.2));
       return word * tall < SMALLEST ? 0 : word;
     });
     // On a narrow window the moon hangs big at the right, between the buttons and the word, as upstream's does;
