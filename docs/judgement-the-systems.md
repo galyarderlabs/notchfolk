@@ -5,20 +5,59 @@ Rencana pengembangan Notchfolk berdasarkan tinjauan kode dan dokumentasi
 Nomor versi di bawah adalah usulan urutan kerja. Kotak yang belum dicentang
 menandai pekerjaan yang masih perlu dilakukan atau diverifikasi.
 
-## Status PR #235
+## Status setelah PR #235
 
 PR ini sudah mengubah ukuran pilihan kartu, memperbarui tampilan Reminders,
 Water, Calories dan Prayer Times, serta memungkinkan setiap kartu Photos
 memakai gambar sendiri. Widget lama yang ukurannya dihapus dialihkan ke ukuran
 yang masih tersedia. Kartu Notes sudah memakai kolom multiline bersudut 12 px.
-Pada GNOME 51.2, 11 varian kartu diperiksa memakai data simulasi.
+Pada GNOME 51.2, 11 varian kartu diperiksa memakai data simulasi. PR #235
+telah digabung ke `main` pada commit `54bb6d52`.
 
 Galeri sekarang dibuka di tengah dan kode untuk menyeret judul sudah ada.
 Pada 1440 × 900 galeri tidak menutupi Dock bawah. Tes pointer virtual belum
 berhasil menggerakkan galeri, sehingga interaksi seret masih perlu diverifikasi.
-Grid tepi kanan lulus tes geometri, tetapi drag langsung belum diverifikasi.
+Grid tepi kanan lulus tes geometri dan penyimpanan melalui jalur drop editor,
+tetapi drag dengan mouse belum diverifikasi.
 Pemilih foto lulus pengujian respons portal simulasi, sedangkan dialog visual
 belum teruji di VM karena Nautilus tidak tersedia.
+
+### Hasil pengujian widget setelah merge
+
+Pengujian memakai kode widget `main` pada commit `54bb6d52` di GNOME Shell
+51.2, Fedora 45, Wayland headless, monitor virtual 1440 × 900 dan skala 1.
+Kode widget dipasang di atas instalasi uji v1.12.4. Ini menguji kode hasil
+merge, belum menguji instalasi paket rilis baru secara menyeluruh.
+
+| Pengujian | Hasil |
+| --- | --- |
+| Galeri dan Dock bawah, kiri, kanan | Lulus pada enam kombinasi posisi dan intellihide aktif atau mati. Kotak galeri dan Dock tidak beririsan pada ukuran layar ini. |
+| Tepi kanan dan penyimpanan | Lulus pada enam kombinasi Dock dengan satu kartu Calendar. Jalur perhitungan drop dan Done dipanggil dari sesi Shell. Simulasi ini tidak melakukan drag mouse. |
+| Notes | Lulus untuk teks empat baris, Save, Cancel, sudut 12 px dan indikator fokus saat mengetik. Panjang maksimum, keyboard, dan tema lain masih perlu diuji. |
+| Grid dan Photos | 11 tes Node lulus, termasuk migrasi layout, posisi tepi kanan, sumber foto berbeda dan folder dengan foto rusak. |
+| Drag dan file chooser asli | Belum terverifikasi. Pointer virtual sebelumnya tidak menggerakkan galeri. Nautilus belum tersedia di container dan percobaan instalasinya tidak selesai. |
+| Multimonitor dan ukuran layar lain | Belum diuji dalam putaran ini. |
+
+### Rencana berdasarkan hasil pengujian
+
+1. **Uji drag memakai pointer di sesi GNOME interaktif.** Reproduksi pergeseran
+   galeri dan drag kartu sampai tepi kanan. Periksa juga Done, Cancel, shortcut,
+   dan buka ulang. Jika seret judul tidak bekerja, perbaiki penerimaan event
+   serta batas posisi sebelum menambah resize atau menyimpan posisi galeri.
+2. **Uji pemilih foto dengan Nautilus dan portal yang aktif.** Pilih dua gambar
+   berbeda untuk dua kartu, ganti salah satunya dengan klik kanan, batalkan
+   pemilihan, lalu mulai ulang sesi. Periksa juga foto yang dipindah atau
+   dihapus. Perbaiki penanganan error berdasarkan hasil uji tersebut.
+3. **Ulangi matriks geometri.** Cakup 1280 × 720 dan 1920 × 1080, monitor
+   ganda dan skala berbeda, termasuk Dock nonaktif. Uji overlap kartu widget
+   dengan Dock yang muncul saat intellihide. Pengecekan 1440 × 900 di atas
+   hanya membandingkan galeri dengan Dock.
+4. **Rapikan Settings widget.** Sediakan tombol pembuka editor yang terpisah
+   dari shortcut, kelompok tampilan, serta tindakan Restore Default Layout
+   dan Clear Layout. Pertahankan pilihan dan layout pengguna saat migrasi.
+5. **Sembunyikan konten sensitif saat berbagi layar.** Uji Notes, agenda dan
+   Reminders, termasuk saat editor Notes terbuka dan beberapa sesi berbagi
+   berjalan bersamaan.
 
 ## Keputusan utama
 
@@ -122,7 +161,7 @@ sumber foto, dan reset berada di satu grup yang sama.
 - [ ] Sediakan halaman khusus dengan tautan dari Bar & Dock. Arahkan
   tombol edit, menu desktop, dan Super+Shift+W ke editor yang sama.
   Saat widget dimatikan, jelaskan cara mengaktifkan kembali dan pertahankan
-  tata letak. Klik Photos tanpa sumber harus langsung menuju bagian Konten.
+  tata letak. Klik Photos tanpa sumber membuka pemilih foto secara langsung.
 - [ ] Petakan tiga pilihan tampilan ke pengaturan material dan monokrom
   yang sudah ada. Uji migrasi tanpa mengubah pilihan pengguna lama.
 - [ ] Pisahkan kedua tindakan tata letak dengan konfirmasi yang menyebut
@@ -139,10 +178,8 @@ Baris pertama dan terakhir hampir menyentuh lengkungan kiri.
 
 [Editor Notes](../gnome-extension/src/desktopWidgets/manager.js) mengaktifkan
 mode beberapa baris pada `St.Entry`. [Gaya lokal](../gnome-extension/stylesheet.css)
-mengatur lebar minimum, jarak dalam, dan tinggi area gulir. Radius sudut
-masih mengikuti aturan `StEntry` sebesar `9999px` di tema
-[terang](../gnome-extension/appearance/themes/MacTahoe-Light/gnome-shell/gnome-shell.css)
-dan [gelap](../gnome-extension/appearance/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css).
+sekarang memberikan sudut 12 px pada area gulir, sehingga radius besar yang
+sebelumnya diwarisi dari tema tidak lagi membentuk kapsul.
 
 - [x] Beri kolom Notes radius 12 piksel dan jarak dalam 12 piksel.
   Teks dan kursor dimulai dari kiri atas. Garis fokus terlihat saat mengetik.
