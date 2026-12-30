@@ -407,7 +407,8 @@ edit one shared note stored locally in Notchfolk. Battery & Devices uses
 reported battery readings, and Reminders shows upcoming reminders and pending
 Notchfolk tasks.
 
-For **Photos**, choose **Photo…** or **Folder…** under **Bar & Dock → Desktop
+For **Photos**, click an empty card to choose a photo directly. To choose a
+folder for rotation, use **Photo…** or **Folder…** under **Bar & Dock → Desktop
 Widgets → Photos source**. The Small card fills its frame with the picture.
 Folders rotate every ten minutes through the photos at the top level.
 All Photos cards use the same local source. Click a picture to open it in

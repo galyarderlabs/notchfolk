@@ -15,6 +15,8 @@ import {GlassBackdrop} from '../glass.js';
 import {lookOf} from '../theme.js';
 import {buildCard, TYPES} from './cards.js';
 import {NOTE_KEY} from './essentials.js';
+import {PHOTO_SOURCE} from './photoRules.js';
+import {choosePhoto} from './photoPicker.js';
 import {WidgetEditor} from './editor.js';
 import {DesktopLayer, monitors, readMonitorIds} from './layer.js';
 import {bounds, parseLayout, placeCards} from './layout.js';
@@ -254,12 +256,28 @@ export class DesktopWidgets {
                     this._editNote();
                 else if (page === 'photos' && uri)
                     this._openPhoto(uri);
+                else if (page === 'photos')
+                    this._choosePhoto();
                 else
                     this._openPage(page);
             },
         });
         this._styleCard(actor);
         return actor;
+    }
+
+    _choosePhoto() {
+        if (this._photoPicker)
+            return;
+        const previous = this._settings.get_string(PHOTO_SOURCE);
+        this._photoPicker = choosePhoto(path => {
+            this._photoPicker = null;
+            if (path && this._settings.get_string(PHOTO_SOURCE) === previous)
+                this._settings.set_string(PHOTO_SOURCE, path);
+        }, message => {
+            this._photoPicker = null;
+            Main.notifyError('Photos', message);
+        });
     }
 
     _openPhoto(uri) {
@@ -338,6 +356,8 @@ export class DesktopWidgets {
     }
 
     _stop() {
+        this._photoPicker?.();
+        this._photoPicker = null;
         if (this._signals.length)
             Main.wm.removeKeybinding(SHORTCUT);
         for (const [object, id] of this._signals)
