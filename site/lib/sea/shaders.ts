@@ -133,7 +133,7 @@ vec3 isle(vec2 p) {
     return vec3(1., .05, 0.);
   // Not a lighthouse: the notch itself, a glowing capsule floating over the word's left end, with
   // two folk eyes lit inside it. It bobs a little, as the island does.
-  vec2 t = p - vec2(-.5 * uLong + 2.35, FOOT + 1.22 + .03 * sin(uTime * .9));
+  vec2 t = p - vec2(-.5 * uLong + 2.35, FOOT + 1.08 + .03 * sin(uTime * .9));
   vec2 cap = abs(t) - vec2(.30, .015);
   float capsule = length(max(cap, 0.)) + min(max(cap.x, cap.y), 0.) - .095;
   if (capsule < 0.) {
@@ -143,8 +143,8 @@ vec3 isle(vec2 p) {
   // Two folk bots sitting on the letters after the capsule, as in the concept: round head, two lit
   // eyes, a small body. Drawn in letter-height units from the word's left ink edge.
   for (int i = 0; i < 2; i++) {
-    float bx = -.5 * uLong + 3.05 + float(i) * .62;
-    vec2 b = p - vec2(bx, FOOT + 1.02);
+    float bx = -.5 * uLong + 4.15 + float(i) * .62;
+    vec2 b = p - vec2(bx, FOOT + .92);
     float head = step(length(b - vec2(0., .18)), .17);
     float body = step(abs(b.x), .11) * step(0., b.y) * step(b.y, .09);
     if (head > .5 || body > .5) {
@@ -186,7 +186,7 @@ vec3 isle(vec2 p) {
 // The lamp's light: two beams turning about the tower, and a flash as one passes the window.
 float lamp(vec2 p) {
   if (uWord == 0.) return 0.;
-  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - vec2(-.5 * uLong + 2.35, FOOT + 1.22);
+  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - vec2(-.5 * uLong + 2.35, FOOT + 1.08);
   float r = length(q * vec2(.55, 1.));
   return exp(-r * 4.2) * .32 + exp(-r * 10.) * .42;
 }
