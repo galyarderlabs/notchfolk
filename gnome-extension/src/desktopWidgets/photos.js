@@ -6,7 +6,6 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {VERTICAL} from '../compat.js';
-import {roundCorners} from '../glass.js';
 import {smallCover} from '../widgets.js';
 import {PHOTO_INTERVAL_MS, PHOTO_SOURCE, firstReadablePhoto, photoNames, photoRotation} from './photoRules.js';
 
@@ -141,12 +140,6 @@ export function buildPhotoCard(settings, path, open, preview) {
         button_mask: (St.ButtonMask.PRIMARY ?? St.ButtonMask.ONE) |
             (St.ButtonMask.SECONDARY ?? St.ButtonMask.THREE),
         style_class: 'notchfolk-desktop-widget photos small', accessible_name: 'Choose a photo', clip_to_allocation: true});
-    const syncCorners = () => {
-        if (card.mapped)
-            roundCorners(card, card.get_theme_node().get_border_radius(St.Corner.TOPLEFT));
-    };
-    card.connect('style-changed', syncCorners);
-    card.connect('notify::mapped', syncCorners);
     const show = (picture, status) => {
         if (disposed)
             return;
