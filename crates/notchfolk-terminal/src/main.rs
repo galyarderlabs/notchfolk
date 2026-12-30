@@ -5,6 +5,9 @@
 
 mod appearance;
 mod session;
+mod toolbar_icons;
+
+use toolbar_icons::ToolbarIcon;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -28,8 +31,8 @@ const SETTINGS_SCHEMA: &str = "org.gnome.shell.extensions.notchfolk";
 const TERMINAL_FONT_KEY: &str = "terminal-font";
 const EXTERNAL_TERMINAL_KEY: &str = "terminal-external-app";
 const DEFAULT_TERMINAL_FONT: &str = "Monospace 10";
-const COMPACT_SIZE: (i32, i32) = (460, 240);
-const EXPANDED_SIZE: (i32, i32) = (880, 480);
+const COMPACT_SIZE: (i32, i32) = (460, 320);
+const EXPANDED_SIZE: (i32, i32) = (880, 520);
 const HELP: &str = "Notchfolk Terminal — live shell tabs\n\
 Usage: notchfolk-terminal [--toggle | --quit | --list-terminals | --help | --version]\n\
   No option   Show the terminal, keeping existing tabs\n\
@@ -375,13 +378,13 @@ mod terminal_body {
     use std::cell::Cell;
 
     pub struct TerminalBody {
-        pub background: Cell<Option<gtk::gdk::RGBA>>,
+        pub background: Cell<gtk::gdk::RGBA>,
     }
 
     impl Default for TerminalBody {
         fn default() -> Self {
             Self {
-                background: Cell::new(Some(gtk::gdk::RGBA::BLACK)),
+                background: Cell::new(gtk::gdk::RGBA::BLACK),
             }
         }
     }
@@ -402,12 +405,16 @@ mod terminal_body {
             let bounds =
                 graphene::Rect::new(0.0, 0.0, widget.width() as f32, widget.height() as f32);
             // Clip the backdrop and all child drawing, including VTE, together.
-            snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(bounds, 12.0));
-            if let Some(background) = self.background.get() {
-                snapshot.append_color(&background, &bounds);
-            }
+            let outline = gsk::RoundedRect::from_rect(bounds, 12.0);
+            snapshot.push_rounded_clip(&outline);
+            snapshot.append_color(&self.background.get(), &bounds);
             self.parent_snapshot(snapshot);
             snapshot.pop();
+            snapshot.append_border(
+                &outline,
+                &[1.0; 4],
+                &[gtk::gdk::RGBA::new(0.86, 0.90, 0.98, 0.18); 4],
+            );
         }
     }
 }
@@ -423,6 +430,8 @@ struct Tab {
     page: gtk::Box,
     terminal: vte4::Terminal,
     label: gtk::Label,
+    chip: gtk::Box,
+    select: gtk::Button,
     close: gtk::Button,
     session: RefCell<Option<Arc<Session>>>,
     cwd: RefCell<Option<PathBuf>>,
@@ -430,6 +439,7 @@ struct Tab {
     closed: Cell<bool>,
     starting: Cell<bool>,
     handing_off: Cell<bool>,
+    splitting: Cell<bool>,
     refreshing: Cell<bool>,
     refresh_again: Cell<bool>,
     refresh_after_return: Cell<bool>,
@@ -444,7 +454,9 @@ struct TerminalWindow {
     embedded: Cell<bool>,
     notebook: gtk::Notebook,
     empty: gtk::Label,
-    cwd: gtk::Label,
+    tab_bar: gtk::Box,
+    tab_viewport: gtk::Viewport,
+    tab_scroller: gtk::ScrolledWindow,
     header_hint: gtk::Label,
     handoff_cwd: gtk::Label,
     choices: gtk::Box,
@@ -454,7 +466,7 @@ struct TerminalWindow {
     message: gtk::Label,
     message_box: gtk::Box,
     expand: gtk::Button,
-    close_current: gtk::Button,
+    split: gtk::Button,
     tabs: RefCell<Vec<Rc<Tab>>>,
     settings: Option<gio::Settings>,
     next_id: Cell<u64>,
@@ -480,21 +492,22 @@ impl TerminalWindow {
         root.add_css_class("terminal-body");
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         header.add_css_class("terminal-header");
-        let cwd = gtk::Label::builder()
-            .valign(gtk::Align::Center)
-            .single_line_mode(true)
-            .xalign(0.0)
-            .ellipsize(pango::EllipsizeMode::Middle)
-            .max_width_chars(32)
+        let tab_bar = gtk::Box::builder()
+            .spacing(6)
+            .accessible_role(gtk::AccessibleRole::TabList)
+            .build();
+        let tab_viewport = gtk::Viewport::builder()
+            .child(&tab_bar)
+            .scroll_to_focus(true)
+            .build();
+        let tab_scroller = gtk::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk::PolicyType::Automatic)
+            .vscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_width(true)
+            .child(&tab_viewport)
             .visible(false)
             .build();
-        cwd.add_css_class("terminal-cwd");
-        header.append(&cwd);
-        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        actions.add_css_class("terminal-actions");
-        actions.set_hexpand(true);
-        actions.set_halign(gtk::Align::End);
-        header.append(&actions);
+        header.append(&tab_scroller);
         // A compositor tooltip can extend past the notch. Paint help over the
         // content below the header without changing its allocation or input.
         let header_hint = gtk::Label::builder()
@@ -509,25 +522,28 @@ impl TerminalWindow {
             .visible(false)
             .build();
         header_hint.add_css_class("terminal-header-hint");
-        let expand = header_button("view-fullscreen-symbolic", "Expand terminal", &header_hint);
-        actions.append(&expand);
-        let new = header_button("list-add-symbolic", "New shell tab", &header_hint);
-        actions.append(&new);
-        let close_current = header_button(
-            "window-close-symbolic",
-            "Close this shell and its running jobs",
-            &header_hint,
-        );
-        close_current.set_sensitive(false);
-        actions.append(&close_current);
+        let new = header_button(ToolbarIcon::Add, "New shell tab", &header_hint);
+        header.append(&new);
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        actions.add_css_class("terminal-actions");
+        actions.set_hexpand(true);
+        actions.set_halign(gtk::Align::End);
+        header.append(&actions);
         let handoff = header_button(
-            "document-send-symbolic",
+            ToolbarIcon::External,
             "Open in external terminal",
             &header_hint,
         );
         handoff.set_focus_on_click(false);
         handoff.set_sensitive(false);
         actions.append(&handoff);
+        let split = header_button(ToolbarIcon::Split, "Split pane right", &header_hint);
+        split.set_sensitive(false);
+        actions.append(&split);
+        let expand = header_button(ToolbarIcon::Expand, "Expand terminal", &header_hint);
+        actions.append(&expand);
+        let hide = header_button(ToolbarIcon::Close, "Hide terminal", &header_hint);
+        actions.append(&hide);
         root.append(&header);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let overlay = gtk::Overlay::new();
@@ -555,11 +571,7 @@ impl TerminalWindow {
         empty.set_margin_start(20);
         empty.set_margin_end(20);
         content.append(&empty);
-        let notebook = gtk::Notebook::builder()
-            .scrollable(true)
-            .hexpand(true)
-            .vexpand(true)
-            .build();
+        let notebook = gtk::Notebook::builder().hexpand(true).vexpand(true).build();
         notebook.set_show_border(false);
         notebook.set_show_tabs(false);
         notebook.set_visible(false);
@@ -580,8 +592,7 @@ impl TerminalWindow {
             .xalign(0.0)
             .build();
         choices.append(&handoff_cwd);
-        // Open inward from the rightmost header action. Scroll a long list instead
-        // of putting its last targets outside the compact terminal card.
+        // Scroll a long list so its last targets stay inside the compact card.
         let scroller = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
             .propagate_natural_width(true)
@@ -600,7 +611,9 @@ impl TerminalWindow {
             embedded: Cell::new(false),
             notebook,
             empty,
-            cwd,
+            tab_bar,
+            tab_viewport,
+            tab_scroller,
             header_hint,
             handoff_cwd,
             choices,
@@ -610,7 +623,7 @@ impl TerminalWindow {
             message,
             message_box,
             expand,
-            close_current,
+            split,
             tabs: RefCell::new(Vec::new()),
             settings: terminal_settings(),
             next_id: Cell::new(1),
@@ -622,18 +635,10 @@ impl TerminalWindow {
             quitting: Cell::new(false),
             _hold: app.hold(),
         });
-        on_click(&new, &ui, |ui| {
-            let session = ui
-                .current_tab()
-                .and_then(|tab| tab.session.borrow().clone());
-            ui.new_tab(None, session);
-        });
+        on_click(&new, &ui, |ui| ui.run_shortcut(TerminalAction::NewTab));
         on_click(&ui.expand, &ui, |ui| ui.toggle_size());
-        on_click(&ui.close_current, &ui, |ui| {
-            if let Some(tab) = ui.current_tab() {
-                ui.close_tab(tab.id);
-            }
-        });
+        on_click(&ui.split, &ui, |ui| ui.split_current());
+        on_click(&hide, &ui, |ui| ui.hide());
         on_click(&dismiss, &ui, |ui| {
             if ui
                 .handoff_cancellations
@@ -674,7 +679,7 @@ impl TerminalWindow {
             if let Some(ui) = weak.upgrade() {
                 let tab = ui.tabs.borrow().get(index as usize).cloned();
                 if let Some(tab) = tab {
-                    ui.update_header(&tab);
+                    ui.select_tab(&tab);
                     if ui.window.is_active() {
                         tab.terminal.grab_focus();
                     }
@@ -705,14 +710,7 @@ impl TerminalWindow {
 
     fn refresh_appearance(&self) {
         let appearance = appearance::Appearance::read(self.settings.as_ref());
-        if self.appearance.replace(appearance) == appearance {
-            return;
-        }
-        if appearance.glass {
-            self.window.add_css_class("terminal-glass");
-        } else {
-            self.window.remove_css_class("terminal-glass");
-        }
+        self.appearance.set(appearance);
         self.sync_background();
         // Update hidden tabs too; switching tabs must never expose an old theme.
         for tab in self.tabs.borrow().iter() {
@@ -741,9 +739,20 @@ impl TerminalWindow {
         self.tabs.borrow().get(index as usize).cloned()
     }
 
-    fn update_tab_chrome(&self) {
-        let count = self.tabs.borrow().len();
-        self.notebook.set_show_tabs(count > 1);
+    fn select_tab(&self, active: &Tab) {
+        for tab in self.tabs.borrow().iter() {
+            let selected = tab.id == active.id;
+            tab.select
+                .update_state(&[gtk::accessible::State::Selected(Some(selected))]);
+            tab.close.set_visible(selected);
+            if selected {
+                tab.chip.add_css_class("selected");
+            } else {
+                tab.chip.remove_css_class("selected");
+            }
+        }
+        self.tab_viewport.scroll_to(&active.chip, None);
+        self.update_header(active);
     }
 
     fn focus_current(&self) {
@@ -797,33 +806,42 @@ impl TerminalWindow {
             )));
         }
         self.appearance.get().apply_terminal(&terminal);
-        terminal.set_margin_start(14);
-        terminal.set_margin_end(14);
-        terminal.set_margin_top(6);
-        terminal.set_margin_bottom(8);
+        terminal.set_margin_start(15);
+        terminal.set_margin_end(15);
+        terminal.set_margin_top(24);
+        terminal.set_margin_bottom(12);
         terminal.set_input_enabled(false);
         // VTE explicitly does not support GtkScrolledWindow. It handles its own
         // scrolling; tmux supplies the live shell's wheel/copy-mode history.
         let page = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         page.append(&terminal);
-        let label = gtk::Label::new(Some("Starting…"));
-        label.set_ellipsize(pango::EllipsizeMode::End);
-        label.set_width_chars(6);
-        label.set_max_width_chars(16);
-        let close = icon_button(
-            "window-close-symbolic",
-            "Close this shell and its running jobs",
-        );
+        let label = gtk::Label::new(Some(&format!("{id} · Starting…")));
+        label.set_ellipsize(pango::EllipsizeMode::Middle);
+        label.set_max_width_chars(18);
+        let select = gtk::Button::builder()
+            .child(&label)
+            .has_frame(false)
+            .accessible_role(gtk::AccessibleRole::Tab)
+            .build();
+        select.add_css_class("tab-select");
+        let close = gtk::Button::builder()
+            .child(&ToolbarIcon::Close.widget(14))
+            .has_frame(false)
+            .build();
+        name_button(&close, "Close this tab and its running jobs");
         close.add_css_class("tab-close");
-        let tab_label = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        tab_label.append(&label);
-        tab_label.append(&close);
-        tab_label.add_css_class("terminal-tab");
+        close.set_visible(false);
+        let chip = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        chip.append(&select);
+        chip.append(&close);
+        chip.add_css_class("terminal-tab");
         let tab = Rc::new(Tab {
             id,
             page,
             terminal,
             label,
+            chip,
+            select,
             close,
             session: RefCell::new(None),
             cwd: RefCell::new(None),
@@ -831,6 +849,7 @@ impl TerminalWindow {
             closed: Cell::new(false),
             starting: Cell::new(true),
             handing_off: Cell::new(false),
+            splitting: Cell::new(false),
             refreshing: Cell::new(false),
             refresh_again: Cell::new(false),
             refresh_after_return: Cell::new(false),
@@ -838,6 +857,13 @@ impl TerminalWindow {
             exit_status: Cell::new(None),
         });
         on_click(&tab.close, self, move |ui| ui.close_tab(id));
+        on_click(&tab.select, self, move |ui| {
+            let index = ui.tabs.borrow().iter().position(|tab| tab.id == id);
+            if let Some(index) = index {
+                ui.notebook.set_current_page(Some(index as u32));
+                ui.focus_current();
+            }
+        });
         let weak = Rc::downgrade(self);
         tab.terminal.connect_child_exited(move |_, status| {
             if let Some(ui) = weak.upgrade() {
@@ -894,10 +920,11 @@ impl TerminalWindow {
         self.tabs.borrow_mut().push(tab.clone());
         self.empty.set_visible(false);
         self.notebook.set_visible(true);
-        let index = self.notebook.append_page(&tab.page, Some(&tab_label));
-        self.update_tab_chrome();
+        self.tab_bar.append(&tab.chip);
+        self.tab_scroller.set_visible(true);
+        let index = self.notebook.append_page(&tab.page, gtk::Widget::NONE);
         self.notebook.set_current_page(Some(index));
-        self.update_header(&tab);
+        self.select_tab(&tab);
         self.pending.set(self.pending.get() + 1);
         let ui = self.clone();
         glib::MainContext::default().spawn_local(async move {
@@ -1003,19 +1030,19 @@ impl TerminalWindow {
         // this tmux client without disturbing a successfully transferred shell.
         // Do not call set_pty(None): affected VTE versions dereference that NULL.
         tab.session.take();
+        self.tab_bar.remove(&tab.chip);
         self.notebook.remove_page(Some(index as u32));
         tab.page.remove(&tab.terminal);
-        self.update_tab_chrome();
         let empty = self.tabs.borrow().is_empty();
+        self.tab_scroller.set_visible(!empty);
         self.empty.set_visible(empty);
         self.notebook.set_visible(!empty);
         if let Some(tab) = self.current_tab() {
-            self.update_header(&tab);
+            self.select_tab(&tab);
             self.focus_current();
         } else {
-            self.cwd.set_visible(false);
-            self.close_current.set_sensitive(false);
             self.handoff.set_sensitive(false);
+            self.split.set_sensitive(false);
         }
     }
 
@@ -1086,9 +1113,9 @@ impl TerminalWindow {
             tab.label.set_text(&format!(
                 "{} · {}",
                 tab.id,
-                cwd.file_name().unwrap_or(cwd.as_os_str()).to_string_lossy()
+                abbreviated_cwd(cwd, &glib::home_dir())
             ));
-            tab.label.set_tooltip_text(Some(&cwd.to_string_lossy()));
+            tab.select.set_tooltip_text(Some(&cwd.to_string_lossy()));
         }
         if self
             .current_tab()
@@ -1099,21 +1126,42 @@ impl TerminalWindow {
     }
 
     fn update_header(&self, tab: &Tab) {
-        self.cwd.set_visible(true);
         if let Some(cwd) = tab.cwd.borrow().as_ref() {
-            let path = cwd.to_string_lossy();
-            self.cwd.set_text(&abbreviated_cwd(cwd, &glib::home_dir()));
-            self.cwd.set_tooltip_text(Some(&path));
             self.handoff_cwd.set_text(&format!(
-                "Current directory: {path}\nLive handoff keeps this shell and its running jobs."
+                "Current directory: {}\nLive handoff keeps this session and its running jobs.",
+                cwd.display()
             ));
-        } else {
-            self.cwd.set_text("Starting shell…");
-            self.cwd.set_tooltip_text(None);
         }
-        self.handoff
-            .set_sensitive(!tab.starting.get() && !tab.handing_off.get());
-        self.close_current.set_sensitive(!tab.handing_off.get());
+        let ready = !tab.starting.get() && !tab.handing_off.get() && !tab.splitting.get();
+        self.handoff.set_sensitive(ready);
+        self.split.set_sensitive(ready);
+    }
+
+    fn split_current(self: &Rc<Self>) {
+        let Some(tab) = self.current_tab().filter(|_| self.split.is_sensitive()) else {
+            return;
+        };
+        let Some(session) = tab.session.borrow().clone() else {
+            return;
+        };
+        tab.splitting.set(true);
+        self.update_header(&tab);
+        self.focus_current();
+        self.pending.set(self.pending.get() + 1);
+        let ui = self.clone();
+        glib::MainContext::default().spawn_local(async move {
+            let result = gio::spawn_blocking(move || session.split_right()).await;
+            tab.splitting.set(false);
+            if !tab.closed.get() && !ui.quitting.get() {
+                match result {
+                    Ok(Ok(())) => ui.refresh_cwd(&tab),
+                    Ok(Err(error)) => ui.report(&format!("Could not split the terminal: {error}")),
+                    Err(_) => ui.report("The terminal split worker failed. Try again."),
+                }
+                ui.update_tab(&tab);
+            }
+            ui.finish_job();
+        });
     }
 
     fn show_handoff(self: &Rc<Self>) {
@@ -1289,11 +1337,12 @@ impl TerminalWindow {
         };
         self.window.unmaximize();
         self.window.set_default_size(width, height);
-        self.expand.set_icon_name(if expanded {
-            "view-restore-symbolic"
+        let icon = if expanded {
+            ToolbarIcon::Compact
         } else {
-            "view-fullscreen-symbolic"
-        });
+            ToolbarIcon::Expand
+        };
+        self.expand.set_child(Some(&icon.widget(18)));
         let label = if expanded {
             "Compact terminal"
         } else {
@@ -1558,6 +1607,7 @@ fn abbreviated_cwd(path: &Path, home: &Path) -> String {
 
 fn icon_button(icon: &str, label: &str) -> gtk::Button {
     let button = gtk::Button::from_icon_name(icon);
+    button.set_has_frame(false);
     name_button(&button, label);
     button
 }
@@ -1574,8 +1624,11 @@ fn name_header_button(button: &gtk::Button, label: &str) {
     button.set_has_tooltip(false);
 }
 
-fn header_button(icon: &str, label: &str, hint: &gtk::Label) -> gtk::Button {
-    let button = gtk::Button::from_icon_name(icon);
+fn header_button(icon: ToolbarIcon, label: &str, hint: &gtk::Label) -> gtk::Button {
+    let button = gtk::Button::builder()
+        .child(&icon.widget(18))
+        .has_frame(false)
+        .build();
     name_header_button(&button, label);
     let help = hint.clone();
     button.connect_state_flags_changed(move |button, previous| {
@@ -1781,7 +1834,7 @@ mod tests {
 
     #[gtk::test]
     #[ignore = "requires an isolated GTK display"]
-    fn header_allocates_the_path_without_displacing_actions() {
+    fn header_scrolls_tabs_without_displacing_actions() {
         let provider = gtk::CssProvider::new();
         provider.load_from_string(include_str!("style.css"));
         gtk::style_context_add_provider_for_display(
@@ -1790,43 +1843,37 @@ mod tests {
             gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
         );
         let ui = test_window("org.notchfolk.TestHeader"); // Never present a window or start a shell.
-        let header = ui.cwd.parent().unwrap();
         let actions = ui.expand.parent().unwrap();
+        let header = actions.parent().unwrap();
+        let new = ui.tab_scroller.next_sibling().unwrap();
         let allocate = |width| {
             let (_, height, _, _) = header.measure(gtk::Orientation::Vertical, width);
             header.allocate(width, height, -1, None);
         };
-
-        ui.cwd.set_visible(true);
-        let path = "/a-long-folder-name".repeat(20);
-        ui.cwd.set_text(&path);
+        ui.tab_scroller.set_visible(true);
+        for index in 1..=8 {
+            let tab = gtk::Button::with_label(&format!("{index} · ~/projects/notchfolk"));
+            ui.tab_bar.append(&tab);
+        }
         let (min, natural, _, _) = header.measure(gtk::Orientation::Horizontal, -1);
         assert!(min <= 320, "compact header must fit at 320 logical pixels");
         allocate(natural + 100);
-        let wide_path = ui.cwd.width();
-        let wide_actions = actions.width();
-        ui.cwd.set_text("~");
-        allocate(natural + 100);
-        assert!(ui.cwd.width() < wide_path);
-        assert_eq!(actions.width(), wide_actions);
-
-        ui.cwd.set_text(&path);
-        allocate(min + 8);
-        assert!(ui.cwd.width() < wide_path);
-        assert!(ui.cwd.layout().is_ellipsized());
-        assert_eq!(actions.width(), wide_actions);
+        let wide_tabs = ui.tab_scroller.width();
+        let actions_width = actions.width();
+        allocate(320);
+        assert!(ui.tab_scroller.width() < wide_tabs);
+        assert_eq!(actions.width(), actions_width);
+        let tab_bounds = ui.tab_scroller.compute_bounds(&header).unwrap();
+        let new_bounds = new.compute_bounds(&header).unwrap();
+        assert!(new_bounds.x() > tab_bounds.x() + tab_bounds.width());
         let buttons = actions.observe_children();
         assert_eq!(buttons.n_items(), 4);
-        let cwd = ui.cwd.compute_bounds(&header).unwrap();
-        let mut right = cwd.x() + cwd.width();
-        for (index, (icon, label)) in [
-            ("view-fullscreen-symbolic", "Expand terminal"),
-            ("list-add-symbolic", "New shell tab"),
-            (
-                "window-close-symbolic",
-                "Close this shell and its running jobs",
-            ),
-            ("document-send-symbolic", "Open in external terminal"),
+        let mut right = new_bounds.x() + new_bounds.width();
+        for (index, label) in [
+            "Open in external terminal",
+            "Split pane right",
+            "Expand terminal",
+            "Hide terminal",
         ]
         .into_iter()
         .enumerate()
@@ -1837,7 +1884,11 @@ mod tests {
                 .downcast::<gtk::Button>()
                 .unwrap();
             assert!(button.is_focusable() && button.can_target());
-            assert_eq!(button.icon_name().as_deref(), Some(icon));
+            assert!(
+                button
+                    .child()
+                    .is_some_and(|child| child.is::<gtk::DrawingArea>())
+            );
             assert_eq!(button.accessible_role(), gtk::AccessibleRole::Button);
             assert!(gtk::test_accessible_has_property(
                 &button,
