@@ -93,11 +93,17 @@ const LIVE_KEYS = new Set([
  * edge strip that reveals a hidden dock.
  */
 export class Dock {
+    get rect() {
+        return this._dockRect;
+    }
+
     /**
      * @param {Gio.Settings} settings
      * @param {Gio.File} extensionDir - where the extension's own files are
+     * @param {Function} onGeometryChanged - called when the dock footprint changes
      */
-    constructor(settings, extensionDir) {
+    constructor(settings, extensionDir, onGeometryChanged = () => {}) {
+        this._onGeometryChanged = onGeometryChanged;
         this._settings = settings;
         this._extensionDir = extensionDir;
 
@@ -1527,7 +1533,10 @@ export class Dock {
         }
         this._container.set_position(x, y);
         this._queueIconGeometry();
+        const previousRect = this._dockRect;
         this._dockRect = {x, y, width, height};
+        if (!previousRect || Object.keys(this._dockRect).some(key => this._dockRect[key] !== previousRect[key]))
+            this._onGeometryChanged();
         this._overlap?.setRect(this._dockRect);
         this._syncDashSpace();
 

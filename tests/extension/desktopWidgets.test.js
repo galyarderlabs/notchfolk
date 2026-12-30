@@ -10,6 +10,23 @@ const display = (id, width, height) => ({id, grid: gridFor({width, height})});
 const clock = (id, monitor, column = 0, row = 0, size = 'small') =>
     ({id, monitor, column, row, size, type: 'clock'});
 
+test('widgets reflow away from a dock that does not reserve GNOME work area', () => {
+    const monitor = display('primary', 1366, 728);
+    for (const [dock, column, row] of [
+        [{x: 580, y: 651, width: 206, height: 77}, 3, 3],
+        [{x: 0, y: 261, width: 77, height: 206}, 0, 2],
+        [{x: 1289, y: 261, width: 77, height: 206}, 6, 2],
+    ]) {
+        const card = clock('calendar', 'primary', column, row);
+        const withDock = {...monitor, grid: {...monitor.grid, obstacle: dock}};
+        assert.equal(fits(card, withDock.grid, []), false);
+        const {placed, unplaced} = placeCards([card], [withDock]);
+        assert.equal(unplaced.length, 0);
+        assert.equal(fits(placed[0], withDock.grid, []), true);
+        assert.deepEqual(placeCards([card], [monitor]).placed, [card]);
+    }
+});
+
 test('desktop widget geometry fits exact work areas and respects shared gaps', () => {
     const small = clock('small', 'primary');
     const medium = clock('medium', 'primary', 0, 0, 'medium');

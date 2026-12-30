@@ -61,6 +61,13 @@ export function fits(card, grid, placed) {
     if (!grid || card.column < 0 || card.row < 0 ||
         card.column + width > grid.columns || card.row + height > grid.rows)
         return false;
+    if (grid.obstacle) {
+        const frame = bounds(card, grid);
+        const dock = grid.obstacle;
+        if (frame.x < dock.x + dock.width && frame.x + frame.width > dock.x &&
+            frame.y < dock.y + dock.height && frame.y + frame.height > dock.y)
+            return false;
+    }
     return !placed.some(other => {
         if (card.id === other.id || card.monitor !== other.monitor)
             return false;

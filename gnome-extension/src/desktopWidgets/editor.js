@@ -327,6 +327,12 @@ export class WidgetEditor {
             this._samples.add_child(new St.Label({text: 'No widgets found', style_class: 'notchfolk-gallery-status'}));
     }
 
+    setDockRect(rect) {
+        for (const {area, grid} of this._monitors)
+            grid.obstacle = rect ? {...rect, x: rect.x - area.x, y: rect.y - area.y} : null;
+        this._queueUpdate();
+    }
+
     _positions() {
         return placeCards(this.cards, this._monitors);
     }

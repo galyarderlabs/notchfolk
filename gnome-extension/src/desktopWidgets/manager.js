@@ -29,7 +29,8 @@ const CRYSTAL = {...lookOf('crystal').blur, radius: 31, lo: 0.035, span: 0.92,
     small: 1.16, large: 1.16, sheen: 0.035, rim: 0.11, rimWidth: 1.3, grain: 0.015};
 
 export class DesktopWidgets {
-    constructor(settings, desktop, daemon, openPage, onVitalsVisible) {
+    constructor(settings, desktop, daemon, openPage, onVitalsVisible, getDockRect = () => null) {
+        this._getDockRect = getDockRect;
         this._settings = settings;
         this._desktop = desktop;
         this._daemon = daemon;
@@ -111,13 +112,20 @@ export class DesktopWidgets {
     }
 
     _syncVisibility() {
-        if (Main.sessionMode.isLocked || Main.sessionMode.currentMode === 'unlock-dialog' || Main.overview.visible) {
+        if (Main.sessionMode.isLocked || Main.sessionMode.currentMode === 'unlock-dialog') {
             this._editor?.destroy();
             this._noteDialog?.destroy();
             this._clearMenus();
             this._clearCards();
             this._layer?.destroy();
             this._layer = null;
+            return;
+        }
+        if (Main.overview.visible) {
+            this._editor?.destroy();
+            this._noteDialog?.destroy();
+            this._layer?.actor.hide();
+            this._setVitalsVisible(false);
             return;
         }
         if (!this._layer) {
@@ -130,6 +138,19 @@ export class DesktopWidgets {
             this._attachMenus();
         }
         this._render();
+        if (!this._editor)
+            this._layer.actor.show();
+    }
+
+    dockGeometryChanged() {
+        if (!this._layer || this._dockLayoutIdle)
+            return;
+        this._dockLayoutIdle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._dockLayoutIdle = 0;
+            this._editor?.setDockRect(this._getDockRect());
+            this._render();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _clearMenus() {
@@ -173,7 +194,7 @@ export class DesktopWidgets {
     _render() {
         if (!this._layer || !this._daemon || !this._monitorIds)
             return;
-        const displays = monitors(this._monitorIds);
+        const displays = monitors(this._monitorIds, this._getDockRect());
         const {cards} = parseLayout(this._settings.get_string(LAYOUT), TYPES);
         const {placed} = placeCards(cards, displays);
         const ids = new Set(placed.map(card => card.id));
@@ -224,7 +245,7 @@ export class DesktopWidgets {
                 existing.backdrop = null;
             }
         }
-        this._setVitalsVisible([...this._cards.values()].some(card => card.type === 'vitals'));
+        this._setVitalsVisible(!Main.overview.visible && [...this._cards.values()].some(card => card.type === 'vitals'));
     }
 
     _styleCard(actor) {
@@ -337,7 +358,7 @@ export class DesktopWidgets {
     openEditor() {
         if (!this._layer || this._editor || this._noteDialog || !this._monitorIds || !this._daemon)
             return;
-        const displays = monitors(this._monitorIds);
+        const displays = monitors(this._monitorIds, this._getDockRect());
         const raw = this._settings.get_string(LAYOUT);
         const {cards, unknown, writable} = parseLayout(raw, TYPES);
         if (!writable) {
@@ -353,7 +374,8 @@ export class DesktopWidgets {
                 this._settings.set_string(LAYOUT, JSON.stringify({version: 1, cards: [...draft, ...unknown]})),
             closed: () => {
                 this._editor = null;
-                this._layer?.actor.show();
+                if (!Main.overview.visible)
+                    this._layer?.actor.show();
             },
         });
         if (this._editor.open())
@@ -363,6 +385,9 @@ export class DesktopWidgets {
     }
 
     _stop() {
+        if (this._dockLayoutIdle)
+            GLib.Source.remove(this._dockLayoutIdle);
+        this._dockLayoutIdle = 0;
         this._photoPicker?.();
         this._photoPicker = null;
         if (this._signals.length)
