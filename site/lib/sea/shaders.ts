@@ -78,7 +78,7 @@ float moon(vec2 m) {
   return clamp(v, 0., 1.) * smoothstep(-.10, .40, sun);
 }
 
-// The isle is its own name: a lighthouse for the I, then the letters, on a low bank with palms at its ends.
+// The isle is its own name: the notch capsule glowing over the letters, on a low bank with palms at its ends.
 // All of it is measured in the letters' height, from the middle of their foot.
 uniform float uLong;    // how long the letters are for their height
 uniform float uShift;   // how far right of the middle the isle stands, in windows; the word stays centred
@@ -131,14 +131,16 @@ vec3 isle(vec2 p) {
   float palmEnd = uNarrow > .5 ? 2.90 : end;
   if (max(max(palm(p, vec2(palmEnd + .16, .05), .86, .16, 0.), palm(p, vec2(palmEnd + .30, .04), .56, .16, 2.)), palm(p, vec2(-palmEnd - .20, .05), .60, -.14, 4.)) > .5)
     return vec3(1., .05, 0.);
-  vec2 t = p - tower();
-  float half_ = mix(.150, .105, clamp(t.y, 0., 1.));
-  if (t.y < 1. && abs(t.x) < half_)
-    return vec3(1., (mod(t.y, .4) < .2 ? .94 : .30) * (.62 + .38 * smoothstep(half_, -half_, t.x)), 0.);
-  vec2 g = t - vec2(0., 1.);
-  if (g.y >= 0. && g.y < .035 && abs(g.x) < .155) return vec3(1., .1, 0.);
-  if (g.y >= .035 && g.y < .165 && abs(g.x) < .075) return vec3(1., 1., 0.);
-  if (g.y >= .165 && g.y < .26 && abs(g.x) < .11 * (1. - (g.y - .165) / .1)) return vec3(1., .12, 0.);
+  // Not a lighthouse: the notch itself, a glowing capsule floating over the word's left end, with
+  // two folk eyes lit inside it. It bobs a little, as the island does.
+  vec2 t = p - tower() - vec2(0., 1.18 + .03 * sin(uTime * .9));
+  vec2 cap = abs(t) - vec2(.34, .02);
+  float capsule = length(max(cap, 0.)) + min(max(cap.x, cap.y), 0.) - .11;
+  if (capsule < 0.) {
+    float rim = smoothstep(-.045, -.01, capsule);
+    float eyes = step(length(t - vec2(-.13, 0.)), .035) + step(length(t - vec2(.13, 0.)), .035);
+    return vec3(1., max(.08 + .92 * rim, eyes), 0.);
+  }
   vec2 l = vec2(p.x / uLong + .5, 1. - (p.y - FOOT));
   float ink = 0.;
   if (l.x > -.05 && l.x < 1.05 && l.y > -.05 && l.y < 1.05) {
@@ -173,7 +175,7 @@ vec3 isle(vec2 p) {
 // The lamp's light: two beams turning about the tower, and a flash as one passes the window.
 float lamp(vec2 p) {
   if (uWord == 0.) return 0.;
-  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - tower() - vec2(0., 1.10);
+  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - tower() - vec2(0., 1.18);
   float turn = uTime * .55, across = cos(turn), towards = sin(turn);
   float along = q.x * sign(across);
   float r = length(q);
