@@ -3426,11 +3426,28 @@
 .notchfolk-widget-essential-value { font-size: 27px; font-weight: 700; }
 .notchfolk-widget-essential-icon { icon-size: 23px; }
 .notchfolk-widget-essential-percent { font-weight: 700; font-size: 14px; }
-.notchfolk-widget-goal-value { font-size: 17px; font-weight: 700; }
 .notchfolk-widget-note-body { font-size: 14px; padding-top: 3px; }
-.notchfolk-widget-reminders-list { spacing: 5px; }
-.notchfolk-widget-reminder-row { spacing: 4px; }
-.notchfolk-widget-reminder-time { font-size: 11px; }
+.notchfolk-widget-summary-body { spacing: 12px; }
+.notchfolk-widget-summary-reading { spacing: 5px; }
+.notchfolk-widget-summary-list { spacing: 5px; }
+.notchfolk-widget-summary-row { spacing: 7px; }
+.notchfolk-widget-summary-title { font-size: 12px; font-weight: 600; }
+.notchfolk-widget-summary-detail { font-size: 11px; font-feature-settings: "tnum"; }
+.notchfolk-widget-summary-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background-color: rgba(127,127,127,0.22);
+}
+.notchfolk-widget-summary-icon { icon-size: 14px; }
+.notchfolk-widget-summary-divider { height: 1px; background-color: rgba(127,127,127,0.28); }
+.notchfolk-widget-summary-side { border-left: 1px solid rgba(127,127,127,0.28); padding-left: 12px; }
+.notchfolk-desktop-widget.calories .notchfolk-widget-essential-value { font-size: 21px; }
+.notchfolk-widget-water-icon { icon-size: 19px; color: #63cbf5; }
+.notchfolk-widget-prayer-time { font-size: 31px; }
+.notchfolk-widget-water-level .notchfolk-level-fill { background-color: #63cbf5; }
+.notchfolk-widget-calorie-level .notchfolk-level-fill { background-color: #ffad78; }
 .notchfolk-widget-battery-value { font-size: 32px; }
 .notchfolk-widget-vitals-row { spacing: 6px; padding-top: 4px; border-top: 1px solid rgba(210,227,250,0.18); }
 .notchfolk-desktop-widget.dark.calendar { color: #fff0de; background-color: #3b2e2e; }

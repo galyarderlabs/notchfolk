@@ -43,7 +43,7 @@ export function parseLayout(raw, types) {
                 !Number.isSafeInteger(item.row) || item.row < 0)
                 continue;
             const {id, type, monitor, column, row} = item;
-            // Older layouts can contain a larger card for a type now offered in one size.
+            // Map a retired size to the only size still offered for this card.
             const size = sizes.includes(item.size) ? item.size : sizes[0];
             const card = {id, type, size, monitor, column, row};
             if (type === 'photos' && typeof item.photoSource === 'string')

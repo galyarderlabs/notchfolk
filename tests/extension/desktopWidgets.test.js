@@ -79,14 +79,16 @@ test('invalid and newer layouts cannot be overwritten by the editor', () => {
 
 test('restored essentials keep their positions and normalize unsupported legacy sizes', () => {
     const types = {calendar: {sizes: ['small']}, clock: {sizes: ['small']},
-        battery: {sizes: ['small', 'medium']}, media: {sizes: ['small', 'medium', 'large']}};
+        battery: {sizes: ['small']}, media: {sizes: ['medium']}, focus: {sizes: ['small']}};
     const clockCard = clock('clock', 'primary', 0, 1, 'medium');
     const battery = {...clock('battery', 'primary', 3, 0, 'medium'), type: 'battery'};
     const calendar = {...clock('calendar', 'external', 2, 0, 'large'), type: 'calendar'};
     const media = {...clock('music', 'primary', 0, 2, 'large'), type: 'media'};
-    const saved = [clockCard, battery, calendar, media, {...calendar, id: 'invalid', size: 'typo'}];
+    const focus = {...clock('focus', 'primary', 3, 2, 'medium'), type: 'focus'};
+    const saved = [clockCard, battery, calendar, media, focus, {...calendar, id: 'invalid', size: 'typo'}];
     const {cards, unknown} = parseLayout(JSON.stringify({version: 1, cards: saved}), types);
-    assert.deepEqual(cards, [{...clockCard, size: 'small'}, battery, {...calendar, size: 'small'}, media]);
+    assert.deepEqual(cards, [{...clockCard, size: 'small'}, {...battery, size: 'small'},
+        {...calendar, size: 'small'}, {...media, size: 'medium'}, {...focus, size: 'small'}]);
     assert.deepEqual(unknown, []);
 });
 

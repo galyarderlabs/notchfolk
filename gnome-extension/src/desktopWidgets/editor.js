@@ -17,7 +17,7 @@ const MOVES = new Map([
     [Clutter.KEY_Up, [0, -1]], [Clutter.KEY_Down, [0, 1]],
 ]);
 const SIZE_NAMES = {small: 'Small', medium: 'Medium', large: 'Large'};
-const FEATURED = {calendar: 'small', weather: 'medium', media: 'medium', usage: 'medium'};
+const FEATURED = {calendar: 'small', weather: 'medium', calories: 'medium', usage: 'medium'};
 const fixed = props => new St.Widget({layout_manager: new Clutter.FixedLayout(), ...props});
 
 function button(box, title, action, style_class = 'notchfolk-gallery-button') {

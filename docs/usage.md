@@ -397,7 +397,10 @@ free spot. Drag an existing card or use its arrow keys to move it. Select a
 card to remove it or choose another supported size. If the gallery covers a
 card, use **Hide Gallery** to reveal that part of the desktop. **Done** saves
 the draft. **Cancel** and **Escape** discard it. Calendar uses the Small size.
-Weather, Now Playing and AI Usage also offer Medium and Large.
+Weather, AI Usage and Reminders offer Small, Medium and Large.
+Now Playing uses Medium. Battery & Devices, Focus Timer and Water use Small.
+Calories and Prayer Times offer Small and Medium. Medium Calories shows the
+daily total and goal alongside the three most recent food or drink entries.
 **Crystal** uses the blurred wallpaper behind each card. Choose **Color** to
 use the cards’ individual palettes or **Monochrome** for a shared palette.
 
