@@ -10,7 +10,7 @@ import {PRINT, SCENE, VERTEX} from './shaders';
 const WIDE = {cell: 3, box: [6, 10]}, FINE = {cell: 2, box: [5, 8]};
 const NARROW = 700;
 /** The isle's letters: how long they are for their height, and how thick their strokes. */
-const LONG = 10.8, STROKE = 0.235;
+const LONG = 11.6, STROKE = 0.235;
 /** On a narrow window the whole word stands on one line, centred and fitted across the screen: the same
  *  length for its height as on a wide window, drawn at its natural letter proportions, only heavier.
  *  Squeezing it sideways to fit more width crushed the first letter past reading. */
@@ -93,7 +93,7 @@ function drawLetters() {
   cr.font = `800 ${tall * 1.05}px ${mono}`;
   cr.textAlign = 'center';
   cr.textBaseline = 'middle';
-  (cr as any).letterSpacing = `${tall * 0.10}px`;
+  (cr as any).letterSpacing = `${tall * 0.18}px`;
   cr.fillText('NOTCHFOLK', canvas.width / 2, tall * 0.54);
   cr.save();
   cr.translate(canvas.width / 2, tall * 1.54);
