@@ -482,4 +482,27 @@ test('dragging pinned apps across Show Apps previews the actual new slots', () =
     assert.equal(dock._appDrag.to, 2);
     assert.equal(launcher.shift, 100, 'Show Apps moves with the file manager');
     methods._cancelAppDrag.call(dock);
+
+    // With no pinned file manager, the launcher stays first. At the end
+    // it stays outside the pinned-app reorder, even with places before it.
+    for (const atStart of [true, false]) {
+        const downloads = makeItem('downloads');
+        const icons = atStart ? [launcher, files, browser, mail]
+            : [files, browser, mail, downloads, launcher];
+        dock._entries = icons.map(item => ({key: item.name, item}));
+        dock._settings.get_boolean = () => atStart;
+        dock._restingIconCenter = item => [icons.indexOf(item) * 50 + 10, 10];
+
+        const centers = atStart ? [60, 110, 160] : [10, 60, 110];
+        assert.equal(methods._startAppDrag.call(dock, browser, [10, 10]), true);
+        assert.deepEqual(Array.from(dock._appDrag.centers), centers);
+        methods._moveAppDrag.call(dock, [centers[2], 10]);
+        assert.equal(dock._appDrag.to, 2);
+        assert.equal(browser.shift, 50);
+        assert.equal(mail.shift, -50);
+        assert.equal(files.shift, 0);
+        assert.equal(launcher.shift, 0, 'the launcher stays in its original position');
+        methods._cancelAppDrag.call(dock);
+        assert.ok(icons.every(item => (item.shift ?? 0) === 0));
+    }
 });
