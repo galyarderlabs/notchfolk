@@ -117,6 +117,34 @@ sumber foto, dan reset berada di satu grup yang sama.
   Pulihkan bawaan dari [skema](../gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml)
   dan pastikan kedua tindakan mempertahankan teks Notes serta sumber foto.
 
+#### Editor Notes dan kolom teks panjang
+
+Klik Notes pada instalasi baru v1.12.4 membuka dialog **Desktop Note**.
+Pada GNOME 51.2 di layar 1440 × 900, kolom teks berukuran 300 × 160 piksel
+dan berbentuk kapsul, baik saat kosong maupun saat berisi empat baris.
+Baris pertama dan terakhir hampir menyentuh lengkungan kiri.
+
+[Editor Notes](../gnome-extension/src/desktopWidgets/manager.js) mengaktifkan
+mode beberapa baris pada `St.Entry`. [Gaya lokal](../gnome-extension/stylesheet.css)
+mengatur lebar minimum, jarak dalam, dan tinggi area gulir. Radius sudut
+masih mengikuti aturan `StEntry` sebesar `9999px` di tema
+[terang](../gnome-extension/appearance/themes/MacTahoe-Light/gnome-shell/gnome-shell.css)
+dan [gelap](../gnome-extension/appearance/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css).
+
+- [ ] Beri kolom Notes bentuk persegi panjang dengan radius usulan 12 piksel
+  dan jarak dalam 12–16 piksel. Mulai teks, petunjuk, dan kursor dari kiri
+  atas. Pertahankan garis fokus saat pengguna mengetik atau menggulir.
+  Batasi gaya ini pada editor teks panjang. Pertahankan bentuk kolom
+  pencarian, tombol, dan pill utama.
+- [ ] Uji catatan kosong, satu baris, empat baris, teks panjang tanpa spasi,
+  serta batas 4.096 karakter. Enter menambah baris. **Save** menyimpan dan
+  memperbarui kartu. Escape dan **Cancel** mempertahankan catatan lama.
+  Pastikan perubahan dari sesi lain tidak tertimpa.
+- [ ] Bandingkan tangkapan layar sebelum dan sesudah pada tema terang,
+  gelap, dan tema standar GNOME dengan teks diperbesar. Pastikan teks dan
+  kursor tetap terlihat saat mencapai baris terakhir. Periksa kolom teks
+  panjang lain yang dibuka dari widget untuk masalah serupa.
+
 #### Pertahankan lima widget Crystal
 
 [Susunan awal](usage.md#desktop-widgets) menempatkan Calendar dan Weather
