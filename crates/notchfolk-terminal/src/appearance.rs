@@ -12,6 +12,8 @@ pub struct Appearance {
     standalone_background: gdk::RGBA,
 }
 
+const CONSOLE: gdk::RGBA = gdk::RGBA::new(0.066, 0.075, 0.091, 1.0);
+
 impl Appearance {
     pub fn read(settings: Option<&gio::Settings>) -> Self {
         let Some(settings) = settings else {
@@ -37,9 +39,9 @@ impl Appearance {
             let tint = tint.clamp(0, 100) as f32 / 100.0;
             let early = tint.sqrt();
             let mix = |clear: f32, dark: f32| clear + (dark - clear) * early;
-            gdk::RGBA::new(mix(0.30, 0.06), mix(0.33, 0.07), mix(0.40, 0.07), 0.82)
+            gdk::RGBA::new(mix(0.12, 0.06), mix(0.14, 0.07), mix(0.18, 0.09), 0.94)
         } else {
-            gdk::RGBA::BLACK
+            CONSOLE
         };
         Self {
             glass,
@@ -47,22 +49,21 @@ impl Appearance {
         }
     }
 
-    pub fn body_background(self, embedded: bool) -> Option<gdk::RGBA> {
-        // The fitted client has the actual Shell glass directly behind it.
-        // Even a faint second layer here would leave a rectangular seam.
-        (!embedded || !self.glass).then_some(self.standalone_background)
+    pub fn body_background(self, embedded: bool) -> gdk::RGBA {
+        if embedded && self.glass {
+            // The island already supplies the blurred backdrop and its tint.
+            gdk::RGBA::new(CONSOLE.red(), CONSOLE.green(), CONSOLE.blue(), 0.91)
+        } else {
+            self.standalone_background
+        }
     }
 
     pub fn apply_terminal(self, terminal: &vte4::Terminal) {
-        // Backgrounds only: never lower widget opacity or dim ANSI glyphs.
-        let white = if self.glass { 1.0 } else { 0.88 };
+        let white = if self.glass { 0.96 } else { 0.91 };
         terminal.set_color_foreground(&gdk::RGBA::new(white, white, white, 1.0));
-        terminal.set_color_background(&if self.glass {
-            gdk::RGBA::new(0.0, 0.0, 0.0, 0.0)
-        } else {
-            gdk::RGBA::BLACK
-        });
-        terminal.set_clear_background(!self.glass);
+        // Paint one backing for the entire card so VTE and its insets match.
+        terminal.set_color_background(&gdk::RGBA::new(0.0, 0.0, 0.0, 0.0));
+        terminal.set_clear_background(false);
     }
 }
 
@@ -77,24 +78,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn absent_or_unknown_theme_is_opaque_black() {
+    fn absent_or_unknown_theme_has_opaque_console() {
         for appearance in [
             Appearance::read(None),
             Appearance::from_theme("black", 100),
             Appearance::from_theme("unknown", 0),
         ] {
             assert!(!appearance.glass);
-            assert_eq!(appearance.body_background(false), Some(gdk::RGBA::BLACK));
-            assert_eq!(appearance.body_background(true), Some(gdk::RGBA::BLACK));
+            assert_eq!(appearance.body_background(false), CONSOLE);
+            assert_eq!(appearance.body_background(true), CONSOLE);
         }
     }
 
     #[test]
-    fn fitted_glass_adds_no_layer_at_any_tint() {
+    fn fitted_glass_uses_the_same_translucent_console_at_each_tint() {
         for tint in [0, 25, 50, 100] {
             let appearance = Appearance::from_theme("glass", tint);
             assert!(appearance.glass);
-            assert_eq!(appearance.body_background(true), None);
+            assert_eq!(
+                appearance.body_background(true),
+                Appearance::from_theme("glass", 0).body_background(true)
+            );
+            assert_eq!(appearance.body_background(true).alpha(), 0.91);
         }
     }
 
@@ -102,7 +107,7 @@ mod tests {
     fn standalone_glass_has_its_own_readable_tinted_background() {
         let clear = Appearance::from_theme("glass", 0);
         let dark = Appearance::from_theme("glass", 100);
-        let bg = |a: Appearance| a.body_background(false).unwrap();
+        let bg = |a: Appearance| a.body_background(false);
         assert!(bg(clear).red() > bg(Appearance::from_theme("glass", 25)).red());
         assert!(bg(Appearance::from_theme("glass", 25)).red() > bg(dark).red());
         // Even over solid white, the lightest fallback's brightest channel

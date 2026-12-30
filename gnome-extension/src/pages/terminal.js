@@ -11,9 +11,9 @@ import {icon, label, setEnabled, soundOnClick} from '../widgets.js';
 import {Page} from './page.js';
 
 const COMPACT_WIDTH = 460;
-const COMPACT_HEIGHT = 240;
+const COMPACT_HEIGHT = 320;
 const EXPANDED_WIDTH = 880;
-const EXPANDED_HEIGHT = 480;
+const EXPANDED_HEIGHT = 520;
 const PAGE_TOP = 6;
 const PAGE_SIDES = 40;
 

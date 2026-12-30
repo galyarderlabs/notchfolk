@@ -57,7 +57,7 @@ ureq = { version = "3", default-features = false, features = ["rustls", "json", 
 # The USB devices on the bus, read from udev's database and monitor (libudev).
 udev = "0.9"
 x11rb = "0.14"
-zbus = { version = "6.9.0", default-features = false, features = ["tokio", "proxy", "service"] }
+zbus = { version = "6.10.0", default-features = false, features = ["tokio", "proxy", "service"] }
 
 [profile.release]
 lto = "fat"
