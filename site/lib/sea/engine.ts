@@ -217,8 +217,10 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
       // window the whole word is centred at a little over half the width, with clear room left and right
       // for the lighthouse and the palms to stand whole beside it, as upstream's composition has them:
       // at natural proportions its ink is about 0.505 of its length, so this fits that ink to that share.
+      // The word keeps most of its width-driven size even when the words above it run tall (the hero's
+      // two-line headline): shrinking it to the leftover sky alone leaves a small, lost isle.
       const word = canvas.clientWidth < NARROW ? Math.min(0.075, below / 1.32, room * 0.54 / (0.505 * long()))
-        : Math.min(0.30, below / 1.32, room / (long() + 0.9));
+        : Math.min(0.30, Math.max(below / 1.32, room / (long() + 0.9) * 0.85), room / (long() + 0.9));
       return word * tall < SMALLEST ? 0 : word;
     });
     // On a narrow window the moon hangs big at the right, between the buttons and the word, as upstream's does;
