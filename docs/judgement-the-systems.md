@@ -5,7 +5,7 @@ Rencana pengembangan Notchfolk berdasarkan tinjauan kode dan dokumentasi
 Nomor versi di bawah adalah usulan urutan kerja. Kotak yang belum dicentang
 menandai pekerjaan yang masih perlu dilakukan atau diverifikasi.
 
-## Status setelah PR #235
+## Status setelah PR #235, #241 dan #242
 
 PR ini sudah mengubah ukuran pilihan kartu, memperbarui tampilan Reminders,
 Water, Calories dan Prayer Times, serta memungkinkan setiap kartu Photos
@@ -19,7 +19,7 @@ menyeret Calendar ke tepi kanan, menyimpan, dan membuka ulang posisi tersebut.
 Pemilih foto GTK diuji dengan dua kartu dan dua gambar berbeda. Pembatalan
 penggantian serta pemulihan setelah memulai ulang Shell juga berhasil.
 
-### Hasil pengujian widget setelah merge
+### Hasil pengujian sebelum PR #242
 
 Pengujian memakai kode widget `main` pada commit `54bb6d52` di GNOME Shell
 51.2, Fedora 45, Wayland headless, monitor virtual 1440 × 900 dan skala 1.
@@ -34,7 +34,7 @@ merge, belum menguji instalasi paket rilis baru secara menyeluruh.
 | Grid dan Photos | 11 tes Node lulus, termasuk migrasi layout, posisi tepi kanan, sumber foto berbeda dan folder dengan foto rusak. |
 | Drag pointer | Tes terpisah dari simulasi di atas; lulus di 1440 × 900 dengan Dock bawah. Galeri berpindah 70 px ke kanan dan bawah. Calendar diseret dengan pointer ke tepi kanan, disimpan, dan posisinya tetap setelah editor dibuka ulang. |
 | Pemilih foto asli | Lulus dengan portal GTK di sesi Wayland. Dua file dipilih untuk dua kartu, klik kanan lalu Escape mempertahankan foto, dan kedua foto tampil lagi setelah Shell dimulai ulang. Backend dipilih khusus untuk tes karena Nautilus tidak tersedia. |
-| Kartu dan Dock | Gagal di 1366 × 768 saat intellihide aktif. Kartu bertumpuk dengan Dock pada posisi bawah, kiri dan kanan. Enam posisi diuji dengan memilih sel yang berdekatan dengan Dock melalui jalur editor. |
+| Kartu dan Dock sebelum PR #242 | Gagal di 1366 × 768 saat intellihide aktif. Kartu bertumpuk dengan Dock pada posisi bawah, kiri dan kanan. Enam posisi diuji dengan memilih sel yang berdekatan dengan Dock melalui jalur editor. |
 | Multimonitor dan skala campuran | Belum diuji. |
 
 Pada tes kartu dan Dock 1366 × 768, Dock bawah memakai area
@@ -43,13 +43,27 @@ beririsan 160 × 53 px. Dock kiri dan kanan masing-masing beririsan dengan
 kartu seluas 6.039 px². Pada ketiga posisi itu, overlap yang sama tidak
 muncul ketika intellihide dimatikan dan Dock mencadangkan area kerja.
 
+### Perbaikan dan verifikasi PR #242
+
+PR [#242](https://github.com/galyarderlabs/notchfolk/pull/242) sudah digabung
+ke `main`. Penempatan kartu dan editor memperhitungkan area Dock bawaan;
+kartu ditata ulang menjauhi Dock sambil mempertahankan posisi yang tersimpan.
+Pada GNOME Shell 51.2, 1366 × 768, intellihide aktif, perbaikan diuji untuk
+Dock bawah, kiri, dan kanan. Ini adalah pengujian setelah hasil gagal di atas,
+bukan pengujian ulang seluruh matriks.
+
+Photos mempertahankan thumbnail yang sudah dimuat saat kembali dari Overview,
+dan seluruh permukaan kartu dipotong mengikuti sudut membulat. Keduanya
+diperiksa dalam satu siklus Overview. Sebanyak 844 tes extension lulus.
+Pengujian multi-monitor, skala campuran, dan konfigurasi lain masih diperlukan.
+
 ### Rencana berdasarkan hasil pengujian
 
-1. **Perbaiki irisan kartu dan Dock saat intellihide.** Gunakan posisi Dock
-   yang tersedia pada monitor terkait untuk menentukan sel yang aman ketika
-   Dock tampil. Jangan mengurangi area dua kali jika GNOME sudah mencadangkan
-   ruang. Pertahankan layout tersimpan saat ruang berubah dan pulihkan posisi
-   ketika Dock dimatikan atau dipindah. Uji reflow dan sel yang penuh.
+1. **Perluas verifikasi penempatan kartu dan Dock.** Perbaikan intellihide
+   sudah masuk melalui PR #242. Uji reflow dan sel yang penuh, perubahan
+   monitor serta skala, Dock dipindah atau dimatikan, dan pastikan ruang tidak
+   dikurangi dua kali saat GNOME sudah mencadangkannya. Periksa pemulihan
+   posisi tersimpan ketika ruang kembali tersedia.
 2. **Perluas pengujian interaksi.** Ulangi drag galeri dan kartu dengan Dock
    kiri dan kanan, uji Cancel, shortcut, monitor ganda dan skala campuran.
    Uji galeri saat Dock dimatikan dan setelah monitor dilepas. Ukuran galeri
@@ -78,8 +92,9 @@ perangkat lain tanpa ikut menyalin isi pribadi.
 | 1.15 | Profil aktivitas, Spotlight, dan Dock bekerja bersama | Uji perpindahan profil, pencarian luring, dan navigasi jendela |
 | 2.0 | Pengalaman konsisten di versi GNOME yang didukung | Matriks kompatibilitas, hasil uji paket rilis, serta perbandingan dengan demo web |
 
-**Mulai dari JS-01, JS-02, dan JS-03.** Rekam kondisi awal, benahi editor
-widget yang menutupi Dock, dan lindungi isi catatan saat berbagi layar.
+**Lanjutkan JS-01, JS-02, dan JS-03.** Rekam kondisi awal, lanjutkan
+penyempurnaan editor dan verifikasi Dock, serta lindungi isi catatan saat
+berbagi layar.
 Pakai hasil JS-05 sebagai pembanding sebelum dan sesudah perubahan.
 Prioritas fitur baru berikutnya adalah preset dan pengaturan awal (JS-06 dan
 JS-07). Eksperimen tampilan perangkat dan tata letak jendela bisa menyusul.
@@ -108,7 +123,8 @@ berhasil berjalan meski gambar perangkat gepeng atau ikon keluar dari Dock.
 **Kondisi galeri.** [Editor](../gnome-extension/src/desktopWidgets/editor.js)
 menampilkan panel modal di tengah area kerja. Saat intellihide aktif,
 [Dock](../gnome-extension/desktop/dock/lib/dock.js) tidak mencadangkan ruang
-di area kerja, jadi posisi aman pada monitor dan sisi Dock lain perlu diuji.
+di area kerja. PR #242 memperhitungkan area Dock untuk kartu; posisi aman
+pada monitor, skala, dan kondisi lain masih perlu diuji.
 
 **Terukur di v1.12.4.** Pada GNOME 51.2 dengan layar 1440 × 900 dan
 intellihide aktif, galeri berukuran 876 × 320 mulai di (282, 570).
