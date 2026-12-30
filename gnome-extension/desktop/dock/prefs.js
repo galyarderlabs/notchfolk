@@ -132,7 +132,7 @@ function addLaunchersPage(rows, _) {
     const showAppsSwitch = rows.switch(showApps, 'show-apps-button',
         _('Show Apps button'), _('Add a button that opens the app grid'));
     rows.dependOn(showAppsSwitch, rows.combo(showApps, 'show-apps-at-start',
-        _('Button position'), _('Where the button sits among the icons'), [
+        _('Button position'), _('Where the Show Apps button sits among the icons'), [
             [true, _('At the start')],
             [false, _('At the end')],
         ]));

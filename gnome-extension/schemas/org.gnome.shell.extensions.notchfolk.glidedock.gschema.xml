@@ -29,7 +29,7 @@
     <key name="show-apps-at-start" type="b">
       <default>true</default>
       <summary>Show Apps button at the start</summary>
-      <description>Place the Show Apps button before the app icons instead of after them.</description>
+      <description>Place Show Apps after the pinned file manager, or first if none is pinned, instead of at the end.</description>
     </key>
     <key name="icon-size" type="i">
       <range min="24" max="96"/>

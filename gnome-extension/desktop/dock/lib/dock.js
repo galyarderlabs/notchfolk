@@ -500,10 +500,17 @@ export class Dock {
         const showAppsAtStart = this._settings.get_boolean('show-apps-at-start');
 
         const entries = [];
-        if (showApps && showAppsAtStart)
-            entries.push({key: SHOW_APPS_KEY});
         for (const app of favorites)
             entries.push({key: app.get_id(), app});
+        if (showApps && showAppsAtStart) {
+            // Finder-style placement: follow the pinned file manager, without
+            // modifying the user's favorites. With none pinned, stay first.
+            const defaultId = Gio.AppInfo.get_default_for_type('inode/directory', false)?.get_id();
+            let index = favorites.findIndex(app => app.get_id() === defaultId);
+            if (index < 0)
+                index = favorites.findIndex(app => ['org.gnome.Nautilus.desktop', 'nautilus.desktop'].includes(app.get_id()));
+            entries.splice(index + 1, 0, {key: SHOW_APPS_KEY});
+        }
         // An app being installed takes the place its icon will have once pinned.
         for (const job of this._installer?.jobs ?? [])
             entries.push({key: `${INSTALL_KEY}${job.id}:${job.state}`, job});
@@ -845,9 +852,29 @@ export class Dock {
             return false;
 
         const axis = this._vertical ? 1 : 0;
-        const rests = pinned.map(pinnedItem => this._restingIconCenter(pinnedItem));
-        const centers = rests.map(rest => rest[axis]);
-        const step = centers.length > 1 ? centers[1] - centers[0] : 0;
+        // Show Apps can now sit between pinned apps. Use the actual slots
+        // instead of assuming a uniform stride between only the favorites.
+        const launcherIndex = this._settings.get_boolean('show-apps-at-start')
+            ? this._entries.findIndex(entry => entry.key === SHOW_APPS_KEY) : -1;
+        const launcher = this._entries[launcherIndex]?.item;
+        const anchor = launcherIndex > 0 ? pinned[launcherIndex - 1] : null;
+        const placeLauncher = items => {
+            const layout = [...items];
+            if (launcher)
+                layout.splice(anchor ? layout.indexOf(anchor) + 1 : 0, 0, launcher);
+            return layout;
+        };
+        const layout = placeLauncher(pinned);
+        const rests = layout.map(item => this._restingIconCenter(item));
+        const slots = rests.map(rest => rest[axis]);
+        const oldCenters = new Map(layout.map((item, i) => [item, slots[i]]));
+        const layouts = pinned.map((_, to) => {
+            const order = [...pinned];
+            order.splice(from, 1);
+            order.splice(to, 0, item);
+            return placeLauncher(order);
+        });
+        const centers = layouts.map(order => slots[order.indexOf(item)]);
 
         // The button had the pointer grabbed for a click; that click is off.
         item.button.fake_release();
@@ -878,12 +905,14 @@ export class Dock {
 
         this._appDrag = {
             item,
-            pinned,
+            layout,
+            layouts,
+            slots,
+            oldCenters,
             from,
             to: from,
             centers,
-            step,
-            rest: rests[from],
+            rest: rests[layout.indexOf(item)],
             icon,
             size,
             // Where the icon's centre is from the pointer; kept while dragging.
@@ -926,26 +955,17 @@ export class Dock {
 
         // The slot nearest to the icon is where it would go.
         const along = this._vertical ? centerY : centerX;
-        const last = drag.centers.length - 1;
-        const to = drag.step
-            ? Math.max(0, Math.min(last, Math.round((along - drag.centers[0]) / drag.step)))
-            : drag.from;
+        const to = drag.centers.reduce((nearest, center, i) =>
+            Math.abs(along - center) < Math.abs(along - drag.centers[nearest])
+                ? i : nearest, drag.to);
         if (to === drag.to)
             return;
         drag.to = to;
 
-        // Pinned icons between the old and the new place move one slot over
-        // to close the gap the dragged one left and open one where it goes.
-        const {from, step} = drag;
-        drag.pinned.forEach((pinnedItem, i) => {
-            if (i === from)
-                pinnedItem.shift = (to - from) * step;
-            else if (from < to && i > from && i <= to)
-                pinnedItem.shift = -step;
-            else if (to < from && i >= to && i < from)
-                pinnedItem.shift = step;
-            else
-                pinnedItem.shift = 0;
+        // Preview the real order, including Show Apps following its anchor.
+        // Each item moves into its actual target slot without overlapping it.
+        drag.layouts[to].forEach((item, i) => {
+            item.shift = drag.slots[i] - drag.oldCenters.get(item);
         });
         this._magnifier.refresh();
     }
@@ -971,8 +991,8 @@ export class Dock {
             this._syncItems();
             this._magnifier.resetShifts();
         } else {
-            for (const pinnedItem of drag.pinned)
-                pinnedItem.shift = 0;
+            for (const layoutItem of drag.layout)
+                layoutItem.shift = 0;
             this._magnifier.refresh();
         }
 
@@ -1002,11 +1022,11 @@ export class Dock {
         drag.grab?.dismiss();
         drag.icon.destroy();
         drag.item.slot.opacity = 255;
-        for (const pinnedItem of drag.pinned) {
-            pinnedItem.shift = 0;
-            pinnedItem.shiftNow = 0;
-            pinnedItem.slot.translation_x = 0;
-            pinnedItem.slot.translation_y = 0;
+        for (const layoutItem of drag.layout) {
+            layoutItem.shift = 0;
+            layoutItem.shiftNow = 0;
+            layoutItem.slot.translation_x = 0;
+            layoutItem.slot.translation_y = 0;
         }
         this._magnifier?.refresh();
     }
