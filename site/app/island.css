@@ -78,9 +78,9 @@
 
 /* Header and tabs */
 .notchfolk-header { height: 46px; display: flex; align-items: center; gap: 6px; padding: 4px 18px 0; flex: none; }
-.notchfolk-tabs { display: flex; gap: 2px; flex: 1; min-width: 0; justify-content: safe center; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.notchfolk-tabs { display: flex; gap: 7px; flex: 1; min-width: 0; justify-content: safe center; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .notchfolk-tabs::-webkit-scrollbar { display: none; }
-.notchfolk-tab { position: relative; padding: 6px 4px; border-radius: 999px; display: inline-flex; align-items: center; flex: none; transition: background-color 150ms; color: #fff; }
+.notchfolk-tab { position: relative; padding: 6px 6px; border-radius: 999px; display: inline-flex; align-items: center; flex: none; transition: background-color 150ms; color: #fff; }
 .notchfolk-tab > span:first-child { opacity: 0.72; transition: opacity 150ms; display: inline-flex; }
 .notchfolk-tab:hover { background-color: rgba(255, 255, 255, 0.05); }
 .notchfolk-tab:hover > span:first-child { opacity: 0.92; }
@@ -395,7 +395,7 @@ button.notchfolk-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
    under the clock: on a phone the full feature set is too much to show, so only the essentials
    stay and every other feature is a text button below the demo. Desktop keeps the full core bar. */
 .notchfolk-framed .notchfolk-header { height: 46px; padding: 4px 14px 0; gap: 8px; }
-.notchfolk-framed .notchfolk-tabs { justify-content: center; gap: 8px; padding: 2px; overflow: visible; }
+.notchfolk-framed .notchfolk-tabs { justify-content: center; gap: 13px; padding: 2px; overflow: visible; }
 .notchfolk-framed .notchfolk-tab { padding: 7px 9px; }
 .notchfolk-framed .notchfolk-tab svg { width: 15px; height: 15px; }
 .notchfolk-framed .notchfolk-header-date,
