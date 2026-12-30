@@ -634,9 +634,11 @@ export class BarItems extends Signals.EventEmitter {
         const has = this._has ?? {app: false, appName: false, window: false};
         // The logo menu anchors the left edge and never moves or hides for other items: whatever else is on
         // the side, Notchfolk's or another extension's, gives way from the island end first.
+        // Shown again unconditionally: a tucked item's own child may read hidden because we hid the
+        // container, and trusting that would keep it hidden for good once the island shrinks.
         for (const item of this._leftTucked ?? []) {
             if (item.get_parent() && !LEFT.some(name => this._items[name]?.container === item))
-                item.visible = item.get_first_child()?.visible ?? true;
+                item.visible = true;
         }
         this._leftTucked = new Set();
         const ownHidden = new Set(LEFT.filter(name => !(has[name] ?? true))
@@ -737,9 +739,13 @@ export class BarItems extends Signals.EventEmitter {
         this._items = {};
         this._dots = this._moreLabel = null;
         // Shown again as their own extensions have them.
-        for (const item of [...this._tucked, ...(this._leftTucked ?? [])]) {
+        for (const item of this._tucked) {
             if (item.get_parent())
                 item.visible = item.get_first_child()?.visible ?? true;
+        }
+        for (const item of this._leftTucked ?? []) {
+            if (item.get_parent())
+                item.visible = true;
         }
         this._tucked.clear();
         this._page = 0;
