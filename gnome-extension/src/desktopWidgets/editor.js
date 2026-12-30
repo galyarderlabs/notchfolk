@@ -197,7 +197,7 @@ export class WidgetEditor {
         const ghost = new St.Widget({style_class: 'notchfolk-widget-grid-drop', visible: false});
         plane.add_child(ghost);
         this._root.add_child(plane);
-        this._planes.set(monitor.id, {plane, ghost});
+        this._planes.set(monitor.id, {plane, ghost, grid: monitor.grid});
         plane._delegate = {
             handleDragOver: (source, _actor, x, y) => {
                 const target = this._dropTarget(source, monitor, x, y);
@@ -230,7 +230,7 @@ export class WidgetEditor {
     }
 
     _position(actor, card) {
-        const {x, y, width, height} = bounds(card);
+        const {x, y, width, height} = bounds(card, this._planes.get(card.monitor).grid);
         actor.set_position(x, y);
         actor.set_size(width, height);
     }
@@ -377,9 +377,9 @@ export class WidgetEditor {
             widget.destroy();
         this._widgets.clear();
         for (const card of placed) {
-            const {plane, ghost} = this._planes.get(card.monitor);
+            const {plane, ghost, grid} = this._planes.get(card.monitor);
             const visual = this._buildCard(card, false);
-            const {width, height} = bounds(card);
+            const {width, height} = bounds(card, grid);
             visual.set_size(width, height);
             disableInput(visual);
             const buttonActor = new St.Button({child: visual, can_focus: true,

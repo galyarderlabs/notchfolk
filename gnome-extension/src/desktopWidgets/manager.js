@@ -200,8 +200,8 @@ export class DesktopWidgets {
                     continue;
                 }
             }
-            const {x, y, width, height} = bounds(card);
-            const {area} = displays.find(monitor => monitor.id === card.monitor);
+            const {area, grid} = displays.find(monitor => monitor.id === card.monitor);
+            const {x, y, width, height} = bounds(card, grid);
             existing.actor.set_position(area.x + x, area.y + y);
             existing.actor.set_size(width, height);
             const crystal = this._styleCard(existing.actor);

@@ -13,7 +13,7 @@ const clock = (id, monitor, column = 0, row = 0, size = 'small') =>
 test('desktop widget geometry fits exact work areas and respects shared gaps', () => {
     const small = clock('small', 'primary');
     const medium = clock('medium', 'primary', 0, 0, 'medium');
-    assert.deepEqual(gridFor({width: 368, height: 192}), {columns: 2, rows: 1});
+    assert.deepEqual(gridFor({width: 368, height: 192}), {columns: 2, columnStep: 176, rows: 1});
     assert.deepEqual(bounds(medium), {x: 16, y: 16, width: 336, height: 160});
     assert.equal(fits(medium, gridFor({width: 367, height: 192}), []), false);
     assert.equal(fits(medium, gridFor({width: 368, height: 192}), [small]), false);
@@ -21,6 +21,21 @@ test('desktop widget geometry fits exact work areas and respects shared gaps', (
     const next = firstFree(clock('next', 'primary'), gridFor({width: 368, height: 192}), [small]);
     assert.equal(next.column, 1);
     assert.deepEqual(bounds(next), {x: 192, y: 16, width: 160, height: 160});
+});
+
+test('desktop widgets can snap to the right work-area edge with the same margin as the left', () => {
+    for (const width of [1280, 1440, 1920]) {
+        const monitor = display('external', width, 900);
+        for (const size of ['small', 'medium', 'large']) {
+            const card = clock('card', monitor.id, 0, 0, size);
+            const dropped = dropPosition(card, monitor, width - 1, 96, null, []);
+            const right = bounds(dropped, monitor.grid);
+            assert.equal(bounds(card, monitor.grid).x, 16);
+            assert.equal(right.x + right.width, width - 16);
+            assert.equal(dropPosition(card, monitor, width - 1, 96, null,
+                [{...dropped, id: 'occupied'}]), null);
+        }
+    }
 });
 
 test('hotplug reflow preserves saved positions and reports overflow', () => {
@@ -67,7 +82,8 @@ test('desktop drops center new cards and preserve the grab point of a moved card
     assert.deepEqual(dropPosition(medium, monitor, 42, 435, [26, 67], []),
         {...medium, monitor: 'external', column: 0, row: 2});
     assert.equal(dropPosition(medium, monitor, 360, 272, null, [clock('other', 'external', 1, 1)]), null);
-    assert.equal(dropPosition(medium, monitor, 748, 700, null, []), null);
+    assert.deepEqual(dropPosition(medium, monitor, 748, 700, null, []),
+        {...medium, monitor: 'external', column: 2, row: 3});
 });
 
 
