@@ -11,11 +11,10 @@ import {VERTICAL} from '../compat.js';
 import {duration} from '../format.js';
 import {leftOf, timerColor} from '../timerRules.js';
 import {metricFresh} from '../vitalsConfig.js';
-import {Ring} from '../widgets.js';
+import {LevelBar, Ring} from '../widgets.js';
 import {watchClock} from '../wallClock.js';
 
 export const NOTE_KEY = 'desktop-widget-note';
-const CHART_COLOURS = {aqua: [0.33, 0.82, 0.96], lime: [0.64, 0.89, 0.45], peach: [1, 0.68, 0.43]};
 const DIGITS = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
 const PHASES = {focus: 'Focus', short_break: 'Short break', long_break: 'Long break'};
 const NOTE_SAMPLE = 'Bring the camera on the afternoon walk.';
@@ -122,26 +121,22 @@ function clock(card, _size, {preview}) {
     refresh();
 }
 
-function battery(card, size, {daemon, surface}) {
-    const small = size === 'small';
+function battery(card, _size, {daemon, surface}) {
     const row = new St.BoxLayout({style_class: 'notchfolk-widget-essential-row',
         y_align: Clutter.ActorAlign.CENTER});
     card.add_child(row);
     const symbol = new St.Icon({icon_name: 'computer-symbolic', style_class: 'notchfolk-widget-essential-icon'});
-    const ring = new Ring({size: small ? 62 : 60, lineWidth: small ? 6 : 4, color: CHART_COLOURS.lime, child: symbol});
+    const ring = new Ring({size: 62, lineWidth: 6, child: symbol});
     row.add_child(ring);
-    if (small) {
-        card.add_child(new St.Widget({y_expand: true}));
-        ring.connect('style-changed', () => {
-            const color = ring.get_theme_node().get_foreground_color();
-            ring.color = [color.red / 255, color.green / 255, color.blue / 255];
-        });
-    }
+    card.add_child(new St.Widget({y_expand: true}));
+    ring.connect('style-changed', () => {
+        const color = ring.get_theme_node().get_foreground_color();
+        ring.color = [color.red / 255, color.green / 255, color.blue / 255];
+    });
     const reading = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-essential-reading'});
-    (small ? card : row).add_child(reading);
+    card.add_child(reading);
     const percent = label(reading, '', 'notchfolk-widget-essential-value notchfolk-widget-battery-value');
     const status = label(reading);
-    const devices = size === 'medium' ? label(card) : null;
     observe(card, daemon, ['system'], () => {
         const system = daemon.state.system;
         const connected = [...(system?.bluetooth ?? []), ...(system?.devices ?? [])]
@@ -157,20 +152,13 @@ function battery(card, size, {daemon, surface}) {
             primary ? 'computer-symbolic' : device ? 'bluetooth-active-symbolic' : 'battery-missing-symbolic';
         status.text = primary ? primary.charging ? 'Charging' : primary.plugged ? 'On AC power' : 'Computer' :
             device ? device.name || 'Device' : 'No battery readings';
-        if (small) {
-            status.visible = !available;
-            if (available)
-                reading.remove_style_class_name('unavailable');
-            else
-                reading.add_style_class_name('unavailable');
-            surface.accessible_name = available ? `Battery & Devices, ${percent.text}, ${status.text}`
-                : 'Battery & Devices, no battery readings';
-        }
-        if (devices) {
-            devices.text = connected.slice(primary ? 0 : 1, primary ? 2 : 3)
-                .map(item => `${item.name || 'Device'} ${Math.round(item.battery)}%`).join(' · ');
-            devices.visible = Boolean(devices.text);
-        }
+        status.visible = !available;
+        if (available)
+            reading.remove_style_class_name('unavailable');
+        else
+            reading.add_style_class_name('unavailable');
+        surface.accessible_name = available ? `Battery & Devices, ${percent.text}, ${status.text}`
+            : 'Battery & Devices, no battery readings';
     });
 }
 
@@ -190,29 +178,61 @@ function notes(card, _size, {settings, preview}) {
     update();
 }
 
+function summaryRow(box, title, detail, icon) {
+    const row = new St.BoxLayout({style_class: 'notchfolk-widget-summary-row'});
+    box.add_child(row);
+    if (icon)
+        row.add_child(new St.Icon({icon_name: icon, style_class: 'notchfolk-widget-summary-icon'}));
+    label(row, title, 'notchfolk-widget-summary-title').clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    if (detail)
+        label(row, detail, 'notchfolk-widget-summary-detail').x_expand = false;
+}
+
+function divider(box) {
+    box.add_child(new St.Widget({style_class: 'notchfolk-widget-summary-divider'}));
+}
+
 function reminders(card, size, {daemon}) {
-    const count = label(card, '', 'notchfolk-widget-essential-value');
-    const list = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-reminders-list'});
+    const small = size === 'small';
+    const header = new St.BoxLayout({style_class: 'notchfolk-widget-summary-row'});
+    card.add_child(header);
+    label(header, 'Reminders', 'notchfolk-widget-kicker');
+    const count = label(header, '', 'notchfolk-widget-summary-badge');
+    count.x_expand = false;
+    const list = new St.BoxLayout({...VERTICAL, y_expand: true, style_class: 'notchfolk-widget-summary-list'});
     card.add_child(list);
     observe(card, daemon, ['tasks', 'reminders'], () => {
         const {tasks, reminders: items} = daemon.state;
         const scheduled = [...(items ?? [])].sort((a, b) => a.due_ms - b.due_ms);
         const pending = (tasks ?? []).filter(task => !task.done);
-        count.text = tasks || items ? String(scheduled.length + pending.length) : '—';
+        const entries = [...scheduled, ...pending];
+        count.text = tasks || items ? String(entries.length) : '—';
         list.destroy_all_children();
-        const entries = [...scheduled, ...pending].slice(0, size === 'small' ? 1 : size === 'medium' ? 2 : 5);
-        for (const item of entries) {
+        if (!entries.length) {
+            const empty = label(list, tasks || items ? 'All caught up' : 'Reminders unavailable');
+            empty.y_expand = true;
+            empty.y_align = Clutter.ActorAlign.CENTER;
+            return;
+        }
+        const limit = small ? 1 : size === 'medium' ? 3 : 8;
+        for (const item of entries.slice(0, limit)) {
             const when = Number.isFinite(item.due_ms)
                 ? GLib.DateTime.new_from_unix_local(Math.floor(item.due_ms / 1000))?.format('%a %H:%M') : '';
-            const row = new St.BoxLayout({...(size === 'small' ? VERTICAL : {}),
-                style_class: 'notchfolk-widget-reminder-row'});
-            list.add_child(row);
-            label(row, item.title || item.text || 'Untitled');
-            if (when)
-                label(row, when, 'notchfolk-widget-reminder-time').x_expand = false;
+            const title = item.title || item.text || 'Untitled';
+            if (small) {
+                list.add_child(new St.Icon({icon_name: 'view-list-symbolic',
+                    style_class: 'notchfolk-widget-summary-icon', x_align: Clutter.ActorAlign.START}));
+                const headline = label(list, title, 'notchfolk-widget-title');
+                headline.clutter_text.line_wrap = true;
+                headline.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+                label(list, when || 'Next task');
+            } else {
+                divider(list);
+                summaryRow(list, title, when, 'radio-symbolic');
+            }
         }
-        if (!entries.length)
-            label(list, tasks || items ? 'All caught up' : 'Reminders unavailable');
+        if (entries.length > limit)
+            label(list, `+${entries.length - limit} more`);
     });
 }
 
@@ -273,31 +293,53 @@ function vitals(card, _size, {daemon}) {
     });
 }
 
-function dailyGoal(card, _size, {daemon, settings}, key) {
+function dailyGoal(card, size, {daemon, settings}, key) {
     const water = key === 'water';
+    const wide = size === 'medium';
     const source = water ? 'waterEntries' : 'calorieEntries';
     const field = water ? 'amount_ml' : 'calories';
     const setting = water ? 'water-goal-ml' : 'calorie-goal';
-    const row = new St.BoxLayout({style_class: 'notchfolk-widget-essential-row', y_expand: true});
-    card.add_child(row);
-    const ring = new Ring({size: 35, lineWidth: 3, color: water ? CHART_COLOURS.aqua : CHART_COLOURS.peach});
-    row.add_child(ring);
-    const value = label(row, '', 'notchfolk-widget-goal-value');
-    value.y_align = Clutter.ActorAlign.CENTER;
-    const unit = label(card);
-    const format = amount => water ? `${DIGITS.format(amount / 1000)} L` : `${amount.toLocaleString()} kcal`;
+    const format = amount => water ? `${DIGITS.format(amount / 1000)} L` : `${DIGITS.format(amount)} kcal`;
+    const body = new St.BoxLayout({...(wide ? {} : VERTICAL), y_expand: true,
+        style_class: 'notchfolk-widget-summary-body'});
+    card.add_child(body);
+    const reading = new St.BoxLayout({...VERTICAL, y_align: Clutter.ActorAlign.CENTER,
+        style_class: 'notchfolk-widget-summary-reading'});
+    body.add_child(reading);
+    if (water) {
+        reading.add_child(new St.Icon({icon_name: 'weather-showers-symbolic',
+            x_align: Clutter.ActorAlign.START, style_class: 'notchfolk-widget-water-icon'}));
+    }
+    const value = label(reading, '', 'notchfolk-widget-essential-value');
+    const unit = label(reading);
+    const meter = new LevelBar({width: 102, styleClass: water ? 'notchfolk-widget-water-level' : 'notchfolk-widget-calorie-level'});
+    reading.add_child(meter);
+    let list = null;
+    if (wide) {
+        list = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'notchfolk-widget-summary-side notchfolk-widget-summary-list'});
+        body.add_child(list);
+    }
     const update = () => {
         const entries = daemon.state[source];
         const start = new Date();
         start.setHours(0, 0, 0, 0);
         const end = new Date(start);
         end.setDate(end.getDate() + 1);
-        const total = (entries ?? []).filter(entry => entry.at_ms >= +start && entry.at_ms < +end)
-            .reduce((sum, entry) => sum + entry[field], 0);
+        const today = (entries ?? []).filter(entry => entry.at_ms >= +start && entry.at_ms < +end);
+        const total = today.reduce((sum, entry) => sum + entry[field], 0);
         const goal = settings.get_int(setting) || 2000;
-        ring.progress = total / goal;
+        meter.level = total / goal;
         value.text = entries ? format(total) : '—';
-        unit.text = entries ? `Goal ${format(goal)}` : 'Log unavailable';
+        unit.text = entries ? `of ${format(goal)}` : 'Log unavailable';
+        if (list) {
+            list.destroy_all_children();
+            const recent = today.sort((a, b) => b.at_ms - a.at_ms).slice(0, 3);
+            if (!recent.length)
+                label(list, entries ? 'No food or drinks logged today' : 'Food log unavailable');
+            for (const item of recent)
+                summaryRow(list, item.food || 'Unlabelled entry', format(item.calories));
+        }
     };
     if (daemon.connect) {
         watch(card, settings, `changed::${setting}`, update);
@@ -307,19 +349,43 @@ function dailyGoal(card, _size, {daemon, settings}, key) {
 }
 
 function prayer(card, size, {daemon, preview}) {
-    const name = label(card, '', 'notchfolk-widget-title');
-    const time = label(card, '', 'notchfolk-widget-essential-value');
-    const city = label(card);
+    const wide = size === 'medium';
+    const body = new St.BoxLayout({...(wide ? {} : VERTICAL), y_expand: true,
+        style_class: 'notchfolk-widget-summary-body'});
+    card.add_child(body);
+    const main = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+        style_class: 'notchfolk-widget-summary-reading'});
+    body.add_child(main);
+    const name = label(main, '', 'notchfolk-widget-title');
+    const time = label(main, '', 'notchfolk-widget-essential-value notchfolk-widget-prayer-time');
+    const city = label(main);
+    city.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    let list = null;
+    if (wide) {
+        list = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'notchfolk-widget-summary-side notchfolk-widget-summary-list'});
+        body.add_child(list);
+    }
     const update = () => {
         const schedule = daemon.state.prayer;
-        const now = GLib.DateTime.new_now_local().format('%H:%M');
-        const next = schedule?.status === 'ready'
-            ? (schedule.prayers ?? []).find(item => item.time > now) : null;
+        const now = preview ? '10:00' : GLib.DateTime.new_now_local().format('%H:%M');
+        const upcoming = schedule?.status === 'ready'
+            ? (schedule.prayers ?? []).filter(item => item.time > now) : [];
+        const [next, ...later] = upcoming;
         name.text = next?.name || (schedule?.status === 'ready' ? 'Today complete' : 'Set a location');
         time.visible = Boolean(next);
         time.text = next?.time ?? '';
-        city.text = size === 'medium' ? [schedule?.city, next ? 'Up next' : null].filter(Boolean).join(' · ') :
-            schedule?.city ?? '';
+        city.text = schedule?.city ?? '';
+        city.visible = Boolean(city.text);
+        if (list) {
+            list.destroy_all_children();
+            list.visible = later.length > 0;
+            if (list.visible) {
+                label(list, 'Later today', 'notchfolk-widget-kicker');
+                for (const item of later.slice(0, 3))
+                    summaryRow(list, item.name, item.time);
+            }
+        }
     };
     if (!preview)
         card.connect('destroy', watchClock(update));
@@ -328,12 +394,12 @@ function prayer(card, size, {daemon, preview}) {
 
 export const ESSENTIALS = {
     clock: {page: null, name: 'Clock', icon: 'preferences-system-time-symbolic', sizes: ['small'], render: clock},
-    battery: {page: 'vitals', name: 'Battery & Devices', icon: 'battery-good-symbolic', sizes: ['small', 'medium'], render: battery},
+    battery: {page: 'vitals', name: 'Battery & Devices', icon: 'battery-good-symbolic', sizes: ['small'], render: battery},
     notes: {page: 'notes', name: 'Notes', icon: 'accessories-text-editor-symbolic', sizes: ['small', 'medium', 'large'], render: notes},
     reminders: {page: 'reminders', name: 'Reminders', icon: 'view-list-symbolic', sizes: ['small', 'medium', 'large'], render: reminders},
-    focus: {page: 'focus', name: 'Focus Timer', icon: 'alarm-symbolic', sizes: ['small', 'medium'], render: focus},
+    focus: {page: 'focus', name: 'Focus Timer', icon: 'alarm-symbolic', sizes: ['small'], render: focus},
     vitals: {page: 'vitals', name: 'System Vitals', icon: 'utilities-system-monitor-symbolic', sizes: ['small', 'medium'], render: vitals},
     water: {page: 'water', name: 'Water', icon: 'weather-showers-symbolic', sizes: ['small'], render: (card, size, source) => dailyGoal(card, size, source, 'water')},
-    calories: {page: 'calories', name: 'Calories', icon: 'emblem-favorite-symbolic', sizes: ['small'], render: (card, size, source) => dailyGoal(card, size, source, 'calories')},
+    calories: {page: 'calories', name: 'Calories', icon: 'emblem-favorite-symbolic', sizes: ['small', 'medium'], render: (card, size, source) => dailyGoal(card, size, source, 'calories')},
     prayer: {page: 'prayer', name: 'Prayer Times', icon: 'weather-clear-night-symbolic', sizes: ['small', 'medium'], render: prayer},
 };

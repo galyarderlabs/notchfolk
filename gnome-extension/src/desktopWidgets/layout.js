@@ -6,14 +6,18 @@ export const STEP = CELL + GAP;
 export const SPANS = {small: [1, 1], medium: [2, 1], large: [2, 2]};
 
 export function gridFor({width, height}) {
-    return {columns: Math.max(0, Math.floor((width - GAP) / STEP)),
+    const columns = Math.max(0, Math.floor((width - GAP) / STEP));
+    // Spread the remaining width between columns so the edge margins match.
+    const columnStep = columns > 1 ? (width - 2 * GAP - CELL) / (columns - 1) : STEP;
+    return {columns, columnStep,
         rows: Math.max(0, Math.floor((height - GAP) / STEP))};
 }
 
-export function bounds({size, column, row}) {
+export function bounds({size, column, row}, {columnStep = STEP} = {}) {
     const [columns, rows] = SPANS[size];
-    return {x: GAP + column * STEP, y: GAP + row * STEP,
-        width: columns * STEP - GAP, height: rows * STEP - GAP};
+    return {x: GAP + Math.round(column * columnStep), y: GAP + row * STEP,
+        width: CELL + Math.round((column + columns - 1) * columnStep) - Math.round(column * columnStep),
+        height: rows * STEP - GAP};
 }
 
 export function parseLayout(raw, types) {
@@ -39,9 +43,12 @@ export function parseLayout(raw, types) {
                 !Number.isSafeInteger(item.row) || item.row < 0)
                 continue;
             const {id, type, monitor, column, row} = item;
-            // Older layouts can contain a larger card for a type now offered in one size.
+            // Map a retired size to the only size still offered for this card.
             const size = sizes.includes(item.size) ? item.size : sizes[0];
-            cards.push({id, type, size, monitor, column, row});
+            const card = {id, type, size, monitor, column, row};
+            if (type === 'photos' && typeof item.photoSource === 'string')
+                card.photoSource = item.photoSource;
+            cards.push(card);
         }
         return {cards, unknown, writable: true};
     } catch {
@@ -65,11 +72,14 @@ export function fits(card, grid, placed) {
 
 /** Snaps a pointer in monitor-local coordinates. New cards are centered on the drop point. */
 export function dropPosition(card, monitor, x, y, offset, placed) {
-    const {width, height} = bounds({...card, column: 0, row: 0});
+    const {grid} = monitor;
+    const {width, height} = bounds({...card, column: 0, row: 0}, grid);
     const [offsetX, offsetY] = offset ?? [width / 2, height / 2];
-    const target = {...card, monitor: monitor.id, column: Math.round((x - offsetX - GAP) / STEP),
+    const lastColumn = grid.columns - SPANS[card.size][0];
+    const column = Math.min(lastColumn, Math.max(0, Math.round((x - offsetX - GAP) / grid.columnStep)));
+    const target = {...card, monitor: monitor.id, column,
         row: Math.round((y - offsetY - GAP) / STEP)};
-    return fits(target, monitor.grid, placed) ? target : null;
+    return fits(target, grid, placed) ? target : null;
 }
 
 export function firstFree(card, grid, placed) {

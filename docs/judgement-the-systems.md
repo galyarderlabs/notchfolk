@@ -1,0 +1,397 @@
+# Judgement the Systems
+
+Rencana pengembangan Notchfolk berdasarkan tinjauan kode dan dokumentasi
+[`main` pada a8870b32](https://github.com/galyarderlabs/notchfolk/commit/a8870b32f340a5901d8b3d705703126bd30f67a0).
+Nomor versi di bawah adalah usulan urutan kerja. Kotak yang belum dicentang
+menandai pekerjaan yang masih perlu dilakukan atau diverifikasi.
+
+## Status PR #235
+
+PR ini sudah mengubah ukuran pilihan kartu, memperbarui tampilan Reminders,
+Water, Calories dan Prayer Times, serta memungkinkan setiap kartu Photos
+memakai gambar sendiri. Widget lama yang ukurannya dihapus dialihkan ke ukuran
+yang masih tersedia. Kartu Notes sudah memakai kolom multiline bersudut 12 px.
+Pada GNOME 51.2, 11 varian kartu diperiksa memakai data simulasi.
+
+Galeri sekarang dibuka di tengah dan kode untuk menyeret judul sudah ada.
+Pada 1440 × 900 galeri tidak menutupi Dock bawah. Tes pointer virtual belum
+berhasil menggerakkan galeri, sehingga interaksi seret masih perlu diverifikasi.
+Grid tepi kanan lulus tes geometri, tetapi drag langsung belum diverifikasi.
+Pemilih foto lulus pengujian respons portal simulasi, sedangkan dialog visual
+belum teruji di VM karena Nautilus tidak tersedia.
+
+## Keputusan utama
+
+Prioritaskan pengalaman pengguna dari login pertama sampai pindah komputer.
+Pengguna baru langsung mendapat desktop yang berfungsi. Pengguna lama bisa
+mencoba tampilan lain, membatalkannya, lalu membawa pengaturan mereka ke
+perangkat lain tanpa ikut menyalin isi pribadi.
+
+| Tahap usulan | Hasil yang ingin dicapai | Bukti untuk menutup tahap |
+| --- | --- | --- |
+| 1.13 | Galeri bebas dari Dock, pengaturan widget mudah ditemukan, presentasi aman | Uji posisi, privasi, performa, kualitas kode, dan ukuran paket |
+| 1.14 | Pengguna bisa memilih, menyimpan, dan memulihkan tampilan | Uji instalasi baru, pembaruan, pembatalan, dan pemulihan di mesin kedua |
+| 1.15 | Profil aktivitas, Spotlight, dan Dock bekerja bersama | Uji perpindahan profil, pencarian luring, dan navigasi jendela |
+| 2.0 | Pengalaman konsisten di versi GNOME yang didukung | Matriks kompatibilitas, hasil uji paket rilis, serta perbandingan dengan demo web |
+
+**Mulai dari JS-01, JS-02, dan JS-03.** Rekam kondisi awal, benahi editor
+widget yang menutupi Dock, dan lindungi isi catatan saat berbagi layar.
+Pakai hasil JS-05 sebagai pembanding sebelum dan sesudah perubahan.
+Prioritas fitur baru berikutnya adalah preset dan pengaturan awal (JS-06 dan
+JS-07). Eksperimen tampilan perangkat dan tata letak jendela bisa menyusul.
+
+## 1.13 · Desktop bawaan dan privasi
+
+### JS-01 · Buat acuan visual sebelum mengubah tampilan
+
+[CI](../.github/workflows/ci.yml) sudah memasang paket dan menjalankan
+[GNOME Shell tanpa layar fisik](../scripts/ci/smoke-test.sh). Shell bisa
+berhasil berjalan meski gambar perangkat gepeng atau ikon keluar dari Dock.
+
+- [ ] Ambil tangkapan layar paket pada akun bersih sebelum menyentuh Settings.
+  Rekam desktop saat diam, island terbuka, Control Center, galeri widget,
+  serta About This System untuk laptop dan PC. Tandai simulasi perangkat.
+- [ ] Uji GNOME 46 dan 51 pada 1280 × 720 dan 1920 × 1080. Sertakan skala
+  pecahan di perangkat yang mendukungnya. Simpan versi Shell, skala, tema,
+  resolusi, dan revisi paket bersama hasil.
+- [ ] Periksa posisi asisten di tengah, ruang jam dan tanggal saat keduanya
+  disembunyikan, island di atas widget, serta seluruh ikon di dalam Dock.
+  Saat karaoke, uji lirik panjang lalu pendek dengan timer di pill terpisah.
+  Abaikan area dinamis seperti detik jam saat membandingkan gambar.
+
+### JS-02 · Pisahkan galeri, pengaturan, dan tata letak widget
+
+**Kondisi galeri.** [Editor](../gnome-extension/src/desktopWidgets/editor.js)
+menampilkan panel modal di tengah area kerja. Saat intellihide aktif,
+[Dock](../gnome-extension/desktop/dock/lib/dock.js) tidak mencadangkan ruang
+di area kerja, jadi posisi aman pada monitor dan sisi Dock lain perlu diuji.
+
+**Terukur di v1.12.4.** Pada GNOME 51.2 dengan layar 1440 × 900 dan
+intellihide aktif, galeri berukuran 876 × 320 mulai di (282, 570).
+Dock yang terlihat berukuran 206 × 69 mulai di (617, 823). Batas bawah
+galeri berada di y = 890. Keduanya bertumpuk **206 × 67 piksel**. Pada versi
+PR, galeri berada di y = 310–630 dan Dock di y = 823–892 pada pengujian yang
+sama. Gunakan kasus ini sebagai uji regresi pertama.
+
+#### Jendela Edit Desktop Widgets
+
+Usulkan satu jendela galeri yang bisa digeser lewat bilah judul dan diubah
+ukurannya. Saat pertama dibuka, pilih ruang kosong di kanan lima kartu
+bawaan pada monitor aktif. Jika ruang sempit, buka di tengah area aman.
+Saat dibuka lagi, kembalikan posisi terakhir yang masih muat di monitor itu.
+
+| Bagian | Isi dan perilaku |
+| --- | --- |
+| Bilah judul | Judul, pilihan monitor bila ada lebih dari satu, serta **Cancel** dan **Done** yang selalu terlihat |
+| Sisi kiri | Pencarian, All Widgets, dan daftar kategori. Pada lebar sempit gunakan pemilih kategori |
+| Bagian utama | Kisi pratinjau yang menyesuaikan lebar dan bisa digulir vertikal. Klik untuk menambah atau seret ke desktop |
+| Kartu terpilih | Tampilkan ukuran yang didukung, pindah monitor, dan hapus di dekat pilihan. Sembunyikan aksi ini saat tidak ada kartu terpilih |
+
+- [ ] Uji prototipe jendela GTK 4 di Wayland. Pastikan Shell bisa menerima
+  drop dan tetap mengelola grid desktop tanpa berebut fokus dengan jendela.
+  Jika compositor membatasi posisi jendela atau drop lintas proses, uji panel
+  mengambang yang bisa digeser di Shell sebelum menentukan implementasi.
+- [ ] Hitung batas aman per monitor dari area kerja dan posisi Dock saat
+  tampil. Sisakan jarak usulan 16 piksel logis. Hindari pengurangan ganda
+  saat Dock sudah mencadangkan ruang. Batasi posisi sesudah pindah monitor,
+  perubahan skala, atau penggantian sisi Dock.
+- [ ] Saat kartu diseret, singkirkan galeri sementara dan pulihkan setelah
+  drop atau batal. Pertahankan pencarian, pilihan, posisi gulir, dan draf.
+  Membuka editor lagi memfokuskan sesi yang sama. **Done** menyimpan sekali,
+  **Cancel**, Escape, dan tutup jendela membatalkan draf.
+- [ ] Uji Dock bawah, kiri, kanan, dan nonaktif dengan intellihide aktif
+  maupun nonaktif. Di 1280 × 720, 1440 × 900, dan dua monitor berskala
+  berbeda, ukur irisan galeri dengan Dock saat tampil. Targetnya 0 piksel
+  persegi. Seluruh aksi harus terjangkau lewat keyboard dan tanpa drag.
+
+#### Halaman Desktop Widgets di Settings
+
+Di [Bar & Dock](../gnome-extension/prefs.js), baris **Edit Desktop Widgets**
+saat ini mengatur pintasan. Pengguna yang ingin langsung menyusun kartu
+harus membuka editor dari desktop atau memakai pintasan. Material, Monochrome,
+sumber foto, dan reset berada di satu grup yang sama.
+
+| Bagian usulan | Isi |
+| --- | --- |
+| Utama | **Show Desktop Widgets**, ringkasan jumlah kartu dan monitor, tombol **Edit Layout…** |
+| Tampilan | Satu pilihan visual Crystal, Color, atau Monochrome dengan pratinjau kecil |
+| Konten | Sumber Photos dan status berkas. Tampilkan saat Photos dipakai atau dikonfigurasi |
+| Pintasan | **Open Widget Editor** dengan kombinasi tombol yang bisa diubah |
+| Tata letak | **Restore Default Layout** untuk lima kartu bawaan dan **Clear Layout** untuk mengosongkan desktop |
+
+- [ ] Sediakan halaman khusus dengan tautan dari Bar & Dock. Arahkan
+  tombol edit, menu desktop, dan Super+Shift+W ke editor yang sama.
+  Saat widget dimatikan, jelaskan cara mengaktifkan kembali dan pertahankan
+  tata letak. Klik Photos tanpa sumber harus langsung menuju bagian Konten.
+- [ ] Petakan tiga pilihan tampilan ke pengaturan material dan monokrom
+  yang sudah ada. Uji migrasi tanpa mengubah pilihan pengguna lama.
+- [ ] Pisahkan kedua tindakan tata letak dengan konfirmasi yang menyebut
+  dampaknya. **Reset widget layout** saat ini menyimpan daftar kosong.
+  Pulihkan bawaan dari [skema](../gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml)
+  dan pastikan kedua tindakan mempertahankan teks Notes serta sumber foto.
+
+#### Editor Notes dan kolom teks panjang
+
+Klik Notes pada instalasi baru v1.12.4 membuka dialog **Desktop Note**.
+Pada GNOME 51.2 di layar 1440 × 900, kolom teks berukuran 300 × 160 piksel
+dan berbentuk kapsul, baik saat kosong maupun saat berisi empat baris.
+Baris pertama dan terakhir hampir menyentuh lengkungan kiri.
+
+[Editor Notes](../gnome-extension/src/desktopWidgets/manager.js) mengaktifkan
+mode beberapa baris pada `St.Entry`. [Gaya lokal](../gnome-extension/stylesheet.css)
+mengatur lebar minimum, jarak dalam, dan tinggi area gulir. Radius sudut
+masih mengikuti aturan `StEntry` sebesar `9999px` di tema
+[terang](../gnome-extension/appearance/themes/MacTahoe-Light/gnome-shell/gnome-shell.css)
+dan [gelap](../gnome-extension/appearance/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css).
+
+- [x] Beri kolom Notes radius 12 piksel dan jarak dalam 12 piksel.
+  Teks dan kursor dimulai dari kiri atas. Garis fokus terlihat saat mengetik.
+  Gaya ini khusus editor Notes.
+- [ ] Uji garis fokus saat menggulir dan periksa kolom teks panjang lain.
+- [ ] Uji catatan kosong, satu baris, empat baris, teks panjang tanpa spasi,
+  serta batas 4.096 karakter. Enter menambah baris. **Save** menyimpan dan
+  memperbarui kartu. Escape dan **Cancel** mempertahankan catatan lama.
+  Pastikan perubahan dari sesi lain tidak tertimpa.
+- [ ] Bandingkan tangkapan layar sebelum dan sesudah pada tema terang,
+  gelap, dan tema standar GNOME dengan teks diperbesar. Pastikan teks dan
+  kursor tetap terlihat saat mencapai baris terakhir. Periksa kolom teks
+  panjang lain yang dibuka dari widget untuk masalah serupa.
+
+#### Pertahankan lima widget Crystal
+
+[Susunan awal](usage.md#desktop-widgets) menempatkan Calendar dan Weather
+di atas Clock dan Battery & Devices, dengan Notes selebar dua kolom di bawah.
+[Battery & Devices](../gnome-extension/src/desktopWidgets/essentials.js)
+sudah memakai pembacaan perangkat Bluetooth jika baterai utama tidak tersedia.
+
+- [ ] Pertahankan kelima kartu sebagai bawaan. Jika PC dipastikan tidak punya
+  baterai dan tidak ada perangkat yang melaporkan daya, tawarkan penggantian
+  Battery dengan System Vitals di galeri. Gunakan pilihan yang sama di JS-07.
+- [ ] Bedakan data yang masih dimuat dari perangkat yang tidak tersedia.
+  Sambung dan putuskan headset, lalu mulai ulang layanan daya. Kartu tidak
+  boleh berganti sendiri, berpindah sel, atau menampilkan persentase rekaan.
+- [ ] Uji pembaruan dengan tata letak kustom dan dengan widget dimatikan.
+  Keduanya harus bertahan setelah login ulang dan perubahan monitor utama.
+
+### JS-03 · Lindungi konten saat berbagi layar
+
+[Pemantau privasi](../gnome-extension/src/privacy.js) sudah mendeteksi berbagi
+dan perekaman layar. Widget Notes saat ini membaca teks langsung dari pengaturan.
+
+- [ ] Gunakan sinyal yang sama untuk menyamarkan isi Notes, judul pengingat,
+  detail agenda, dan pratinjau notifikasi. Sediakan sakelar manual sebelum
+  presentasi. Pertahankan ukuran kartu dan indikator privasi.
+- [ ] Uji saat editor catatan sudah terbuka, saat dua sesi berbagi bertumpuk,
+  dan setelah kunci layar. Pastikan rekaman uji tidak memuat teks contoh
+  pribadi. Pulihkan isi setelah sesi terakhir selesai dan mode manual mati.
+
+### JS-04 · Sempurnakan About This System
+
+[Dialog saat ini](../gnome-extension/src/aboutSystem.js) memakai PNG laptop
+dan desktop dengan rasio asli. Nama model diutamakan, lalu nama komputer
+jika model kosong. Pertahankan tombol tutup merah dan akses lewat Escape.
+
+- [ ] Uji nama model yang valid, kode model yang sulit dikenali, PC rakitan,
+  dan mesin virtual. Gunakan nama komputer untuk model generik atau kode
+  yang tidak informatif. Jangan tampilkan nama pengguna sebagai nama mesin.
+- [ ] Tambahkan GPU, kapasitas penyimpanan sistem, dan resolusi layar bila
+  tersedia. Uji nama panjang dan data yang hilang pada layar kecil.
+  Sediakan salinan spesifikasi tanpa hostname, nomor seri, maupun jalur berkas.
+- [ ] Coba wallpaper aktif di dalam bingkai layar perangkat. Pertahankan
+  layar biru sebagai cadangan. Verifikasi rasio, posisi kamera, transparansi,
+  dan animasi buka-tutup dengan pengaturan gerakan terbatas.
+
+### JS-05 · Nilai performa, kualitas kode, dan ukuran rilis
+
+#### Performa saat diam dan saat membuka galeri
+
+Pengukuran singkat memakai paket resmi v1.12.4 di Fedora 45, GNOME Shell
+51.2 Wayland tanpa GPU, satu layar virtual 1440 × 900. Setiap konfigurasi
+memulai proses Shell baru dengan profil tampilan yang sama. Delapan detik
+setelah menutup Overview, alat uji mulai membaca `/proc` sekali per detik
+selama 20 detik (21 sampel). CPU rata-rata memakai satu inti sebagai 100%.
+RSS adalah median memori residen proses, termasuk halaman memori bersama.
+
+| Konfigurasi saat diam | CPU Shell | RSS Shell | RSS daemon |
+| --- | ---: | ---: | ---: |
+| Ekstensi Notchfolk nonaktif | 0,80% | 261,9 MiB | Tidak berjalan |
+| Notchfolk aktif, widget nonaktif | 3,29% | 364,4 MiB | 10,9 MiB |
+| Notchfolk aktif, lima widget Crystal | 4,25% | 374,3 MiB | 10,9 MiB |
+
+Dengan lima widget, RSS Shell terukur 9,9 MiB lebih tinggi dibandingkan
+saat hanya widget yang dimatikan. Selisih CPU Shell mencapai 0,96 poin
+persentase. Setiap konfigurasi diuji satu kali dan Shelf gagal membuka
+display di sesi tanpa layar fisik. Gunakan hasil ini sebagai petunjuk awal.
+Uji ulang pada perangkat fisik sebelum menentukan batas performa rilis.
+
+**Prioritaskan waktu buka pertama.** Dengan 14 pratinjau, pekerjaan sinkron
+di `openEditor()` memakan 281 ms saat pertama dibuka dan median 36 ms pada
+lima pembukaan berikutnya. Angka ini mengukur waktu sampai fungsi kembali.
+Waktu sampai tampilan siap menerima input masih perlu diukur.
+
+[Editor](../gnome-extension/src/desktopWidgets/editor.js) membuang dan
+membuat ulang semua pratinjau hasil pencarian setiap kali teks berubah.
+Ukur biaya pembuatan kartu secara terpisah dari penggambaran Crystal.
+
+- [ ] Bandingkan pemakaian ulang kartu yang hasilnya tetap sama dengan
+  pembuatan kartu saat masuk area gulir. Ukur waktu dari penekanan tombol
+  sampai hasil tergambar, pembukaan pertama, dan pembukaan ulang. Laporkan
+  median dan persentil ke-95 dari setidaknya 30 sampel per skenario.
+- [ ] Pantau jam analog yang [memperbarui detik saat tampil](../gnome-extension/src/desktopWidgets/essentials.js).
+  Periksa aktivitas saat kartu tertutup jendela penuh, Overview terbuka,
+  dan layar terkunci. Pertahankan jarum detik saat jam terlihat.
+
+#### Kualitas kode
+
+**Pertahankan pemisahan aturan tata letak dari tampilan.** [layout.js](../gnome-extension/src/desktopWidgets/layout.js)
+bisa diuji tanpa GNOME. [Manager](../gnome-extension/src/desktopWidgets/manager.js)
+memeriksa perubahan tata letak sebelum menimpa data dan mempertahankan tipe
+kartu yang belum dikenali. Risiko terbesar saat mengganti editor adalah
+kehilangan perlindungan ini dan menggandakan pengelolaan draf di dua tempat.
+
+Pada `a8870b32`, 839 tes Node di `tests/extension/*.test.js` lulus, termasuk
+sembilan tes [tata letak](../tests/extension/desktopWidgets.test.js) dan
+[foto](../tests/extension/widgetPhotos.test.js). ESLint lulus untuk delapan
+modul Desktop Widgets dan `prefs.js`. Tes geometri kartu belum mengukur
+irisan galeri dengan Dock yang tampil di Shell.
+
+- [ ] Pisahkan perhitungan batas jendela dari pembuatan aktor. Tambahkan
+  tes regresi dengan koordinat hasil pengamatan, area kerja yang sudah
+  dipotong Dock, dan monitor kedua dengan koordinat negatif.
+- [x] Telusuri 50 peringatan `Ignoring excess values in shadow definition`
+  yang tercatat selama enam siklus editor. Periksa deklarasi bayangan ganda
+  di [stylesheet](../gnome-extension/stylesheet.css) dan bandingkan hasil
+  visual sebelum dan sesudah perbaikan. Perbaikan memakai satu bayangan dan
+  pengujian galeri GNOME 51.2 tidak mencatat peringatan tersebut.
+- [ ] Pindahkan bagian widget dari `prefs.js` (4.341 baris) ke modul halaman
+  tersendiri. Pakai satu daftar tipe dan ukuran untuk galeri dan pengaturan.
+  Uji perubahan draf bersamaan, tata letak versi baru, dan pembatalan.
+- [ ] Setelah 20 siklus buka, cari, dan tutup, pastikan tidak ada editor,
+  penguncian input, timer, atau langganan data milik sesi lama yang tersisa.
+  Ulangi saat layar dikunci, monitor dilepas, atau ekstensi dimatikan.
+- [ ] Di luar widget, tinjau [panel Control Center](../gnome-extension/desktop/control-center/controlCenterPanel.js)
+  (7.677 baris) dan [controller island](../gnome-extension/src/controller.js)
+  (4.865 baris). Mulai dari aturan yang bisa diuji terpisah, misalnya
+  penempatan kontrol dan prioritas aktivitas. Ukur keberhasilan dari cakupan
+  uji dan berkurangnya perubahan lintas modul. Panjang berkas hanya petunjuk
+  untuk memilih bagian yang ditinjau.
+
+#### Ukuran akhir v1.12.4
+
+Angka unduhan berasal dari [aset rilis x86_64](https://github.com/galyarderlabs/notchfolk/releases/tag/v1.12.4).
+Arsip yang dipakai [installer](../get.sh) lolos verifikasi SHA-256. Angka
+setelah instalasi diukur tepat sebelum login pertama pada direktori pengguna
+bersih. Ukuran memakai MiB (1.048.576 byte).
+
+| Yang diukur | MiB | Cara membaca |
+| --- | ---: | --- |
+| Unduhan tar.gz | 35,14 | Paket untuk instalasi lewat curl |
+| Unduhan DEB | 20,47 | Pilihan paket terpisah |
+| Unduhan RPM | 37,46 | Pilihan paket terpisah |
+| Isi tar.gz setelah dekompresi | 119,28 | Jumlah panjang berkas reguler dalam arsip |
+| Ukuran logis setelah instalasi tar.gz | 119,52 | `du --apparent-size -sB1 .local .config .themes` |
+| Ruang disk yang dialokasikan | 188,25 | `du -sB1 .local .config .themes` di OverlayFS dengan blok 4 KiB |
+
+**Optimalkan tema ikon lebih dulu.** Di profil uji, ikon memakai 122,59 MiB
+ruang disk untuk 60,89 MiB isi berkas. Direktori itu berisi 20.843 berkas
+reguler dan 23.260 tautan simbolis. Berkas kecil tetap menghabiskan blok
+penyimpanan. Ada 10,72 MiB isi identik di antara berkas reguler bila dihitung
+berdasarkan SHA-256. Penghematan unduhan perlu diukur terpisah.
+
+Biner `notchfolk-whisper` menyumbang 27,72 MiB isi arsip meski pengguna
+belum menyiapkan suara. Lima wallpaper memakai 4,26 MiB. Angka instalasi
+di atas mengecualikan cache, unduhan arsip, model suara, dan lingkungan
+Python MCP opsional. Pemakaian disk bisa berbeda antar sistem berkas.
+
+- [ ] Tambahkan laporan ukuran ke proses [pengemasan](../scripts/package.sh).
+  Bandingkan setiap format dengan rilis sebelumnya pada arsitektur yang sama.
+  Tampilkan perubahan dalam byte dan persen, ukuran setelah instalasi,
+  serta lima komponen yang paling banyak bertambah.
+- [ ] Uji berbagi berkas identik di antara varian ikon. Verifikasi tema
+  terang dan gelap, izin distribusi, checksum, instalasi luring, pembaruan,
+  dan penghapusan. Ukur ulang ruang disk dan waktu instalasi.
+- [ ] Bandingkan paket lengkap dengan opsi unduhan komponen suara saat
+  penyiapan pertama. Pertahankan pilihan paket lengkap untuk penggunaan
+  luring. Putuskan setelah mengukur ukuran paket dan biaya unduhan pertama.
+
+#### Verifikasi sebelum rilis
+
+- [ ] Perbarui [pengukuran performa](how-it-works.md#resource-usage) yang
+  masih memakai 1.0.0 untuk Shell dan daemon. Bandingkan GNOME polos, bawaan
+  lima widget Crystal, dan widget nonaktif pada mesin yang sama. Catat CPU
+  dan memori selama lima menit diam dan setelah 20 kali buka-tutup island.
+- [ ] Ulangi tiga kali pada perangkat dengan GPU. Pisahkan pengukuran Shell,
+  daemon, Shelf, suara, dan MCP. Bandingkan waktu login, frame yang terlambat
+  saat membuka island, dan memori setelah fitur ditutup dengan rilis sebelumnya.
+  Jalankan pula pemeriksaan Rust, skrip installer, dan paket dari CI.
+- [ ] Lengkapi [uji layar demo](../tests/site/demoScreen.test.js) dengan
+  perbandingan visual desktop dan ponsel. Periksa wallpaper, lima kartu,
+  urutan lapisan, Pill dan Notch, serta halaman yang berubah di rilis itu.
+  Catat perbedaan data simulasi yang disengaja di PR terkait.
+
+## 1.14 · Pengaturan awal, preset, dan pemulihan
+
+Kerjakan model preset lebih dahulu. Pengaturan awal, impor, dan profil
+aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
+
+### JS-06 · Preset desktop dan cadangan lokal
+
+- [ ] Tentukan daftar pengaturan yang boleh disimpan beserta versi formatnya.
+  Cakup bentuk island, material, tema terang dan gelap, pointer, ikon,
+  wallpaper, bar, Dock, Control Center, dan posisi widget.
+- [ ] Sediakan simpan, pratinjau perubahan, terapkan, batalkan, ekspor, dan
+  impor. Kecualikan token, kredensial, isi catatan, riwayat chat, clipboard,
+  dan berkas pribadi. Tampilkan aset atau monitor yang hilang sebelum impor.
+- [ ] Ekspor di laptop lalu impor di PC satu monitor. Pastikan semua kartu
+  terjangkau. Uji berkas rusak, versi yang belum didukung, dan kegagalan
+  di tengah penerapan. Pengaturan sebelumnya harus tetap bisa dipakai.
+
+### JS-07 · Pengaturan pertama yang bisa dilewati
+
+- [ ] Tawarkan pratinjau bentuk island, material, wallpaper, widget, dan
+  pilihan asisten setelah login pertama. **Lewati** mempertahankan bawaan.
+  Pengguna bisa membukanya kembali dari Settings.
+- [ ] Uji pemasangan baru tanpa internet dan pembaruan akun lama. Pembaruan
+  tidak memunculkan panduan kembali atau mengubah pilihan yang sudah disimpan.
+  Asisten daring hanya tersambung setelah pengguna memilihnya.
+
+## 1.15 · Aktivitas dan navigasi
+
+- [ ] **JS-08 · Profil aktivitas.** Gunakan preset untuk Work, Gaming,
+  Meeting, dan Personal. Ikuti [perilaku Focus](../gnome-extension/src/focusMode.js)
+  saat memulihkan Do Not Disturb. Uji perpindahan Work → Meeting → Personal
+  dengan perubahan manual di tengah sesi. Pilihan manual harus bertahan.
+- [ ] **JS-09 · Spotlight.** [Pencarian GNOME](../gnome-extension/desktop/control-center/spotlight.js)
+  sudah bisa memberi hasil Calculator. Uji dengan dan tanpa penyedia itu.
+  Isi kekurangan untuk hitungan, satuan, dan zona waktu secara luring tanpa
+  hasil ganda. Kurs daring perlu persetujuan dan waktu pembaruan yang terlihat.
+- [ ] **JS-10 · Dock.** Tambahkan pratinjau jendela pada
+  [pengelompokan aplikasi yang ada](../gnome-extension/desktop/dock/lib/appActions.js).
+  Uji satu dan tiga jendela, navigasi keyboard, serta jendela yang ditutup
+  saat pratinjau terbuka. Hormati mode privasi dan perilaku klik yang dipilih.
+
+## 2.0 · Integrasi dan kesiapan rilis
+
+- [ ] **JS-11 · Menu dan kontrol.** Uji [Global Menu](usage.md#top-bar-dock-and-control-center)
+  pada GNOME 48 ke atas dengan dan tanpa daemon menu aplikasi. Pastikan
+  perpindahan fokus tidak meninggalkan menu aplikasi sebelumnya. Uji
+  [Edit Controls](../gnome-extension/desktop/control-center/controlCenterPanel.js)
+  yang sudah mendukung geser dan ubah ukuran. Cabut perangkat, login ulang,
+  lalu periksa urutan kontrol dan ruang kosong.
+- [ ] **JS-12 · Eksperimen opsional.** Uji pilihan tata letak jendela saat
+  menyeret ke tepi layar dan jadwal wallpaper. Lanjutkan bila keduanya bisa
+  dinonaktifkan tanpa mengganggu penataan jendela GNOME, pilihan wallpaper
+  manual, atau jadwal terang dan gelap.
+- [ ] **JS-13 · Kompatibilitas.** Catat lulus, gagal, atau belum diuji untuk
+  GNOME 46–51. Cakup instalasi bersih, pembaruan, penghapusan, monitor ganda,
+  navigasi keyboard, dan skala campuran. Lampirkan bukti dari paket rilis
+  dan tandai pengujian yang masih membutuhkan perangkat fisik.
+
+## Pemeliharaan lintas versi
+
+- [ ] Tangani [migrasi waktu daemon #119](https://github.com/galyarderlabs/notchfolk/issues/119)
+  secara terpisah. Uji kalender, pengingat berulang, tengah malam, dan perubahan
+  zona waktu sebelum melepas pengecualian terkait dari [deny.toml](../deny.toml).
+- [ ] Untuk setiap perubahan perilaku, perbarui [spesifikasi](product-spec.md)
+  dan [panduan penggunaan](usage.md) sesuai perubahan, lalu sertakan hasil
+  uji dan cara mengembalikan pengaturan di PR implementasi.

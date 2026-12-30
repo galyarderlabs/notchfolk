@@ -20,7 +20,7 @@ import {buildPhotoCard} from './photos.js';
 export const TYPES = {
     calendar: {page: 'calendar', name: 'Calendar', icon: 'x-office-calendar-symbolic', sizes: ['small']},
     weather: {page: 'weather', name: 'Weather', icon: 'weather-few-clouds-symbolic', sizes: ['small', 'medium', 'large']},
-    media: {page: 'music', name: 'Now Playing', icon: 'audio-x-generic-symbolic', sizes: ['small', 'medium', 'large']},
+    media: {page: 'music', name: 'Now Playing', icon: 'audio-x-generic-symbolic', sizes: ['medium']},
     photos: {name: 'Photos', icon: 'image-x-generic-symbolic', sizes: ['small']},
     ...ESSENTIALS,
     usage: {page: 'usage', name: 'AI Usage', icon: 'utilities-system-monitor-symbolic', sizes: ['small', 'medium', 'large']},
@@ -164,23 +164,17 @@ function openButton(child, name, activate, styleClass = 'notchfolk-widget-open')
     return button;
 }
 
-function media(card, size, daemon, settings, activate) {
-    const art = size === 'small' ? null : new Art({size: size === 'large' ? 166 : 116, radius: 16});
-    const cover = art ? openButton(art, 'Open Music from cover', activate,
-        'notchfolk-widget-open notchfolk-widget-open-cover') : null;
-    if (cover)
-        cover.y_align = Clutter.ActorAlign.CENTER;
-    let metadata = card;
-    if (size === 'medium') {
-        const header = new St.BoxLayout({style_class: 'notchfolk-widget-media-header', y_expand: true});
-        metadata = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-media-content',
-            x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        header.add_child(cover);
-        header.add_child(metadata);
-        card.add_child(header);
-    } else if (cover) {
-        card.add_child(cover);
-    }
+function media(card, daemon, settings, activate) {
+    const art = new Art({size: 116, radius: 16});
+    const cover = openButton(art, 'Open Music from cover', activate,
+        'notchfolk-widget-open notchfolk-widget-open-cover');
+    cover.y_align = Clutter.ActorAlign.CENTER;
+    const header = new St.BoxLayout({style_class: 'notchfolk-widget-media-header', y_expand: true});
+    const metadata = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-widget-media-content',
+        x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+    header.add_child(cover);
+    header.add_child(metadata);
+    card.add_child(header);
     const description = new St.BoxLayout({...VERTICAL, x_expand: true});
     const trackLink = openButton(description, 'Open Music', activate, 'notchfolk-widget-open notchfolk-widget-open-track');
     metadata.add_child(trackLink);
@@ -208,7 +202,7 @@ function media(card, size, daemon, settings, activate) {
         title.text = track?.title || 'Nothing playing';
         trackLink.accessible_name = track ? `Open Music: ${track.title}` : 'Open Music';
         artist.text = track?.artist || track?.identity || '';
-        art?.setPath(settings.get_boolean('album-covers') ? track?.art_path ?? '' : '');
+        art.setPath(settings.get_boolean('album-covers') ? track?.art_path ?? '' : '');
         for (const {button, capability} of buttons)
             button.reactive = button.can_focus = Boolean(track?.[capability]);
         buttons[1].image.icon_name = isPlaying(track) ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
@@ -312,14 +306,23 @@ function sampleDaemon() {
                 can_play_pause: true, can_go_next: true, can_go_previous: true},
             system: {battery: {percent: 84, charging: true},
                 bluetooth: [{name: 'Headphones', battery: 70, connected: true}]},
-            tasks: [{title: 'Send the draft', done: false}, {title: 'Book a table', done: false}],
-            reminders: [],
+            tasks: [{title: 'Send the draft', done: false}, {title: 'Book a table', done: false},
+                {title: 'Bring the camera', done: false}],
+            reminders: [{title: 'Pick up the parcel', due_ms: Date.now() + 3600000},
+                {title: 'Call the studio', due_ms: Date.now() + 7200000}],
             pomodoro: {phase: 'focus', running: false, duration_ms: 1500000, remaining_ms: 1080000},
             vitals: {cpu_available: true, cpu_percent: 24, memory_used_bytes: 6, memory_total_bytes: 16,
                 disk_used_bytes: 96, disk_total_bytes: 256},
             waterEntries: [{at_ms: Date.now(), amount_ml: 850}],
-            calorieEntries: [{at_ms: Date.now(), calories: 1320}],
-            prayer: {status: 'ready', city: 'Bandung', prayers: [{name: 'Maghrib', time: '23:59'}]},
+            calorieEntries: [
+                {at_ms: Date.now() - 60000, food: 'Chicken rice', calories: 520},
+                {at_ms: Date.now() - 120000, food: 'Iced latte', calories: 140},
+                {at_ms: Date.now() - 180000, food: 'Oatmeal with banana', calories: 310},
+            ],
+            prayer: {status: 'ready', city: 'Bandung', prayers: [
+                {name: 'Dzuhur', time: '12:03'}, {name: 'Asar', time: '15:19'},
+                {name: 'Maghrib', time: '18:04'}, {name: 'Isya', time: '19:16'},
+            ]},
             usage: {providers: [
                 {id: 'codex', name: 'Codex', plan: 'Pro', windows: [{label: '5-hour limit', percent: 34}]},
                 {id: 'vibe', name: 'Mistral Vibe', plan: 'Pro', windows: [{label: 'Monthly', percent: 62}]},
@@ -329,9 +332,9 @@ function sampleDaemon() {
     };
 }
 
-export function buildCard(type, size, {daemon, settings, openPage, preview = false}) {
+export function buildCard(type, size, {daemon, settings, openPage, photoSource, preview = false}) {
     if (type === 'photos')
-        return buildPhotoCard(settings, openPage, preview);
+        return buildPhotoCard(settings, photoSource, openPage, preview);
     if (preview)
         daemon = sampleDaemon();
     const activate = () => openPage(TYPES[type].page);
@@ -346,14 +349,13 @@ export function buildCard(type, size, {daemon, settings, openPage, preview = fal
     card.clip_to_allocation = true;
     if (!interactive)
         card.accessible_name = name;
-    if (!['calendar', 'weather', 'clock'].includes(type) &&
-        !(type === 'battery' && size === 'small') && !(type === 'media' && size === 'medium'))
+    if (!['calendar', 'weather', 'clock', 'battery', 'media', 'reminders'].includes(type))
         text(content, name, 'notchfolk-widget-kicker');
     try {
         switch (type) {
         case 'calendar': calendar(content, daemon); break;
         case 'weather': weather(content, size, settings, card, preview); break;
-        case 'media': media(content, size, daemon, settings, activate); break;
+        case 'media': media(content, daemon, settings, activate); break;
         case 'usage': usage(content, size, daemon, settings, preview); break;
         default: ESSENTIALS[type].render(content, size, {daemon, settings, preview, surface: card});
         }

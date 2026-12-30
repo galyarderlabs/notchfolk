@@ -397,7 +397,10 @@ free spot. Drag an existing card or use its arrow keys to move it. Select a
 card to remove it or choose another supported size. If the gallery covers a
 card, use **Hide Gallery** to reveal that part of the desktop. **Done** saves
 the draft. **Cancel** and **Escape** discard it. Calendar uses the Small size.
-Weather, Now Playing and AI Usage also offer Medium and Large.
+Weather, AI Usage and Reminders offer Small, Medium and Large.
+Now Playing uses Medium. Battery & Devices, Focus Timer and Water use Small.
+Calories and Prayer Times offer Small and Medium. Medium Calories shows the
+daily total and goal alongside the three most recent food or drink entries.
 **Crystal** uses the blurred wallpaper behind each card. Choose **Color** to
 use the cards’ individual palettes or **Monochrome** for a shared palette.
 
@@ -407,11 +410,12 @@ edit one shared note stored locally in Notchfolk. Battery & Devices uses
 reported battery readings, and Reminders shows upcoming reminders and pending
 Notchfolk tasks.
 
-For **Photos**, choose **Photo…** or **Folder…** under **Bar & Dock → Desktop
-Widgets → Photos source**. The Small card fills its frame with the picture.
-Folders rotate every ten minutes through the photos at the top level.
-All Photos cards use the same local source. Click a picture to open it in
-your default image viewer.
+Each **Photos** card can show a different picture. Click an empty card to
+choose one, or right-click a card to replace its photo. Click a displayed
+picture to open it in your default image viewer. Cards from older layouts
+use **Bar & Dock → Desktop Widgets → Photos source** until you pick a photo
+for the card. A folder set there rotates through its top-level photos every
+ten minutes.
 
 Click a widget with a matching page to open its details in the island.
 Calendar opens to today. Click a track’s cover or title to open Music.

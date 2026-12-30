@@ -38,13 +38,15 @@ async function listPhotos(directory, cancellable) {
     return photoNames(names).map(name => directory.get_child(name).get_path());
 }
 
-/** Shares a rotation among all placed Photos cards. It only scans the folder selected in Preferences. */
+/** Loads a photo or rotates the images in its source folder. */
 class PhotoSource {
-    constructor(settings) {
+    constructor(settings, path) {
         this._settings = settings;
+        this._path = path;
         this._listeners = new Set();
         this._picture = null;
-        this._settingsId = settings.connect(`changed::${PHOTO_SOURCE}`, () => this._refresh(true));
+        this._settingsId = path === undefined
+            ? settings.connect(`changed::${PHOTO_SOURCE}`, () => this._refresh(true)) : 0;
         this._refresh(true);
     }
 
@@ -55,8 +57,10 @@ class PhotoSource {
             this._listeners.delete(callback);
             if (!this._listeners.size) {
                 this._stop();
-                this._settings.disconnect(this._settingsId);
-                SOURCES.delete(this._settings);
+                if (this._settingsId) {
+                    this._settings.disconnect(this._settingsId);
+                    SOURCES.delete(this._settings);
+                }
             }
         };
     }
@@ -78,7 +82,7 @@ class PhotoSource {
 
     async _refresh(changed) {
         this._stop();
-        const path = this._settings.get_string(PHOTO_SOURCE);
+        const path = this._path ?? this._settings.get_string(PHOTO_SOURCE);
         if (!GLib.path_is_absolute(path)) {
             this._publish(null, 'Choose a photo');
             return;
@@ -123,7 +127,7 @@ async function wallpaperPreview(show) {
         show({path, thumbnail});
 }
 
-export function buildPhotoCard(settings, open, preview) {
+export function buildPhotoCard(settings, path, open, preview) {
     let current = null;
     let disposed = false;
     const placeholder = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-photos-empty',
@@ -133,6 +137,8 @@ export function buildPhotoCard(settings, open, preview) {
         x_align: Clutter.ActorAlign.CENTER});
     placeholder.add_child(caption);
     const card = new St.Button({child: placeholder, can_focus: !preview,
+        button_mask: (St.ButtonMask.PRIMARY ?? St.ButtonMask.ONE) |
+            (St.ButtonMask.SECONDARY ?? St.ButtonMask.THREE),
         style_class: 'notchfolk-desktop-widget photos small', accessible_name: 'Choose a photo', clip_to_allocation: true});
     const show = (picture, status) => {
         if (disposed)
@@ -152,13 +158,15 @@ export function buildPhotoCard(settings, open, preview) {
     if (preview) {
         wallpaperPreview(show).catch(() => {});
     } else {
-        let source = SOURCES.get(settings);
+        let source = path === undefined ? SOURCES.get(settings) : null;
         if (!source) {
-            source = new PhotoSource(settings);
-            SOURCES.set(settings, source);
+            source = new PhotoSource(settings, path);
+            if (path === undefined)
+                SOURCES.set(settings, source);
         }
         card.connect('destroy', source.subscribe(show));
-        card.connect('clicked', () => open('photos', current && Gio.File.new_for_path(current.path).get_uri()));
+        card.connect('clicked', (_card, button) => open('photos',
+            button !== 3 && current ? Gio.File.new_for_path(current.path).get_uri() : null));
     }
     return card;
 }

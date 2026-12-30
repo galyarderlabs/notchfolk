@@ -17,7 +17,7 @@ const MOVES = new Map([
     [Clutter.KEY_Up, [0, -1]], [Clutter.KEY_Down, [0, 1]],
 ]);
 const SIZE_NAMES = {small: 'Small', medium: 'Medium', large: 'Large'};
-const FEATURED = {calendar: 'small', weather: 'medium', media: 'medium', usage: 'medium'};
+const FEATURED = {calendar: 'small', weather: 'medium', calories: 'medium', usage: 'medium'};
 const fixed = props => new St.Widget({layout_manager: new Clutter.FixedLayout(), ...props});
 
 function button(box, title, action, style_class = 'notchfolk-gallery-button') {
@@ -60,7 +60,34 @@ export class WidgetEditor {
 
         const header = new St.BoxLayout({style_class: 'notchfolk-gallery-header'});
         this._gallery.add_child(header);
-        header.add_child(new St.Label({text: 'Desktop Widgets', x_expand: true, style_class: 'notchfolk-gallery-title'}));
+        const title = new St.Label({text: 'Desktop Widgets', x_expand: true, reactive: true,
+            style_class: 'notchfolk-gallery-title'});
+        header.add_child(title);
+        title.connect('button-press-event', (_actor, event) => {
+            if (event.get_button() !== 1)
+                return Clutter.EVENT_PROPAGATE;
+            this._galleryDrag = event.get_coords();
+            return Clutter.EVENT_STOP;
+        });
+        this._root.connect('captured-event', (_actor, event) => {
+            if (!this._galleryDrag)
+                return Clutter.EVENT_PROPAGATE;
+            if (event.type() === Clutter.EventType.BUTTON_RELEASE) {
+                this._galleryDrag = null;
+                return Clutter.EVENT_STOP;
+            }
+            if (event.type() !== Clutter.EventType.MOTION)
+                return Clutter.EVENT_PROPAGATE;
+            const area = this._monitor.area;
+            const [x, y] = this._gallery.get_position();
+            const [pointerX, pointerY] = event.get_coords();
+            const [oldX, oldY] = this._galleryDrag;
+            this._galleryDrag = [pointerX, pointerY];
+            this._gallery.set_position(
+                Math.max(area.x, Math.min(area.x + area.width - this._gallery.width, x + pointerX - oldX)),
+                Math.max(area.y, Math.min(area.y + area.height - this._gallery.height, y + pointerY - oldY)));
+            return Clutter.EVENT_STOP;
+        });
         if (monitors.length > 1) {
             this._displays = monitors.map((monitor, i) => [monitor, button(header, `Display ${i + 1}`, () => {
                 this._monitor = monitor;
@@ -183,7 +210,7 @@ export class WidgetEditor {
         const scale = this._scale;
         const trayWidth = Math.max(1, Math.min(width - 32 * scale, 876 * scale));
         const trayHeight = Math.min(height, Math.min(320 * scale, Math.max(208 * scale, height * 0.55)));
-        this._gallery.set_position(x + (width - trayWidth) / 2, y + height - trayHeight - 10 * scale);
+        this._gallery.set_position(x + (width - trayWidth) / 2, y + (height - trayHeight) / 2);
         this._gallery.set_size(trayWidth, trayHeight);
         this._showGallery.set_position(x + 16 * scale, y + height - 46 * scale);
         this._sampleScale = Math.max(0.20, Math.min(0.52, (trayHeight / scale - 122) / 336)) * scale;
@@ -197,7 +224,7 @@ export class WidgetEditor {
         const ghost = new St.Widget({style_class: 'notchfolk-widget-grid-drop', visible: false});
         plane.add_child(ghost);
         this._root.add_child(plane);
-        this._planes.set(monitor.id, {plane, ghost});
+        this._planes.set(monitor.id, {plane, ghost, grid: monitor.grid});
         plane._delegate = {
             handleDragOver: (source, _actor, x, y) => {
                 const target = this._dropTarget(source, monitor, x, y);
@@ -208,7 +235,7 @@ export class WidgetEditor {
                 const target = this._dropTarget(source, monitor, x, y);
                 if (!target)
                     return false;
-                this._place(source.add ? {...target, id: GLib.uuid_string_random()} : target);
+                this._place(source.add ? this._newCard(target) : target);
                 this._queueUpdate();
                 return true;
             },
@@ -230,7 +257,7 @@ export class WidgetEditor {
     }
 
     _position(actor, card) {
-        const {x, y, width, height} = bounds(card);
+        const {x, y, width, height} = bounds(card, this._planes.get(card.monitor).grid);
         actor.set_position(x, y);
         actor.set_size(width, height);
     }
@@ -304,8 +331,13 @@ export class WidgetEditor {
         return placeCards(this.cards, this._monitors);
     }
 
-    _addCard(type, size, id = GLib.uuid_string_random()) {
-        const card = {id, type, size, monitor: this._monitor.id};
+    _newCard(card) {
+        return {...card, id: GLib.uuid_string_random(), ...(card.type === 'photos' ? {photoSource: ''} : {})};
+    }
+
+    _addCard(type, size, id) {
+        const existing = this.cards.find(card => card.id === id);
+        const card = {...(existing ?? this._newCard({type, size})), monitor: this._monitor.id};
         const position = firstFree(card, this._monitor.grid, this._positions().placed);
         if (!position) {
             this._status.text = 'No space for this size on this display.';
@@ -377,9 +409,9 @@ export class WidgetEditor {
             widget.destroy();
         this._widgets.clear();
         for (const card of placed) {
-            const {plane, ghost} = this._planes.get(card.monitor);
+            const {plane, ghost, grid} = this._planes.get(card.monitor);
             const visual = this._buildCard(card, false);
-            const {width, height} = bounds(card);
+            const {width, height} = bounds(card, grid);
             visual.set_size(width, height);
             disableInput(visual);
             const buttonActor = new St.Button({child: visual, can_focus: true,

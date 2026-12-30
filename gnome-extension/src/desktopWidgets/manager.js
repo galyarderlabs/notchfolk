@@ -10,10 +10,12 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
+import {VERTICAL} from '../compat.js';
 import {GlassBackdrop} from '../glass.js';
 import {lookOf} from '../theme.js';
 import {buildCard, TYPES} from './cards.js';
 import {NOTE_KEY} from './essentials.js';
+import {choosePhoto} from './photoPicker.js';
 import {WidgetEditor} from './editor.js';
 import {DesktopLayer, monitors, readMonitorIds} from './layer.js';
 import {bounds, parseLayout, placeCards} from './layout.js';
@@ -183,7 +185,8 @@ export class DesktopWidgets {
         }
         for (const card of placed) {
             let existing = this._cards.get(card.id);
-            if (existing && (existing.type !== card.type || existing.size !== card.size)) {
+            if (existing && (existing.type !== card.type || existing.size !== card.size ||
+                existing.photoSource !== card.photoSource)) {
                 this._destroyCard(existing);
                 this._cards.delete(card.id);
                 existing = null;
@@ -192,15 +195,15 @@ export class DesktopWidgets {
                 try {
                     const actor = this._buildCard(card);
                     this._layer.actor.add_child(actor);
-                    existing = {actor, type: card.type, size: card.size};
+                    existing = {actor, type: card.type, size: card.size, photoSource: card.photoSource};
                     this._cards.set(card.id, existing);
                 } catch (error) {
                     console.warn(`Notchfolk could not create ${card.type} widget: ${error.message}`);
                     continue;
                 }
             }
-            const {x, y, width, height} = bounds(card);
-            const {area} = displays.find(monitor => monitor.id === card.monitor);
+            const {area, grid} = displays.find(monitor => monitor.id === card.monitor);
+            const {x, y, width, height} = bounds(card, grid);
             existing.actor.set_position(area.x + x, area.y + y);
             existing.actor.set_size(width, height);
             const crystal = this._styleCard(existing.actor);
@@ -245,7 +248,7 @@ export class DesktopWidgets {
 
     _buildCard(card, preview = false) {
         const actor = buildCard(card.type, card.size, {
-            daemon: this._daemon, settings: this._settings, preview,
+            daemon: this._daemon, settings: this._settings, photoSource: card.photoSource, preview,
             openPage: (page, uri) => {
                 if (this._editor || this._noteDialog)
                     return;
@@ -253,12 +256,34 @@ export class DesktopWidgets {
                     this._editNote();
                 else if (page === 'photos' && uri)
                     this._openPhoto(uri);
+                else if (page === 'photos')
+                    this._choosePhoto(card);
                 else
                     this._openPage(page);
             },
         });
         this._styleCard(actor);
         return actor;
+    }
+
+    _choosePhoto(card) {
+        if (this._photoPicker)
+            return;
+        this._photoPicker = choosePhoto(path => {
+            this._photoPicker = null;
+            if (!path)
+                return;
+            const raw = this._settings.get_string(LAYOUT);
+            const {cards, unknown, writable} = parseLayout(raw, TYPES);
+            const target = cards.find(item => item.id === card.id && item.type === 'photos');
+            if (writable && target && target.photoSource === card.photoSource) {
+                target.photoSource = path;
+                this._settings.set_string(LAYOUT, JSON.stringify({version: 1, cards: [...cards, ...unknown]}));
+            }
+        }, message => {
+            this._photoPicker = null;
+            Main.notifyError('Photos', message);
+        });
     }
 
     _openPhoto(uri) {
@@ -286,9 +311,11 @@ export class DesktopWidgets {
         entry.clutter_text.set_max_length(4096);
         const scroller = new St.ScrollView({style_class: 'notchfolk-note-scroll',
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC});
-        const field = new St.BoxLayout();
+        const field = new St.BoxLayout({...VERTICAL});
         field.add_child(entry);
         entry.x_expand = true;
+        entry.clutter_text.connect('key-focus-in', () => scroller.add_style_pseudo_class('focus'));
+        entry.clutter_text.connect('key-focus-out', () => scroller.remove_style_pseudo_class('focus'));
         scroller.set_child(field);
         dialog.contentLayout.add_child(scroller);
         const message = new St.Label({visible: false});
@@ -336,6 +363,8 @@ export class DesktopWidgets {
     }
 
     _stop() {
+        this._photoPicker?.();
+        this._photoPicker = null;
         if (this._signals.length)
             Main.wm.removeKeybinding(SHORTCUT);
         for (const [object, id] of this._signals)
