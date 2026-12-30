@@ -133,7 +133,7 @@ vec3 isle(vec2 p) {
     return vec3(1., .05, 0.);
   // Not a lighthouse: the notch itself, a glowing capsule floating over the word's left end, with
   // two folk eyes lit inside it. It bobs a little, as the island does.
-  vec2 t = p - tower() - vec2(0., 1.18 + .03 * sin(uTime * .9));
+  vec2 t = p - vec2(-.5 * uLong + 1.55, FOOT + 1.22 + .03 * sin(uTime * .9));
   vec2 cap = abs(t) - vec2(.34, .02);
   float capsule = length(max(cap, 0.)) + min(max(cap.x, cap.y), 0.) - .11;
   if (capsule < 0.) {
@@ -175,25 +175,9 @@ vec3 isle(vec2 p) {
 // The lamp's light: two beams turning about the tower, and a flash as one passes the window.
 float lamp(vec2 p) {
   if (uWord == 0.) return 0.;
-  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - tower() - vec2(0., 1.18);
-  float turn = uTime * .55, across = cos(turn), towards = sin(turn);
-  float along = q.x * sign(across);
-  float r = length(q);
-  float reach = 4. * abs(across) + .2;
-  float open = .05 + (.045 + .16 * abs(towards)) * abs(q.x);
-  float lit = 0.;
-  for (int i = 0; i < 2; i++) {
-    float s = i == 0 ? along : -along;
-    float mine = i == 0 ? .5 + .5 * towards : .5 - .5 * towards;
-    // Never exp() of the far side: with the beam end on it overflows, and infinity times nothing is a black patch of sky.
-    lit += step(0., s) * smoothstep(open, open * .25, abs(q.y)) * exp(-max(s, 0.) / reach * 3.2) * mix(.5, 1., mine) * smoothstep(0., .25, abs(across));
-  }
-  float flash = pow(abs(towards), 10.);
-  if (uNarrow > .5)
-    // On a phone the turning beams read as one hard yellow line through the word; upstream's lamp
-    // is a radial glow around the light, so there the glow is all there is.
-    return exp(-r * 2.6) * 1.2 + exp(-r * 10.) * 1.1;
-  return lit * .85 + exp(-r * 10.) * 1.1 + flash * exp(-r * 2.4) * .8;
+  vec2 q = vec2(p.x - uShift, p.y - HORIZON) / uWord - vec2(-.5 * uLong + 1.55, FOOT + 1.22);
+  float r = length(q * vec2(.55, 1.));
+  return exp(-r * 2.2) * .9 + exp(-r * 7.) * .8;
 }
 vec4 above(vec2 p) {
   vec2 q = vec2(p.x, p.y - uDrift);
