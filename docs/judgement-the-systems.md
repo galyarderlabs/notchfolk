@@ -233,7 +233,7 @@ sudah memakai pembacaan perangkat Bluetooth jika baterai utama tidak tersedia.
 
 ### JS-03 · Lindungi konten saat berbagi layar
 
-- [x] Samarkan Notes, pengingat, agenda, dan pratinjau notifikasi saat
+- [x] Samarkan Photos, Notes, pengingat, agenda, dan pratinjau notifikasi saat
   [pemantau privasi](../gnome-extension/src/privacy.js) mendeteksi berbagi
   atau perekaman layar. Aktifkan **Presentation privacy** di **Settings → Alerts**
   untuk menyamarkan konten sebelum presentasi. Ukuran kartu tetap.
