@@ -183,6 +183,30 @@ fn invalid_event(error: AddError, date: &str) -> fdo::Error {
 
 #[interface(name = "io.galyarderlabs.notchfolk.Calendar1")]
 impl CalendarService {
+    fn export_backup(&self) -> fdo::Result<String> {
+        crate::backup::export(&*self.calendar(), "calendar")
+    }
+
+    async fn restore_backup(
+        &mut self,
+        data: &str,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<()> {
+        let restored = crate::backup::decode(data, "calendar")?;
+        {
+            // Mutex::get_mut borrows the value directly, without a mutex guard.
+            // This exclusive borrow ends before the asynchronous signal.
+            let calendar = self
+                .calendar
+                .get_mut()
+                .unwrap_or_else(PoisonError::into_inner);
+            self.store.restore(&restored)?;
+            *calendar = restored;
+        }
+        let _ = self.events_changed(&emitter).await;
+        Ok(())
+    }
+
     /// Adds an event on `date` ("YYYY-MM-DD") from a line of text such as
     /// "Lunch 12:30" or "Standup 9:00-9:15"; returns its id.
     async fn add(

@@ -8,6 +8,7 @@
 mod agents;
 mod app_usage;
 mod assistant;
+mod backup;
 mod calendar;
 mod caller;
 mod calories;

@@ -37,6 +37,23 @@ impl RemindersService {
 
 #[interface(name = "io.galyarderlabs.notchfolk.Reminders1")]
 impl RemindersService {
+    fn export_backup(&self) -> fdo::Result<String> {
+        crate::backup::export(&self.reminders, "reminders")
+    }
+
+    async fn restore_backup(
+        &mut self,
+        data: &str,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<()> {
+        let restored = crate::backup::decode(data, "reminders")?;
+        self.store.restore(&restored)?;
+        self.reminders = restored;
+        let _ = self.items_changed(&emitter).await;
+        let _ = self.history_changed(&emitter).await;
+        Ok(())
+    }
+
     /// Adds a reminder due `delay_ms` from now and returns its id.
     async fn add(
         &mut self,

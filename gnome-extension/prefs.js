@@ -18,6 +18,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 
 import {addDockPreferences} from './desktop/dock/prefs.js';
 import {addControlCenterPreferences} from './desktop/control-center/prefs.js';
+import {appBackupGroup} from './src/appBackupPrefs.js';
 import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
 import {PHOTO_SOURCE} from './src/desktopWidgets/photoRules.js';
@@ -1725,6 +1726,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         overview.add(switchRow(settings, 'overview-blur', 'Blur the overview’s background',
             'Behind Activities, your wallpaper blurred in place of the plain grey. Drawn once, not every frame; left to Blur My Shell while that is on'));
         page.add(overview);
+        page.add(appBackupGroup(window, settings));
         return page;
     }
 

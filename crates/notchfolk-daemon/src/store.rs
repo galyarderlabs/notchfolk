@@ -122,6 +122,24 @@ impl<T: Serialize + DeserializeOwned + Default> Store<T> {
         }
     }
 
+    /// Replace the saved value and supersede writes queued by the previous state.
+    ///
+    /// Exclusive access prevents save/queue from racing the restore. Only the
+    /// background writer can still run; its writing lock orders the disk writes.
+    /// Pending bytes necessarily belong to the pre-restore state, so a successful
+    /// restore invalidates them. On failure, the previous pending save is kept.
+    pub(crate) fn restore(&mut self, value: &T) -> zbus::fdo::Result<()> {
+        let error = || zbus::fdo::Error::Failed("Could not save the restored data.".into());
+        if self.read_only {
+            return Err(error());
+        }
+        let bytes = serde_json::to_vec(value).map_err(|_| error())?;
+        let _writing = lock(&self.writer.writing);
+        write_atomic(&self.path, &bytes).map_err(|_| error())?;
+        lock(&self.writer.pending).take();
+        Ok(())
+    }
+
     /// Hands `value` to the writer; whether a write was already waiting, `None` if not to be saved.
     fn queue(&self, value: &T) -> Option<bool> {
         if self.read_only {
@@ -388,6 +406,57 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn restore_supersedes_queued_pre_restore_save() {
+        let dir = scratch("restore-queued");
+        let path = dir.join("list.json");
+        let mut store = Store::<Vec<u32>>::at(path);
+        assert_eq!(store.queue(&vec![1]), Some(false));
+        store.restore(&vec![2]).unwrap();
+        // The already-scheduled writer must not resurrect the previous state.
+        store.writer.write();
+        assert_eq!(store.load(), [2]);
+        store.save_now(&vec![3]);
+        assert_eq!(store.load(), [3]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn restore_orders_against_background_write() {
+        use std::sync::Barrier;
+        let dir = scratch("restore-concurrent");
+        let path = dir.join("list.json");
+        let mut store = Store::<Vec<u32>>::at(path);
+        assert_eq!(store.queue(&vec![1]), Some(false));
+        let writer = Arc::clone(&store.writer);
+        let ready = Arc::new(Barrier::new(2));
+        let thread_ready = Arc::clone(&ready);
+        let worker = std::thread::spawn(move || {
+            thread_ready.wait();
+            writer.write();
+        });
+        ready.wait();
+        store.restore(&vec![2]).unwrap();
+        worker.join().unwrap();
+        assert_eq!(store.load(), [2]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn failed_restore_keeps_pre_restore_save() {
+        let dir = scratch("restore-failure");
+        let path = dir.join("list.json");
+        let mut store = Store::<Vec<u32>>::at(path.clone());
+        assert_eq!(store.queue(&vec![1]), Some(false));
+        let temp = path.with_extension("json.tmp");
+        fs::create_dir(&temp).unwrap();
+        assert!(store.restore(&vec![2]).is_err());
+        fs::remove_dir(&temp).unwrap();
+        store.writer.write();
+        assert_eq!(store.load(), [1]);
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

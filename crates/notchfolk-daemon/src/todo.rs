@@ -55,6 +55,23 @@ fn not_found(id: u64) -> fdo::Error {
 
 #[interface(name = "io.galyarderlabs.notchfolk.Todo1")]
 impl TodoService {
+    fn export_backup(&self) -> fdo::Result<String> {
+        crate::backup::export(&self.list, "tasks")
+    }
+
+    async fn restore_backup(
+        &mut self,
+        data: &str,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<()> {
+        let restored = crate::backup::decode(data, "tasks")?;
+        self.store.restore(&restored)?;
+        self.list = restored;
+        self.wake.notify_one();
+        let _ = self.items_changed(&emitter).await;
+        Ok(())
+    }
+
     /// Adds a task and returns its id.
     async fn add(
         &mut self,

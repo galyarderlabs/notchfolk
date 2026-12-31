@@ -447,6 +447,19 @@ reported percentage used. Calendar shows events saved in Notchfolk. Weather
 uses the same location and units as the Weather page. Set these in Notchfolk
 Preferences before adding the widget.
 
+### NotchFolk Backup
+
+Use **Bar & Dock → NotchFolk Backup** to export your Desktop Note, tasks,
+reminders, local calendar, water or calorie log, or favorite apps. Choose one
+category per file. Restore previews the category and replaces its current
+data only after you confirm. A favorite apps backup records desktop app IDs.
+Install those apps separately on the destination computer.
+
+Backup files contain readable JSON. Store them somewhere private. Sign-ins,
+chat, clipboard history, photo files, and external calendars are outside
+this backup. Calendar entries waiting to sync to another account are
+restored as local events.
+
 ## Troubleshooting
 
 **The island does not appear after installing.** Log out and back in (on
