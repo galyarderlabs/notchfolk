@@ -122,6 +122,19 @@ impl<T: Serialize + DeserializeOwned + Default> Store<T> {
         }
     }
 
+    /// Replace the saved value and supersede any writes queued by the previous state.
+    pub(crate) fn restore(&self, value: &T) -> zbus::fdo::Result<()> {
+        let error = || zbus::fdo::Error::Failed("Could not save the restored data.".into());
+        if self.read_only {
+            return Err(error());
+        }
+        let bytes = serde_json::to_vec(value).map_err(|_| error())?;
+        let _writing = lock(&self.writer.writing);
+        write_atomic(&self.path, &bytes).map_err(|_| error())?;
+        lock(&self.writer.pending).take();
+        Ok(())
+    }
+
     /// Hands `value` to the writer; whether a write was already waiting, `None` if not to be saved.
     fn queue(&self, value: &T) -> Option<bool> {
         if self.read_only {

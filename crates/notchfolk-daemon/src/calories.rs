@@ -34,6 +34,22 @@ fn invalid() -> fdo::Error {
 
 #[interface(name = "io.galyarderlabs.notchfolk.Calories1")]
 impl CaloriesService {
+    fn export_backup(&self) -> fdo::Result<String> {
+        crate::backup::export(&self.log, "calories")
+    }
+
+    async fn restore_backup(
+        &mut self,
+        data: &str,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<()> {
+        let restored = crate::backup::decode(data, "calories")?;
+        self.store.restore(&restored)?;
+        self.log = restored;
+        let _ = self.entries_changed(&emitter).await;
+        Ok(())
+    }
+
     async fn add(
         &mut self,
         food: &str,

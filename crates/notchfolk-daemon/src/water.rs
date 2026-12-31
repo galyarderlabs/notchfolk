@@ -34,6 +34,22 @@ fn invalid() -> fdo::Error {
 
 #[interface(name = "io.galyarderlabs.notchfolk.Water1")]
 impl WaterService {
+    fn export_backup(&self) -> fdo::Result<String> {
+        crate::backup::export(&self.log, "water")
+    }
+
+    async fn restore_backup(
+        &mut self,
+        data: &str,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<()> {
+        let restored = crate::backup::decode(data, "water")?;
+        self.store.restore(&restored)?;
+        self.log = restored;
+        let _ = self.entries_changed(&emitter).await;
+        Ok(())
+    }
+
     async fn drink(
         &mut self,
         amount_ml: u32,
