@@ -257,7 +257,7 @@ export class WidgetEditor {
         const area = this._galleryArea();
         const scale = this._scale;
         const saved = this._loadGeometry(this._monitor.id);
-        const origin = this._monitor.area;
+        const origin = this._monitor.origin;
         const width = Math.max(1, Math.min(area.width - 32 * scale, 876 * scale));
         const height = Math.min(320 * scale, area.height);
         this._applyGallery(saved ? {
@@ -297,7 +297,7 @@ export class WidgetEditor {
 
     _rememberGallery() {
         const {x, y, width, height} = this._galleryRect;
-        const origin = this._monitor.area;
+        const origin = this._monitor.origin;
         this._saveGeometry(this._monitor.id,
             [x - origin.x, y - origin.y, width, height].map(value => Math.round(value / this._scale)));
     }

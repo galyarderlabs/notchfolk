@@ -136,9 +136,9 @@ sama. Gunakan kasus ini sebagai uji regresi pertama.
 #### Jendela Edit Desktop Widgets
 
 Panel galeri di Shell bisa digeser lewat bilah judul dan diubah ukurannya
-lewat kontrol di sudut kanan bawah. Panel dibuka di tengah area aman pada
-monitor aktif atau mengembalikan ukuran dan posisi sebelumnya dalam batas
-area yang tersedia. Penempatan awal di kanan lima kartu bawaan masih usulan.
+lewat kontrol di sudut kanan bawah. Saat pertama dibuka, panel berada di
+tengah area aman pada monitor aktif. Pada pembukaan berikutnya, panel
+mengembalikan ukuran dan posisi yang tersimpan dalam batas area yang tersedia.
 
 | Bagian | Isi dan perilaku |
 | --- | --- |

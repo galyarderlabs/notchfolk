@@ -1760,16 +1760,22 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             surface.selected = Math.max(0, currentSurface());
             syncing = false;
         };
-        syncSurface();
         const surfaceIds = [materialKey, monoKey].map(key => settings.connect(`changed::${key}`, syncSurface));
+        syncSurface();
         surface.connect('destroy', () => surfaceIds.forEach(id => settings.disconnect(id)));
         surface.connect('notify::selected', () => {
             const value = surfaces[surface.selected];
             if (syncing || !value || currentSurface() === surface.selected)
                 return;
-            if (value !== 'monochrome')
-                settings.set_string(materialKey, value);
-            settings.set_boolean(monoKey, value === 'monochrome');
+            const pending = new Gio.Settings({settings_schema: settings.settings_schema, path: settings.path});
+            pending.delay();
+            const materialSaved = value === 'monochrome' || pending.set_string(materialKey, value);
+            if (materialSaved && pending.set_boolean(monoKey, value === 'monochrome'))
+                pending.apply();
+            else {
+                pending.revert();
+                syncSurface();
+            }
         });
         appearance.add(surface);
         page.add(appearance);
@@ -1827,7 +1833,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                 apply: () => settings.reset(layoutKey)},
             {title: 'Clear Layout', subtitle: 'Remove all cards from the desktop',
                 confirm: 'All cards will be removed. Your note and photo files will be kept.',
-                apply: () => settings.set_string(layoutKey, '{"version":1,"cards":[]}')},
+                apply: () => {
+                    const defaults = JSON.parse(settings.settings_schema.get_key(layoutKey).get_default_value().unpack());
+                    settings.set_string(layoutKey, JSON.stringify({...defaults, cards: []}));
+                }},
         ]) {
             const row = new Adw.ActionRow({title, subtitle});
             const action = new Gtk.Button({label: `${title}…`, valign: Gtk.Align.CENTER});

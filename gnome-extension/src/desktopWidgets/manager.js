@@ -95,8 +95,22 @@ export class DesktopWidgets {
         this._a11y = new Gio.Settings({schema_id: 'org.gnome.desktop.a11y.interface'});
         this._connect(this._a11y, 'changed::high-contrast', () => this._render());
         this._connect(this._settings, `changed::${LAYOUT}`, () => this._render());
-        this._connect(this._settings, `changed::${STYLE}`, () => this._render());
-        this._connect(this._settings, `changed::${MATERIAL}`, () => this._render());
+        const surface = () => {
+            const monochrome = this._settings.get_boolean(STYLE);
+            const material = this._settings.get_string(MATERIAL);
+            return monochrome ? 'monochrome' : material;
+        };
+        let lastSurface;
+        const syncSurface = () => {
+            const next = surface();
+            if (next !== lastSurface) {
+                lastSurface = next;
+                this._render();
+            }
+        };
+        this._connect(this._settings, `changed::${STYLE}`, syncSurface);
+        this._connect(this._settings, `changed::${MATERIAL}`, syncSurface);
+        lastSurface = surface();
         this._connect(this._desktop, 'changed::color-scheme', () => this._render());
         Main.wm.addKeybinding(SHORTCUT, this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
             Shell.ActionMode.NORMAL, () => this.openEditor());
@@ -360,6 +374,15 @@ export class DesktopWidgets {
             dialog.destroy();
     }
 
+    _readGalleryGeometry() {
+        try {
+            return this._settings.get_value(GALLERY_GEOMETRY).deep_unpack();
+        } catch (error) {
+            console.warn(`Notchfolk: could not read widget gallery geometry: ${error.message}`);
+            return {};
+        }
+    }
+
     openEditor() {
         if (Main.sessionMode.isLocked || Main.overview.visible || !this._layer || this._editor ||
             this._noteDialog || !this._monitorIds || !this._daemon)
@@ -375,11 +398,19 @@ export class DesktopWidgets {
             return;
         this._editor = new WidgetEditor({
             cards, monitors: displays, monitorIndex: global.display.get_current_monitor(),
-            loadGeometry: id => this._settings.get_value(GALLERY_GEOMETRY).deep_unpack()[id],
+            loadGeometry: id => {
+                const saved = this._readGalleryGeometry();
+                const geometry = Object.hasOwn(saved, id) ? saved[id] : null;
+                return geometry?.[2] > 0 && geometry[3] > 0 ? geometry : null;
+            },
             saveGeometry: (id, geometry) => {
-                const saved = this._settings.get_value(GALLERY_GEOMETRY).deep_unpack();
-                this._settings.set_value(GALLERY_GEOMETRY,
-                    new GLib.Variant('a{s(iiii)}', {...saved, [id]: geometry}));
+                try {
+                    const saved = this._readGalleryGeometry();
+                    this._settings.set_value(GALLERY_GEOMETRY,
+                        new GLib.Variant('a{s(iiii)}', {...saved, [id]: geometry}));
+                } catch (error) {
+                    console.warn(`Notchfolk: could not save widget gallery geometry: ${error.message}`);
+                }
             },
             buildCard: (card, preview) => this._buildCard(card, preview),
             commit: draft => this._settings.get_string(LAYOUT) === raw &&
