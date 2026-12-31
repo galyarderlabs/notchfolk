@@ -267,7 +267,7 @@ Catatan di bawah memuat acuan pengukuran dan verifikasi yang masih diperlukan.
 Pengujian membandingkan `61ec99d32` (sebelum kedua PR) dengan `0d0be4d0f`
 (sesudah keduanya) di GNOME Shell 51.2, CachyOS, Wayland headless,
 satu monitor virtual 1440 × 900, dan profil baru. Daemon Notchfolk tidak
-berjalan di sesi ini.
+berjalan saat mengukur respons galeri dan pada putaran idle pertama.
 
 | Respons galeri sampai frame berikutnya digambar | Sebelum | Sesudah |
 | --- | ---: | ---: |
@@ -300,7 +300,28 @@ Rata-rata CPU dari dua sesi turun dari 8,75% ke 8,02% pada mesin uji ini.
 Rata-rata median RSS naik dari 410,3 ke 412,2 MiB, tetapi selisihnya lebih
 kecil dari variasi antarulangan. Empat sesi pendek ini belum cukup untuk
 menetapkan batas performa rilis atau menyimpulkan perubahan RAM yang konsisten.
-Pengukuran paket dengan daemon aktif masih perlu dilakukan.
+
+#### Pengukuran saat diam dengan daemon aktif
+
+Pengujian diulang dua kali per revisi dengan kondisi tampilan dan durasi
+sampel yang sama, memakai biner `notchfolkd` 1.14.1 yang sama untuk kedua
+revisi. GNOME Shell dan daemon berjalan pada bus D-Bus sesi uji dengan
+direktori data baru. Koneksi extension ke daemon diperiksa sebelum sampel
+diambil. CPU dan RSS kedua proses diukur secara bersamaan.
+
+| Sesi | CPU Shell | RSS Shell | CPU daemon | RSS daemon |
+| --- | ---: | ---: | ---: | ---: |
+| Sebelum, ulangan 1 | 8,35% | 415,2 MiB | 0,35% | 14,4 MiB |
+| Sesudah, ulangan 1 | 9,25% | 409,6 MiB | 0,35% | 14,5 MiB |
+| Sesudah, ulangan 2 | 8,10% | 414,2 MiB | 0,10% | 14,2 MiB |
+| Sebelum, ulangan 2 | 8,95% | 404,5 MiB | 0,35% | 14,4 MiB |
+
+Rata-rata CPU Shell hampir sama, 8,65% sebelum dan 8,67% sesudah.
+Rata-rata median RSS Shell bergerak dari 409,8 ke 411,9 MiB. Arah
+perubahan RAM berbeda antarulangan, sehingga sampel ini belum menunjukkan
+kenaikan yang konsisten. Daemon memakai 0,10–0,35% dari satu inti dan
+14,2–14,5 MiB RSS. Angka ini berlaku untuk sesi headless berdurasi pendek
+dengan lima widget bawaan dan tanpa aktivitas pengguna.
 
 #### Performa saat diam dan saat membuka galeri
 
