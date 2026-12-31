@@ -130,8 +130,11 @@ impl<T: Serialize + DeserializeOwned + Default> Store<T> {
         }
         let bytes = serde_json::to_vec(value).map_err(|_| error())?;
         let _writing = lock(&self.writer.writing);
+        // A save queued before restore is stale. Block new queues while replacing
+        // the file, so a later save cannot be mistaken for that stale value.
+        let mut pending = lock(&self.writer.pending);
         write_atomic(&self.path, &bytes).map_err(|_| error())?;
-        lock(&self.writer.pending).take();
+        pending.take();
         Ok(())
     }
 
@@ -401,6 +404,32 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn save_after_restore_is_persisted() {
+        use std::sync::{Arc, Barrier};
+        let dir = scratch("restore-concurrent");
+        let path = dir.join("list.json");
+        let store = Arc::new(Store::<Vec<u32>>::at(path.clone()));
+        store.queue(&vec![1]);
+        let writing = lock(&store.writer.writing);
+        let ready = Arc::new(Barrier::new(2));
+        let thread_store = Arc::clone(&store);
+        let thread_ready = Arc::clone(&ready);
+        let worker = std::thread::spawn(move || {
+            thread_ready.wait();
+            thread_store.restore(&vec![2]).unwrap();
+        });
+        ready.wait();
+        drop(writing);
+        worker.join().unwrap();
+        store.save_now(&vec![3]);
+        assert_eq!(
+            serde_json::from_slice::<Vec<u32>>(&fs::read(path).unwrap()).unwrap(),
+            [3]
+        );
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
