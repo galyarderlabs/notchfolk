@@ -129,6 +129,7 @@ async function wallpaperPreview(show) {
 
 export function buildPhotoCard(settings, path, open, preview) {
     let current = null;
+    let sharing = false;
     let disposed = false;
     const placeholder = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-photos-empty',
         y_align: Clutter.ActorAlign.CENTER, x_align: Clutter.ActorAlign.CENTER});
@@ -136,23 +137,35 @@ export function buildPhotoCard(settings, path, open, preview) {
     const caption = new St.Label({text: preview ? 'Photos' : 'Choose a photo',
         x_align: Clutter.ActorAlign.CENTER});
     placeholder.add_child(caption);
+    let currentStatus = caption.text;
     const card = new St.Button({child: placeholder, can_focus: !preview,
         button_mask: (St.ButtonMask.PRIMARY ?? St.ButtonMask.ONE) |
             (St.ButtonMask.SECONDARY ?? St.ButtonMask.THREE),
         style_class: 'notchfolk-desktop-widget photos small', accessible_name: 'Choose a photo', clip_to_allocation: true});
-    const show = (picture, status) => {
-        if (disposed)
-            return;
-        current = picture;
+    const render = () => {
+        const picture = sharing ? null : current;
         placeholder.visible = !picture;
         if (picture) {
             const uri = Gio.File.new_for_path(picture.thumbnail).get_uri().replace(/"/g, '%22');
             card.style = `background-image: url("${uri}"); background-size: cover; border-width: 0;`;
         } else {
             card.style = null;
-            caption.text = status;
+            caption.text = sharing ? 'Hidden for privacy' : currentStatus;
         }
-        card.accessible_name = picture ? `Open ${GLib.path_get_basename(picture.path)}` : 'Choose a photo';
+        card.accessible_name = picture ? `Open ${GLib.path_get_basename(picture.path)}` : caption.text;
+    };
+    const show = (picture, status = preview ? 'Photos' : 'Choose a photo') => {
+        if (disposed)
+            return;
+        current = picture;
+        currentStatus = status;
+        render();
+    };
+    card.setPrivate = hidden => {
+        if (sharing === hidden)
+            return;
+        sharing = hidden;
+        render();
     };
     card.connect('destroy', () => (disposed = true));
     if (preview) {
@@ -165,8 +178,10 @@ export function buildPhotoCard(settings, path, open, preview) {
                 SOURCES.set(settings, source);
         }
         card.connect('destroy', source.subscribe(show));
-        card.connect('clicked', (_card, button) => open('photos',
-            button !== 3 && current ? Gio.File.new_for_path(current.path).get_uri() : null));
+        card.connect('clicked', (_card, button) => {
+            if (!sharing)
+                open('photos', button !== 3 && current ? Gio.File.new_for_path(current.path).get_uri() : null);
+        });
     }
     return card;
 }

@@ -9,6 +9,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {protectContent} from '../privateContent.js';
 import {timerColor} from '../compact.js';
 import {VERTICAL, iconSize, px} from '../compat.js';
 import {BATTERY_SIZES} from '../batteryRules.js';
@@ -334,9 +335,10 @@ export const HomePage = GObject.registerClass({
         if (sharing === this._sharing)
             return;
         this._sharing = sharing;
-        if (this.active)
-            this._cards.get('notifications')?.update();
-        else
+        for (const name of ['calendar', 'reminders'])
+            this._cards.get(name)?.setPrivate(sharing);
+        this._cards.get('notifications')?.update();
+        if (!this.active)
             this.markCold();
     }
 
@@ -405,6 +407,13 @@ export const HomePage = GObject.registerClass({
             child.add_child(parts.caption ?? caption(name, parts.aside));
             parts.body.y_expand = true;
             child.add_child(parts.body);
+        }
+        if (['calendar', 'reminders'].includes(name)) {
+            const face = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true});
+            face.add_child(child);
+            card.setPrivate = protectContent(face, child);
+            card.setPrivate(this._sharing);
+            child = face;
         }
         card.actor = pressable(new St.Button({style_class: `notchfolk-home-card notchfolk-home-card-${name}`, child, can_focus: true,
             accessible_name: TABS[name].label, x_expand: false, y_expand: true}), {dims: true});
@@ -686,13 +695,14 @@ export const HomePage = GObject.registerClass({
             count.visible = unseen > 0;
             // Who, and what (not while the screen is shared: only who wrote, as the Notifications page).
             const latest = this._center.notifications.slice(0, MAX_NEWS).map(notification => ({notification,
-                title: (notification.title || notification.source?.title || '').replace(/\s+/g, ' ').trim(),
+                title: (this._sharing ? notification.source?.title || 'New notification' :
+                    notification.title || notification.source?.title || '').replace(/\s+/g, ' ').trim(),
                 text: this._sharing ? '' : plainBody(notification).replace(/\s+/g, ' ').trim()}));
             const shown = latest.map(({notification, title, text}) => [title, text, String(notificationIcon(notification))]);
             if (renew(rows, [shown, this._large, px(1)])) {
                 for (const {notification, title, text} of latest) {
                     const row = new St.BoxLayout({style_class: 'notchfolk-home-news'});
-                    const badge = notificationBadge(notificationIcon(notification));
+                    const badge = notificationBadge(this._sharing ? notification.source?.icon : notificationIcon(notification));
                     badge.y_align = Clutter.ActorAlign.START;
                     row.add_child(badge);
                     const texts = new St.BoxLayout({...VERTICAL, x_expand: true});

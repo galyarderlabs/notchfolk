@@ -423,6 +423,7 @@ export class Controller {
         });
         this._notifications.remindsOf = id => this._expanded?.pageNamed('calendar')?.remindsOf(id) ?? false;
         this._privacy = new PrivacyMonitor(this._daemon);
+        this._extension.setCapturePrivacy?.(this.sharing);
         this._call = new CallMonitor(this._privacy, this._settings);
         this._audio = new AudioOutputs();
         this._focusMode = new FocusMode(this._daemon, this._notifications, this._settings);
@@ -690,7 +691,7 @@ export class Controller {
             this._post(Alerts.reminder(reminder, () => {
                 this._chime('complete');
                 done();
-            }));
+            }, this.sharing));
         });
         this._prayer = new PrayerWatcher(this._daemon, this._settings, prayer => {
             this._post(Alerts.prayerTime(prayer));
@@ -880,7 +881,7 @@ export class Controller {
         ui.connectObject('screenshot-taken', (_ui, file) => {
             clear();
             if (!this._destroying)
-                this._post(Alerts.captureTaken(file, this._sharing));
+                this._post(Alerts.captureTaken(file, this.sharing));
         }, 'closed', () => {
             // The image can finish saving after the selector closes.
             this._later('capture-end', 3000, clear);
@@ -1281,6 +1282,7 @@ export class Controller {
 
         // Sharing or recording the screen, what others write and what was copied stay out of sight.
         this._privacy.connect('changed', () => this._syncSharing());
+        this._settingsChanged.push(this._settings.connect('changed::presentation-privacy', () => this._syncSharing()));
         this._syncSharing();
         this._privacy.connect('recording-started', () =>
             this._post(Alerts.recordingStarted(() => this._privacy.stopRecording())));
@@ -1296,7 +1298,7 @@ export class Controller {
                 onSeen: () => notifications.acknowledge(notification),
                 // Taken back by its app: it goes from the island too.
                 onWithdrawn: key => !this._destroying && this._withdrawAlert(key),
-            }, this._sharing);
+            }, this.sharing);
         notifications.connect('banner', (_center, notification) => this._post(alertFor(notification)));
         // Its text changed while unread: its alert, on screen or waiting, says the new one (without sounding again).
         notifications.connect('updated', (_center, notification) => {
@@ -2122,7 +2124,7 @@ export class Controller {
             } catch (e) {
                 console.warn(`Notchfolk: could not open the meeting: ${e.message}`);
             }
-        }, () => this._expanded?.pageNamed('calendar')?.alertShown(event)));
+        }, () => this._expanded?.pageNamed('calendar')?.alertShown(event), this.sharing));
     }
 
     /** The hooks as Settings say, once notchfolkd is there: a switch left on comes back after a reinstall, and one
@@ -3649,7 +3651,7 @@ export class Controller {
         // What waited may have been read, withdrawn or become private meanwhile.
         while (this._queue.length) {
             const queued = this._queue.shift();
-            const alert = queued.fresh ? queued.fresh(this._sharing) : queued;
+            const alert = queued.fresh ? queued.fresh(this.sharing) : queued;
             if (alert) {
                 this._showAlert(alert);
                 return;
@@ -3752,22 +3754,31 @@ export class Controller {
     }
 
     /** Whether others may see the screen now: shared, or recorded. */
-    get _sharing() {
-        return this._privacy.screenShare || this._privacy.recording;
+    get sharing() {
+        return Boolean(this._privacy?.capturing) || this._settings.get_boolean('presentation-privacy');
     }
 
     /** While others can see the screen, private text leaves the shelf, the notifications and the alert shown. */
     _syncSharing() {
-        this._shelf.sharing = this._sharing;
-        this._expanded.pageNamed('notifications').sharing = this._sharing;
+        const sharing = this.sharing;
+        this._extension.setCapturePrivacy?.(sharing);
+        for (const name of ['calendar', 'reminders'])
+            this._expanded.pageNamed(name)?.setPrivate(sharing);
+        this._shelf.sharing = sharing;
+        this._expanded.pageNamed('notifications').sharing = sharing;
         if (this._expanded.pageNamed('home'))
-            this._expanded.pageNamed('home').sharing = this._sharing;
+            this._expanded.pageNamed('home').sharing = sharing;
         // A message on screen as sharing starts loses its text at once; one gone meanwhile goes.
-        const redone = this._alert?.fresh?.(this._sharing);
+        const redone = this._alert?.fresh?.(sharing);
         if (this._alert?.fresh && !redone)
             this._dismissAlert(true);
         else if (redone && redone !== this._alert)
             this._showAlert(redone, {inPlace: true});
+        if (sharing) {
+            // The other peek may still be fading out on this or another monitor.
+            for (const peek of [...this._peeks, ...this._mirrors.flatMap(mirror => mirror.peeks)])
+                peek.hidePrivateAlert();
+        }
     }
 
     // Updates

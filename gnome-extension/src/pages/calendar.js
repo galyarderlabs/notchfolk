@@ -14,6 +14,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {protectContent} from '../privateContent.js';
 import {EVENTS_AT_ONCE, REMINDER_LATE_MS, addDays, agendaMarks, busyDays as monthBusyDays, dayKey, durationText,
     emptyText, hiddenRows, hiddenText, homeCalendarRange, nextWholeHour, occurrenceKey, parseReminderId, spanOf,
     startOfDay, standsInFor, suggestedTimes, untilText} from '../calendarRules.js';
@@ -191,6 +192,7 @@ export const CalendarPage = GObject.registerClass({
         this._neededWidth = null;
         this.add_child(this._monthColumn = this._buildMonth());
         this.add_child(this._agenda = this._buildAgenda());
+        this.setPrivate = protectContent(this, this._monthColumn, this._agenda);
         this._targetChanged = settings.connect('changed::event-calendar', () => this._syncTarget());
         this.connect('destroy', () => settings.disconnect(this._targetChanged));
         this._loadCalendars();

@@ -12,7 +12,7 @@ dicatat di bawah. Pemeliharaan lintas versi dicatat terpisah.
 | --- | --- | --- |
 | JS-01 · Acuan visual | Acuan pengujian awal tercatat. Matriks visual lintas versi GNOME dan skala belum lengkap. | [PR #235](https://github.com/galyarderlabs/notchfolk/pull/235), [#237](https://github.com/galyarderlabs/notchfolk/pull/237), dan [#241](https://github.com/galyarderlabs/notchfolk/pull/241) |
 | JS-02 · Editor widget | Sudah digabung ke `main`. Galeri bisa digeser dan diubah ukurannya, menyimpan posisi dan ukuran per monitor, serta punya halaman Settings sendiri. | [PR #242](https://github.com/galyarderlabs/notchfolk/pull/242) dan [#243](https://github.com/galyarderlabs/notchfolk/pull/243) |
-| JS-03 · Privasi presentasi | Implementasi ada di PR terbuka. Perekaman GNOME, Photos, draf Notes, dan sesi berbagi bertumpuk sudah diuji. Kunci dan buka layar belum diuji. | [PR #245](https://github.com/galyarderlabs/notchfolk/pull/245) |
+| JS-03 · Privasi presentasi | Implementasi masuk lewat PR #245. Perekaman GNOME, Photos, draf Notes, dan sesi berbagi bertumpuk sudah diuji. Kunci dan buka layar belum diuji. | [PR #245](https://github.com/galyarderlabs/notchfolk/pull/245) |
 | JS-04 · About This System | Sudah digabung ke `main`. Dialog menambahkan informasi grafis dan penyimpanan sistem jika tersedia, serta merapikan versi dan teks panjang. | [Commit implementasi `95c8e6d7`](https://github.com/galyarderlabs/notchfolk/commit/95c8e6d785b7c7651b88848f473d84dd3e36b371) dan [commit merge `fb4fad46`](https://github.com/galyarderlabs/notchfolk/commit/fb4fad46883fe78adbddf9ab754c8045a337d4c5) |
 | JS-05 · Performa, kualitas kode, dan ukuran | Pengukuran awal sudah tercatat. Optimasi editor dan pemisahan aturan galeri ada di PR terbuka. Pengukuran di perangkat fisik, peninjauan kode di luar editor, dan evaluasi ukuran paket masih tercatat di JS-05. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246) |
 
@@ -226,15 +226,13 @@ sudah memakai pembacaan perangkat Bluetooth jika baterai utama tidak tersedia.
 
 ### JS-03 · Lindungi konten saat berbagi layar
 
-[Pemantau privasi](../gnome-extension/src/privacy.js) sudah mendeteksi berbagi
-dan perekaman layar. Sebelum PR #245, widget Notes membaca teks langsung dari pengaturan.
+[Pemantau privasi](../gnome-extension/src/privacy.js) menyamarkan Photos,
+Notes, pengingat, agenda, dan pratinjau notifikasi saat layar dibagikan atau
+direkam. Sakelar **Presentation privacy** tersedia di **Settings → Alerts**.
 
-- Gunakan sinyal yang sama untuk menyamarkan isi Notes, judul pengingat,
-  detail agenda, dan pratinjau notifikasi. Sediakan sakelar manual sebelum
-  presentasi. Pertahankan ukuran kartu dan indikator privasi.
-- Uji saat editor catatan sudah terbuka, saat dua sesi berbagi bertumpuk,
-  dan setelah kunci layar. Pastikan rekaman uji tidak memuat teks contoh
-  pribadi. Pulihkan isi setelah sesi terakhir selesai dan mode manual mati.
+PR #245 menguji perekaman GNOME, Photos, editor Notes yang terbuka, dan
+pemulihan konten setelah dua sesi berbagi simulasi berakhir di GNOME 51.2.
+Skenario kunci dan buka layar masih perlu diuji.
 
 ### JS-04 · Sempurnakan About This System
 

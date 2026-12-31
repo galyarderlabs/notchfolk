@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {protectContent} from '../privateContent.js';
 import {VERTICAL} from '../compat.js';
 import {dayKey} from '../calendarRules.js';
 import {PROVIDER_ORDER, USAGE_SWITCHES, providerOwn} from '../pageOrder.js';
@@ -342,11 +343,17 @@ export function buildCard(type, size, {daemon, settings, openPage, photoSource, 
         style_class: 'notchfolk-widget-content'});
     const name = TYPES[type].name;
     const interactive = type !== 'media' && TYPES[type].page;
-    const card = interactive ? openButton(content, type === 'notes' ? 'Edit note' : `Open ${name}`, activate) : content;
+    const sensitive = !preview && ['notes', 'calendar', 'reminders'].includes(type);
+    const face = sensitive ? new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true}) : content;
+    if (sensitive)
+        face.add_child(content);
+    const card = interactive ? openButton(face, type === 'notes' ? 'Edit note' : `Open ${name}`, activate) : content;
     card.add_style_class_name('notchfolk-desktop-widget');
     card.add_style_class_name(type);
     card.add_style_class_name(size);
     card.clip_to_allocation = true;
+    if (sensitive)
+        card.setPrivate = protectContent(face, content);
     if (!interactive)
         card.accessible_name = name;
     if (!['calendar', 'weather', 'clock', 'battery', 'media', 'reminders'].includes(type))

@@ -1014,11 +1014,13 @@ class NotificationsPage extends Page {
         const entry = {leaving: false, leavingDone: false, swiping: false, swipeOut: false,
             swipeBack: false, swipeOutDir: 1, swipeBlock: 0, swipeEpoch: 0};
         const content = new St.BoxLayout({style_class: 'notchfolk-notification', x_expand: true});
-        const badge = notificationBadge(notificationIcon(notification));
+        const badge = notificationBadge(this._sharing ? notification.source?.icon : notificationIcon(notification));
         content.add_child(badge);
 
         // On one line: a title may hold line breaks too.
-        const title = label(shownText((notification.title || notification.source?.title || '').replace(/\s+/g, ' ').trim()),
+        const safeTitle = this._sharing ? notification.source?.title || 'New notification' :
+            notification.title || notification.source?.title || '';
+        const title = label(shownText(safeTitle.replace(/\s+/g, ' ').trim()),
             'notchfolk-notification-title', {y_align: Clutter.ActorAlign.CENTER});
         title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const line = new St.BoxLayout({style_class: 'notchfolk-notification-line', x_expand: true});
@@ -1123,10 +1125,12 @@ class NotificationsPage extends Page {
         if (sharing === Boolean(this._sharing))
             return;
         this._sharing = sharing;
-        if (this.active)
-            this._update();
-        else
-            this._stale = true;
+        this._cancelSwipe();
+        this._endLeaving();
+        // Updating can start new exit animations for removed notifications. Clear
+        // those too, so their old text cannot remain visible during sharing.
+        this._update({seen: this.active});
+        this._endLeaving();
         this.markCold();
     }
 

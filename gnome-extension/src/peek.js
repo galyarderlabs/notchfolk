@@ -218,6 +218,16 @@ export const PeekView = GObject.registerClass({
 
     /** Fills the view from an alert; `onDone` runs after its button did its job. `fresh`: shown anew under the
      * last one's key (a second "Charging"); `under`: its one button goes under the words, as two or three do. */
+    hidePrivateAlert() {
+        const alert = this._shown;
+        if (!alert?.fresh)
+            return;
+        const safe = alert.fresh(true);
+        if (safe === alert)
+            return;
+        this.setAlert(safe ?? {key: alert.key, title: 'Hidden for privacy'}, this._actionsDone);
+    }
+
     setAlert(alert, onDone = null, {fresh = false, under = false} = {}) {
         if (fresh)
             this._forget();

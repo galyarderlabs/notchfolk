@@ -1910,6 +1910,11 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             'Alerts show over a video or game, then hide again; off, they wait until it leaves full screen'));
         page.add(notifications);
 
+        const privacy = new Adw.PreferencesGroup({title: 'Privacy'});
+        privacy.add(switchRow(settings, 'presentation-privacy', 'Presentation privacy',
+            'Hide private NotchFolk content before you share or record your screen'));
+        page.add(privacy);
+
         const system = new Adw.PreferencesGroup({title: 'System'});
         system.add(switchRow(settings, 'replace-osd', 'Volume and brightness', 'Show them in the island instead of the centre of the screen'));
         const islandOnly = switchRow(settings, 'volume-island-only', 'Volume in the island only',

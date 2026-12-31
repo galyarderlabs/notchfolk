@@ -46,6 +46,7 @@ export const PREVIEWS = {
     ...targets(['phone-page'], page('phone')),
     ...targets([
         'gnome-banners',
+        'presentation-privacy',
         'tall-notifications',
         'tall-notifications-fit',
     ], page('notifications')),

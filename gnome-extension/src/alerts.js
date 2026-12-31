@@ -346,7 +346,7 @@ export function notification(item, urgent, seconds, {onShown, onSeen, onWithdraw
                 item.destroy(MessageTray.NotificationDestroyedReason.EXPIRED);
         },
         appIcon: true,
-        gicon: notificationIcon(item),
+        gicon: shared ? item.source?.icon ?? null : notificationIcon(item),
         icon: 'dialog-information-symbolic',
         title,
         subtitle: body,
@@ -411,13 +411,13 @@ export function usage(provider, window, percent, resetsAt, critical) {
 }
 
 /** A reminder the voice assistant set ("remind me in ten minutes to..."). `onShown` once on screen. */
-export function reminder({id, text}, onShown) {
-    return {
+export function reminder({id, text}, onShown, sharing = false) {
+    const alert = {
         // Its own key, so reminders due together queue instead of replacing each other.
         key: `reminder:${id}`,
         icon: 'notchfolk-bell',
         motion: 'ring',
-        title: text,
+        title: sharing ? 'Reminder due' : text,
         // Its words are the point: two lines, as a meeting's title.
         titleLines: 2,
         subtitle: 'Reminder',
@@ -426,7 +426,15 @@ export function reminder({id, text}, onShown) {
         // Its time only runs while someone is there to see it.
         sticky: true,
         onShown,
+        fresh: sharedNow => {
+            if (sharedNow === sharing)
+                return alert;
+            const next = reminder({id, text}, onShown, sharedNow);
+            next.shown = alert.shown;
+            return next;
+        },
     };
+    return alert;
 }
 
 /** A calorie or water goal milestone, once as the day's intake crosses 50% or 100%. */
@@ -483,7 +491,7 @@ function meetingService(link) {
 
 /** An event starts soon ({title, start_ms, end_ms} from the Calendar page); with a meeting `link`, Join opens it.
  * `onShown` once it is on screen. */
-export function meeting(event, link, join, onShown) {
+export function meeting(event, link, join, onShown, sharing = false) {
     const start = new Date(event.start_ms);
     const minutes = Math.max(0, Math.round((event.start_ms - Date.now()) / 60000));
     const at = date => Format.timeOfDay(Format.localDateTime(date));
@@ -493,20 +501,20 @@ export function meeting(event, link, join, onShown) {
         key: `meeting:${event.id ?? event.title}:${event.start_ms}`,
         icon: link ? 'notchfolk-video-symbolic' : 'notchfolk-calendar',
         motion: 'bounce',
-        title: minutes > 0 ? `${event.title} in ${minutes} min` : `${event.title} now`,
-        subtitle: service ? `${span} · ${service}` : span,
+        title: sharing ? 'Calendar event' : minutes > 0 ? `${event.title} in ${minutes} min` : `${event.title} now`,
+        subtitle: sharing ? '' : service ? `${span} · ${service}` : span,
         tone: 'calendar',
         duration: REMINDER_DURATION,
         // Its time only runs while someone is there to see it, as a reminder's.
         sticky: true,
-        action: link ? {label: 'Join', callback: join, primary: true} : null,
+        action: !sharing && link ? {label: 'Join', callback: join, primary: true} : null,
         onShown,
         // When its turn comes: the minutes left then, and gone once the event is over (an hour without an end).
-        fresh: () => {
+        fresh: sharedNow => {
             if (Date.now() >= (event.end_ms || event.start_ms + 3600e3))
                 return null;
-            const redone = meeting(event, link, join, onShown);
-            if (redone.title === alert.title)
+            const redone = meeting(event, link, join, onShown, sharedNow);
+            if (sharedNow === sharing && redone.title === alert.title)
                 return alert;
             redone.shown = alert.shown;
             return redone;
