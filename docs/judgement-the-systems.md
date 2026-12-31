@@ -66,8 +66,8 @@ Pengujian multi-monitor, skala campuran, dan konfigurasi lain masih diperlukan.
    posisi tersimpan ketika ruang kembali tersedia.
 2. **Perluas pengujian interaksi.** Ulangi drag galeri dan kartu dengan Dock
    kiri dan kanan, uji Cancel, shortcut, monitor ganda dan skala campuran.
-   Uji galeri saat Dock dimatikan dan setelah monitor dilepas. Ukuran galeri
-   dan posisi yang disimpan masih perlu dirancang.
+   Uji galeri saat Dock dimatikan dan setelah monitor dilepas, termasuk
+   pemulihan ukuran dan posisi galeri per monitor.
 3. **Lengkapi uji Photos.** Ulangi dengan backend GNOME/Nautilus pada instalasi
    biasa. Uji foto yang dipindah atau dihapus, folder lama dan pergantian sumber
    saat dialog masih terbuka. Pertahankan cakupan dua kartu dan Cancel.
@@ -135,10 +135,10 @@ sama. Gunakan kasus ini sebagai uji regresi pertama.
 
 #### Jendela Edit Desktop Widgets
 
-Usulkan satu jendela galeri yang bisa digeser lewat bilah judul dan diubah
-ukurannya. Saat pertama dibuka, pilih ruang kosong di kanan lima kartu
-bawaan pada monitor aktif. Jika ruang sempit, buka di tengah area aman.
-Saat dibuka lagi, kembalikan posisi terakhir yang masih muat di monitor itu.
+Panel galeri di Shell bisa digeser lewat bilah judul dan diubah ukurannya
+lewat kontrol di sudut kanan bawah. Saat pertama dibuka, panel berada di
+tengah area aman pada monitor aktif. Pada pembukaan berikutnya, panel
+mengembalikan ukuran dan posisi yang tersimpan dalam batas area yang tersedia.
 
 | Bagian | Isi dan perilaku |
 | --- | --- |
@@ -166,10 +166,9 @@ Saat dibuka lagi, kembalikan posisi terakhir yang masih muat di monitor itu.
 
 #### Halaman Desktop Widgets di Settings
 
-Di [Bar & Dock](../gnome-extension/prefs.js), baris **Edit Desktop Widgets**
-saat ini mengatur pintasan. Pengguna yang ingin langsung menyusun kartu
-harus membuka editor dari desktop atau memakai pintasan. Material, Monochrome,
-sumber foto, dan reset berada di satu grup yang sama.
+[Desktop Widgets](../gnome-extension/prefs.js) punya halaman Settings sendiri
+dengan tautan dari **Bar & Dock**. Tombol **Edit Layout…** membuka galeri dan
+pintasan dapat diubah secara terpisah.
 
 | Bagian usulan | Isi |
 | --- | --- |
@@ -179,16 +178,17 @@ sumber foto, dan reset berada di satu grup yang sama.
 | Pintasan | **Open Widget Editor** dengan kombinasi tombol yang bisa diubah |
 | Tata letak | **Restore Default Layout** untuk lima kartu bawaan dan **Clear Layout** untuk mengosongkan desktop |
 
-- [ ] Sediakan halaman khusus dengan tautan dari Bar & Dock. Arahkan
+- [x] Sediakan halaman khusus dengan tautan dari Bar & Dock. Arahkan
   tombol edit, menu desktop, dan Super+Shift+W ke editor yang sama.
   Saat widget dimatikan, jelaskan cara mengaktifkan kembali dan pertahankan
   tata letak. Klik Photos tanpa sumber membuka pemilih foto secara langsung.
-- [ ] Petakan tiga pilihan tampilan ke pengaturan material dan monokrom
-  yang sudah ada. Uji migrasi tanpa mengubah pilihan pengguna lama.
-- [ ] Pisahkan kedua tindakan tata letak dengan konfirmasi yang menyebut
-  dampaknya. **Reset widget layout** saat ini menyimpan daftar kosong.
-  Pulihkan bawaan dari [skema](../gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml)
-  dan pastikan kedua tindakan mempertahankan teks Notes serta sumber foto.
+- [x] Petakan tiga pilihan tampilan ke pengaturan material dan monokrom
+  yang sudah ada.
+- [ ] Uji pembukaan Settings dengan pengaturan tampilan dari versi sebelumnya.
+- [x] Pisahkan kedua tindakan tata letak dengan konfirmasi. Restore membaca
+  bawaan dari [skema](../gnome-extension/schemas/org.gnome.shell.extensions.notchfolk.gschema.xml);
+  Clear menyimpan daftar kosong. Kedua tindakan mempertahankan teks Notes
+  dan pengaturan sumber foto lama.
 
 #### Editor Notes dan kolom teks panjang
 

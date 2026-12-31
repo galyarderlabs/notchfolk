@@ -36,13 +36,13 @@ export function readMonitorIds(cancellable, callback) {
 
 export function monitors(ids, dockRect) {
     const layout = Main.layoutManager;
-    return layout.monitors.map(({index}) => {
+    return layout.monitors.map(({index, x, y}) => {
         const area = layout.getWorkAreaForMonitor(index);
         const connector = ids.get(index);
         const grid = gridFor(area);
         if (dockRect)
             grid.obstacle = {...dockRect, x: dockRect.x - area.x, y: dockRect.y - area.y};
-        return {id: connector || `monitor-${index}`, index, area, grid};
+        return {id: connector || `monitor-${index}`, index, origin: {x, y}, area, grid};
     }).sort((a, b) => Number(b.index === layout.primaryIndex) - Number(a.index === layout.primaryIndex));
 }
 

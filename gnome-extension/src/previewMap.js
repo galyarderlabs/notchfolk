@@ -97,6 +97,8 @@ export const PREVIEWS = {
         'desktop-imported-handoff',
         'desktop-widgets',
         'desktop-widgets-layout',
+        'desktop-widgets-gallery-geometry',
+        'desktop-widgets-editor-request',
         'desktop-widget-note',
         'desktop-widget-photo-source',
         'desktop-widgets-monochrome',

@@ -24,6 +24,8 @@ const ENABLED = 'desktop-widgets';
 const LAYOUT = 'desktop-widgets-layout';
 const STYLE = 'desktop-widgets-monochrome';
 const MATERIAL = 'desktop-widgets-material';
+const EDITOR_REQUEST = 'desktop-widgets-editor-request';
+const GALLERY_GEOMETRY = 'desktop-widgets-gallery-geometry';
 const SHORTCUT = 'shortcut-desktop-widgets';
 const CRYSTAL = {...lookOf('crystal').blur, radius: 31, lo: 0.035, span: 0.92,
     small: 1.16, large: 1.16, sheen: 0.035, rim: 0.11, rimWidth: 1.3, grain: 0.015};
@@ -64,6 +66,9 @@ export class DesktopWidgets {
         if (this._signals.length)
             return;
         const sync = () => this._syncVisibility();
+        this._connect(this._settings, `changed::${EDITOR_REQUEST}`, () => this.openEditor());
+        // GSettings only emits changed for keys read after the signal is connected.
+        this._settings.get_uint(EDITOR_REQUEST);
         const topology = () => {
             this._editor?.destroy();
             this._attachMenus();
@@ -90,8 +95,22 @@ export class DesktopWidgets {
         this._a11y = new Gio.Settings({schema_id: 'org.gnome.desktop.a11y.interface'});
         this._connect(this._a11y, 'changed::high-contrast', () => this._render());
         this._connect(this._settings, `changed::${LAYOUT}`, () => this._render());
-        this._connect(this._settings, `changed::${STYLE}`, () => this._render());
-        this._connect(this._settings, `changed::${MATERIAL}`, () => this._render());
+        const surface = () => {
+            const monochrome = this._settings.get_boolean(STYLE);
+            const material = this._settings.get_string(MATERIAL);
+            return monochrome ? 'monochrome' : material;
+        };
+        let lastSurface;
+        const syncSurface = () => {
+            const next = surface();
+            if (next !== lastSurface) {
+                lastSurface = next;
+                this._render();
+            }
+        };
+        this._connect(this._settings, `changed::${STYLE}`, syncSurface);
+        this._connect(this._settings, `changed::${MATERIAL}`, syncSurface);
+        lastSurface = surface();
         this._connect(this._desktop, 'changed::color-scheme', () => this._render());
         Main.wm.addKeybinding(SHORTCUT, this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
             Shell.ActionMode.NORMAL, () => this.openEditor());
@@ -355,20 +374,44 @@ export class DesktopWidgets {
             dialog.destroy();
     }
 
+    _readGalleryGeometry() {
+        try {
+            return this._settings.get_value(GALLERY_GEOMETRY).deep_unpack();
+        } catch (error) {
+            console.warn(`Notchfolk: could not read widget gallery geometry: ${error.message}`);
+            return {};
+        }
+    }
+
     openEditor() {
-        if (!this._layer || this._editor || this._noteDialog || !this._monitorIds || !this._daemon)
+        if (Main.sessionMode.isLocked || Main.overview.visible || !this._layer || this._editor ||
+            this._noteDialog || !this._monitorIds || !this._daemon)
             return;
         const displays = monitors(this._monitorIds, this._getDockRect());
         const raw = this._settings.get_string(LAYOUT);
         const {cards, unknown, writable} = parseLayout(raw, TYPES);
         if (!writable) {
-            Main.notify('Desktop Widgets', 'Reset the unsupported layout in Notchfolk Preferences to edit widgets.');
+            Main.notify('Desktop Widgets', 'Restore the default layout in Notchfolk Preferences to edit widgets.');
             return;
         }
         if (!displays.length)
             return;
         this._editor = new WidgetEditor({
             cards, monitors: displays, monitorIndex: global.display.get_current_monitor(),
+            loadGeometry: id => {
+                const saved = this._readGalleryGeometry();
+                const geometry = Object.hasOwn(saved, id) ? saved[id] : null;
+                return geometry?.[2] > 0 && geometry[3] > 0 ? geometry : null;
+            },
+            saveGeometry: (id, geometry) => {
+                try {
+                    const saved = this._readGalleryGeometry();
+                    this._settings.set_value(GALLERY_GEOMETRY,
+                        new GLib.Variant('a{s(iiii)}', {...saved, [id]: geometry}));
+                } catch (error) {
+                    console.warn(`Notchfolk: could not save widget gallery geometry: ${error.message}`);
+                }
+            },
             buildCard: (card, preview) => this._buildCard(card, preview),
             commit: draft => this._settings.get_string(LAYOUT) === raw &&
                 this._settings.set_string(LAYOUT, JSON.stringify({version: 1, cards: [...draft, ...unknown]})),

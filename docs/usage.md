@@ -386,17 +386,19 @@ and back in after installing or updating Notchfolk so the Shell loads the new co
 Desktop Widgets starts on with four Small cards at the upper left of the
 primary display. Calendar and Weather sit above Clock and Battery & Devices.
 One wide Notes card sits below the group.
-The widget switch is under **Bar & Dock → Desktop Widgets**. Saved layouts
-and an explicitly disabled widget switch are preserved.
-Press **Super+Shift+W** or right-click the wallpaper and choose **Edit Desktop
-Widgets**. The shortcut is configurable in the same settings group.
+Open **Desktop Widgets** in Notchfolk Preferences or follow the link from
+**Bar & Dock**. Use **Edit Layout…**, press **Super+Shift+W**, or right-click
+the wallpaper and choose **Edit Desktop Widgets**. The shortcut is configurable
+on the Desktop Widgets page.
 
 Search the gallery or pick a category to see cards in its available sizes.
 Drag a preview straight onto the wallpaper, or click to add it to the first
 free spot. Drag an existing card or use its arrow keys to move it. Select a
 card to remove it or choose another supported size. If the gallery covers a
-card, use **Hide Gallery** to reveal that part of the desktop. **Done** saves
-the draft. **Cancel** and **Escape** discard it. Calendar uses the Small size.
+card, use **Hide Gallery** to reveal that part of the desktop. Drag the gallery title to move
+it, or drag the resize button at the bottom right to change its size. You can
+also focus the resize button and use the arrow keys. The gallery remembers
+its position and size per display. **Done** saves the card layout draft. **Cancel** and **Escape** discard it. Calendar uses the Small size.
 Weather, AI Usage and Reminders offer Small, Medium and Large.
 Now Playing uses Medium. Battery & Devices, Focus Timer and Water use Small.
 Calories and Prayer Times offer Small and Medium. Medium Calories shows the
@@ -413,7 +415,7 @@ Notchfolk tasks.
 Each **Photos** card can show a different picture. Click an empty card to
 choose one, or right-click a card to replace its photo. Click a displayed
 picture to open it in your default image viewer. Cards from older layouts
-use **Bar & Dock → Desktop Widgets → Photos source** until you pick a photo
+use **Desktop Widgets → Content → Photos source for existing layouts** until you pick a photo
 for the card. A folder set there rotates through its top-level photos every
 ten minutes.
 
@@ -423,8 +425,10 @@ The playback buttons control playback from the desktop. In the editor, clicks
 select a widget for placement and sizing.
 
 Widgets sit behind application windows and hide in Overview and on the lock
-screen. Disabling the feature keeps your saved layout. **Reset widget layout**
-removes it after confirmation. Now Playing and AI Usage
+screen. Disabling the feature keeps your saved layout. In Desktop Widgets
+preferences, **Restore Default Layout** brings back the five starter cards and
+**Clear Layout** removes all cards. Both ask for confirmation and keep the
+shared note and photo files. Now Playing and AI Usage
 use the same local Notchfolk daemon data as the island. AI Usage shows the
 reported percentage used. Calendar shows events saved in Notchfolk. Weather
 uses the same location and units as the Weather page. Set these in Notchfolk
