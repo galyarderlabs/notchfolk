@@ -3,7 +3,7 @@
 # Copyright (C) 2026 zickrian
 # Copyright (C) 2026 Galyarder Labs
 # Packs dist/notchfolk-<version>-<arch>-linux.tar.gz (+ .sha256) with ready-built programs; arg: version (default Cargo.toml).
-# Needs libgtk-4-dev and libvte-2.91-gtk4-dev for the GTK helpers,
+# Needs Python 3 for packaging, libgtk-4-dev and libvte-2.91-gtk4-dev for the GTK helpers,
 # and cmake g++ libclang-dev libvulkan-dev glslc for notchfolk-whisper.
 set -euo pipefail
 
@@ -19,6 +19,7 @@ mkdir -p "$OUT/bin"
 install -m755 target/release/notchfolkd target/release/notchfolk-shelf target/release/notchfolk-terminal target/release/notchfolk-whisper "$OUT/bin/"
 strip "$OUT/bin/notchfolkd" "$OUT/bin/notchfolk-shelf" "$OUT/bin/notchfolk-terminal" "$OUT/bin/notchfolk-whisper"
 cp -r gnome-extension data mcp install.sh uninstall.sh README.md LICENSE CHANGELOG.md "$OUT/"
+python3 scripts/deduplicate-icons.py "$OUT/gnome-extension/appearance/icons"
 mkdir -p "$OUT/docs"
 install -m644 docs/mcp.md "$OUT/docs/mcp.md"
 # What install.sh installs as commands: the voice set-up and the battery charge limit.
@@ -27,7 +28,7 @@ install -m755 scripts/setup-voice.sh scripts/setup-mcp.sh scripts/notchfolk-mcp 
 # Compiled on install, for the GLib there.
 rm -f "$OUT/gnome-extension/schemas/gschemas.compiled"
 
-tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
+tar -C dist -I 'gzip -9' -cf "dist/$NAME.tar.gz" "$NAME"
 (cd dist && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
 rm -rf "$OUT"
 echo "dist/$NAME.tar.gz"

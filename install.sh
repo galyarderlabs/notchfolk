@@ -260,7 +260,7 @@ rm -rf "$DATA/notchfolk"/extension-new*
 STAGE="$(mktemp -d "$DATA/notchfolk/extension-new.XXXXXX")"
 chmod 755 "$STAGE"
 mkdir -p "$(dirname "$DEST")"
-cp -r gnome-extension/. "$STAGE/"
+cp -r --preserve=links gnome-extension/. "$STAGE/"
 glib-compile-schemas "$STAGE/schemas"
 rm -rf "$DEST"
 mv "$STAGE" "$DEST"

@@ -52,7 +52,7 @@ stage() {
 
     local ext="$root/usr/share/gnome-shell/extensions/$UUID"
     mkdir -p "$ext"
-    cp -r "$SRC/gnome-extension/." "$ext/"
+    cp -r --preserve=links "$SRC/gnome-extension/." "$ext/"
     # The settings schema goes where the system compiles it; the extension then finds it there.
     install -Dm644 -t "$root/usr/share/glib-2.0/schemas" "$ext"/schemas/*.gschema.xml
     rm -rf "$ext/schemas"

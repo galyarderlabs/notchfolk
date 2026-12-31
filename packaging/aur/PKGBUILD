@@ -41,7 +41,7 @@ package() {
 
   local ext="$pkgdir/usr/share/gnome-shell/extensions/$uuid"
   install -d "$ext"
-  cp -r --no-preserve=ownership gnome-extension/. "$ext/"
+  cp -r --preserve=links --no-preserve=ownership gnome-extension/. "$ext/"
   # The settings schema goes where the system compiles it; the extension then finds it there.
   install -Dm644 -t "$pkgdir/usr/share/glib-2.0/schemas" "$ext"/schemas/*.gschema.xml
   rm -r "$ext/schemas"

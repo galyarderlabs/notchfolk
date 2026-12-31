@@ -469,6 +469,31 @@ atau 8,39 MiB saat dikompresi sendiri dengan gzip. Angka kedua menjadi
 acuan eksperimen untuk unduhan. Ukur selisih dengan membandingkan dua
 paket lengkap yang dibangun dari revisi yang sama.
 
+#### Ukuran paket setelah deduplikasi ikon
+
+Pengujian x86_64 membandingkan staging dari revisi `6fff34320` sebelum dan
+sesudah perubahan dengan biner lokal Notchfolk 1.14.1 yang sama. Aset ikon
+dan kursor identik berbagi hard link di paket. Installer tar.gz dan
+staging paket sistem mempertahankan hard link saat menyalin ekstensi.
+Tarball juga memakai gzip tingkat 9.
+
+| Pengukuran | Sebelum | Sesudah | Hemat |
+| --- | ---: | ---: | ---: |
+| Unduhan tar.gz | 33,61 MiB | 32,09 MiB | 1,52 MiB (4,53%) |
+| Unduhan RPM | 26,76 MiB | 26,23 MiB | 0,53 MiB (1,98%) |
+| Alokasi disk setelah instalasi tar.gz | 184,45 MiB | 169,83 MiB | 14,62 MiB (7,92%) |
+
+Alokasi disk diukur di tmpfs untuk `.local`, `.config`, dan `.themes`
+setelah instalasi bersih. Instalasi dan pembaruan tar.gz luring lulus.
+Setelah pembaruan, uninstaller menghapus ekstensi dan tautan tema yang
+dipasang. Perbandingan berkas ikon hasil instalasi tar.gz dan ekstraksi
+RPM mengonfirmasi isi, izin, nama, dan target symlink tetap sama.
+Jumlah inode berkas reguler pada tema turun dari 20.843 ke 19.263.
+Cache ikon GTK berhasil dibuat dan divalidasi untuk ketiga varian.
+Ekstensi dan daemon dari instalasi tar.gz baru berjalan di GNOME Shell
+51.2 headless.
+Ukuran DEB dan AUR belum diukur dalam percobaan ini.
+
 - Tambahkan laporan ukuran ke proses [pengemasan](../scripts/package.sh).
   Bandingkan setiap format dengan rilis sebelumnya pada arsitektur yang sama.
   Tampilkan perubahan dalam byte dan persen, ukuran setelah instalasi,
