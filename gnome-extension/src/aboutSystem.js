@@ -238,9 +238,6 @@ export function createAboutSystemDialog(version, extensionDir) {
     const os = GLib.get_os_info('PRETTY_NAME') || GLib.get_os_info('NAME');
     const formatSize = bytes => GLib.format_size_full(bytes, GLib.FormatSizeFlags.IEC_UNITS);
     const rows = [
-        ['Desktop', `GNOME ${PACKAGE_VERSION}`],
-        ['Kernel', readSystemFile('/proc/sys/kernel/osrelease')],
-        ['NotchFolk', version],
         ['OS', os],
         ['Processor', processor],
         ['Memory', memoryKiB > 0 ? formatSize(memoryKiB * 1024) : null],
@@ -248,6 +245,14 @@ export function createAboutSystemDialog(version, extensionDir) {
         ['System Storage', null],
         ['Windowing', {wayland: 'Wayland', x11: 'X11'}[GLib.getenv('XDG_SESSION_TYPE')]],
     ];
+    const kernel = readSystemFile('/proc/sys/kernel/osrelease');
+    const versions = [`GNOME ${PACKAGE_VERSION}`, kernel && `Linux ${kernel}`,
+        version && `NotchFolk ${version}`].filter(Boolean);
+    const summary = new St.Label({text: versions.join(' · '), style_class: 'notchfolk-about-versions'});
+    summary.clutter_text.set_line_wrap(true);
+    summary.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);
+    summary.clutter_text.set_ellipsize(Pango.EllipsizeMode.NONE);
+    content.add_child(summary);
     const details = new Map();
     const scroll = new St.ScrollView({style_class: 'notchfolk-about-scroll',
         hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC,
@@ -315,8 +320,13 @@ export function createAboutSystemDialog(version, extensionDir) {
     content.add_child(actions);
     const copy = new St.Button({label: 'Copy Details', can_focus: true, style_class: 'notchfolk-about-more'});
     copy.connect('clicked', () => {
-        const report = [...details].filter(([, detail]) => detail.text)
-            .map(([name, detail]) => `${name}: ${detail.text}`).join('\n');
+        const report = [
+            ...[...details].filter(([, detail]) => detail.text)
+                .map(([name, detail]) => `${name}: ${detail.text}`),
+            `Desktop: GNOME ${PACKAGE_VERSION}`,
+            ...(kernel ? [`Kernel: ${kernel}`] : []),
+            ...(version ? [`NotchFolk: ${version}`] : []),
+        ].join('\n');
         St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, report);
         copy.label = 'Details Copied';
     });

@@ -3685,7 +3685,7 @@
 .notchfolk-about-close:hover, .notchfolk-about-close:focus {
     background-color: #ff7369;
 }
-.notchfolk-about-device { width: 228px; height: 112px; margin: 5px 0 7px; }
+.notchfolk-about-device { width: 228px; height: 94px; margin: 5px 0 7px; }
 .notchfolk-about-title {
     font-size: 26px;
     font-weight: bold;
@@ -3696,6 +3696,7 @@
     color: #cbdaeb;
 }
 .notchfolk-about-subtitle { font-size: 13px; }
+.notchfolk-about-versions { width: 290px; color: #cbdaeb; font-size: 11px; text-align: center; }
 .notchfolk-about-copyright { font-size: 11px; margin-top: 6px; }
 .notchfolk-about-scroll { max-height: 182px; }
 .notchfolk-about-actions { spacing: 8px; }
