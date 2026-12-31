@@ -10,14 +10,13 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {VERTICAL, grabsKeyboard, iconSize} from '../compat.js';
 import {TYPES} from './cards.js';
+import {SIZE_NAMES, galleryChoices, galleryHeading} from './galleryRules.js';
 import {bounds, dropPosition, firstFree, fits, placeCards} from './layout.js';
 
 const MOVES = new Map([
     [Clutter.KEY_Left, [-1, 0]], [Clutter.KEY_Right, [1, 0]],
     [Clutter.KEY_Up, [0, -1]], [Clutter.KEY_Down, [0, 1]],
 ]);
-const SIZE_NAMES = {small: 'Small', medium: 'Medium', large: 'Large'};
-const FEATURED = {calendar: 'small', weather: 'medium', calories: 'medium', usage: 'medium'};
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const fixed = props => new St.Widget({layout_manager: new Clutter.FixedLayout(), ...props});
 
@@ -48,6 +47,8 @@ export class WidgetEditor {
         this._type = null;
         this._planes = new Map();
         this._widgets = new Map();
+        this._items = new Map();
+        this._previews = [];
         this._scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         this._root = fixed({reactive: true, accessible_name: 'Desktop Widgets editor'});
         this._root.add_constraint(new Clutter.BindConstraint({source: global.stage, coordinate: Clutter.BindCoordinate.ALL}));
@@ -190,6 +191,8 @@ export class WidgetEditor {
         });
         this._root.connect('destroy', () => {
             this._destroyed = true;
+            this._items.clear();
+            this._previews = [];
             if (this._redraw)
                 GLib.Source.remove(this._redraw);
             this._redraw = 0;
@@ -348,9 +351,12 @@ export class WidgetEditor {
         actor.set_size(width, height);
     }
 
-    _draggable(buttonActor, visual, card, add) {
+    _draggable(buttonActor, visual, getCard, add) {
         buttonActor._delegate = {
-            widget: card, add,
+            get widget() {
+                return getCard();
+            },
+            add,
             getDragActor: () => new Clutter.Clone({source: visual}),
             getDragActorSource: () => visual,
         };
@@ -380,39 +386,65 @@ export class WidgetEditor {
     }
 
     _updateGallery() {
-        const query = this._search.get_text().trim().toLowerCase();
-        const choices = Object.entries(TYPES).filter(([type, {name}]) =>
-            query ? name.toLowerCase().includes(query) : !this._type || this._type === type);
-        this._heading.text = query ? 'Search results' : this._type ? TYPES[this._type].name : 'Available widgets';
+        const query = this._search.get_text();
+        const choices = galleryChoices(TYPES, {type: this._type, query});
+        this._heading.text = galleryHeading(TYPES, {type: this._type, query});
         for (const [type, choice] of this._types)
-            choice.checked = !query && this._type === type;
-        this._samples.destroy_all_children();
-        this._previews = [];
-        for (const [type, {name, sizes}] of choices) {
-            for (const size of this._type || query ? sizes : [FEATURED[type] ?? sizes[0]]) {
-                const item = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-gallery-item'});
-                this._samples.add_child(item);
-                const viewport = fixed({});
-                const card = {type, size, column: 0, row: 0};
-                const {width, height} = bounds(card);
-                viewport.set_size(Math.ceil(width * this._sampleScale), Math.ceil(height * this._sampleScale));
-                const sample = this._buildCard(card, true);
-                this._previews.push({viewport, sample, width, height});
-                sample.set_size(width, height);
-                sample.set_scale(this._sampleScale, this._sampleScale);
-                disableInput(sample);
-                viewport.add_child(sample);
-                const choice = new St.Button({child: viewport, can_focus: true,
-                    accessible_name: `Add ${name}, ${SIZE_NAMES[size]}`, style_class: 'notchfolk-gallery-sample'});
-                item.add_child(choice);
-                const caption = this._type && !query ? SIZE_NAMES[size] : `${name} · ${SIZE_NAMES[size]}`;
-                item.add_child(new St.Label({text: caption, style_class: 'notchfolk-gallery-caption'}));
-                choice.connect('clicked', () => this._addCard(type, size));
-                this._draggable(choice, viewport, card, true);
-            }
+            choice.checked = !query.trim() && this._type === type;
+        const wanted = choices.flatMap(({type, sizes}) => sizes.map(size => ({type, size})));
+        const keys = new Set(wanted.map(({type, size}) => `${type}:${size}`));
+        // Keep the previews that are still listed and build only the new ones,
+        // so typing in the search box reuses the cards already made.
+        for (const [key, item] of this._items) {
+            if (keys.has(key))
+                continue;
+            item.box.destroy();
+            this._items.delete(key);
         }
-        if (!choices.length)
-            this._samples.add_child(new St.Label({text: 'No widgets found', style_class: 'notchfolk-gallery-status'}));
+        this._empty?.destroy();
+        this._empty = null;
+        this._previews = [];
+        for (const {type, size} of wanted) {
+            const key = `${type}:${size}`;
+            let item = this._items.get(key);
+            if (!item)
+                item = this._createItem(type, size);
+            const caption = this._type && !query.trim() ? SIZE_NAMES[size] :
+                `${TYPES[type].name} · ${SIZE_NAMES[size]}`;
+            if (item.caption.text !== caption)
+                item.caption.text = caption;
+            this._samples.add_child(item.box);
+            this._previews.push(item.preview);
+        }
+        if (!wanted.length) {
+            this._empty = new St.Label({text: 'No widgets found', style_class: 'notchfolk-gallery-status'});
+            this._samples.add_child(this._empty);
+        }
+    }
+
+    _createItem(type, size) {
+        const {name} = TYPES[type];
+        const box = new St.BoxLayout({...VERTICAL, style_class: 'notchfolk-gallery-item'});
+        const viewport = fixed({});
+        const card = {type, size, column: 0, row: 0};
+        const {width, height} = bounds(card);
+        viewport.set_size(Math.ceil(width * this._sampleScale), Math.ceil(height * this._sampleScale));
+        const sample = this._buildCard(card, true);
+        const preview = {viewport, sample, width, height};
+        sample.set_size(width, height);
+        sample.set_scale(this._sampleScale, this._sampleScale);
+        disableInput(sample);
+        viewport.add_child(sample);
+        const choice = new St.Button({child: viewport, can_focus: true,
+            accessible_name: `Add ${name}, ${SIZE_NAMES[size]}`, style_class: 'notchfolk-gallery-sample'});
+        box.add_child(choice);
+        const caption = new St.Label({text: '', style_class: 'notchfolk-gallery-caption'});
+        box.add_child(caption);
+        choice.connect('clicked', () => this._addCard(type, size));
+        this._draggable(choice, viewport, () => card, true);
+        const item = {box, caption, preview};
+        this._items.set(`${type}:${size}`, item);
+        return item;
     }
 
     setDockRect(rect) {
@@ -496,58 +528,82 @@ export class WidgetEditor {
         }
         for (const [monitor, control] of this._displays ?? [])
             control.checked = monitor === this._monitor;
-        for (const [id, actor] of this._widgets)
-            actor.checked = id === this._selected;
+        for (const [id, record] of this._widgets)
+            record.actor.checked = id === this._selected;
         this._status.text = unplaced.length ? `${unplaced.length} waiting for space · see below` :
             'Drag onto the desktop or click to add';
     }
 
     _update() {
         const {placed, unplaced} = this._positions();
-        const restoreFocus = [...this._widgets.values()].includes(global.stage.key_focus);
-        for (const widget of this._widgets.values())
-            widget.destroy();
-        this._widgets.clear();
+        const restoreFocus = [...this._widgets.values()].some(record => record.actor === global.stage.key_focus);
+        const keep = new Set(placed.map(card => card.id));
+        for (const [id, record] of this._widgets) {
+            if (keep.has(id))
+                continue;
+            record.actor.destroy();
+            this._widgets.delete(id);
+        }
         for (const card of placed) {
             const {plane, ghost, grid} = this._planes.get(card.monitor);
-            const visual = this._buildCard(card, false);
+            let record = this._widgets.get(card.id);
+            if (record && (record.type !== card.type || record.size !== card.size)) {
+                record.actor.destroy();
+                this._widgets.delete(card.id);
+                record = null;
+            }
+            if (!record) {
+                record = this._createCard(card, plane, ghost);
+                this._widgets.set(card.id, record);
+            } else if (record.actor.get_parent() !== plane) {
+                plane.insert_child_below(record.actor, ghost);
+            } else {
+                plane.set_child_below_sibling(record.actor, ghost);
+            }
+            record.card = card;
             const {width, height} = bounds(card, grid);
-            visual.set_size(width, height);
-            disableInput(visual);
-            const buttonActor = new St.Button({child: visual, can_focus: true,
-                accessible_name: `${TYPES[card.type].name}, ${SIZE_NAMES[card.size]}`,
-                style_class: 'notchfolk-widget-edit-card'});
-            plane.insert_child_below(buttonActor, ghost);
-            this._position(buttonActor, card);
-            this._widgets.set(card.id, buttonActor);
-            this._draggable(buttonActor, visual, card, false);
-            buttonActor.connect('clicked', () => {
-                this._selected = card.id;
-                this._updateControls();
-            });
-            buttonActor.connect('key-press-event', (_actor, event) => {
-                const key = event.get_key_symbol();
-                if (key === Clutter.KEY_Delete) {
-                    this._removeCard(card.id);
-                    this._search.grab_key_focus();
-                    return Clutter.EVENT_STOP;
-                }
-                const move = MOVES.get(key);
-                if (!move)
-                    return Clutter.EVENT_PROPAGATE;
-                const target = {...card, column: card.column + move[0], row: card.row + move[1]};
-                const monitor = this._monitors.find(item => item.id === card.monitor);
-                if (fits(target, monitor.grid, placed)) {
-                    this._place(target);
-                    this._queueUpdate();
-                }
-                return Clutter.EVENT_STOP;
-            });
+            record.visual.set_size(width, height);
+            this._position(record.actor, card);
         }
         if (restoreFocus)
-            (this._widgets.get(this._selected) ?? this._search).grab_key_focus();
+            (this._widgets.get(this._selected)?.actor ?? this._search).grab_key_focus();
         this._updateUnplaced(unplaced);
         this._updateControls();
+    }
+
+    _createCard(card, plane, ghost) {
+        const visual = this._buildCard(card, false);
+        disableInput(visual);
+        const actor = new St.Button({child: visual, can_focus: true,
+            accessible_name: `${TYPES[card.type].name}, ${SIZE_NAMES[card.size]}`,
+            style_class: 'notchfolk-widget-edit-card'});
+        plane.insert_child_below(actor, ghost);
+        const record = {actor, visual, card, type: card.type, size: card.size};
+        actor.connect('clicked', () => {
+            this._selected = record.card.id;
+            this._updateControls();
+        });
+        actor.connect('key-press-event', (_actor, event) => {
+            const key = event.get_key_symbol();
+            if (key === Clutter.KEY_Delete) {
+                this._removeCard(record.card.id);
+                this._search.grab_key_focus();
+                return Clutter.EVENT_STOP;
+            }
+            const move = MOVES.get(key);
+            if (!move)
+                return Clutter.EVENT_PROPAGATE;
+            const current = record.card;
+            const target = {...current, column: current.column + move[0], row: current.row + move[1]};
+            const monitor = this._monitors.find(item => item.id === current.monitor);
+            if (fits(target, monitor.grid, this._positions().placed)) {
+                this._place(target);
+                this._queueUpdate();
+            }
+            return Clutter.EVENT_STOP;
+        });
+        this._draggable(actor, visual, () => record.card, false);
+        return record;
     }
 
     _updateUnplaced(cards) {
