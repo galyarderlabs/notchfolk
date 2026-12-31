@@ -22,6 +22,7 @@ import {DesktopAppInfo} from './src/appInfo.js';
 import {BMS_UUID} from './src/bmsRules.js';
 import {PHOTO_SOURCE} from './src/desktopWidgets/photoRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
+import {desktopPresetGroup} from './src/desktopPresetPrefs.js';
 import {canImportProfile, DESKTOP_PROFILES, importDesktopProfile, LEGACY_DESKTOP, resolveDesktopProfile} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
 import {CARD_PAGES} from './src/homeRules.js';
@@ -1473,6 +1474,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         bar.add(switchRow(settings, 'top-bar-items', 'Notchfolk items',
             'Show Logo Menu, Global Menu, the focused app, and Assistant sparkle'));
         page.add(bar);
+        page.add(desktopPresetGroup(window, settings, this.dir));
         const items = new Adw.PreferencesGroup({title: 'Top Bar Items',
             description: 'Other extensions’ items stay available; items without room wait behind “+n”.'});
         const windowMenu = switchRow(settings, 'top-bar-window', 'Window menu',

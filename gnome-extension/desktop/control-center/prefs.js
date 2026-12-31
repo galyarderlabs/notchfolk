@@ -40,7 +40,7 @@ function themeLooksUsable(path, type) {
     }
 }
 
-function installedThemes(type) {
+export function installedThemes(type) {
     const home = GLib.get_home_dir();
     const folder = type === 'gtk' || type === 'shell' ? 'themes' : 'icons';
     const roots = new Set([

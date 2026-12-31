@@ -381,6 +381,19 @@ appears under **Control Center**. It switches to Notchfolk and restores the
 previous enabled extensions if the replacement fails. On Wayland, log out
 and back in after installing or updating Notchfolk so the Shell loads the new code.
 
+### Desktop Presets
+
+Open **Bar & Dock → Desktop presets** and choose **Export…** to save the
+current desktop setup to a JSON file. **Import…** previews the changes and
+shows any missing assets or displays before applying the file. **Undo** can
+restore the previous setup while Settings remains open.
+
+A preset includes island appearance, bar and Dock settings, Control Center
+appearance, bundled wallpapers, and widget placement. Private content and
+custom wallpaper files stay on the originating computer. Widgets assigned to
+a missing display use available space on the primary display. The widget
+editor lists cards waiting for space if the remaining display is full.
+
 ### Desktop Widgets
 
 Desktop Widgets starts on with four Small cards at the upper left of the
