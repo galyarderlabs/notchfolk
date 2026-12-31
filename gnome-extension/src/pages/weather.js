@@ -17,6 +17,16 @@ const DASHBOARD_EXTRA_HEIGHT = 134;
 const QUAKE_ROW_HEIGHT = 55;
 const CURVE_HOURS = 8;
 const CURVE_BLUE = [0.45, 0.72, 0.96];
+// Longest names first: the first match wins, and "north north east" contains "north".
+const WIND_DIRECTIONS = [
+    ['north north east', 'NNE'], ['north northeast', 'NNE'], ['northeast', 'NE'], ['north east', 'NE'],
+    ['east north east', 'ENE'], ['east northeast', 'ENE'], ['east southeast', 'ESE'], ['east south east', 'ESE'],
+    ['south south east', 'SSE'], ['south southeast', 'SSE'], ['southeast', 'SE'], ['south east', 'SE'],
+    ['south south west', 'SSW'], ['south southwest', 'SSW'], ['southwest', 'SW'], ['south west', 'SW'],
+    ['west south west', 'WSW'], ['west southwest', 'WSW'], ['west north west', 'WNW'], ['west northwest', 'WNW'],
+    ['north north west', 'NNW'], ['north northwest', 'NNW'], ['northwest', 'NW'], ['north west', 'NW'],
+    ['north', 'N'], ['east', 'E'], ['south', 'S'], ['west', 'W'], ['variable', 'VRB'],
+].map(([name, code]) => [new RegExp(`\\b${name}\\b`), code]);
 
 /** A row of equally sized cells keeps readings aligned across the available width. */
 function uniformRow(styleClass, spacing = 0) {
@@ -140,16 +150,7 @@ export const WeatherPage = GObject.registerClass({
         const source = String(text ?? '').trim();
         const normalized = source.toLowerCase().replace(/[\u2010-\u2015-]/g, ' ')
             .replace(/\s+/g, ' ');
-        const directions = [
-            ['north north east', 'NNE'], ['north northeast', 'NNE'], ['northeast', 'NE'], ['north east', 'NE'],
-            ['east north east', 'ENE'], ['east northeast', 'ENE'], ['east southeast', 'ESE'], ['east south east', 'ESE'],
-            ['south south east', 'SSE'], ['south southeast', 'SSE'], ['southeast', 'SE'], ['south east', 'SE'],
-            ['south south west', 'SSW'], ['south southwest', 'SSW'], ['southwest', 'SW'], ['south west', 'SW'],
-            ['west south west', 'WSW'], ['west southwest', 'WSW'], ['west north west', 'WNW'], ['west northwest', 'WNW'],
-            ['north north west', 'NNW'], ['north northwest', 'NNW'], ['northwest', 'NW'], ['north west', 'NW'],
-            ['north', 'N'], ['east', 'E'], ['south', 'S'], ['west', 'W'], ['variable', 'VRB'],
-        ];
-        const direction = directions.find(([name]) => new RegExp(`\\b${name}\\b`).test(normalized))?.[1]
+        const direction = WIND_DIRECTIONS.find(([pattern]) => pattern.test(normalized))?.[1]
             ?? source.match(/^\s*(NNE|NE|ENE|ESE|SE|SSE|SSW|SW|WSW|WNW|NW|NNW|N|E|S|W|VRB)\s*(?:[\u2010-\u2015-]\s*)?/i)?.[1].toUpperCase();
         const speed = source.match(/\d+(?:[.,]\d+)?\s*(?:km\s*\/\s*h|kmh|m\s*\/\s*s|mph|knots?|bft)\b/i)?.[0];
         return [direction, speed].filter(Boolean).join(' ') || source;

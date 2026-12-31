@@ -825,7 +825,7 @@ export const CalendarPage = GObject.registerClass({
             this._renderMonth(busy);
         } else {
             // Another day picked in the same month: only two days change.
-            this._dayButtons.forEach(button => (button.style_class = this._dayClass(button._day)));
+            this._dayButtons.forEach(button => this._updateDayCell(button, busy));
         }
         this._renderDayHeader();
         const now = new Date();
@@ -860,6 +860,15 @@ export const CalendarPage = GObject.registerClass({
         const rows = Math.ceil((lead + daysInMonth) / 7);
         const tall = this._gridHeight > GRID_HEIGHT;
         const rowHeight = px(Math.min(tall ? TALL_ROW_HEIGHT : MAX_ROW_HEIGHT, Math.floor(this._gridHeight / rows)));
+        // The same month in the same grid only changes its days: busy dots, today and the picked day
+        // are written into the existing cells instead of building the month again.
+        const shape = `${month.getFullYear()}-${month.getMonth()}-${rows}-${tall}-${this._gridHeight}-${this._weekStart}`;
+        if (this._monthShape === shape && this._dayButtons.length) {
+            for (const button of this._dayButtons)
+                this._updateDayCell(button, busy);
+            return;
+        }
+        this._monthShape = shape;
 
         this._grid.destroy_all_children();
         this._grid.set_style_class_name(['notchfolk-cal-grid', rows > 5 && 'notchfolk-cal-six-weeks', tall && 'notchfolk-cal-tall']
@@ -874,6 +883,44 @@ export const CalendarPage = GObject.registerClass({
                     : new St.Widget({style_class: 'notchfolk-cal-cell'}));
             }
             this._grid.add_child(week);
+        }
+    }
+
+    /** Brings one day's style and busy dot up to date without rebuilding the month. */
+    _updateDayCell(button, busy) {
+        const day = button._day;
+        const today = day.getTime() === this._today.getTime();
+        const dotClass = `notchfolk-cal-dot${today ? ' on-today' : ''}`;
+        button.style_class = this._dayClass(day);
+        const nowBusy = busy.has(day.getDate());
+        if (nowBusy === button._busy) {
+            if (button._dot)
+                button._dot.style_class = dotClass;
+            return;
+        }
+        // The day became busy or stopped being: its button swaps between the bare number and the dot face.
+        button._busy = nowBusy;
+        const number = button._number;
+        if (nowBusy) {
+            button.set_child(null);
+            const face = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
+            face.add_child(number);
+            const dot = new St.Widget({
+                style_class: dotClass,
+                x_expand: true,
+                y_expand: true,
+                x_align: Clutter.ActorAlign.CENTER,
+                y_align: Clutter.ActorAlign.END,
+            });
+            face.add_child(dot);
+            button.set_child(face);
+            button._dot = dot;
+        } else {
+            const face = button.child;
+            face?.remove_child(number);
+            button.set_child(number);
+            face?.destroy();
+            button._dot = null;
         }
     }
 
@@ -896,17 +943,19 @@ export const CalendarPage = GObject.registerClass({
         const number = label(String(day.getDate()), 'notchfolk-cal-day-number',
             {x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: true, y_expand: true});
         let face = number;
+        let dot = null;
         if (busy) {
             // The whole circle, not the number's own height: the dot's margin counts from the circle's edge.
             face = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
             face.add_child(number);
-            face.add_child(new St.Widget({
+            dot = new St.Widget({
                 style_class: `notchfolk-cal-dot${today ? ' on-today' : ''}`,
                 x_expand: true,
                 y_expand: true,
                 x_align: Clutter.ActorAlign.CENTER,
                 y_align: Clutter.ActorAlign.END,
-            }));
+            });
+            face.add_child(dot);
         }
         const button = new St.Button({
             style_class: this._dayClass(day),
@@ -921,6 +970,8 @@ export const CalendarPage = GObject.registerClass({
         soundOnClick(button, () => this._select(day));
         button._day = day;
         button._number = number;
+        button._busy = busy;
+        button._dot = dot;
         this._dayButtons.push(button);
         cell.add_child(button);
         return cell;

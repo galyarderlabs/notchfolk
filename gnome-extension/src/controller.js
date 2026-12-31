@@ -957,7 +957,6 @@ export class Controller {
             this._shelfHelper?.setCapacity(capacity);
         };
         syncCapacity();
-        this._settings.connect('changed::shelf-capacity', syncCapacity);
         this._shelfHelper.connect('save', (_helper, uri) => this._saveToDownloads(uri));
         this._shelfHelper.connect('drag-end', (_helper, onShelf = false) => {
             // A full shelf turns the file away: the island shakes its head.
@@ -988,6 +987,7 @@ export class Controller {
                 this._syncExpandedRoom();
                 this._render();
             }));
+        this._settingsChanged.push(this._settings.connect('changed::shelf-capacity', syncCapacity));
         this._settingsChanged.push(this._settings.connect('changed::standalone-island', () => {
             this._syncStandalone();
             this._updateGeometry();
@@ -2422,7 +2422,9 @@ export class Controller {
         const radius = (gap === null ? PEEK_NOTCH_RADIUS : PEEK_RADIUS) * scale;
         const size = {width: peek.preferredWidth, height: inset + peek.preferredHeight, radius,
             shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
-        peek.style = `padding-top: ${cssLength(inset / scale)};`;
+        const peekStyle = `padding-top: ${cssLength(inset / scale)};`;
+        if (peek.style !== peekStyle)
+            peek.style = peekStyle;
         return size;
     }
 
