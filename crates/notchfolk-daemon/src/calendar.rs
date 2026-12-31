@@ -193,12 +193,13 @@ impl CalendarService {
         #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
     ) -> fdo::Result<()> {
         let restored = crate::backup::decode(data, "calendar")?;
-        {
-            // Calendar updates also use this lock before queuing a save.
-            let mut calendar = self.calendar();
-            self.store.restore(&restored)?;
-            *calendar = restored;
-        }
+        // The exclusive interface borrow prevents concurrent calendar updates.
+        let calendar = self
+            .calendar
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner);
+        self.store.restore(&restored)?;
+        *calendar = restored;
         let _ = self.events_changed(&emitter).await;
         Ok(())
     }

@@ -5,10 +5,10 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
+import {FORMAT, MAX_FILE_BYTES, backupPayload, encodeBackup} from './appBackupFormat.js';
+
 const BUS_NAME = 'io.galyarderlabs.notchfolk.Daemon';
 const OBJECT_PATH = '/io/galyarderlabs/notchfolk/Daemon';
-const FORMAT = 'notchfolk-app-backup';
-const MAX_BYTES = 5 * 1024 * 1024;
 const CATEGORIES = {
     notes: {label: 'Desktop Note'},
     tasks: {label: 'Tasks', bus: 'Todo1'},
@@ -89,9 +89,7 @@ export function appBackupGroup(window, settings) {
             const [payload] = await callBackup(category, 'ExportBackup');
             data = JSON.parse(payload);
         }
-        const bytes = new TextEncoder().encode(JSON.stringify({format: FORMAT, version: 1, category, data}, null, 2));
-        if (bytes.length > MAX_BYTES)
-            throw new Error('This category is too large to back up.');
+        const bytes = encodeBackup(category, data);
         file.replace_contents(bytes, null, false,
             Gio.FileCreateFlags.PRIVATE | Gio.FileCreateFlags.REPLACE_DESTINATION, null);
         actions.subtitle = `${CATEGORIES[category].label} backup saved`;
@@ -100,16 +98,17 @@ export function appBackupGroup(window, settings) {
         const file = await chooseFile(window);
         if (!file)
             return;
-        if (file.query_info('standard::size', Gio.FileQueryInfoFlags.NONE, null).get_size() > MAX_BYTES)
+        if (file.query_info('standard::size', Gio.FileQueryInfoFlags.NONE, null).get_size() > MAX_FILE_BYTES)
             throw new Error('This backup is too large.');
         const [, bytes] = file.load_contents(null);
-        if (bytes.length > MAX_BYTES)
+        if (bytes.length > MAX_FILE_BYTES)
             throw new Error('This backup is too large.');
         const backup = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
         if (backup?.format !== FORMAT || backup.version !== 1 ||
             !Object.hasOwn(CATEGORIES, backup.category) || !Object.hasOwn(backup, 'data'))
             throw new Error('This file is not a supported NotchFolk backup.');
         const {category, data} = backup;
+        const payload = backupPayload(data);
         if (category === 'notes' && (typeof data !== 'string' || [...data].length > 4096 || data.includes('\0')))
             throw new Error('The backup has an invalid Desktop Note.');
         if (category === 'favorites' && (!Array.isArray(data) || data.length > 512 ||
@@ -138,7 +137,7 @@ export function appBackupGroup(window, settings) {
             if (!shell.set_strv(favorites, [...new Set(data)]))
                 throw new Error('Could not restore favorite apps.');
         } else {
-            await callBackup(category, 'RestoreBackup', new GLib.Variant('(s)', [JSON.stringify(data)]));
+            await callBackup(category, 'RestoreBackup', new GLib.Variant('(s)', [payload]));
         }
         actions.subtitle = `${label} restored`;
     }));
