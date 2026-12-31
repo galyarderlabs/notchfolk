@@ -178,8 +178,9 @@ session() {
         local data="$HOME/.local/share"
         touch "$data/notchfolk/smoke-user-data"
         "$HOME/.local/bin/notchfolk-uninstall"
-        [ ! -e "$data/gnome-shell/extensions/$UUID" ] && [ ! -e "$HOME/.local/bin/notchfolkd" ] ||
+        if [ -e "$data/gnome-shell/extensions/$UUID" ] || [ -e "$HOME/.local/bin/notchfolkd" ]; then
             fail "Uninstall left the extension or daemon installed."
+        fi
         [ -f "$data/notchfolk/smoke-user-data" ] || fail "Uninstall removed local user data."
     fi
     say "Smoke test passed"

@@ -530,7 +530,8 @@ aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
 - [x] **JS-09 · Spotlight.** Hitungan, konversi satuan, jam zona waktu,
   konversi antara zona waktu, dan salin hasil tersedia secara luring.
   Provider Calculator dilewati kalau ada jawaban lokal untuk pencarian
-  itu. Pengujian unit mencakup penyaringan provider dan parsing.
+  itu. Tes GNOME 51.2 lulus tanpa Calculator dan dengan fixture provider
+  Calculator aktif yang menjawab lewat D-Bus.
 - [x] **JS-10 · Dock.** Grouped apps mendapat menu **Window previews**.
   Tes GNOME 51.2 mencakup Shift+F10, membuka submenu dengan panah kanan,
   thumbnail jendela aktif, tiga jendela berkurang menjadi satu, dan
@@ -542,7 +543,10 @@ aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
 
 - [x] Pada GNOME 51.2, Global Menu mengikuti dua aplikasi secara bergantian.
   Menu membaca aplikasi dari jendela yang menerima fokus supaya pembaruan
-  bisa berjalan sebelum WindowTracker mengumumkan aplikasi aktif.
+  bisa berjalan sebelum WindowTracker mengumumkan aplikasi aktif. Fixture
+  D-Bus mengirim menu dan balasan terlambat dari aplikasi sebelumnya.
+  Global Menu membuang balasan terlambat. Penggantian menu juga diuji saat
+  kontrol menu sebelumnya sudah dilepas dari top bar.
 - [x] Control Center bisa masuk dan keluar dari **Edit Controls** di GNOME
   51.2. Mode edit dan susunan kontrol dicatat sebagai pengujian terpisah.
 - [ ] Ulangi uji aplikasi yang benar-benar mengekspor menunya lewat daemon
