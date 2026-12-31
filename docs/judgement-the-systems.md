@@ -2,9 +2,10 @@
 
 Rencana pengembangan Notchfolk berdasarkan tinjauan kode dan dokumentasi
 [`main` pada a8870b32](https://github.com/galyarderlabs/notchfolk/commit/a8870b32f340a5901d8b3d705703126bd30f67a0).
-Nomor versi di bawah adalah usulan urutan kerja. Backlog fitur aktif dimulai
-dari JS-06 sampai JS-13. Status PR dan batas pengujian JS-01 sampai JS-05
-dicatat di bawah. Pemeliharaan lintas versi dicatat terpisah.
+Nomor versi di bawah adalah usulan urutan kerja. Fokus saat ini adalah
+JS-05: performa, ukuran paket, dan kualitas kode. JS-06 sampai JS-13
+tetap tercatat sebagai backlog fitur. Pemeliharaan lintas versi dicatat
+terpisah.
 
 ## Status JS-01 sampai JS-05
 
@@ -82,8 +83,11 @@ perangkat lain tanpa ikut menyalin isi pribadi.
 | 1.15 | Profil aktivitas, Spotlight, dan Dock bekerja bersama | Uji perpindahan profil, pencarian luring, dan navigasi jendela |
 | 2.0 | Pengalaman konsisten di versi GNOME yang didukung | Matriks kompatibilitas, hasil uji paket rilis, serta perbandingan dengan demo web |
 
-**Lanjutkan JS-06, lalu JS-07.** Model preset menjadi dasar pengaturan
-pertama, pemulihan, dan profil aktivitas di tahap berikutnya.
+**Prioritaskan JS-05.** Lanjutkan pengukuran respons galeri, ukur ukuran
+unduhan dan instalasi secara terpisah, dan periksa pembersihan sumber
+daya editor. Bandingkan perubahan pada mesin dan skenario yang sama.
+Saat kembali ke backlog fitur, model preset di JS-06 menjadi dasar
+pengaturan pertama, pemulihan, dan profil aktivitas.
 
 ## 1.13 · Catatan implementasi dan pengujian
 
@@ -323,6 +327,34 @@ kenaikan yang konsisten. Daemon memakai 0,10–0,35% dari satu inti dan
 14,2–14,5 MiB RSS. Angka ini berlaku untuk sesi headless berdurasi pendek
 dengan lima widget bawaan dan tanpa aktivitas pengguna.
 
+#### Profil pembukaan pertama galeri
+
+Pengujian lanjutan membandingkan `f6bdc826d` dengan perubahan pemasangan
+editor di GNOME Shell 51.2, Wayland headless 1440 × 900. Tiap revisi diuji
+dalam tiga proses Shell baru, dengan 14 pratinjau, lima kartu bawaan, dan
+daemon nonaktif. Waktu diukur dari awal `openEditor()` sampai fungsi kembali
+dan sampai sinyal `after-paint` pertama dari stage.
+
+| Pengukuran pembukaan pertama | Median sebelum | Median sesudah |
+| --- | ---: | ---: |
+| Mengisi galeri | 210,1 ms | 74,0 ms |
+| Membuat kartu di area desktop editor | 40,1 ms | 9,4 ms |
+| Total sinkron `openEditor()` | 599,0 ms | 562,9 ms |
+| Sampai frame berikutnya selesai digambar | 883,9 ms | 840,6 ms |
+
+Pengisian galeri adalah pekerjaan sinkron terbesar yang diukur. Editor
+kini menyusun kartu dan kontrol sebelum memasang pohon aktor ke stage,
+lalu mengambil fokus. Semua pratinjau tetap dibuat sebelum editor
+muncul. Pengisian galeri turun 65%, sementara sebagian biaya masih terjadi
+saat memasang dan menggambar editor. Waktu sampai frame pertama berkisar
+827–990 ms sebelum dan 806–901 ms sesudah. Rentang yang bertumpang tindih
+membatasi kesimpulan tentang besarnya perbaikan yang terasa oleh pengguna.
+
+Uji terpisah menjalankan 20 siklus buka, cari, dan tutup melalui kode
+di Shell. Setiap pembukaan menampilkan 14 pratinjau dan lima kartu editor,
+serta menempatkan fokus di pencarian. Setiap penutupan melepas penguncian
+input editor dan menampilkan kembali lapisan widget desktop.
+
 #### Performa saat diam dan saat membuka galeri
 
 Pengukuran singkat memakai paket resmi v1.12.4 di Fedora 45, GNOME Shell
@@ -422,6 +454,20 @@ Biner `notchfolk-whisper` menyumbang 27,72 MiB isi arsip meski pengguna
 belum menyiapkan suara. Lima wallpaper memakai 4,26 MiB. Angka instalasi
 di atas mengecualikan cache, unduhan arsip, model suara, dan lingkungan
 Python MCP opsional. Pemakaian disk bisa berbeda antar sistem berkas.
+
+#### Percobaan ukuran pada 1.14.1
+
+Pada revisi `f6bdc826d`, percobaan di salinan sementara direktori tema
+ikon mengganti 1.725 salinan berkas dengan hard link ke berkas yang isi
+dan izinnya sama. Penghematan pada salinan adalah 15,25 MiB alokasi disk
+di tmpfs dan 1,04 MiB pada tar.gz yang hanya memuat ikon. Penghematan
+instalasi masih perlu dibuktikan karena installer menyalin ekstensi dengan
+`cp -r`, yang tidak mempertahankan hard link.
+
+Biner `notchfolk-whisper` dari instalasi lokal 1.14.1 berukuran 27,72 MiB,
+atau 8,39 MiB saat dikompresi sendiri dengan gzip. Angka kedua menjadi
+acuan eksperimen untuk unduhan. Ukur selisih dengan membandingkan dua
+paket lengkap yang dibangun dari revisi yang sama.
 
 - Tambahkan laporan ukuran ke proses [pengemasan](../scripts/package.sh).
   Bandingkan setiap format dengan rilis sebelumnya pada arsitektur yang sama.

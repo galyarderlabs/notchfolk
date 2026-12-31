@@ -52,7 +52,6 @@ export class WidgetEditor {
         this._scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         this._root = fixed({reactive: true, accessible_name: 'Desktop Widgets editor'});
         this._root.add_constraint(new Clutter.BindConstraint({source: global.stage, coordinate: Clutter.BindCoordinate.ALL}));
-        Main.layoutManager.modalDialogGroup.add_child(this._root);
         for (const monitor of monitors)
             this._addPlane(monitor);
 
@@ -208,6 +207,8 @@ export class WidgetEditor {
     }
 
     open() {
+        // Mount the editor once its gallery and placed cards have been built.
+        Main.layoutManager.modalDialogGroup.add_child(this._root);
         this._grab = Main.pushModal(this._root, {actionMode: Shell.ActionMode.SYSTEM_MODAL});
         if (!grabsKeyboard(this._grab))
             return false;
