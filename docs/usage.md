@@ -386,6 +386,21 @@ from GNOME Quick Settings. Drag the tile to move it, or drag its
 bottom-right handle to change its width and height. The panel remembers
 both when you reopen it.
 
+### Window Layouts and Wallpaper Schedule
+
+Enable **Bottom-edge layouts** under **Bar & Dock → Window Layouts**.
+Drag a window from its title bar to the left or right quarter of the
+bottom edge and release it to fill the matching lower quarter.
+GNOME still handles the top and side edges. Turn the switch off to use
+GNOME's default edge behavior.
+
+In **Control Center Settings → Appearance → Wallpaper Schedule**, choose an
+evening image and set the evening and daytime start hours (0–23, local
+time). The existing Light and Dark wallpapers return in the daytime.
+Setting both hours to the same value leaves the daytime wallpapers in use.
+Changing the wallpaper in GNOME Settings keeps that choice and turns the
+schedule off. The schedule does not change the color mode.
+
 ### Desktop Setup and Activity Profiles
 
 The first install offers **Set up desktop**. Preview the island shape and

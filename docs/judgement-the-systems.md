@@ -557,30 +557,36 @@ aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
   Global Menu. Cabut lalu sambungkan kembali perangkat fisik dan periksa
   susunan setelah login ulang.
 
-### JS-12 · Eksperimen opsional
+### JS-12 · Tiling dan jadwal wallpaper
 
-- [x] Prototipe jadwal wallpaper memakai format slideshow bawaan GNOME.
-  GNOME 51.2 membaca dua gambar terjadwal di slot terang. Pemilihan wallpaper
-  manual menggantikan jadwal itu, sementara skema warna dan slot gelap
-  tetap sesuai pengaturan. Prototipe diuji saat pengelola wallpaper Control
-  Center tidak aktif.
-- [x] Uji dengan pengelola wallpaper Control Center aktif menemukan konflik.
-  Saat mode warna berganti, pengelola menerapkan lagi sumber wallpaper
-  terjadwal dan menimpa pilihan manual. Jadwal belum tersedia di Settings.
-- [ ] Drag jendela ke tepi belum menghasilkan tile pada sesi uji virtual.
-  Perlu coba dengan input fisik dan bandingkan perilaku GNOME sebelum
-  menambah opsi layout kedua.
+- [x] **Bottom-edge layouts** tersedia di **Bar & Dock → Window Layouts**.
+  Lepaskan jendela di bagian kiri atau kanan tepi bawah untuk mengisi
+  kuadran bawah pada area kerja monitor itu. Opsi mati secara bawaan.
+  Tes GNOME 51.2 membuka grab lewat Mutter dan menyuntikkan input pointer
+  virtual. Kuadran kiri dan kanan lulus, tiling tepi kiri bawaan tetap
+  bekerja, dan snap bawah berhenti saat opsi dimatikan.
+- [x] **Wallpaper Schedule** tersedia di **Control Center → Appearance**.
+  Pilih wallpaper malam dan jam mulai siang serta malam. Jadwal memakai
+  jam lokal, mengembalikan wallpaper Light dan Dark masing-masing di siang
+  hari, dan tidak mengubah mode warna. Memilih wallpaper manual di GNOME
+  menghentikan jadwal. Tes GNOME 51.2 menjalankan alur dengan pengelola
+  wallpaper Control Center aktif, termasuk perubahan mode setelah pilihan
+  manual.
 
 ### JS-13 · Kompatibilitas
 
-| GNOME | Instalasi dan start dari paket | Input, upgrade, dan monitor |
+Baseline [`e326cc9eb`](https://github.com/galyarderlabs/notchfolk/commit/e326cc9eb/checks)
+lulus smoke paket pada GNOME 46, 48, 50, dan 51. CI kandidat mencakup
+GNOME 46–51 dan memeriksa versi Shell yang benar-benar terpasang.
+
+| GNOME | Cakupan paket | Input, upgrade, dan monitor |
 | --- | --- | --- |
-| 46 | Lulus CI tarball dan DEB di Ubuntu 24.04 pada [main `1a9789032`](https://github.com/galyarderlabs/notchfolk/commit/1a9789032/checks) | Belum diuji langsung |
-| 47 | Belum diuji | Belum diuji |
-| 48 | Lulus CI tarball dan RPM di Fedora 42 pada [main `1a9789032`](https://github.com/galyarderlabs/notchfolk/commit/1a9789032/checks) | Belum diuji langsung |
-| 49 | Belum diuji | Belum diuji |
-| 50 | Smoke tarball Ubuntu 26.04 ditambahkan ke CI | Belum diuji langsung |
-| 51 | GNOME 51.2 Fedora 45 headless menjalankan kode Shell kandidat. Smoke tarball Fedora 45 ditambahkan ke CI | Lulus tes keyboard Dock. Tes widget sebelumnya lulus saat monitor kedua dilepas, disambungkan kembali, dan layout disimpan pada skala campuran 100%/125%. |
+| 46 | Ubuntu 24.04, tarball dan DEB | Belum diuji langsung |
+| 47 | Fedora 41, tarball dari repositori distribusi yang diarsipkan | Belum diuji langsung |
+| 48 | Fedora 42, tarball dan RPM | Belum diuji langsung |
+| 49 | Fedora 43, tarball dari repositori distribusi yang diarsipkan | Belum diuji langsung |
+| 50 | Ubuntu 26.04, tarball | Belum diuji langsung |
+| 51 | Fedora 45, tarball | GNOME 51.2 headless lulus tes keyboard Dock, drag widget setelah monitor virtual dipasang ulang pada skala 100%/125%, resize Control Center, tiling bawah, dan jadwal wallpaper. |
 
 Tarball [v1.14.1](https://github.com/galyarderlabs/notchfolk/releases/tag/v1.14.1)
 diperiksa checksum-nya. Tes installer kandidat menggunakan bundel tersebut

@@ -225,6 +225,8 @@ test('destroy does not restore anything after appearance was disabled', () => {
         _restoring: false,
         _settings: fakeSettings({'appearance-enabled': false}),
         _signalIds: [],
+        _wallpaperSignals: [],
+        _setWallpaperTimer() {},
         _modeSignal: 0,
         _interface: null,
         _background: null,

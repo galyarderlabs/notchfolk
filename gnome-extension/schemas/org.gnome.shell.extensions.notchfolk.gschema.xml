@@ -787,6 +787,10 @@
       <default>''</default>
       <summary>Activity profile in which Do Not Disturb was turned off</summary>
     </key>
+    <key name="edge-window-layouts" type="b">
+      <default>false</default>
+      <summary>Snap windows to bottom quarters on pointer drag</summary>
+    </key>
     <key name="desktop-setup-pending" type="b">
       <default>false</default>
       <summary>Offer first-run desktop setup</summary>

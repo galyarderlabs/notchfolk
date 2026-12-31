@@ -192,6 +192,7 @@ export const PREVIEWS = {
         'focus-dnd',
         'activity-profile-state',
         'activity-dnd-declined',
+        'edge-window-layouts',
         'desktop-setup-pending',
         'focus-dnd-owned',
         'focus-dnd-declined',

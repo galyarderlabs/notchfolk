@@ -195,6 +195,18 @@ when it is not in effect (however another extension spells or orders the style),
 keeps other extensions' declarations as they are, puts its colour back if
 another extension takes it out, and takes out only its own when it stops.
 
+**Bottom-edge layouts** is off by default. When enabled, completing a
+pointer window move in an outer quarter of the bottom monitor edge places
+the window in the corresponding lower quarter of that monitor's workspace.
+The top and side targets belong to Mutter. Keyboard moves and window
+resize grabs keep their normal behavior.
+
+**Wallpaper Schedule** is off by default. It applies the selected evening
+image to both wallpaper slots at the chosen local hour and restores the
+regular wallpaper for each color mode at the chosen daytime hour. The
+appearance controller preserves a wallpaper changed through GNOME and
+pauses the schedule. A color-mode change does not resume it.
+
 First installation offers a staged desktop preview. Skip keeps the installation
 defaults, while Apply writes the chosen island shape, material, wallpaper,
 widget visibility, and Assistant shortcut. Previous installations can open the

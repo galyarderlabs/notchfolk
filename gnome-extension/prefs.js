@@ -1722,6 +1722,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         ownColour();
         sync();
         page.add(dock);
+        const windows = new Adw.PreferencesGroup({title: 'Window Layouts'});
+        windows.add(switchRow(settings, 'edge-window-layouts', 'Bottom-edge layouts',
+            'Drag a window to the left or right part of the bottom edge to fill that quarter'));
+        page.add(windows);
         const widgets = new Adw.PreferencesGroup({title: 'Desktop Widgets'});
         const widgetSettings = new Adw.ActionRow({title: 'Desktop Widgets',
             subtitle: 'Edit the layout, appearance, and shortcut', activatable: true});

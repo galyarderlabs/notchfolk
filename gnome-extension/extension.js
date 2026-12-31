@@ -18,6 +18,7 @@ import {DesktopWidgets} from './src/desktopWidgets/manager.js';
 import {migrateDockSwitch} from './src/desktopProfiles.js';
 import {setMotionTime} from './src/motion.js';
 import {DISPLAY_KEYS, TAB_KEYS, applyZoom, wantedZoom} from './src/textSize.js';
+import {WindowEdgeLayouts} from './src/windowEdgeLayouts.js';
 import {releaseIconTheme, setIconDir} from './src/widgets.js';
 
 /** The entry point GNOME Shell loads; everything else hangs off the controller. */
@@ -31,6 +32,7 @@ export default class NotchfolkExtension extends Extension {
         setIconDir(this.dir.get_child('icons'));
         this._settings = this.getSettings();
         migrateDockSwitch(this._settings);
+        this._edgeLayouts = new WindowEdgeLayouts(this._settings);
         this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         const motion = () => setMotionTime(this._settings.get_int('island-motion-ms'));
         motion();
@@ -101,6 +103,8 @@ export default class NotchfolkExtension extends Extension {
 
     /** Takes the island down; GNOME also calls this when the screen locks, and takes the stylesheet off after. */
     disable() {
+        this._edgeLayouts?.destroy();
+        this._edgeLayouts = null;
         this._setupSource?.destroy();
         this._setupSource = null;
         this._resizers?.forEach(([source, id]) => source.disconnect(id));

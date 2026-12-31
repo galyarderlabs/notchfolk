@@ -26,7 +26,20 @@ install_shell() {
             libglib2.0-bin gnome-shell-common gir1.2-gtk-4.0 libgtk-4-1 libvte-2.91-gtk4-0 tmux \
             adwaita-icon-theme fonts-cantarell librsvg2-common fontconfig curl ca-certificates procps util-linux >/dev/null
     elif command -v dnf >/dev/null; then
-        dnf -y -q install --setopt=install_weak_deps=False gnome-shell xorg-x11-server-Xwayland dbus-daemon \
+        local version archive arch repos=()
+        version="$(rpm -E '%fedora')"
+        case "$version" in
+            41|43)
+                # The fixed GNOME 47 and 49 images use archived Fedora mirrors.
+                archive=https://archives.fedoraproject.org/pub/archive/fedora/linux
+                arch="$(rpm -E '%{_arch}')"
+                repos=(
+                    "--setopt=fedora.metalink=" "--setopt=fedora.baseurl=$archive/releases/$version/Everything/$arch/os/"
+                    "--setopt=updates.metalink=" "--setopt=updates.baseurl=$archive/updates/$version/Everything/$arch/"
+                )
+                ;;
+        esac
+        dnf "${repos[@]}" -y -q install --setopt=install_weak_deps=False gnome-shell xorg-x11-server-Xwayland dbus-daemon \
             dbus-tools glib2 librsvg2 adwaita-icon-theme mesa-dri-drivers fontconfig curl tar findutils \
             gtk4 vte291-gtk4 tmux procps-ng util-linux shadow-utils
     elif command -v pacman >/dev/null; then
@@ -48,7 +61,14 @@ main() {
         say "Installing GNOME Shell"
         install_shell
     fi
-    gnome-shell --version
+    local shell_version
+    shell_version="$(gnome-shell --version)"
+    printf '%s\n' "$shell_version"
+    if [ -n "${NOTCHFOLK_SMOKE_GNOME:-}" ]; then
+        local major="${shell_version#GNOME Shell }"
+        [ "${major%%.*}" = "$NOTCHFOLK_SMOKE_GNOME" ] ||
+            fail "Expected GNOME $NOTCHFOLK_SMOKE_GNOME and found $shell_version."
+    fi
 
     case "$package" in
         *.deb)
