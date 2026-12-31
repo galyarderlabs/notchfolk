@@ -10,6 +10,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
+import {protectContent} from '../privateContent.js';
 import {VERTICAL} from '../compat.js';
 import {GlassBackdrop} from '../glass.js';
 import {lookOf} from '../theme.js';
@@ -42,8 +43,16 @@ export class DesktopWidgets {
         this._signals = [];
         this._menuItems = new Map();
         this._cards = new Map();
+        this._privateCards = new Set();
         this._enabledId = settings.connect(`changed::${ENABLED}`, () => this._syncEnabled());
         this._syncEnabled();
+    }
+
+    set sharing(sharing) {
+        this._sharing = sharing;
+        for (const card of this._privateCards)
+            card.setPrivate(sharing);
+        this._noteDialog?.setPrivate(sharing);
     }
 
     setDaemon(daemon) {
@@ -302,6 +311,11 @@ export class DesktopWidgets {
                     this._openPage(page);
             },
         });
+        if (actor.setPrivate) {
+            this._privateCards.add(actor);
+            actor.connect('destroy', () => this._privateCards.delete(actor));
+            actor.setPrivate(Boolean(this._sharing));
+        }
         this._styleCard(actor);
         return actor;
     }
@@ -338,6 +352,8 @@ export class DesktopWidgets {
     }
 
     _editNote() {
+        if (this._sharing)
+            return;
         const original = this._settings.get_string(NOTE_KEY);
         const dialog = new ModalDialog.ModalDialog({styleClass: 'notchfolk-note-editor'});
         this._noteDialog = dialog;
@@ -358,11 +374,14 @@ export class DesktopWidgets {
         entry.clutter_text.connect('key-focus-out', () => scroller.remove_style_pseudo_class('focus'));
         scroller.set_child(field);
         dialog.contentLayout.add_child(scroller);
+        dialog.setPrivate = protectContent(dialog.contentLayout, scroller);
         const message = new St.Label({visible: false});
         dialog.contentLayout.add_child(message);
         dialog.setInitialKeyFocus(entry);
         dialog.addButton({label: 'Cancel', key: Clutter.KEY_Escape, action: () => dialog.close()});
         dialog.addButton({label: 'Save', action: () => {
+            if (this._sharing)
+                return;
             if (this._settings.get_string(NOTE_KEY) === original && this._settings.set_string(NOTE_KEY, entry.get_text()))
                 dialog.close();
             else {

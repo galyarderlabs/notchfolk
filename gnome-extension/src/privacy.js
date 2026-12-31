@@ -32,6 +32,7 @@ export class PrivacyMonitor extends Signals.EventEmitter {
         this.camera = false;
         this.screenShare = false;
         this.recording = false;
+        this._recordingHandles = new Map();
         /** GLib monotonic time (µs) when the current recording started. */
         this.recordingSince = 0;
 
@@ -69,6 +70,10 @@ export class PrivacyMonitor extends Signals.EventEmitter {
     /** Whether anything at all is in use, for showing indicators. */
     get any() {
         return this.microphone || this.camera || this.screenShare;
+    }
+
+    get capturing() {
+        return this.screenShare || this.recording || this._recordingHandles.size > 0;
     }
 
     /** Stops GNOME's screen recording, from the island's stop button. */
@@ -182,9 +187,17 @@ export class PrivacyMonitor extends Signals.EventEmitter {
 
     /** Counts a new screen share until it stops. */
     _onHandle(handle) {
-        // Recordings are covered by the screen recorder state above.
-        if (handle.is_recording)
+        if (this._shares.has(handle) || this._recordingHandles.has(handle))
             return;
+        if (handle.is_recording) {
+            this._recordingHandles.set(handle, handle.connect('stopped', () => {
+                handle.disconnect(this._recordingHandles.get(handle));
+                this._recordingHandles.delete(handle);
+                this.emit('changed');
+            }));
+            this.emit('changed');
+            return;
+        }
         this._shares.set(handle, handle.connect('stopped', () => {
             handle.disconnect(this._shares.get(handle));
             this._shares.delete(handle);
@@ -212,6 +225,7 @@ export class PrivacyMonitor extends Signals.EventEmitter {
         if (this._remoteId)
             this._remote.disconnect(this._remoteId);
         this._shares.forEach((id, handle) => handle.disconnect(id));
+        this._recordingHandles.forEach((id, handle) => handle.disconnect(id));
         this._indicator?.disconnect(this._indicatorId);
     }
 }

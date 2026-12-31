@@ -831,6 +831,10 @@
       <summary>Paste when clicked</summary>
       <description>Clicking an item pastes into the active window; off only copies the item.</description>
     </key>
+    <key name="presentation-privacy" type="b">
+      <default>false</default>
+      <summary>Hide private content before sharing the screen</summary>
+    </key>
     <key name="clipboard-hide-while-sharing" type="b">
       <default>true</default>
       <summary>Hide the clipboard history while sharing</summary>

@@ -68,6 +68,12 @@ export default class NotchfolkExtension extends Extension {
             page => this._controller?.openWidgetPage(page),
             visible => this._controller?.setWidgetVitalsVisible(visible),
             () => this._desktopIntegrations?.dockRect);
+        this.setCapturePrivacy(this._controller.sharing);
+    }
+
+    setCapturePrivacy(sharing) {
+        if (this._desktopWidgets)
+            this._desktopWidgets.sharing = sharing;
     }
 
     /** Takes the island down; GNOME also calls this when the screen locks, and takes the stylesheet off after. */

@@ -9,6 +9,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import {protectContent} from '../privateContent.js';
 import {VERTICAL, iconSize} from '../compat.js';
 import {icon, iconButton, label, soundOnClick, wrapLines} from '../widgets.js';
 import {Page} from './page.js';
@@ -142,6 +143,7 @@ class TasksPage extends Page {
         layout.add_child(this._buildSummary());
         page.add_child(layout);
         this.add_child(page);
+        this.setPrivate = protectContent(this, page);
 
         this.watch(['tasks', 'reminders', 'reminderHistory'], () => this._update());
         this._update();

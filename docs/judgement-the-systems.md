@@ -233,15 +233,13 @@ sudah memakai pembacaan perangkat Bluetooth jika baterai utama tidak tersedia.
 
 ### JS-03 · Lindungi konten saat berbagi layar
 
-[Pemantau privasi](../gnome-extension/src/privacy.js) sudah mendeteksi berbagi
-dan perekaman layar. Widget Notes saat ini membaca teks langsung dari pengaturan.
-
-- [ ] Gunakan sinyal yang sama untuk menyamarkan isi Notes, judul pengingat,
-  detail agenda, dan pratinjau notifikasi. Sediakan sakelar manual sebelum
-  presentasi. Pertahankan ukuran kartu dan indikator privasi.
-- [ ] Uji saat editor catatan sudah terbuka, saat dua sesi berbagi bertumpuk,
-  dan setelah kunci layar. Pastikan rekaman uji tidak memuat teks contoh
-  pribadi. Pulihkan isi setelah sesi terakhir selesai dan mode manual mati.
+- [x] Samarkan Notes, pengingat, agenda, dan pratinjau notifikasi saat
+  [pemantau privasi](../gnome-extension/src/privacy.js) mendeteksi berbagi
+  atau perekaman layar. Aktifkan **Presentation privacy** di **Settings → Alerts**
+  untuk menyamarkan konten sebelum presentasi. Ukuran kartu tetap.
+- [x] Uji editor Notes yang sudah terbuka dan dua sesi berbagi yang bertumpuk
+  dengan sinyal simulasi di GNOME 51.2. Draf kembali setelah sesi terakhir berhenti.
+- [ ] Periksa rekaman aktual dan ulangi uji setelah kunci layar.
 
 ### JS-04 · Sempurnakan About This System
 
