@@ -1127,6 +1127,8 @@ class NotificationsPage extends Page {
         this._sharing = sharing;
         this._cancelSwipe();
         this._endLeaving();
+        // Updating can start new exit animations for removed notifications. Clear
+        // those too, so their old text cannot remain visible during sharing.
         this._update({seen: this.active});
         this._endLeaving();
         this.markCold();
