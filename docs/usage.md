@@ -381,6 +381,11 @@ appears under **Control Center**. It switches to Notchfolk and restores the
 previous enabled extensions if the replacement fails. On Wayland, log out
 and back in after installing or updating Notchfolk so the Shell loads the new code.
 
+In Control Center, choose **Edit Controls** to rearrange controls added
+from GNOME Quick Settings. Drag the tile to move it, or drag its
+bottom-right handle to change its width and height. The panel remembers
+both when you reopen it.
+
 ### Desktop Setup and Activity Profiles
 
 The first install offers **Set up desktop**. Preview the island shape and

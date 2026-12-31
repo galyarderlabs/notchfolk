@@ -548,10 +548,12 @@ aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
   Global Menu membuang balasan terlambat. Penggantian menu juga diuji saat
   kontrol menu sebelumnya sudah dilepas dari top bar.
 - [x] Control Center bisa masuk dan keluar dari **Edit Controls** di GNOME
-  51.2. Mode edit dan susunan kontrol dicatat sebagai pengujian terpisah.
+  51.2. Pointer menggeser dan mengubah ukuran kontrol adopsi. Posisi dan
+  ukuran tetap tersimpan ketika Control Center dinonaktifkan dan dimuat
+  lagi. Layout sebelum versi 5 tetap dimuat dengan ukuran bawaan.
 - [ ] Ulangi uji aplikasi yang benar-benar mengekspor menunya lewat daemon
-  Global Menu. Uji drag dan resize pada kontrol adopsi, cabut lalu sambungkan
-  kembali perangkat fisik, dan periksa susunan setelah login ulang.
+  Global Menu. Cabut lalu sambungkan kembali perangkat fisik dan periksa
+  susunan setelah login ulang.
 
 ### JS-12 · Eksperimen opsional
 

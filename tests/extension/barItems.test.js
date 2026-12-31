@@ -96,7 +96,15 @@ test('partial construction cleanup does not disconnect an unassigned reservation
     const dropStart = source.indexOf('    _dropLaters() {');
     const dropEnd = source.indexOf('\n    }', dropStart);
     const drop = source.slice(dropStart, dropEnd + '\n    }'.length);
-    const methods = runInNewContext(`({${method},${drop}})`, {GLib: {source_remove: () => {}}});
+    const liveLeft = {visible: false};
+    const disposed = {get_parent: () => assert.fail('must not query a detached actor')};
+    const methods = runInNewContext(`({${method},${drop}})`, {
+        GLib: {source_remove: () => {}},
+        Main: {panel: {
+            _leftBox: {get_children: () => [liveLeft]},
+            _rightBox: {get_children: () => []},
+        }},
+    });
     const bar = {
         ...methods,
         _built: true,
@@ -107,12 +115,14 @@ test('partial construction cleanup does not disconnect an unassigned reservation
         }},
         _skins: [],
         _items: {},
-        _tucked: new Set(),
+        _tucked: new Set([disposed]),
+        _leftTucked: new Set([liveLeft, disposed]),
         _restoreActivities: () => {},
         emit: () => {},
     };
     assert.doesNotThrow(() => methods._clear.call(bar));
     assert.equal(bar._built, false);
+    assert.equal(liveLeft.visible, true);
 });
 
 function activityMethod(name) {
