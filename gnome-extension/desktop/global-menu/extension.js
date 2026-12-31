@@ -308,7 +308,6 @@ class MenuBar {
 		this._request = null;
 		this._requestApp = null;
 		this._requestWindow = null;
-		const liveFocus = global.display.focus_window;
 		let focus = this._menuFocus();
 		if (this._unmanagingWindows.has(focus))
 			focus = null;
@@ -325,9 +324,8 @@ class MenuBar {
 		this._shortcutMapping = null;
 		this._blank = false;
 
-		let focusApp = null;
-		if (focus)
-			focusApp = focus === liveFocus ? this._winTracker.focus_app : this._winTracker.get_window_app(focus);
+		// The tracker's focus_app notification can follow Mutter's focus-window signal.
+		const focusApp = focus ? this._winTracker.get_window_app(focus) : null;
 		this._searchApp = focusApp;
 		this._appName.setApp(focusApp, focus);
 		if (this._settings.get_boolean('hide-app-name'))
@@ -445,9 +443,7 @@ class MenuBar {
 	_foldName() {
 		if (this._settings.get_boolean('hide-app-name'))
 			return null;
-		const app = this._focusHeld
-			? this._winTracker.get_window_app(this._requestedFocus) : this._winTracker.focus_app;
-		return app?.get_name() ?? null;
+		return this._searchApp?.get_name() ?? null;
 	}
 
 	_menuWindow(app, win) {

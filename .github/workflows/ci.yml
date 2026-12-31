@@ -139,6 +139,7 @@ jobs:
           glib-compile-schemas /tmp/notchfolk-desktop-profiles-schemas
           GSETTINGS_SCHEMA_DIR=/tmp/notchfolk-desktop-profiles-schemas gjs -m tests/extension/desktopProfiles.gjs.js
           GSETTINGS_SCHEMA_DIR=/tmp/notchfolk-desktop-profiles-schemas GSETTINGS_BACKEND=memory gjs -m tests/extension/desktopPresets.gjs.js
+          GSETTINGS_SCHEMA_DIR=/tmp/notchfolk-desktop-profiles-schemas GSETTINGS_BACKEND=memory gjs -m tests/extension/activityProfiles.gjs.js
           GSETTINGS_BACKEND=memory gjs -m tests/extension/format.gjs.js
           gjs -m tests/extension/downloads.gjs.js
           gjs -m tests/extension/shellProxy.gjs.js
@@ -184,6 +185,8 @@ jobs:
           - {image: 'ubuntu:24.04', package: deb}
           - {image: 'fedora:42', package: tarball}
           - {image: 'fedora:42', package: rpm}
+          - {image: 'ubuntu:26.04', package: tarball}
+          - {image: 'fedora:45', package: tarball}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

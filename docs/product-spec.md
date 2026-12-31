@@ -195,6 +195,25 @@ when it is not in effect (however another extension spells or orders the style),
 keeps other extensions' declarations as they are, puts its colour back if
 another extension takes it out, and takes out only its own when it stops.
 
+First installation offers a staged desktop preview. Skip keeps the installation
+defaults, while Apply writes the chosen island shape, material, wallpaper,
+widget visibility, and Assistant shortcut. Previous installations can open the
+same setup from Bar & Dock. Preset writes are checked before applying. Assistant
+provider selection remains explicit.
+
+Activity profiles hold a baseline for the settings they touch. A manual edit
+of an owned setting survives later profile changes. Personal restores values
+the profiles still own. Meeting and Gaming share Do Not Disturb ownership with
+the focus timer. An explicit change to the GNOME switch is respected for each
+active reason.
+
+Spotlight answers arithmetic, compatible units, and IANA time zones locally,
+with a single arithmetic answer when the GNOME Calculator provider is available.
+The action copies the answer to the clipboard. GlideDock opens per-window
+previews through its app context menu and removes closed windows while it is
+open. Starting capture or activating presentation privacy closes the preview
+menu and drops the live thumbnails.
+
 With **Top Bar Colour** off, Notchfolk writes no bar colour, transparency, or
 text style and only sizes around the island. A black island blends into a
 Notchfolk-coloured dark bar only at 100% opacity, or into an external bar whose

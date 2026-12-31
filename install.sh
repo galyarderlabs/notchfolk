@@ -300,6 +300,16 @@ if [ "$WHISPER" = 1 ] && { [ -d "$DATA/notchfolk/voice-venv" ] || [ -f "$DATA/no
         echo "That did not finish; run notchfolk-setup-voice later (the voice assistant needs it)."
 fi
 
+if [ "$FIRST" = 1 ]; then
+step "Setting up the top bar"
+# Notchfolk's look: a slim glass top bar with the island hanging from it like a notch.
+# Only on a first install; an update keeps what the user chose since.
+apply_appearance_preset
+offer_desktop_setup
+fi
+# Updates record that the preset was already handled without applying it again.
+mark_appearance_preset_applied
+
 # A running GNOME Shell on Wayland does not know a new extension until the
 # next login, so add it to the enabled list directly when enabling fails.
 if ! gnome-extensions enable "$UUID" 2>/dev/null; then
@@ -320,15 +330,6 @@ if [ "$(gsettings get org.gnome.shell disable-user-extensions 2>/dev/null)" = "t
     gsettings set org.gnome.shell disable-user-extensions false
     echo "Turned extensions on (they were all switched off in the Extensions app)."
 fi
-
-if [ "$FIRST" = 1 ]; then
-step "Setting up the top bar"
-# Notchfolk's look: a slim glass top bar with the island hanging from it like a notch.
-# Only on a first install; an update keeps what the user chose since.
-apply_appearance_preset
-fi
-# Updates record that the preset was already handled without applying it again.
-mark_appearance_preset_applied
 
 # Other extensions are never changed; ones that fight with the island get a recommendation.
 ENABLED="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || true)"

@@ -7,6 +7,7 @@
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {ACTIVITIES, ACTIVITY_KEY, activeProfile} from './activityProfiles.js';
 import {focusSession, focusStep} from './focusRules.js';
 
 /** Keeps Do Not Disturb in step with the focus timer. */
@@ -33,8 +34,14 @@ export class FocusMode {
             const session = this._session();
             if (session !== null)
                 this._declined = session;
+            if (this._activity)
+                this._settings.set_string('activity-dnd-declined', this._activity);
         });
         this._settingsId = settings.connect('changed::focus-dnd', () => this._sync());
+        this._activityId = settings.connect(`changed::${ACTIVITY_KEY}`, () => {
+            settings.reset('activity-dnd-declined');
+            this._sync();
+        });
         this._sync();
     }
 
@@ -65,15 +72,25 @@ export class FocusMode {
         return this._settings.get_boolean('focus-dnd') ? focusSession(this._daemon.state.pomodoro) : null;
     }
 
+    get _activity() {
+        const name = activeProfile(this._settings);
+        return ACTIVITIES[name].quiet ? name : null;
+    }
+
     /** Turns DND on as a focus session starts and off when Notchfolk's own claim ends. */
     _sync() {
         // Not known until notchfolkd answers; don't switch anything off before.
-        if (this._daemon.state.pomodoro?.phase === undefined)
+        const focus = this._session();
+        const activity = this._activity;
+        const activityWantsDnd = activity !== null && activity !== this._settings.get_string('activity-dnd-declined');
+        if (this._daemon.state.pomodoro?.phase === undefined && this._owned && !activityWantsDnd)
             return;
-        const step = focusStep({session: this._session(), dnd: this._notifications.dnd, owned: this._owned,
-            declined: this._declined});
+        // A decline belongs to its own reason. Ending one reason must not undo the other.
+        if (focus === null && this._daemon.state.pomodoro?.phase !== undefined)
+            this._declined = -1;
+        const session = activityWantsDnd ? -2 : focus;
+        const step = focusStep({session, dnd: this._notifications.dnd, owned: this._owned, declined: this._declined});
         this._owned = step.owned;
-        this._declined = step.declined;
         if (step.dnd !== null)
             this._setDnd(step.dnd);
     }
@@ -90,6 +107,7 @@ export class FocusMode {
         this._daemon.disconnect(this._daemonId);
         this._notifications.disconnect(this._dndId);
         this._settings.disconnect(this._settingsId);
+        this._settings.disconnect(this._activityId);
         // Stay quiet on the lock screen during a focus session; otherwise
         // leave the desktop as the user had it.
         if (this._owned && !Main.sessionMode.isLocked) {

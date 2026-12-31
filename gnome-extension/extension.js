@@ -8,6 +8,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -55,6 +56,7 @@ export default class NotchfolkExtension extends Extension {
         };
         this._resizers = [
             [this._settings, this._settings.connect('changed::island-motion-ms', motion)],
+            [this._settings, this._settings.connect('changed::desktop-setup-pending', () => this._offerDesktopSetup())],
             [this._desktop, this._desktop.connect('changed::text-scaling-factor', resize)],
             [Main.layoutManager, Main.layoutManager.connect('monitors-changed', resize)],
             [this._settings, this._settings.connect('changed::open-size', resize)],
@@ -69,15 +71,38 @@ export default class NotchfolkExtension extends Extension {
             visible => this._controller?.setWidgetVitalsVisible(visible),
             () => this._desktopIntegrations?.dockRect);
         this.setCapturePrivacy(this._controller.sharing);
+        this._offerDesktopSetup();
+    }
+
+    _offerDesktopSetup() {
+        if (this._setupSource || !this._settings.get_boolean('desktop-setup-pending') || Main.sessionMode.isLocked)
+            return;
+        this._setupSource = new MessageTray.Source({title: 'NotchFolk', iconName: 'preferences-desktop-symbolic'});
+        Main.messageTray.add(this._setupSource);
+        const notification = new MessageTray.Notification({
+            source: this._setupSource,
+            title: this.gettext('Make NotchFolk yours'),
+            body: this.gettext('Preview your island, wallpaper, and widgets. You can keep the defaults.'),
+        });
+        notification.addAction(this.gettext('Set up desktop'), () => {
+            this._settings.set_string('prefs-page', 'desktop-setup');
+            this.openPreferences();
+        });
+        this._setupSource.addNotification(notification);
+        this._settings.set_boolean('desktop-setup-pending', false);
     }
 
     setCapturePrivacy(sharing) {
+        if (this._desktopIntegrations)
+            this._desktopIntegrations.sharing = sharing;
         if (this._desktopWidgets)
             this._desktopWidgets.sharing = sharing;
     }
 
     /** Takes the island down; GNOME also calls this when the screen locks, and takes the stylesheet off after. */
     disable() {
+        this._setupSource?.destroy();
+        this._setupSource = null;
         this._resizers?.forEach(([source, id]) => source.disconnect(id));
         this._resizers = null;
         if (this._rebuild)

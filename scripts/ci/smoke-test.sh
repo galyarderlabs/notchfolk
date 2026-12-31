@@ -88,12 +88,17 @@ main() {
 session() {
     local package="$1" repo="$2"
     cd "$HOME"
+    local schema=org.gnome.shell.extensions.notchfolk
+    local schema_args=()
     if [[ "$package" == *.tar.gz ]]; then
         say "Installing $(basename "$package") with get.sh"
         NOTCHFOLK_PACKAGE="$package" NOTCHFOLK_FORCE=1 bash "$repo/get.sh"
+        schema_args=(--schemadir "$HOME/.local/share/gnome-shell/extensions/$UUID/schemas")
     else
-        gsettings set org.gnome.shell enabled-extensions "['$UUID']"
+        notchfolk-appearance
     fi
+    [ "$(gsettings "${schema_args[@]}" get "$schema" desktop-setup-pending)" = true ] ||
+        fail "Fresh install did not queue desktop setup."
 
     # Check the packaged helper without a display; missing linked VTE libraries fail here.
     say "Checking the notch terminal runtime"
@@ -129,6 +134,8 @@ session() {
     done
     say "notchfolkd is on the session bus after ${waited} s"
     sleep "$SETTLE"
+    [ "$(gsettings "${schema_args[@]}" get "$schema" desktop-setup-pending)" = false ] ||
+        fail "GNOME Shell did not consume the desktop setup offer."
     smoke_terminal
 
     local info state
@@ -160,6 +167,21 @@ session() {
         1 | 7) say "The extension is loaded (state $state)" ;;
         *) printf '%s\n' "$info"; fail "the extension did not load (state ${state:-unknown})." ;;
     esac
+    if [[ "$package" == *.tar.gz ]]; then
+        say "Checking a reinstall and removal in the test account"
+        gsettings "${schema_args[@]}" set "$schema" island-shape notch
+        NOTCHFOLK_PACKAGE="$package" NOTCHFOLK_FORCE=1 bash "$repo/get.sh"
+        [ "$(gsettings "${schema_args[@]}" get "$schema" island-shape)" = "'notch'" ] ||
+            fail "Reinstall did not preserve the island shape."
+        [ "$(gsettings "${schema_args[@]}" get "$schema" desktop-setup-pending)" = false ] ||
+            fail "Reinstall queued desktop setup again."
+        local data="$HOME/.local/share"
+        touch "$data/notchfolk/smoke-user-data"
+        "$HOME/.local/bin/notchfolk-uninstall"
+        [ ! -e "$data/gnome-shell/extensions/$UUID" ] && [ ! -e "$HOME/.local/bin/notchfolkd" ] ||
+            fail "Uninstall left the extension or daemon installed."
+        [ -f "$data/notchfolk/smoke-user-data" ] || fail "Uninstall removed local user data."
+    fi
     say "Smoke test passed"
 }
 

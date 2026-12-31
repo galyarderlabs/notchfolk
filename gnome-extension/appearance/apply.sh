@@ -62,6 +62,16 @@ install_bundled_appearance() {
     [ "$changed" = 0 ] || fc-cache "$DATA/fonts" >/dev/null 2>&1 || true
 }
 
+offer_desktop_setup() {
+    local schema_args=() schema=org.gnome.shell.extensions.notchfolk
+    if [ -f "$DEST/schemas/gschemas.compiled" ]; then
+        schema_args=(--schemadir "$DEST/schemas")
+    fi
+    if [ "$(gsettings "${schema_args[@]}" writable "$schema" desktop-setup-pending 2>/dev/null)" = true ]; then
+        gsettings "${schema_args[@]}" set "$schema" desktop-setup-pending true
+    fi
+}
+
 # The complete look is a first-install default only. Updates never replay it.
 apply_appearance_preset() {
     local schema_args=(--schemadir "$DEST/schemas")
@@ -152,13 +162,27 @@ enable_notchfolk() {
     fi
 }
 
+enable_system_notchfolk() {
+    local enabled disabled
+    enabled="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || true)"
+    disabled="$(gsettings get org.gnome.shell disabled-extensions 2>/dev/null || true)"
+    if [ ! -e "$DATA/notchfolk/appearance-preset-applied" ]; then
+        case "$enabled $disabled" in
+            *"'io.galyarderlabs.notchfolk'"*) ;;
+            *) offer_desktop_setup ;;
+        esac
+        mark_appearance_preset_applied
+    fi
+    enable_notchfolk
+}
+
 appearance_main() {
     DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
     DEST="${NOTCHFOLK_DEST:-$DATA/gnome-shell/extensions/io.galyarderlabs.notchfolk}"
     if appearance_system_destination; then
         # System packages supply non-locking dconf defaults. Only enable the
         # extension for this user; never replay the user-install preset.
-        enable_notchfolk
+        enable_system_notchfolk
         return 0
     fi
     if [ ! -d "$DEST" ]; then
@@ -168,7 +192,7 @@ appearance_main() {
             [ -n "$system_dir" ] || continue
             if [ -d "$system_dir/gnome-shell/extensions/io.galyarderlabs.notchfolk" ]; then
                 DEST="$system_dir/gnome-shell/extensions/io.galyarderlabs.notchfolk"
-                enable_notchfolk
+                enable_system_notchfolk
                 return 0
             fi
         done
@@ -182,6 +206,7 @@ appearance_main() {
     install_bundled_appearance
     [ ! -e "$DATA/notchfolk/appearance-preset-applied" ] || return 0
     apply_appearance_preset
+    offer_desktop_setup
     enable_notchfolk
     mark_appearance_preset_applied
 }

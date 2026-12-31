@@ -71,6 +71,13 @@ function fixture(dir) {
             printf '${name}' >> "$LOG"
             printf ' <%s>' "$@" >> "$LOG"
             printf '\\n' >> "$LOG"
+            if [ "${name}" = gsettings ]; then
+                if [ "$1" = writable ]; then echo true; fi
+                if [ "$*" = 'get org.gnome.shell enabled-extensions' ]; then
+                    printf '%s\\n' "$EXISTING_EXTENSIONS"
+                fi
+            fi
+            exit 0
         `);
     }
     fakeCommand(bin, 'fc-cache', 'printf \'cache\\n\' >> "$LOG"');
@@ -84,6 +91,7 @@ function fixture(dir) {
             HOME: home,
             XDG_DATA_HOME: data,
             DCONF_LIST_OUTPUT: '',
+            EXISTING_EXTENSIONS: '@as []',
             LOG: log,
             PATH: `${bin}:${process.env.PATH}`,
         },
@@ -106,7 +114,7 @@ test('an existing user updating without a marker never replays the preset', () =
     }
 });
 
-test('a system-package login only enables Notchfolk and never replays the preset', () => {
+test('a system-package login offers setup once without replaying desktop defaults', () => {
     const dir = mkdtempSync(join(tmpdir(), 'notchfolk-system-login-'));
     try {
         const {data, log, env} = fixture(dir);
@@ -119,7 +127,27 @@ test('a system-package login only enables Notchfolk and never replays the preset
         const commands = readFileSync(log, 'utf8');
         assert.match(commands, /gnome-extensions <enable> <io.galyarderlabs.notchfolk>/);
         assert.doesNotMatch(commands, /color-scheme/);
-        assert.equal(existsSync(join(data, 'notchfolk', 'appearance-preset-applied')), false);
+        assert.match(commands, /<set> <org.gnome.shell.extensions.notchfolk> <desktop-setup-pending> <true>/);
+        assert.equal(existsSync(join(data, 'notchfolk', 'appearance-preset-applied')), true);
+        const second = spawnSync('bash', [applyPath], {encoding: 'utf8', env});
+        assert.equal(second.status, 0, second.stderr);
+        assert.equal(readFileSync(log, 'utf8').match(/<set> .*<desktop-setup-pending>/g)?.length, 1);
+    } finally {
+        rmSync(dir, {recursive: true, force: true});
+    }
+});
+
+
+test('a system-package upgrade with Notchfolk already enabled does not offer setup', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'notchfolk-system-upgrade-'));
+    try {
+        const {log, env} = fixture(dir);
+        env.XDG_DATA_DIRS = join(dir, 'system');
+        mkdirSync(join(env.XDG_DATA_DIRS, 'gnome-shell', 'extensions', UUID), {recursive: true});
+        env.EXISTING_EXTENSIONS = `['${UUID}']`;
+        const result = spawnSync('bash', [applyPath], {encoding: 'utf8', env});
+        assert.equal(result.status, 0, result.stderr);
+        assert.doesNotMatch(readFileSync(log, 'utf8'), /<desktop-setup-pending>/);
     } finally {
         rmSync(dir, {recursive: true, force: true});
     }

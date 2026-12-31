@@ -381,6 +381,36 @@ appears under **Control Center**. It switches to Notchfolk and restores the
 previous enabled extensions if the replacement fails. On Wayland, log out
 and back in after installing or updating Notchfolk so the Shell loads the new code.
 
+### Desktop Setup and Activity Profiles
+
+The first install offers **Set up desktop**. Preview the island shape and
+material, bundled wallpaper, widgets, and Assistant shortcut. **Skip** keeps
+the desktop as installed. Reopen the preview in **Bar & Dock → Desktop setup**
+whenever you want. Showing the Assistant shortcut leaves its provider and
+sign-in choices in the Assistant settings.
+
+Use **Activity profile** on the same page to switch between Work, Gaming,
+Meeting, and Personal. Work shows desktop widgets. Gaming hides the widgets
+and the Assistant shortcut and uses Do Not Disturb. Meeting hides widgets,
+turns on presentation privacy, and uses Do Not Disturb. Personal releases
+those overrides. You can still edit a setting or turn off Do Not Disturb while
+using a profile. Settings you change by hand are carried through profile
+switches and into Personal.
+
+### Spotlight Answers and Dock Window Previews
+
+Open Spotlight with **Alt+Space**. Try `2 + 3 * 4`, `1 km to m`,
+`time in Asia/Jakarta`, or `09:00 Asia/Jakarta to UTC`. Time conversion
+uses today's date at the source. These answers work offline. Select an
+answer and press **Enter** to copy it.
+
+In GlideDock, right-click a running app, or focus its icon and press
+**Shift+F10**, then open **Window previews**. Choose a window to activate it.
+The menu shows up to six live thumbnails and uses an app icon when a window
+cannot provide a thumbnail. Preview rows disappear as windows close.
+Screen sharing and presentation privacy hide these previews. Your regular
+Dock click action still applies to the app icon.
+
 ### Desktop Presets
 
 Open **Bar & Dock → Desktop presets** and choose **Export…** to save the

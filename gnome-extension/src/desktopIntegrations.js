@@ -42,6 +42,13 @@ export class DesktopIntegrations {
         return this._profiles[0].resource !== undefined;
     }
 
+    set sharing(sharing) {
+        this._sharing = sharing;
+        const dock = this._profiles[0].resource;
+        if (dock)
+            dock.sharing = sharing;
+    }
+
     get dockRect() {
         return this._profiles.find(entry => entry.name === 'dock')?.resource?.rect ?? null;
     }
@@ -176,6 +183,7 @@ export class DesktopIntegrations {
             if (name === 'dock') {
                 this._extension._controller?._dock?.setExternalOwner(true);
                 entry.resource = new module.Dock(settings(), dir, this._onDockGeometryChanged);
+                entry.resource.sharing = Boolean(this._sharing);
                 this._onDockGeometryChanged();
             } else {
                 entry.resource = new module.ControlCenter({
