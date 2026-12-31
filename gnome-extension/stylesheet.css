@@ -3705,6 +3705,7 @@
     font-size: 13px;
 }
 .notchfolk-about-row { spacing: 13px; }
+.notchfolk-about-value { width: 150px; }
 .notchfolk-about-key { width: 110px; text-align: right; color: #cbdaeb; font-weight: bold; }
 .notchfolk-about-more {
     margin-top: 7px;

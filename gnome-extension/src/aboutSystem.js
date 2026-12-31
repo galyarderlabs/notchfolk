@@ -263,7 +263,8 @@ export function createAboutSystemDialog(version, extensionDir) {
     for (const [name, value] of rows) {
         const row = new St.BoxLayout({style_class: 'notchfolk-about-row'});
         const label = new St.Label({text: name, style_class: 'notchfolk-about-key'});
-        const detail = new St.Label({x_expand: true});
+        const detail = new St.Label({x_expand: true, style_class: 'notchfolk-about-value'});
+        detail.clutter_text.set_ellipsize(Pango.EllipsizeMode.NONE);
         detail.clutter_text.set_line_wrap(true);
         detail.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);
         row.add_child(label);
