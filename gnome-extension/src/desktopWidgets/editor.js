@@ -405,7 +405,7 @@ export class WidgetEditor {
         this._empty?.destroy();
         this._empty = null;
         this._previews = [];
-        for (const {type, size} of wanted) {
+        for (const [index, {type, size}] of wanted.entries()) {
             const key = `${type}:${size}`;
             let item = this._items.get(key);
             if (!item)
@@ -414,7 +414,10 @@ export class WidgetEditor {
                 `${TYPES[type].name} · ${SIZE_NAMES[size]}`;
             if (item.caption.text !== caption)
                 item.caption.text = caption;
-            this._samples.add_child(item.box);
+            if (!item.box.get_parent())
+                this._samples.insert_child_at_index(item.box, index);
+            else if (this._samples.get_child_at_index(index) !== item.box)
+                this._samples.set_child_at_index(item.box, index);
             this._previews.push(item.preview);
         }
         if (!wanted.length) {

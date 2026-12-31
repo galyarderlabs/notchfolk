@@ -418,15 +418,40 @@ irisan galeri dengan Dock yang tampil di Shell.
 - Pindahkan bagian widget dari `prefs.js` (4.341 baris) ke modul halaman
   tersendiri. Pakai satu daftar tipe dan ukuran untuk galeri dan pengaturan.
   Uji perubahan draf bersamaan, tata letak versi baru, dan pembatalan.
-- Setelah 20 siklus buka, cari, dan tutup, pastikan tidak ada editor,
-  penguncian input, timer, atau langganan data milik sesi lama yang tersisa.
-  Ulangi saat layar dikunci, monitor dilepas, atau ekstensi dimatikan.
+- Pembersihan editor saat ditutup biasa telah diuji. Ulangi saat layar
+  dikunci, monitor dilepas, atau ekstensi dimatikan.
 - Di luar widget, tinjau [panel Control Center](../gnome-extension/desktop/control-center/controlCenterPanel.js)
   (7.677 baris) dan [controller island](../gnome-extension/src/controller.js)
   (4.865 baris). Mulai dari aturan yang bisa diuji terpisah, misalnya
   penempatan kontrol dan prioritas aktivitas. Ukur keberhasilan dari cakupan
   uji dan berkurangnya perubahan lintas modul. Panjang berkas hanya petunjuk
   untuk memilih bagian yang ditinjau.
+
+#### Pembersihan timer dan langganan editor
+
+Pada revisi `459b05e7d`, GNOME Shell 51.2 Wayland headless diuji dengan
+satu monitor virtual 1440 × 900 dan daemon 1.14.1 aktif. Lima kartu bawaan
+ditambah Photos dengan folder lokal dan Focus dengan sesi yang sedang
+berjalan. Instrumentasi pada salinan extension memeriksa 20 siklus
+buka, cari, dan tutup secara programatik.
+
+Setiap siklus memulai timer Focus, timer rotasi Photos, dan satu pembaruan
+editor yang masih antre sebelum panel ditutup. Setelah ditutup, ketiganya
+sudah hilang dari daftar sumber GLib. Photos melepaskan pelanggan dan
+membersihkan referensi permintaannya. Semua handler kartu yang dilacak
+(maksimal 21 per siklus) dilepas, dan jumlah pelanggan jam serta Weather
+kembali ke angka sebelum editor dibuka. Penguncian input juga dilepas.
+
+Uji pencarian juga menemukan peringatan Clutter dan urutan kartu yang
+salah ketika pratinjau lama ditambahkan kembali ke induknya. Perbaikannya
+menyisipkan pratinjau baru pada posisi hasil dan hanya memindahkan
+pratinjau lama jika urutannya berubah. Dalam 20 siklus uji ulang, kueri
+sempit, hasil kosong, dan pengosongan kolom menghasilkan urutan yang
+benar. Pratinjau yang tetap cocok dipakai ulang tanpa peringatan Clutter
+tersebut, dan pemeriksaan timer serta langganan tetap lulus.
+
+Hasil ini mencakup penutupan biasa pada satu monitor. Kunci layar,
+pelepasan monitor, dan penonaktifan ekstensi masih perlu diuji.
 
 #### Ukuran akhir v1.12.4
 
