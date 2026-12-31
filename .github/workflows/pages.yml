@@ -10,7 +10,7 @@ on:
     types: [completed]
   workflow_dispatch:
 
-# Serialize the whole build/sync/deploy, not just the Pages API call. An
+# Serialize the whole build and deploy, not just the Pages API call. An
 # arriving site push must not cancel a release already being published.
 concurrency:
   group: github-pages
@@ -81,66 +81,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/pages
 
-  sync-docs:
-    # The served /docs files can lag even when the Pages archive is correct.
-    # Keep the checked-in static export and the deployed archive identical.
-    # Only this job has a write token; no npm code is run here.
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.build.outputs.source_sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: github-pages
-          path: ${{ runner.temp }}/pages-archive
-      - name: Commit verified export to main
-        env:
-          SOURCE_SHA: ${{ needs.build.outputs.source_sha }}
-          RELEASE_VERSION: ${{ needs.build.outputs.version }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/pages"
-          tar -xf "$RUNNER_TEMP/pages-archive/artifact.tar" -C "$RUNNER_TEMP/pages"
-          node site/scripts/verify-pages.mjs "$RUNNER_TEMP/pages" "$RELEASE_VERSION"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # Never overwrite concurrent site/docs work. Unrelated main commits
-          # are safe to retain; another site push will rebuild from fresh main.
-          for attempt in 1 2 3; do
-            git fetch --no-tags --depth=1 origin main
-            if ! git diff --quiet "$SOURCE_SHA" FETCH_HEAD -- docs site CHANGELOG.md .github/workflows/pages.yml; then
-              echo "::error::Site inputs changed while building; a newer Pages run must rebuild."
-              exit 1
-            fi
-            git switch --detach FETCH_HEAD
-            rm -rf docs/_next
-            cp -a "$RUNNER_TEMP/pages/." docs/
-            cp docs/release.json site/lib/release.json
-            cp docs/release.json site/public/release.json
-            cp CHANGELOG.md site/lib/changelog.md
-            node site/scripts/verify-pages.mjs docs "$RELEASE_VERSION"
-            git add -A docs site/lib/release.json site/public/release.json site/lib/changelog.md
-            if git diff --cached --quiet; then
-              echo "Generated docs already match the release."
-              exit 0
-            fi
-            git commit -m "site: sync published release $RELEASE_VERSION"
-            # The normal non-force push protects main if it advanced again.
-            # GITHUB_TOKEN pushes do not recursively trigger Pages.
-            if git push origin HEAD:refs/heads/main; then
-              exit 0
-            fi
-          done
-          echo "::error::Could not update generated docs on main."
-          exit 1
-
   deploy:
-    needs: [build, sync-docs]
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -151,6 +93,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Require GitHub Actions as the Pages source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build_type="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.build_type')"
+          if [ "$build_type" != workflow ]; then
+            echo "::error::Set Settings > Pages > Source to GitHub Actions before deploying."
+            exit 1
+          fi
       - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4
