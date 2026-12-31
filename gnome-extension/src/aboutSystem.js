@@ -238,15 +238,15 @@ export function createAboutSystemDialog(version, extensionDir) {
     const os = GLib.get_os_info('PRETTY_NAME') || GLib.get_os_info('NAME');
     const formatSize = bytes => GLib.format_size_full(bytes, GLib.FormatSizeFlags.IEC_UNITS);
     const rows = [
+        ['Desktop', `GNOME ${PACKAGE_VERSION}`],
+        ['Kernel', readSystemFile('/proc/sys/kernel/osrelease')],
+        ['NotchFolk', version],
         ['OS', os],
         ['Processor', processor],
         ['Memory', memoryKiB > 0 ? formatSize(memoryKiB * 1024) : null],
         ['Graphics', null],
         ['System Storage', null],
-        ['Desktop', `GNOME ${PACKAGE_VERSION}`],
         ['Windowing', {wayland: 'Wayland', x11: 'X11'}[GLib.getenv('XDG_SESSION_TYPE')]],
-        ['Kernel', readSystemFile('/proc/sys/kernel/osrelease')],
-        ['NotchFolk', version],
     ];
     const details = new Map();
     const scroll = new St.ScrollView({style_class: 'notchfolk-about-scroll',
