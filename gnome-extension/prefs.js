@@ -343,9 +343,14 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         // notchfolkd itself polls only while the island shows the chip or the page.
         const request = new Gio.Cancellable();
         let pending = false;
+        let queued = false;
         const read = () => {
-            if (pending || request.is_cancelled())
+            if (request.is_cancelled())
                 return;
+            if (pending) {
+                queued = true;
+                return;
+            }
             pending = true;
             Gio.DBus.session.call(DAEMON, DAEMON_PATH,
                 'org.freedesktop.DBus.Properties', 'Get',
@@ -355,17 +360,23 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
                     pending = false;
                     if (request.is_cancelled())
                         return;
-                    let reply;
+                    let reply = null;
                     try {
                         reply = connection.call_finish(result);
                     } catch {
-                        status.subtitle = settings.get_boolean('router-enabled')
-                            ? 'Notchfolk background service is unavailable' : 'Off';
+                        if (!queued)
+                            status.subtitle = settings.get_boolean('router-enabled')
+                                ? 'Notchfolk background service is unavailable' : 'Off';
+                    }
+                    if (queued) {
+                        queued = false;
+                        read();
                         return;
                     }
+                    if (!reply)
+                        return;
                     try {
-                        // Properties.Get wraps this JSON string in a variant; unwrap its inner string explicitly.
-                        const raw = reply.get_child_value(0).get_variant().get_string();
+                        const raw = reply.get_child_value(0).get_variant().deepUnpack();
                         status.subtitle = describe(JSON.parse(raw));
                     } catch {
                         status.subtitle = settings.get_boolean('router-enabled')
