@@ -527,56 +527,103 @@ aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
 
 ### JS-06 · Preset desktop dan cadangan lokal
 
-- [ ] Tentukan daftar pengaturan yang boleh disimpan beserta versi formatnya.
-  Cakup bentuk island, material, tema terang dan gelap, pointer, ikon,
-  wallpaper, bar, Dock, Control Center, dan posisi widget.
-- [ ] Sediakan simpan, pratinjau perubahan, terapkan, batalkan, ekspor, dan
-  impor. Kecualikan token, kredensial, isi catatan, riwayat chat, clipboard,
-  dan berkas pribadi. Tampilkan aset atau monitor yang hilang sebelum impor.
-- [ ] Ekspor di laptop lalu impor di PC satu monitor. Pastikan semua kartu
-  terjangkau. Uji berkas rusak, versi yang belum didukung, dan kegagalan
-  di tengah penerapan. Pengaturan sebelumnya harus tetap bisa dipakai.
+- [x] Preset pengaturan desktop yang dapat dipratinjau, diterapkan,
+  dibatalkan, diekspor, dan diimpor masuk lewat [#251](https://github.com/galyarderlabs/notchfolk/pull/251).
+  Formatnya berversi. Layout tetap bisa diakses saat monitor asal dilepas.
+- [x] Cadangan data aplikasi yang dipilih masuk lewat [#252](https://github.com/galyarderlabs/notchfolk/pull/252).
+  Cadangan meliputi Notes, Tasks, Reminders, kalender lokal, Water, dan
+  Calories sesuai kategori yang dipilih. Preset dan cadangan memakai format
+  terpisah. Tes GJS memeriksa round-trip preset, versi rusak, dan rollback.
+- [ ] Ulangi pemindahan preset antar perangkat fisik laptop dan desktop.
 
 ### JS-07 · Pengaturan pertama yang bisa dilewati
 
-- [ ] Tawarkan pratinjau bentuk island, material, wallpaper, widget, dan
-  pilihan asisten setelah login pertama. **Lewati** mempertahankan bawaan.
-  Pengguna bisa membukanya kembali dari Settings.
-- [ ] Uji pemasangan baru tanpa internet dan pembaruan akun lama. Pembaruan
-  tidak memunculkan panduan kembali atau mengubah pilihan yang sudah disimpan.
-  Asisten daring hanya tersambung setelah pengguna memilihnya.
+- [x] Tawaran setup sekali setelah pemasangan baru, dengan pratinjau bentuk,
+  material, wallpaper, widget, serta shortcut Assistant. Bisa dilewati dan
+  dibuka lagi dari **Bar & Dock → Desktop setup**. Pengaturan provider
+  Assistant tetap ada di halaman Assistant.
+- [x] GNOME 51.2 menampilkan tawaran pertama. **Skip** mempertahankan
+  pilihan, **Apply choices** menyimpan bentuk dan wallpaper yang dipilih.
+  Instalasi dari tarball lokal berhasil tanpa mengunduh paket. Pada akun
+  terpisah, pembaruan dari v1.14.1 menjaga pilihan lama dan melewati setup.
 
 ## 1.15 · Aktivitas dan navigasi
 
-- [ ] **JS-08 · Profil aktivitas.** Gunakan preset untuk Work, Gaming,
-  Meeting, dan Personal. Ikuti [perilaku Focus](../gnome-extension/src/focusMode.js)
-  saat memulihkan Do Not Disturb. Uji perpindahan Work → Meeting → Personal
-  dengan perubahan manual di tengah sesi. Pilihan manual harus bertahan.
-- [ ] **JS-09 · Spotlight.** [Pencarian GNOME](../gnome-extension/desktop/control-center/spotlight.js)
-  sudah bisa memberi hasil Calculator. Uji dengan dan tanpa penyedia itu.
-  Isi kekurangan untuk hitungan, satuan, dan zona waktu secara luring tanpa
-  hasil ganda. Kurs daring perlu persetujuan dan waktu pembaruan yang terlihat.
-- [ ] **JS-10 · Dock.** Tambahkan pratinjau jendela pada
-  [pengelompokan aplikasi yang ada](../gnome-extension/desktop/dock/lib/appActions.js).
-  Uji satu dan tiga jendela, navigasi keyboard, serta jendela yang ditutup
-  saat pratinjau terbuka. Hormati mode privasi dan perilaku klik yang dipilih.
+- [x] **JS-08 · Profil aktivitas.** Work, Gaming, Meeting, dan Personal
+  tersedia di Bar & Dock. Tes GJS dan sesi GNOME 51.2 memeriksa pemulihan
+  pengaturan, edit manual, serta Do Not Disturb pada perpindahan profil.
+- [x] **JS-09 · Spotlight.** Hitungan, konversi satuan, jam zona waktu,
+  konversi antara zona waktu, dan salin hasil tersedia secara luring.
+  Provider Calculator dilewati kalau ada jawaban lokal untuk pencarian
+  itu. Tes GNOME 51.2 lulus tanpa Calculator dan dengan fixture provider
+  Calculator aktif yang menjawab lewat D-Bus.
+- [x] **JS-10 · Dock.** Grouped apps mendapat menu **Window previews**.
+  Tes GNOME 51.2 mencakup Shift+F10, membuka submenu dengan panah kanan,
+  thumbnail jendela aktif, tiga jendela berkurang menjadi satu, dan
+  pergantian mode privasi ketika menu terbuka.
 
 ## 2.0 · Integrasi dan kesiapan rilis
 
-- [ ] **JS-11 · Menu dan kontrol.** Uji [Global Menu](usage.md#top-bar-dock-and-control-center)
-  pada GNOME 48 ke atas dengan dan tanpa daemon menu aplikasi. Pastikan
-  perpindahan fokus tidak meninggalkan menu aplikasi sebelumnya. Uji
-  [Edit Controls](../gnome-extension/desktop/control-center/controlCenterPanel.js)
-  yang sudah mendukung geser dan ubah ukuran. Cabut perangkat, login ulang,
-  lalu periksa urutan kontrol dan ruang kosong.
-- [ ] **JS-12 · Eksperimen opsional.** Uji pilihan tata letak jendela saat
-  menyeret ke tepi layar dan jadwal wallpaper. Lanjutkan bila keduanya bisa
-  dinonaktifkan tanpa mengganggu penataan jendela GNOME, pilihan wallpaper
-  manual, atau jadwal terang dan gelap.
-- [ ] **JS-13 · Kompatibilitas.** Catat lulus, gagal, atau belum diuji untuk
-  GNOME 46–51. Cakup instalasi bersih, pembaruan, penghapusan, monitor ganda,
-  navigasi keyboard, dan skala campuran. Lampirkan bukti dari paket rilis
-  dan tandai pengujian yang masih membutuhkan perangkat fisik.
+### JS-11 · Menu dan kontrol
+
+- [x] Pada GNOME 51.2, Global Menu mengikuti dua aplikasi secara bergantian.
+  Menu membaca aplikasi dari jendela yang menerima fokus supaya pembaruan
+  bisa berjalan sebelum WindowTracker mengumumkan aplikasi aktif. Fixture
+  D-Bus mengirim menu dan balasan terlambat dari aplikasi sebelumnya.
+  Global Menu membuang balasan terlambat. Penggantian menu juga diuji saat
+  kontrol menu sebelumnya sudah dilepas dari top bar.
+- [x] Control Center bisa masuk dan keluar dari **Edit Controls** di GNOME
+  51.2. Pointer menggeser dan mengubah ukuran kontrol adopsi. Posisi dan
+  ukuran tetap tersimpan ketika Control Center dinonaktifkan dan dimuat
+  lagi. Simulasi pelepasan dan penambahan ulang toggle mempertahankan letak
+  serta mengeluarkan toggle yang sedang tidak tersedia dari grid. Layout
+  sebelum versi 5 dimuat dengan ukuran bawaan.
+- [x] Daemon Global Menu upstream diuji dengan dua aplikasi GTK yang
+  mengekspor menubar lewat D-Bus. Global Menu mengikuti urutan fokus
+  aplikasi pertama, kedua, lalu kembali ke aplikasi pertama.
+- [ ] Cabut lalu sambungkan kembali perangkat fisik dan periksa susunan
+  setelah login ulang.
+
+### JS-12 · Tiling dan jadwal wallpaper
+
+- [x] **Bottom-edge layouts** tersedia di **Bar & Dock → Window Layouts**.
+  Lepaskan jendela di bagian kiri atau kanan tepi bawah untuk mengisi
+  kuadran bawah pada area kerja monitor itu. Opsi mati secara bawaan.
+  Tes GNOME 51.2 membuka grab lewat Mutter dan menyuntikkan input pointer
+  virtual. Kuadran kiri dan kanan lulus, tiling tepi kiri bawaan tetap
+  bekerja, dan snap bawah berhenti saat opsi dimatikan.
+- [x] **Wallpaper Schedule** tersedia di **Control Center → Appearance**.
+  Pilih wallpaper malam dan jam mulai siang serta malam. Jadwal memakai
+  jam lokal, mengembalikan wallpaper Light dan Dark masing-masing di siang
+  hari, dan tidak mengubah mode warna. Memilih wallpaper manual di GNOME
+  menghentikan jadwal. Tes GNOME 51.2 menjalankan alur dengan pengelola
+  wallpaper Control Center aktif, termasuk perubahan mode setelah pilihan
+  manual.
+
+### JS-13 · Kompatibilitas
+
+Baseline [`e326cc9eb`](https://github.com/galyarderlabs/notchfolk/commit/e326cc9eb/checks)
+lulus smoke paket pada GNOME 46, 48, 50, dan 51. CI kandidat mencakup
+GNOME 46–51 dan memeriksa versi Shell yang benar-benar terpasang.
+
+| GNOME | Cakupan paket | Input, upgrade, dan monitor |
+| --- | --- | --- |
+| 46 | Ubuntu 24.04, tarball dan DEB | Belum diuji langsung |
+| 47 | Fedora 41, tarball dari repositori distribusi yang diarsipkan | Belum diuji langsung |
+| 48 | Fedora 42, tarball dan RPM | Belum diuji langsung |
+| 49 | Fedora 43, tarball dari repositori distribusi yang diarsipkan | Belum diuji langsung |
+| 50 | Ubuntu 26.04, tarball | Belum diuji langsung |
+| 51 | Fedora 45, tarball | GNOME 51.2 headless lulus tes keyboard Dock, drag widget setelah monitor virtual dipasang ulang pada skala 100%/125%, resize Control Center, tiling bawah, dan jadwal wallpaper. |
+
+Tarball [v1.14.1](https://github.com/galyarderlabs/notchfolk/releases/tag/v1.14.1)
+diperiksa checksum-nya. Tes installer kandidat menggunakan bundel tersebut
+dengan sumber ekstensi dan installer dari branch ini, serta binary rilis.
+Instalasi baru, pembaruan dari v1.14.1, dan penghapusan ekstensi lulus pada
+HOME terisolasi dengan skema GNOME 51.2. Akun uji installer tidak memiliki
+runtime VTE, jadi Terminal diuji terpisah oleh smoke CI. Tes UI berjalan di
+kompositor GNOME 51.2 yang terpisah dari tes installer. Bluetooth dan
+perangkat jaringan fisik, perubahan input saat cabut-pasang monitor fisik,
+dan pengujian yang ditandai belum diuji masih dibutuhkan untuk matriks lengkap.
 
 ## Pemeliharaan lintas versi
 

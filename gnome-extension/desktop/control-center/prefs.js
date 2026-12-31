@@ -308,12 +308,12 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
             .filter(([file]) => file.query_exists(null));
         const row = new Adw.ActionRow({
             title,
-            subtitle: _('Use the desktop wallpaper unless you choose an image'),
         });
         const updateSubtitle = () => {
             const uri = clockSettings.get_string(key);
             if (!uri) {
-                row.subtitle = _('Use the desktop wallpaper unless you choose an image');
+                row.subtitle = mode === 'evening' ? _('Choose an image to start the schedule')
+                    : _('Use the desktop wallpaper unless you choose an image');
                 return;
             }
             const preset = presets.find(([file]) => file.get_uri() === uri);
@@ -334,7 +334,7 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
         });
         choose.connect('clicked', () => {
             const chooser = new Gtk.FileDialog({
-                title: mode === 'dark' ? _('Choose dark wallpaper') : _('Choose light wallpaper'),
+                title: _('Choose wallpaper'),
                 accept_label: _('Select'),
                 modal: true,
             });
@@ -418,6 +418,26 @@ export function addControlCenterPreferences(addPage, window, getSettings, _) {
     addFontChoice(darkAppearance, _('Monospace font'), 'dark-monospace-font');
     addWallpaperChoice(darkAppearance, 'dark', _('Wallpaper'));
     appearancePage.add(darkAppearance);
+
+    // Imported Control Center profiles may use an older schema.
+    if (clockSettings.settings_schema.has_key('wallpaper-schedule-enabled')) {
+        const group = new Adw.PreferencesGroup({title: _('Wallpaper Schedule')});
+        const toggle = new Adw.SwitchRow({title: _('Use an evening wallpaper'),
+            subtitle: _('Uses the local clock. Picking a wallpaper in GNOME Settings stops the schedule.')});
+        clockSettings.bind('wallpaper-schedule-enabled', toggle, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(toggle);
+        addWallpaperChoice(group, 'evening', _('Evening wallpaper'));
+        for (const [key, title] of [
+            ['wallpaper-morning-hour', _('Daytime starts (hour)')],
+            ['wallpaper-evening-hour', _('Evening starts (hour)')],
+        ]) {
+            const row = Adw.SpinRow.new_with_range(0, 23, 1);
+            row.title = title;
+            clockSettings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+            group.add(row);
+        }
+        appearancePage.add(group);
+    }
 
     // --- global keyboard shortcuts ----------------------------------------
     const shortcutPage = new Adw.PreferencesPage({

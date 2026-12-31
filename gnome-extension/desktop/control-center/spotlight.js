@@ -48,6 +48,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {attachBlur, detachBlur} from './blur.js';
+import {isCalculatorProvider, spotlightAnswer} from './spotlightAnswers.js';
 import {GlassRim} from './glass.js';
 import {iconProps, setIcon} from './icons.js';
 import {
@@ -2118,7 +2119,7 @@ export class Spotlight {
         const appearing = this.#items.length === 0;
 
         this.#terms = terms;
-        this.#localGroups = this.#localSearchGroups(terms);
+        this.#localGroups = this.#localSearchGroups(terms, text);
         this.#groups = [...this.#localGroups];
         this.#filter = null;
         this.#searchError = null;
@@ -2150,9 +2151,10 @@ export class Spotlight {
      * actions.
      *
      * @param {string[]} terms
+     * @param {string} text
      * @returns {object[]} groups, in the shape the results list takes
      */
-    #localSearchGroups(terms) {
+    #localSearchGroups(terms, text) {
         const needles = terms.map(term => term.toLowerCase());
         const first = needles[0];
 
@@ -2172,6 +2174,38 @@ export class Spotlight {
         const actions = this.#actions.list(needles).slice(0, 3);
 
         const groups = [];
+        const answer = spotlightAnswer(text, (identifier, source) => {
+            const target = GLib.TimeZone.new_identifier(identifier);
+            if (!target)
+                return null;
+            if (!source)
+                return GLib.DateTime.new_now(target).format('%H:%M %Z · %Y-%m-%d');
+            const origin = GLib.TimeZone.new_identifier(source.zone);
+            if (!origin)
+                return null;
+            const today = GLib.DateTime.new_now(origin);
+            const time = GLib.DateTime.new(origin, today.get_year(), today.get_month(), today.get_day_of_month(),
+                source.hour, source.minute, 0);
+            if (!time || time.get_hour() !== source.hour || time.get_minute() !== source.minute)
+                return null;
+            return time.to_timezone(target).format('%H:%M %Z · %Y-%m-%d');
+        });
+        if (answer) {
+            const title = {arithmetic: 'Calculator', unit: 'Unit conversion', time: 'Local time'}[answer.kind];
+            const provider = {
+                id: 'local-answer',
+                title: this.#gettext(title),
+                activateResult: () => St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, answer.value),
+            };
+            const meta = {
+                id: answer.value,
+                name: answer.value,
+                description: this.#gettext('Copy result'),
+                copy: true,
+                createIcon: size => new St.Icon({icon_name: 'accessories-calculator-symbolic', icon_size: size}),
+            };
+            groups.push({provider, metas: [meta], order: -3});
+        }
         if (apps.length > 0)
             groups.push({provider: this.#applications, metas: apps, order: -2});
         if (actions.length > 0)
@@ -2342,7 +2376,7 @@ export class Spotlight {
 
         // The ghost starts where the typed text ends.
         const [textWidth] = this.#entry.clutter_text.get_layout().get_pixel_size();
-        this.#ghost.text = `— ${this.#gettext('Open')}`;
+        this.#ghost.text = `— ${this.#gettext(top.copy ? 'Copy' : 'Open')}`;
         this.#ghost.translation_x = textWidth + 10;
         this.#ghost.show();
 
@@ -2373,7 +2407,8 @@ export class Spotlight {
         this.#cancellable = cancellable;
 
         const terms = text.trim().split(/\s+/).filter(Boolean);
-        const providers = this.#providers();
+        const localAnswer = this.#localGroups.some(group => group.provider.id === 'local-answer');
+        const providers = this.#providers().filter(provider => !localAnswer || !isCalculatorProvider(provider));
         const groups = [...this.#localGroups];
         const errors = [];
 

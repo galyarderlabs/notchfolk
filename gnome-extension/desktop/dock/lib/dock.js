@@ -16,7 +16,7 @@ import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import {AppMenu} from 'resource:///org/gnome/shell/ui/appMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {activateApp, cycleWindows} from './appActions.js';
+import {activateApp, appWindows, cycleWindows} from './appActions.js';
 import {AppModel} from './appModel.js';
 import {BlurLayer} from './blur.js';
 import {bounceUntil} from './bounce.js';
@@ -104,6 +104,7 @@ export class Dock {
      */
     constructor(settings, extensionDir, onGeometryChanged = () => {}) {
         this._onGeometryChanged = onGeometryChanged;
+        this._sharing = false;
         this._settings = settings;
         this._extensionDir = extensionDir;
 
@@ -714,6 +715,17 @@ export class Dock {
         // shift/shiftNow: moved aside along the dock while an app is dragged
         const item = {app, name, button, slot, icon, dot, scale: this._restScale, shift: 0, shiftNow: 0};
         button.connect('clicked', (_button, mouseButton) => activate(mouseButton));
+        if (secondary) {
+            button.connect('key-press-event', (_button, event) => {
+                const symbol = event.get_key_symbol();
+                const modifiers = event.get_state();
+                if (symbol !== Clutter.KEY_Menu &&
+                    !(symbol === Clutter.KEY_F10 && modifiers & Clutter.ModifierType.SHIFT_MASK))
+                    return Clutter.EVENT_PROPAGATE;
+                activate(Clutter.BUTTON_SECONDARY);
+                return Clutter.EVENT_STOP;
+            });
+        }
         if (scroll)
             button.connect('scroll-event', (_button, event) => scroll(event));
         button.connect('notify::hover', () => {
@@ -1115,9 +1127,88 @@ export class Dock {
             const open = new PopupMenu.PopupMenuItem(_('Open'));
             open.connect('activate', () => this._activateApp(item.app, Clutter.BUTTON_PRIMARY));
             menu.addMenuItem(open, 0);
+            this._addWindowPreviews(menu, item.app);
             this._registerMenu(item, menu);
         }
         item.menu.toggle();
+    }
+
+    set sharing(sharing) {
+        if (this._sharing === sharing)
+            return;
+        this._sharing = sharing;
+        // Closing also destroys live clones, including if capture starts with a menu open.
+        this._openMenu?.close(false);
+    }
+
+    _addWindowPreviews(menu, app) {
+        const previews = new PopupMenu.PopupSubMenuMenuItem(_('Window previews'));
+        menu.addMenuItem(previews, 1);
+        const rows = new Map();
+        const clear = () => {
+            previews.menu.removeAll();
+            rows.clear();
+        };
+        const sync = () => {
+            const windows = this._sharing ? [] : appWindows(app);
+            for (const [window, row] of rows) {
+                if (!windows.includes(window)) {
+                    if (global.stage.get_key_focus() === row)
+                        previews.grab_key_focus();
+                    row.destroy();
+                    rows.delete(window);
+                }
+            }
+            previews.visible = windows.length > 0;
+            for (const window of windows) {
+                if (rows.has(window))
+                    continue;
+                const row = new PopupMenu.PopupMenuItem(window.get_title() || app.get_name());
+                row.label.add_style_class_name('glidedock-menu-label');
+                if (rows.size < 6) {
+                    const source = window.get_compositor_private();
+                    let child;
+                    if (source?.mapped && source.width > 0 && source.height > 0) {
+                        const scale = Math.min(124 / source.width, 76 / source.height, 1);
+                        child = new Clutter.Clone({
+                            source,
+                            width: Math.round(source.width * scale),
+                            height: Math.round(source.height * scale),
+                        });
+                    }
+                    child ??= app.create_icon_texture(34);
+                    child.set({x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, reactive: false});
+                    row.insert_child_at_index(new St.Bin({width: 124, height: 76, child}), 0);
+                }
+                row.connect('activate', () => {
+                    if (appWindows(app).includes(window))
+                        Main.activateWindow(window);
+                });
+                const titleChanged = window.connect('notify::title', () =>
+                    row.label.text = window.get_title() || app.get_name());
+                row.connect('destroy', () => window.disconnect(titleChanged));
+                previews.menu.addMenuItem(row);
+                rows.set(window, row);
+            }
+        };
+        let windowsChanged = 0;
+        menu.connect('open-state-changed', (_menu, open) => {
+            if (open) {
+                windowsChanged = app.connect('windows-changed', sync);
+                sync();
+            } else {
+                if (windowsChanged)
+                    app.disconnect(windowsChanged);
+                windowsChanged = 0;
+                previews.menu.close();
+                clear();
+            }
+        });
+        menu.connect('destroy', () => {
+            if (windowsChanged)
+                app.disconnect(windowsChanged);
+        });
+        previews.hide();
     }
 
     // The side of a menu its arrow is on: the one facing the dock.

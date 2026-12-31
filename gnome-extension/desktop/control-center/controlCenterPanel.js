@@ -415,7 +415,7 @@ const ADOPTED_TOGGLES_KEY = 'adopted-toggles';
 const CUSTOM_LAYOUT_KEY = 'custom-layout';
 const HIDDEN_BUILTINS_KEY = 'hidden-builtins';
 const BUILTIN_SIZES_KEY = 'builtin-control-sizes';
-const CUSTOM_LAYOUT_SIZE_VERSION = 4;
+const CUSTOM_LAYOUT_SIZE_VERSION = 5;
 const BUILTIN_SIZES = new Set(['small', 'medium', 'large']);
 
 // Built-in and adopted controls share a four-column grid. Adopted toggles use
@@ -424,6 +424,7 @@ const CUSTOM_COLUMNS = 4;
 const CUSTOM_SPACING = 9;
 const DEFAULT_SPAN_W = 2;
 const DEFAULT_SPAN_H = 1;
+const MAX_CUSTOM_SPAN_H = 2;
 const BUILTIN_GRID_BASE_ROWS = 5;
 
 /* ------------------------------------------------------------------------ */
@@ -1455,16 +1456,17 @@ const CCEditOverlay = GObject.registerClass({
             });
             this.add_child(this._grip);
 
-            this._grip.connect('button-press-event', () => {
-                this.emit('resize-request');
+            this._grip.connect('button-press-event', (_actor, event) => {
+                if (event.get_button() === Clutter.BUTTON_PRIMARY)
+                    this.emit('resize-request');
                 return Clutter.EVENT_STOP;
             });
         }
 
         // Swallow the press so arranging never reaches the control underneath;
         // on a rearrangeable frame it starts a move instead.
-        this.connect('button-press-event', () => {
-            if (rearrangeable)
+        this.connect('button-press-event', (_actor, event) => {
+            if (rearrangeable && event.get_button() === Clutter.BUTTON_PRIMARY)
                 this.emit('move-request');
             return Clutter.EVENT_STOP;
         });
@@ -1757,8 +1759,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._builtInSizes = new Map();
         this._hiddenBuiltIns = new Set();
         this._drag = null;
-        this._stageMotionId = 0;
-        this._stageReleaseId = 0;
+        this._dragEventId = 0;
 
         this._initSettings();
 
@@ -2792,7 +2793,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
         if (this._overlays.has(identifier) || !this._adopted.has(identifier))
             return;
 
-        const overlay = new CCEditOverlay({resizable: false});
+        const overlay = new CCEditOverlay();
         overlay.connect('move-request', () => this._beginDrag(identifier, 'move'));
         overlay.connect('resize-request', () => this._beginDrag(identifier, 'resize'));
         overlay.connect('remove-request', () => this._removeCustomControl(identifier));
@@ -3451,12 +3452,18 @@ export class ControlCenterPanel extends PanelMenu.Button {
         };
 
         this._customGrid.add_style_class_name('cc-dragging');
-        this._stageMotionId = global.stage.connect('motion-event', (_actor, motionEvent) => {
-            this._onDragMotion(motionEvent);
-            return Clutter.EVENT_PROPAGATE;
-        });
-        this._stageReleaseId = global.stage.connect('button-release-event', () => {
-            this._endDrag();
+        // The popup owns the pointer grab. Capture before its child controls
+        // can consume motion or button release.
+        this._dragEventId = this.menu.actor.connect('captured-event', (_actor, dragEvent) => {
+            if (dragEvent.type() === Clutter.EventType.MOTION) {
+                this._onDragMotion(dragEvent);
+                return Clutter.EVENT_STOP;
+            }
+            if (dragEvent.type() === Clutter.EventType.BUTTON_RELEASE &&
+                dragEvent.get_button() === Clutter.BUTTON_PRIMARY) {
+                this._endDrag();
+                return Clutter.EVENT_STOP;
+            }
             return Clutter.EVENT_PROPAGATE;
         });
     }
@@ -3479,7 +3486,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
         } else {
             drag.rect.w = Math.clamp(cell.col - drag.rect.x + 1, 1,
                 CUSTOM_COLUMNS - drag.rect.x);
-            drag.rect.h = Math.max(1, cell.row - drag.rect.y + 1);
+            drag.rect.h = Math.clamp(cell.row - drag.rect.y + 1, 1, MAX_CUSTOM_SPAN_H);
         }
 
         const record = this._adopted.get(drag.identifier);
@@ -3492,13 +3499,9 @@ export class ControlCenterPanel extends PanelMenu.Button {
     }
 
     _endDrag() {
-        if (this._stageMotionId) {
-            global.stage.disconnect(this._stageMotionId);
-            this._stageMotionId = 0;
-        }
-        if (this._stageReleaseId) {
-            global.stage.disconnect(this._stageReleaseId);
-            this._stageReleaseId = 0;
+        if (this._dragEventId) {
+            this.menu.actor.disconnect(this._dragEventId);
+            this._dragEventId = 0;
         }
 
         const drag = this._drag;
@@ -3594,19 +3597,21 @@ export class ControlCenterPanel extends PanelMenu.Button {
                 if (typeof entry?.t !== 'string')
                     continue;
 
-                const hasBaselineLayout = entry.v === 3 || entry.v === CUSTOM_LAYOUT_SIZE_VERSION;
-                if (entry.v !== CUSTOM_LAYOUT_SIZE_VERSION)
+                const savedSize = entry.v === CUSTOM_LAYOUT_SIZE_VERSION;
+                const hasBaselineLayout = savedSize || entry.v === 3 || entry.v === 4;
+                if (!savedSize)
                     this._layoutNeedsSizeMigration = true;
 
                 const isDefaultLayout = migrateDefault && !hasBaselineLayout &&
                     entry.x === 0 && entry.y === 0;
+                const width = savedSize ? Math.clamp(entry.w | 0, 1, CUSTOM_COLUMNS) : DEFAULT_SPAN_W;
+                const height = savedSize ? Math.clamp(entry.h | 0, 1, MAX_CUSTOM_SPAN_H) : DEFAULT_SPAN_H;
                 layout.set(entry.t, {
-                    x: isDefaultLayout ? 2 : Math.clamp(entry.x | 0, 0,
-                        CUSTOM_COLUMNS - DEFAULT_SPAN_W),
+                    x: isDefaultLayout ? 2 : Math.clamp(entry.x | 0, 0, CUSTOM_COLUMNS - width),
                     y: isDefaultLayout ? 4 : Math.max(0, entry.y | 0) +
                         (hasBaselineLayout ? 0 : BUILTIN_GRID_BASE_ROWS),
-                    w: DEFAULT_SPAN_W,
-                    h: DEFAULT_SPAN_H,
+                    w: width,
+                    h: height,
                 });
             } catch {
                 // Ignore malformed entries rather than dropping the whole list.

@@ -9,6 +9,8 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 
+import {isEvening} from '../../gnome-extension/desktop/control-center/wallpaperSchedule.js';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const source = readFileSync(resolve(root, 'gnome-extension/desktop/control-center/appearance.js'), 'utf8');
 
@@ -29,7 +31,10 @@ function fakeSettings(values) {
         },
         set_string(key, value) {
             this.values[key] = value;
+            return true;
         },
+        get_int(key) { return this.values[key]; },
+        set_boolean(key, value) { this.values[key] = value; },
         get_boolean(key) {
             return this.values[key] ?? false;
         },
@@ -73,6 +78,9 @@ test('configured fonts apply and disabling appearance restores the baseline', ()
         _shellTheme: null,
         _appliedValues: new Map(),
         _appliedShell: null,
+        _applyWallpapers() {},
+        _setWallpaperTimer() {},
+        _expectedWallpapers: new Map(),
         _restoreApplied: restore,
         _restoreShell: restoreShell,
         _shellStylesheetPath: '',
@@ -190,6 +198,8 @@ test('a missing appearance-enabled key defaults to disabled', () => {
         _shellTheme: null,
         _appliedValues: new Map(),
         _appliedShell: null,
+        _setWallpaperTimer() {},
+        _expectedWallpapers: new Map(),
         _restoreApplied() { this.restoreCalled = true; },
         _shellStylesheetPath: '',
         _userThemeActive: false,
@@ -231,6 +241,7 @@ test('empty profile values never overwrite a newer user choice', () => {
                 ['gtk-theme', {applied: 'MacTahoe-Dark', baseline: 'Adwaita'}],
             ])]]),
             _appliedShell: null,
+            _applyWallpapers() {},
             _restoreApplied: restore,
             _restoreShell: restoreShell,
             _shellStylesheetPath: '',
@@ -286,4 +297,54 @@ test('unsafe shell theme names are rejected before path construction', () => {
 
 test('restoreApplied has no dead shellOnly parameter', () => {
     assert.doesNotMatch(source, /_restoreApplied\(shellOnly/);
+});
+
+test('the evening schedule crosses midnight and yields to a manual wallpaper change', () => {
+    let hour = 22;
+    const methods = ['_applyWallpapers() {', '_keepManualWallpapers() {']
+        .map(signature => method(signature));
+    const settings = fakeSettings({
+        'wallpaper-schedule-enabled': true,
+        'wallpaper-morning-hour': 7,
+        'wallpaper-evening-hour': 19,
+        'evening-wallpaper': 'file:///evening.jpg',
+        'light-wallpaper': 'file:///light.jpg',
+        'dark-wallpaper': 'file:///dark.jpg',
+    });
+    const background = fakeSettings({'picture-uri': 'file:///light.jpg', 'picture-uri-dark': 'file:///dark.jpg'});
+    const view = {
+        ...runInNewContext(`({${methods.join(',')}})`, {
+            GLib: {DateTime: {new_now_local: () => ({get_hour: () => hour})}},
+            WALLPAPER_SLOTS: {light: 'picture-uri', dark: 'picture-uri-dark'},
+            isEvening,
+        }),
+        _settings: settings,
+        _background: background,
+        _expectedWallpapers: new Map(),
+        _appliedValues: new Map(),
+        _baseline: {lightWallpaper: 'file:///light.jpg', darkWallpaper: 'file:///dark.jpg'},
+        _setWallpaperTimer() {},
+    };
+    view._applyWallpapers();
+    assert.equal(background.get_string('picture-uri'), 'file:///evening.jpg');
+    hour = 4;
+    view._applyWallpapers();
+    assert.equal(background.get_string('picture-uri-dark'), 'file:///evening.jpg');
+    hour = 12;
+    view._applyWallpapers();
+    assert.equal(background.get_string('picture-uri'), 'file:///light.jpg');
+    assert.equal(background.get_string('picture-uri-dark'), 'file:///dark.jpg');
+
+    hour = 20;
+    view._applyWallpapers();
+    background.set_string('picture-uri', 'file:///manual.jpg');
+    assert.equal(view._keepManualWallpapers(), true);
+    assert.equal(settings.get_boolean('wallpaper-schedule-enabled'), false);
+    assert.equal(background.get_string('picture-uri-dark'), 'file:///dark.jpg');
+    view._applyWallpapers();
+    assert.equal(background.get_string('picture-uri'), 'file:///manual.jpg');
+
+    background.set_string('picture-uri-dark', 'file:///manual-dark.jpg');
+    view._applyWallpapers();
+    assert.equal(settings.get_string('dark-wallpaper'), 'file:///manual-dark.jpg');
 });

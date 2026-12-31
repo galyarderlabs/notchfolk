@@ -6,9 +6,12 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {isEvening} from './wallpaperSchedule.js';
+
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 const BACKGROUND_SCHEMA = 'org.gnome.desktop.background';
 const USER_THEME_SCHEMA = 'org.gnome.shell.extensions.user-theme';
+const WALLPAPER_SLOTS = {light: 'picture-uri', dark: 'picture-uri-dark'};
 const USER_THEME_UUID = 'user-theme@gnome-shell-extensions.gcampax.github.com';
 
 function optionalSettings(schemaId) {
@@ -46,6 +49,10 @@ export class AppearanceController {
         };
         this._onModeChanged = onModeChanged;
         this._signalIds = [];
+        this._wallpaperSignals = [];
+        this._wallpaperTimer = 0;
+        this._expectedWallpapers = new Map();
+        this._pausingSchedule = false;
         this._modeSignal = 0;
         this._destroyed = false;
         this._restoring = false;
@@ -89,7 +96,8 @@ export class AppearanceController {
             'light-cursor-theme', 'dark-cursor-theme',
             'light-font', 'dark-font',
             'light-monospace-font', 'dark-monospace-font',
-            'light-wallpaper', 'dark-wallpaper',
+            'light-wallpaper', 'dark-wallpaper', 'evening-wallpaper', 'wallpaper-schedule-enabled',
+            'wallpaper-morning-hour', 'wallpaper-evening-hour',
         ]) {
             // Imported profiles made by older versions do not have the new keys.
             if (!this._settings.settings_schema.has_key(key))
@@ -103,8 +111,11 @@ export class AppearanceController {
                 () => this._syncMode());
         }
 
+        for (const key of Object.values(WALLPAPER_SLOTS)) {
+            if (this._background?.settings_schema.has_key(key))
+                this._wallpaperSignals.push(this._background.connect(`changed::${key}`, () => this._keepManualWallpapers()));
+        }
         this._syncMode();
-        this._applyCurrent();
     }
 
     get isDark() {
@@ -130,7 +141,7 @@ export class AppearanceController {
     }
 
     _applyCurrent() {
-        if (this._destroyed)
+        if (this._destroyed || this._pausingSchedule)
             return;
 
         const mode = this.isDark ? 'dark' : 'light';
@@ -139,6 +150,8 @@ export class AppearanceController {
         const enabled = !this._restoring && hasKey('appearance-enabled') &&
             this._settings.get_boolean('appearance-enabled');
         if (!enabled) {
+            this._setWallpaperTimer(false);
+            this._expectedWallpapers.clear();
             this._restoreApplied();
             return;
         }
@@ -194,21 +207,84 @@ export class AppearanceController {
             };
         }
 
-        for (const wallpaperMode of ['light', 'dark']) {
-            const key = wallpaperMode === 'dark' ? 'picture-uri-dark' : 'picture-uri';
+        this._applyWallpapers();
+    }
+
+    _setWallpaperTimer(enabled) {
+        if (enabled && !this._wallpaperTimer) {
+            this._wallpaperTimer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 20, () => {
+                this._applyWallpapers();
+                return this._wallpaperTimer ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+            });
+        } else if (!enabled && this._wallpaperTimer) {
+            GLib.Source.remove(this._wallpaperTimer);
+            this._wallpaperTimer = 0;
+        }
+    }
+
+    _applyWallpapers() {
+        const schema = this._settings.settings_schema;
+        const scheduled = schema.has_key('wallpaper-schedule-enabled') &&
+            this._settings.get_boolean('wallpaper-schedule-enabled');
+        const evening = scheduled ? this._settings.get_string('evening-wallpaper') : '';
+        this._setWallpaperTimer(Boolean(evening));
+        if (this._keepManualWallpapers())
+            return;
+
+        const useEvening = evening && isEvening(GLib.DateTime.new_now_local().get_hour(),
+            this._settings.get_int('wallpaper-morning-hour'), this._settings.get_int('wallpaper-evening-hour'));
+        for (const [mode, key] of Object.entries(WALLPAPER_SLOTS)) {
             if (!this._background?.settings_schema.has_key(key))
                 continue;
-            const configured = readString(`${wallpaperMode}-wallpaper`);
-            if (!configured) {
-                restore(this._background, key);
-                continue;
+
+            const configured = schema.has_key(`${mode}-wallpaper`) ? this._settings.get_string(`${mode}-wallpaper`) : '';
+            const records = this._appliedValues.get(this._background) ?? new Map();
+            const current = this._background.get_string(key);
+            const record = records.get(key);
+            const desired = useEvening ? evening : configured;
+            const baseline = record?.baseline ?? this._baseline[`${mode}Wallpaper`];
+            const next = desired || (record?.applied === current ? baseline : current);
+
+            this._expectedWallpapers.set(mode, next);
+            if (desired && next !== current) {
+                records.set(key, {applied: next, baseline});
+                this._appliedValues.set(this._background, records);
+            } else if (!desired) {
+                records.delete(key);
             }
-            if (this._background.get_string(key) === configured)
-                continue;
-            this._background.set_string(key, configured);
-            remember(this._background, key, configured,
-                this._baseline[`${wallpaperMode}Wallpaper`]);
+            if (next !== current && !this._background.set_string(key, next))
+                this._expectedWallpapers.set(mode, current);
         }
+    }
+
+    /** Changing wallpaper in GNOME Settings stops the schedule and keeps that choice. */
+    _keepManualWallpapers() {
+        if (this._destroyed || this._pausingSchedule || !this._expectedWallpapers.size)
+            return false;
+
+        const edits = [...this._expectedWallpapers].flatMap(([mode, expected]) => {
+            const current = this._background.get_string(WALLPAPER_SLOTS[mode]);
+            return current === expected ? [] : [[mode, current]];
+        });
+        if (!edits.length)
+            return false;
+
+        this._pausingSchedule = true;
+        this._expectedWallpapers.clear();
+        try {
+            for (const [mode, current] of edits) {
+                this._baseline[`${mode}Wallpaper`] = current;
+                this._appliedValues.get(this._background)?.delete(WALLPAPER_SLOTS[mode]);
+                if (this._settings.settings_schema.has_key(`${mode}-wallpaper`))
+                    this._settings.set_string(`${mode}-wallpaper`, current);
+            }
+            if (this._settings.settings_schema.has_key('wallpaper-schedule-enabled'))
+                this._settings.set_boolean('wallpaper-schedule-enabled', false);
+        } finally {
+            this._pausingSchedule = false;
+        }
+        this._applyWallpapers();
+        return true;
     }
 
     _restoreShell() {
@@ -288,6 +364,8 @@ export class AppearanceController {
             }
         }
         this._destroyed = true;
+        this._setWallpaperTimer(false);
+        this._wallpaperSignals.forEach(id => this._background.disconnect(id));
         for (const id of this._signalIds)
             this._settings.disconnect(id);
         this._signalIds = [];

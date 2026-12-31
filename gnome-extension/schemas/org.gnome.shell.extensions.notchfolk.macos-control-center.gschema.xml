@@ -152,6 +152,24 @@
       <summary>Cursor theme for dark mode</summary>
       <description>Optional pointer theme to use in dark mode.</description>
     </key>
+    <key name="wallpaper-schedule-enabled" type="b">
+      <default>false</default>
+      <summary>Use a different wallpaper in the evening</summary>
+    </key>
+    <key name="wallpaper-morning-hour" type="i">
+      <range min="0" max="23"/>
+      <default>7</default>
+      <summary>Local hour when the daytime wallpaper returns</summary>
+    </key>
+    <key name="wallpaper-evening-hour" type="i">
+      <range min="0" max="23"/>
+      <default>19</default>
+      <summary>Local hour when the evening wallpaper starts</summary>
+    </key>
+    <key name="evening-wallpaper" type="s">
+      <default>''</default>
+      <summary>Evening wallpaper URI</summary>
+    </key>
     <key name="light-wallpaper" type="s">
       <default>''</default>
       <summary>Wallpaper for light mode</summary>

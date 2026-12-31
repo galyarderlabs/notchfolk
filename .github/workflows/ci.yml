@@ -139,6 +139,7 @@ jobs:
           glib-compile-schemas /tmp/notchfolk-desktop-profiles-schemas
           GSETTINGS_SCHEMA_DIR=/tmp/notchfolk-desktop-profiles-schemas gjs -m tests/extension/desktopProfiles.gjs.js
           GSETTINGS_SCHEMA_DIR=/tmp/notchfolk-desktop-profiles-schemas GSETTINGS_BACKEND=memory gjs -m tests/extension/desktopPresets.gjs.js
+          GSETTINGS_SCHEMA_DIR=/tmp/notchfolk-desktop-profiles-schemas GSETTINGS_BACKEND=memory gjs -m tests/extension/activityProfiles.gjs.js
           GSETTINGS_BACKEND=memory gjs -m tests/extension/format.gjs.js
           gjs -m tests/extension/downloads.gjs.js
           gjs -m tests/extension/shellProxy.gjs.js
@@ -180,10 +181,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {image: 'ubuntu:24.04', package: tarball}
-          - {image: 'ubuntu:24.04', package: deb}
-          - {image: 'fedora:42', package: tarball}
-          - {image: 'fedora:42', package: rpm}
+          - {image: 'ubuntu:24.04', shell: 46, package: tarball}
+          - {image: 'ubuntu:24.04', shell: 46, package: deb}
+          - {image: 'fedora:41', shell: 47, package: tarball}
+          - {image: 'fedora:42', shell: 48, package: tarball}
+          - {image: 'fedora:42', shell: 48, package: rpm}
+          - {image: 'fedora:43', shell: 49, package: tarball}
+          - {image: 'ubuntu:26.04', shell: 50, package: tarball}
+          - {image: 'fedora:45', shell: 51, package: tarball}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -194,10 +199,11 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
           KIND: ${{ matrix.package }}
+          NOTCHFOLK_SMOKE_GNOME: ${{ matrix.shell }}
         run: |
           case "$KIND" in
             tarball) package="$(ls dist/notchfolk-*-linux.tar.gz)" ;;
             deb) package="$(ls dist/notchfolk_*.deb)" ;;
             rpm) package="$(ls dist/notchfolk-*.rpm)" ;;
           esac
-          docker run --rm -v "$PWD:/src:ro" "$IMAGE" /src/scripts/ci/smoke-test.sh "/src/$package"
+          docker run --rm -e NOTCHFOLK_SMOKE_GNOME -v "$PWD:/src:ro" "$IMAGE" /src/scripts/ci/smoke-test.sh "/src/$package"

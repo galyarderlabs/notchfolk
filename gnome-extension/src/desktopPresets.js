@@ -6,7 +6,7 @@ import GLib from 'gi://GLib';
 const FORMAT = 'notchfolk-desktop';
 const VERSION = 1;
 const WIDGETS = 'desktop-widgets-layout';
-const WALLPAPERS = ['light-wallpaper', 'dark-wallpaper'];
+const WALLPAPERS = ['light-wallpaper', 'dark-wallpaper', 'evening-wallpaper'];
 const THEME_TYPES = {shell: 'shell', gtk: 'gtk', icon: 'icons', cursor: 'cursor'};
 
 export const PRESET_KEYS = {
@@ -18,7 +18,7 @@ export const PRESET_KEYS = {
         'top-bar-black-with-windows', 'top-bar-dark-text', 'compact-top-bar', 'top-bar-clock',
         'top-bar-clock-shows', 'island-clock', 'island-clock-with-bar',
         'dock', 'dock-look', 'dock-tint', 'dock-trash', 'dock-color', 'dock-opacity', 'dock-magnify', 'dock-auto-hide',
-        'desktop-control-center', 'desktop-widgets', 'desktop-widgets-material', 'desktop-widgets-monochrome', WIDGETS,
+        'desktop-control-center', 'edge-window-layouts', 'desktop-widgets', 'desktop-widgets-material', 'desktop-widgets-monochrome', WIDGETS,
     ],
     dock: [
         'position', 'alignment', 'show-apps-button', 'show-apps-at-start', 'icon-size', 'enable-magnification',
@@ -31,6 +31,7 @@ export const PRESET_KEYS = {
         'panel-icon-size', 'panel-icon-spacing', 'show-panel-control-center', 'show-panel-spotlight', 'show-panel-wifi',
         'show-panel-bluetooth', 'show-panel-battery', 'appearance-enabled', 'hidden-builtins', 'builtin-control-sizes',
         ...['light', 'dark'].flatMap(mode => Object.keys(THEME_TYPES).map(type => `${mode}-${type}-theme`)),
+        'wallpaper-schedule-enabled', 'wallpaper-morning-hour', 'wallpaper-evening-hour',
         ...WALLPAPERS,
     ],
     glass: [

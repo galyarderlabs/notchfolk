@@ -26,7 +26,20 @@ install_shell() {
             libglib2.0-bin gnome-shell-common gir1.2-gtk-4.0 libgtk-4-1 libvte-2.91-gtk4-0 tmux \
             adwaita-icon-theme fonts-cantarell librsvg2-common fontconfig curl ca-certificates procps util-linux >/dev/null
     elif command -v dnf >/dev/null; then
-        dnf -y -q install --setopt=install_weak_deps=False gnome-shell xorg-x11-server-Xwayland dbus-daemon \
+        local version archive arch repos=()
+        version="$(rpm -E '%fedora')"
+        case "$version" in
+            41|43)
+                # The fixed GNOME 47 and 49 images use archived Fedora mirrors.
+                archive=https://archives.fedoraproject.org/pub/archive/fedora/linux
+                arch="$(rpm -E '%{_arch}')"
+                repos=(
+                    "--setopt=fedora.metalink=" "--setopt=fedora.baseurl=$archive/releases/$version/Everything/$arch/os/"
+                    "--setopt=updates.metalink=" "--setopt=updates.baseurl=$archive/updates/$version/Everything/$arch/"
+                )
+                ;;
+        esac
+        dnf "${repos[@]}" -y -q install --setopt=install_weak_deps=False gnome-shell xorg-x11-server-Xwayland dbus-daemon \
             dbus-tools glib2 librsvg2 adwaita-icon-theme mesa-dri-drivers fontconfig curl tar findutils \
             gtk4 vte291-gtk4 tmux procps-ng util-linux shadow-utils
     elif command -v pacman >/dev/null; then
@@ -48,7 +61,14 @@ main() {
         say "Installing GNOME Shell"
         install_shell
     fi
-    gnome-shell --version
+    local shell_version
+    shell_version="$(gnome-shell --version)"
+    printf '%s\n' "$shell_version"
+    if [ -n "${NOTCHFOLK_SMOKE_GNOME:-}" ]; then
+        local major="${shell_version#GNOME Shell }"
+        [ "${major%%.*}" = "$NOTCHFOLK_SMOKE_GNOME" ] ||
+            fail "Expected GNOME $NOTCHFOLK_SMOKE_GNOME and found $shell_version."
+    fi
 
     case "$package" in
         *.deb)
@@ -88,12 +108,17 @@ main() {
 session() {
     local package="$1" repo="$2"
     cd "$HOME"
+    local schema=org.gnome.shell.extensions.notchfolk
+    local schema_args=()
     if [[ "$package" == *.tar.gz ]]; then
         say "Installing $(basename "$package") with get.sh"
         NOTCHFOLK_PACKAGE="$package" NOTCHFOLK_FORCE=1 bash "$repo/get.sh"
+        schema_args=(--schemadir "$HOME/.local/share/gnome-shell/extensions/$UUID/schemas")
     else
-        gsettings set org.gnome.shell enabled-extensions "['$UUID']"
+        notchfolk-appearance
     fi
+    [ "$(gsettings "${schema_args[@]}" get "$schema" desktop-setup-pending)" = true ] ||
+        fail "Fresh install did not queue desktop setup."
 
     # Check the packaged helper without a display; missing linked VTE libraries fail here.
     say "Checking the notch terminal runtime"
@@ -129,6 +154,8 @@ session() {
     done
     say "notchfolkd is on the session bus after ${waited} s"
     sleep "$SETTLE"
+    [ "$(gsettings "${schema_args[@]}" get "$schema" desktop-setup-pending)" = false ] ||
+        fail "GNOME Shell did not consume the desktop setup offer."
     smoke_terminal
 
     local info state
@@ -160,6 +187,22 @@ session() {
         1 | 7) say "The extension is loaded (state $state)" ;;
         *) printf '%s\n' "$info"; fail "the extension did not load (state ${state:-unknown})." ;;
     esac
+    if [[ "$package" == *.tar.gz ]]; then
+        say "Checking a reinstall and removal in the test account"
+        gsettings "${schema_args[@]}" set "$schema" island-shape notch
+        NOTCHFOLK_PACKAGE="$package" NOTCHFOLK_FORCE=1 bash "$repo/get.sh"
+        [ "$(gsettings "${schema_args[@]}" get "$schema" island-shape)" = "'notch'" ] ||
+            fail "Reinstall did not preserve the island shape."
+        [ "$(gsettings "${schema_args[@]}" get "$schema" desktop-setup-pending)" = false ] ||
+            fail "Reinstall queued desktop setup again."
+        local data="$HOME/.local/share"
+        touch "$data/notchfolk/smoke-user-data"
+        "$HOME/.local/bin/notchfolk-uninstall"
+        if [ -e "$data/gnome-shell/extensions/$UUID" ] || [ -e "$HOME/.local/bin/notchfolkd" ]; then
+            fail "Uninstall left the extension or daemon installed."
+        fi
+        [ -f "$data/notchfolk/smoke-user-data" ] || fail "Uninstall removed local user data."
+    fi
     say "Smoke test passed"
 }
 

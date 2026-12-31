@@ -779,9 +779,25 @@
       <default>true</default>
       <summary>Turn on Do Not Disturb during focus sessions</summary>
     </key>
+    <key name="activity-profile-state" type="s">
+      <default>'{}'</default>
+      <summary>Current activity profile and settings it owns</summary>
+    </key>
+    <key name="activity-dnd-declined" type="s">
+      <default>''</default>
+      <summary>Activity profile in which Do Not Disturb was turned off</summary>
+    </key>
+    <key name="edge-window-layouts" type="b">
+      <default>false</default>
+      <summary>Snap windows to bottom quarters on pointer drag</summary>
+    </key>
+    <key name="desktop-setup-pending" type="b">
+      <default>false</default>
+      <summary>Offer first-run desktop setup</summary>
+    </key>
     <key name="focus-dnd-owned" type="b">
       <default>false</default>
-      <summary>Internal: Do Not Disturb was turned on by a focus session</summary>
+      <summary>Internal: Do Not Disturb was turned on by NotchFolk</summary>
       <description>Kept across restarts and the lock screen so Notchfolk can turn it off again afterwards.</description>
     </key>
     <key name="focus-dnd-declined" type="x">
