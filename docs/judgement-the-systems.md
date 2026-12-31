@@ -14,7 +14,7 @@ dicatat di bawah. Pemeliharaan lintas versi dicatat terpisah.
 | JS-02 · Editor widget | Sudah digabung ke `main`. Galeri bisa digeser dan diubah ukurannya, menyimpan posisi dan ukuran per monitor, serta punya halaman Settings sendiri. | [PR #242](https://github.com/galyarderlabs/notchfolk/pull/242) dan [#243](https://github.com/galyarderlabs/notchfolk/pull/243) |
 | JS-03 · Privasi presentasi | Implementasi masuk lewat PR #245. Perekaman GNOME, Photos, draf Notes, dan sesi berbagi bertumpuk sudah diuji. Kunci dan buka layar belum diuji. | [PR #245](https://github.com/galyarderlabs/notchfolk/pull/245) |
 | JS-04 · About This System | Sudah digabung ke `main`. Dialog menambahkan informasi grafis dan penyimpanan sistem jika tersedia, serta merapikan versi dan teks panjang. | [Commit implementasi `95c8e6d7`](https://github.com/galyarderlabs/notchfolk/commit/95c8e6d785b7c7651b88848f473d84dd3e36b371) dan [commit merge `fb4fad46`](https://github.com/galyarderlabs/notchfolk/commit/fb4fad46883fe78adbddf9ab754c8045a337d4c5) |
-| JS-05 · Performa, kualitas kode, dan ukuran | Pengukuran awal sudah tercatat. Optimasi editor dan pemisahan aturan galeri ada di PR terbuka. Pengukuran di perangkat fisik, peninjauan kode di luar editor, dan evaluasi ukuran paket masih tercatat di JS-05. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246) |
+| JS-05 · Performa, kualitas kode, dan ukuran | Optimasi editor dan pemisahan aturan galeri sudah masuk `main`. Hasil ukur GNOME 51.2 tercatat di bawah. Pengujian rilis, peninjauan kode di luar editor, dan evaluasi ukuran paket masih tercatat di JS-05. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246) |
 
 ## Status setelah PR #235, #241 dan #242
 
@@ -252,15 +252,55 @@ skenario uji, dan eksperimen visual untuk dialog.
 
 ### JS-05 · Nilai performa, kualitas kode, dan ukuran rilis
 
-PR [#246](https://github.com/galyarderlabs/notchfolk/pull/246) memakai ulang
-pratinjau dan kartu editor serta memisahkan aturan galeri agar bisa diuji
-tanpa GNOME. PR mencatat 849 tes extension lulus dan belum mengukur dampak
-performa di GNOME Shell.
+PR [#246](https://github.com/galyarderlabs/notchfolk/pull/246) sudah masuk
+`main`. Perubahan ini memakai ulang pratinjau dan kartu editor serta
+memisahkan aturan galeri agar bisa diuji tanpa GNOME. Sebanyak 849 tes
+extension lulus setelah PR #245 dan #246 digabung.
 
 Cakupan JS-05 juga meliputi performa desktop saat diam dan saat dipakai,
 pembersihan timer dan langganan saat editor ditutup, peninjauan modul
 Settings, Control Center, dan island, serta ukuran unduhan dan instalasi.
 Catatan di bawah memuat acuan pengukuran dan verifikasi yang masih diperlukan.
+
+#### Pengukuran sebelum dan sesudah PR #245 dan #246
+
+Pengujian membandingkan `61ec99d32` (sebelum kedua PR) dengan `0d0be4d0f`
+(sesudah keduanya) di GNOME Shell 51.2, CachyOS, Wayland headless,
+satu monitor virtual 1440 × 900, dan profil baru. Daemon Notchfolk tidak
+berjalan di sesi ini.
+
+| Respons galeri sampai frame berikutnya digambar | Sebelum | Sesudah |
+| --- | ---: | ---: |
+| Pencarian, median / p95 | 64,0 / 83,8 ms | 30,0 / 47,5 ms |
+| Buka ulang, median / p95 | 78,7 / 101,9 ms | 86,1 / 101,6 ms |
+| Buka pertama, satu sampel | 514,8 ms | 556,6 ms |
+
+Setiap revisi diuji dalam satu sesi dengan 30 sampel buka ulang dan
+pencarian. Pengujian memasukkan kueri `a` lewat kolom pencarian dan
+mengukur sampai Shell menggambar frame berikutnya. Median pencarian turun
+53% pada skenario ini. Buka pertama dan median buka ulang lebih lambat pada
+sesi sesudah merge. Pengukuran ini belum cukup untuk memisahkan pengaruh
+masing-masing PR ataupun memastikan regresi waktu buka.
+
+Untuk pengujian saat diam, monitor virtual disetel ke 60 Hz dan lima
+widget bawaan terlihat, dengan Overview dan editor tertutup. Setiap sesi
+Shell baru dibiarkan stabil selama tujuh detik setelah halaman selesai
+dibuat. CPU dan RSS proses GNOME Shell dibaca dari `/proc` sekali per detik
+selama 20 detik. CPU dilaporkan sebagai persentase dari satu inti dan RSS
+sebagai median per sesi dalam MiB, termasuk halaman memori bersama.
+
+| Sesi | CPU GNOME Shell | RSS GNOME Shell |
+| --- | ---: | ---: |
+| Sebelum, ulangan 1 | 9,05% | 412,2 MiB |
+| Sesudah, ulangan 1 | 8,40% | 417,3 MiB |
+| Sesudah, ulangan 2 | 7,65% | 407,0 MiB |
+| Sebelum, ulangan 2 | 8,45% | 408,3 MiB |
+
+Rata-rata CPU dari dua sesi turun dari 8,75% ke 8,02% pada mesin uji ini.
+Rata-rata median RSS naik dari 410,3 ke 412,2 MiB, tetapi selisihnya lebih
+kecil dari variasi antarulangan. Empat sesi pendek ini belum cukup untuk
+menetapkan batas performa rilis atau menyimpulkan perubahan RAM yang konsisten.
+Pengukuran paket dengan daemon aktif masih perlu dilakukan.
 
 #### Performa saat diam dan saat membuka galeri
 
