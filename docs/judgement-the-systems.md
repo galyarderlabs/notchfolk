@@ -550,7 +550,9 @@ aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
 - [x] Control Center bisa masuk dan keluar dari **Edit Controls** di GNOME
   51.2. Pointer menggeser dan mengubah ukuran kontrol adopsi. Posisi dan
   ukuran tetap tersimpan ketika Control Center dinonaktifkan dan dimuat
-  lagi. Layout sebelum versi 5 tetap dimuat dengan ukuran bawaan.
+  lagi. Simulasi pelepasan dan penambahan ulang toggle mempertahankan letak
+  serta mengeluarkan toggle yang sedang tidak tersedia dari grid. Layout
+  sebelum versi 5 dimuat dengan ukuran bawaan.
 - [ ] Ulangi uji aplikasi yang benar-benar mengekspor menunya lewat daemon
   Global Menu. Cabut lalu sambungkan kembali perangkat fisik dan periksa
   susunan setelah login ulang.
@@ -562,10 +564,12 @@ aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
   manual menggantikan jadwal itu, sementara skema warna dan slot gelap
   tetap sesuai pengaturan. Prototipe diuji saat pengelola wallpaper Control
   Center tidak aktif.
+- [x] Uji dengan pengelola wallpaper Control Center aktif menemukan konflik.
+  Saat mode warna berganti, pengelola menerapkan lagi sumber wallpaper
+  terjadwal dan menimpa pilihan manual. Jadwal belum tersedia di Settings.
 - [ ] Drag jendela ke tepi belum menghasilkan tile pada sesi uji virtual.
   Perlu coba dengan input fisik dan bandingkan perilaku GNOME sebelum
-  menambah opsi layout kedua. Jadwal wallpaper perlu uji saat pengelola
-  Control Center aktif. Kedua eksperimen belum tersedia di Settings.
+  menambah opsi layout kedua.
 
 ### JS-13 · Kompatibilitas
 
