@@ -553,9 +553,11 @@ aktivitas perlu menggunakan aturan penerapan serta pembatalan yang sama.
   lagi. Simulasi pelepasan dan penambahan ulang toggle mempertahankan letak
   serta mengeluarkan toggle yang sedang tidak tersedia dari grid. Layout
   sebelum versi 5 dimuat dengan ukuran bawaan.
-- [ ] Ulangi uji aplikasi yang benar-benar mengekspor menunya lewat daemon
-  Global Menu. Cabut lalu sambungkan kembali perangkat fisik dan periksa
-  susunan setelah login ulang.
+- [x] Daemon Global Menu upstream diuji dengan dua aplikasi GTK yang
+  mengekspor menubar lewat D-Bus. Global Menu mengikuti urutan fokus
+  aplikasi pertama, kedua, lalu kembali ke aplikasi pertama.
+- [ ] Cabut lalu sambungkan kembali perangkat fisik dan periksa susunan
+  setelah login ulang.
 
 ### JS-12 · Tiling dan jadwal wallpaper
 

@@ -103,6 +103,7 @@ export class BarItems extends Signals.EventEmitter {
         });
         /** Other extensions' items Notchfolk keeps behind "+n" now. */
         this._tucked = new Set();
+        this._leftTucked = new Set();
         this._page = 0;
         this._settingsChanged = [
             ...KEYS.map(key => settings.connect(`changed::${key}`, () => this._sync())),
@@ -638,10 +639,10 @@ export class BarItems extends Signals.EventEmitter {
         // container, and trusting that would keep it hidden for good once the island shrinks.
         const leftChildren = Main.panel._leftBox.get_children();
         for (const item of leftChildren) {
-            if (this._leftTucked?.has(item) && !LEFT.some(name => this._items[name]?.container === item))
+            if (this._leftTucked.has(item) && !LEFT.some(name => this._items[name]?.container === item))
                 item.visible = true;
         }
-        this._leftTucked = new Set();
+        this._leftTucked.clear();
         const ownHidden = new Set(LEFT.filter(name => !(has[name] ?? true))
             .map(name => this._items[name]?.container));
         const left = leftChildren.filter(item => (item.visible || ownHidden.has(item)) && !ownHidden.has(item));
@@ -739,16 +740,16 @@ export class BarItems extends Signals.EventEmitter {
         this._items = {};
         this._dots = this._moreLabel = null;
         // Shown again as their own extensions have them.
-        for (const item of Main.panel._rightBox.get_children()) {
+        for (const item of Main.panel?._rightBox?.get_children() ?? []) {
             if (this._tucked.has(item))
                 item.visible = item.get_first_child()?.visible ?? true;
         }
-        for (const item of Main.panel._leftBox.get_children()) {
-            if (this._leftTucked?.has(item))
+        for (const item of Main.panel?._leftBox?.get_children() ?? []) {
+            if (this._leftTucked.has(item))
                 item.visible = true;
         }
         this._tucked.clear();
-        this._leftTucked?.clear();
+        this._leftTucked.clear();
         this._page = 0;
         this._restoreActivities();
     }

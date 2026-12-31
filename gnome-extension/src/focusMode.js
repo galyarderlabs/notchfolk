@@ -8,7 +8,7 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {ACTIVITIES, ACTIVITY_KEY, activeProfile} from './activityProfiles.js';
-import {focusSession, focusStep} from './focusRules.js';
+import {NONE, focusSession, focusStep} from './focusRules.js';
 
 /** Keeps Do Not Disturb in step with the focus timer. */
 export class FocusMode {
@@ -74,20 +74,24 @@ export class FocusMode {
 
     get _activity() {
         const name = activeProfile(this._settings);
-        return ACTIVITIES[name].quiet ? name : null;
+        return ACTIVITIES[name]?.quiet ? name : null;
     }
 
     /** Turns DND on as a focus session starts and off when Notchfolk's own claim ends. */
     _sync() {
         // Not known until notchfolkd answers; don't switch anything off before.
-        const focus = this._session();
+        const pomodoro = this._daemon.state.pomodoro;
+        const activeFocus = focusSession(pomodoro);
+        const focus = this._settings.get_boolean('focus-dnd') ? activeFocus : null;
         const activity = this._activity;
         const activityWantsDnd = activity !== null && activity !== this._settings.get_string('activity-dnd-declined');
-        if (this._daemon.state.pomodoro?.phase === undefined && this._owned && !activityWantsDnd)
+        if (pomodoro?.phase === undefined && this._owned && !activityWantsDnd)
             return;
-        // A decline belongs to its own reason. Ending one reason must not undo the other.
-        if (focus === null && this._daemon.state.pomodoro?.phase !== undefined)
-            this._declined = -1;
+        // Keep a declined session when its DND setting is toggled during that session.
+        // Older daemons use zero for focus sessions without a start timestamp.
+        if ((activeFocus !== null && this._declined !== activeFocus) ||
+            (activeFocus === null && pomodoro?.phase !== undefined && this._declined === 0))
+            this._declined = NONE;
         const session = activityWantsDnd ? -2 : focus;
         const step = focusStep({session, dnd: this._notifications.dnd, owned: this._owned, declined: this._declined});
         this._owned = step.owned;

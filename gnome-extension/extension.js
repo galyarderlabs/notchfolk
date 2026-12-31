@@ -77,7 +77,7 @@ export default class NotchfolkExtension extends Extension {
     }
 
     _offerDesktopSetup() {
-        if (this._setupSource || !this._settings.get_boolean('desktop-setup-pending') || Main.sessionMode.isLocked)
+        if (this._setupSource || !this._settings?.get_boolean('desktop-setup-pending') || Main.sessionMode.isLocked)
             return;
         this._setupSource = new MessageTray.Source({title: 'NotchFolk', iconName: 'preferences-desktop-symbolic'});
         Main.messageTray.add(this._setupSource);

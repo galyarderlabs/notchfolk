@@ -44,7 +44,7 @@ export class DesktopIntegrations {
 
     set sharing(sharing) {
         this._sharing = sharing;
-        const dock = this._profiles[0].resource;
+        const dock = this._profiles?.find(entry => entry.name === 'dock')?.resource;
         if (dock)
             dock.sharing = sharing;
     }

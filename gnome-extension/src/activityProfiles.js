@@ -16,7 +16,8 @@ const KEYS = new Set(Object.values(ACTIVITIES).flatMap(({values}) => Object.keys
 function state(settings) {
     try {
         const parsed = JSON.parse(settings.get_string(ACTIVITY_KEY));
-        if (Object.hasOwn(ACTIVITIES, parsed.name) && parsed.values && Array.isArray(parsed.protectedKeys))
+        if (Object.hasOwn(ACTIVITIES, parsed?.name) && parsed.values &&
+            typeof parsed.values === 'object' && !Array.isArray(parsed.values) && Array.isArray(parsed.protectedKeys))
             return parsed;
     } catch {
         // Accounts without a profile start in Personal.
@@ -42,14 +43,16 @@ export function changeActivityProfile(settings, name) {
 
     for (const key of KEYS) {
         const before = settings.get_value(key);
-        const previous = Object.hasOwn(current.values, key) ? current.values[key] : null;
-        if (previous && before.unpack() !== previous.applied)
+        const currentValue = before.unpack();
+        const hadPrevious = Object.hasOwn(current.values, key);
+        const previous = hadPrevious ? current.values[key] : null;
+        if (hadPrevious && (typeof previous?.original !== typeof currentValue || currentValue !== previous?.applied))
             protectedKeys.add(key);
         if (protectedKeys.has(key))
             continue;
         if (!previous && !Object.hasOwn(target, key))
             continue;
-        const original = previous?.original ?? before.unpack();
+        const original = previous?.original ?? currentValue;
         const applied = Object.hasOwn(target, key) ? target[key] : original;
         const value = new GLib.Variant(before.get_type_string(), applied);
         if (!settings.settings_schema.get_key(key).range_check(value))
@@ -64,6 +67,7 @@ export function changeActivityProfile(settings, name) {
         key: ACTIVITY_KEY,
         before: settings.get_value(ACTIVITY_KEY),
         value: new GLib.Variant('s', JSON.stringify({
+            // Personal ends the profile session. A later profile takes a fresh baseline.
             name, values, protectedKeys: name === 'personal' ? [] : [...protectedKeys],
         })),
     });

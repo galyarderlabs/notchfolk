@@ -78,7 +78,9 @@ function convert(value, from, to) {
 }
 
 export function spotlightAnswer(query, localTime) {
-    const text = query.trim();
+    const text = typeof query === 'string' ? query.trim() : '';
+    if (!text)
+        return null;
     if (text.length > 160)
         return null;
     const zone = ZONE_NOW.exec(text);
@@ -100,5 +102,5 @@ export function spotlightAnswer(query, localTime) {
 }
 
 export function isCalculatorProvider(provider) {
-    return /^org\.gnome\.Calculator(?:\.desktop)?$/i.test(provider.appInfo?.get_id?.() ?? provider.id);
+    return /^org\.gnome\.Calculator(?:\.desktop)?$/i.test(provider?.appInfo?.get_id?.() ?? provider?.id);
 }

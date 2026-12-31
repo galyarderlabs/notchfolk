@@ -305,6 +305,9 @@ class MenuBar {
 	}
 
 	refresh() {
+		if (!this._winTracker)
+			return;
+
 		this._request = null;
 		this._requestApp = null;
 		this._requestWindow = null;

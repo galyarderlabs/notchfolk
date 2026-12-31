@@ -2,7 +2,7 @@
 
 import Gio from 'gi://Gio';
 
-import {activeProfile, changeActivityProfile} from '../../gnome-extension/src/activityProfiles.js';
+import {ACTIVITY_KEY, activeProfile, changeActivityProfile} from '../../gnome-extension/src/activityProfiles.js';
 
 const id = 'org.gnome.shell.extensions.notchfolk';
 const settings = new Gio.Settings({schema_id: id});
@@ -30,5 +30,11 @@ changeActivityProfile(settings, 'gaming');
 check(!settings.get_boolean('top-bar-assistant'), 'Gaming should hide the assistant shortcut');
 changeActivityProfile(settings, 'personal');
 check(settings.get_boolean('top-bar-assistant'), 'Personal should restore the assistant shortcut');
+
+settings.set_string(ACTIVITY_KEY, '{"name":"gaming","values":true,"protectedKeys":[]}');
+check(activeProfile(settings) === 'personal', 'Invalid profile containers must be ignored');
+settings.set_string(ACTIVITY_KEY, '{"name":"gaming","values":{"desktop-widgets":{"original":"bad","applied":true}},"protectedKeys":[]}');
+changeActivityProfile(settings, 'personal');
+check(settings.get_boolean('desktop-widgets'), 'Invalid stored values must preserve the current preference');
 
 print('ACTIVITY_PROFILE_TRANSITIONS_PASSED');
