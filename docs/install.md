@@ -56,9 +56,19 @@ The island now sits in the middle of the top bar, in place of the clock.
 Rest the pointer on it to open it.
 
 The first-install appearance uses Misty Coast for the desktop and lock screen.
-Notchfolk includes Lock Bar Clean and enables it by default. Its switch is in
-**Bar & Dock → Top Bar**. If the standalone Lock Bar Clean extension is
-active, it continues to manage the lock screen bar.
+**Notchfolk Lockscreen** styles GNOME's clock and password prompt, and
+**Clean lock screen top bar** hides extra panel items. Both are enabled by
+default and can be changed under **Bar & Dock → Top Bar**. If the standalone
+Lock Bar Clean extension is active, it continues to manage the lock screen bar.
+
+The clock arrangement and prompt styling were adapted from [WACK - Sonoma
+Lockscreen](https://github.com/rinzler69-wastaken/wack-sonoma-lockscreen) by
+rinzler69-wastaken, upstream revision
+[`b9e9e0a`](https://github.com/rinzler69-wastaken/wack-sonoma-lockscreen/commit/b9e9e0a2e0e4623813b6f92148461723bd07bef6).
+The Notchfolk adaptation, dated 2027-01-01, uses GNOME's existing clock and
+authentication controls and the bundled Inter font. See the [upstream
+GPLv3 license](https://github.com/rinzler69-wastaken/wack-sonoma-lockscreen/blob/b9e9e0a2e0e4623813b6f92148461723bd07bef6/LICENSE)
+and the [Notchfolk license](../LICENSE).
 
 ## 4. The voice assistant (optional)
 

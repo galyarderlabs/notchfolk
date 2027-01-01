@@ -16,7 +16,7 @@ import {Controller} from './src/controller.js';
 import {DesktopIntegrations} from './src/desktopIntegrations.js';
 import {DesktopWidgets} from './src/desktopWidgets/manager.js';
 import {migrateDockSwitch} from './src/desktopProfiles.js';
-import {LockBar} from './src/lockBar.js';
+import {Lockscreen} from './src/lockscreen.js';
 import {setMotionTime} from './src/motion.js';
 import {DISPLAY_KEYS, TAB_KEYS, applyZoom, wantedZoom} from './src/textSize.js';
 import {WindowEdgeLayouts} from './src/windowEdgeLayouts.js';
@@ -32,7 +32,7 @@ export default class NotchfolkExtension extends Extension {
     enable() {
         setIconDir(this.dir.get_child('icons'));
         this._settings = this.getSettings();
-        this._lockBar = new LockBar(this._settings);
+        this._lockscreen = new Lockscreen(this._settings);
         migrateDockSwitch(this._settings);
         this._edgeLayouts = new WindowEdgeLayouts(this._settings);
         this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
@@ -120,8 +120,8 @@ export default class NotchfolkExtension extends Extension {
         this._desktopWidgets = null;
         this._controller?.destroy();
         this._controller = null;
-        this._lockBar?.destroy();
-        this._lockBar = null;
+        this._lockscreen?.destroy();
+        this._lockscreen = null;
         // Turned off for good (not by GNOME at the lock screen): on again, a song playing then is new.
         if (!Main.sessionMode.isLocked)
             this.lastTrack = null;
