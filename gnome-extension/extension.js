@@ -32,7 +32,7 @@ export default class NotchfolkExtension extends Extension {
     enable() {
         setIconDir(this.dir.get_child('icons'));
         this._settings = this.getSettings();
-        this._lockscreen = new Lockscreen(this._settings);
+        this._lockscreen = new Lockscreen(this);
         migrateDockSwitch(this._settings);
         this._edgeLayouts = new WindowEdgeLayouts(this._settings);
         this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});

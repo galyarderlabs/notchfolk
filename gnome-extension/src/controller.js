@@ -3624,7 +3624,7 @@ export class Controller {
     _shelveAlert() {
         const alert = this._alert;
         this._cancel('alert');
-        this._alertSwipe.reset();
+        this._alertSwipe?.reset();
         this._alert = null;
         if (alert && !alert.transient && !alert.answered)
             this._queue.unshift(alert);

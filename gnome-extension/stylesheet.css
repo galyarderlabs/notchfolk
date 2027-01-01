@@ -3720,35 +3720,3 @@
 .notchfolk-about-more:hover, .notchfolk-about-more:focus {
     background-color: rgba(202, 226, 255, 0.32);
 }
-/* Notchfolk Lockscreen. Adapted from WACK - Sonoma Lockscreen (GPL-3.0). */
-.notchfolk-lockscreen .unlock-dialog-clock {
-    spacing: 0;
-}
-
-.notchfolk-lockscreen .unlock-dialog-clock-date {
-    color: rgba(255, 255, 255, 0.85);
-    font-family: "Inter";
-    font-size: 30px;
-    font-weight: 600;
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
-}
-
-.notchfolk-lockscreen .unlock-dialog-clock-time {
-    color: rgba(255, 255, 255, 0.9);
-    font-family: "Inter";
-    font-size: 128px;
-    font-weight: 600;
-    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
-}
-
-.notchfolk-lockscreen .login-dialog-prompt-entry {
-    border-radius: 999px;
-    background-color: rgba(236, 236, 236, 0.12);
-    color: rgba(255, 255, 255, 0.9);
-}
-
-.notchfolk-lockscreen .login-dialog-prompt-entry:focus,
-.notchfolk-lockscreen .login-dialog-prompt-entry:hover {
-    background-color: rgba(236, 236, 236, 0.18);
-    color: white;
-}
