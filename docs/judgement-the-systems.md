@@ -15,7 +15,7 @@ terpisah.
 | JS-02 · Editor widget | Sudah digabung ke `main`. Galeri bisa digeser dan diubah ukurannya, menyimpan posisi dan ukuran per monitor, serta punya halaman Settings sendiri. | [PR #242](https://github.com/galyarderlabs/notchfolk/pull/242) dan [#243](https://github.com/galyarderlabs/notchfolk/pull/243) |
 | JS-03 · Privasi presentasi | Implementasi masuk lewat PR #245. Perekaman GNOME, Photos, draf Notes, dan sesi berbagi bertumpuk sudah diuji. Kunci dan buka layar belum diuji. | [PR #245](https://github.com/galyarderlabs/notchfolk/pull/245) |
 | JS-04 · About This System | Sudah digabung ke `main`. Dialog menambahkan informasi grafis dan penyimpanan sistem jika tersedia, serta merapikan versi dan teks panjang. | [Commit implementasi `95c8e6d7`](https://github.com/galyarderlabs/notchfolk/commit/95c8e6d785b7c7651b88848f473d84dd3e36b371) dan [commit merge `fb4fad46`](https://github.com/galyarderlabs/notchfolk/commit/fb4fad46883fe78adbddf9ab754c8045a337d4c5) |
-| JS-05 · Performa, kualitas kode, dan ukuran | Optimasi editor dan pemisahan aturan galeri sudah masuk `main`. Hasil ukur GNOME 51.2 tercatat di bawah. Pengujian rilis, peninjauan kode di luar editor, dan evaluasi ukuran paket masih tercatat di JS-05. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246) |
+| JS-05 · Performa, kualitas kode, dan ukuran | Optimasi galeri, deduplikasi aset, dan perbaikan audit sudah masuk `main`. Pengujian lanjutan desktop, pembersihan editor dalam kondisi khusus, dan pelaporan ukuran paket masih terbuka. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246), [#253](https://github.com/galyarderlabs/notchfolk/pull/253), dan [#255](https://github.com/galyarderlabs/notchfolk/pull/255) |
 
 ## Status setelah PR #235, #241 dan #242
 
@@ -265,6 +265,38 @@ Cakupan JS-05 juga meliputi performa desktop saat diam dan saat dipakai,
 pembersihan timer dan langganan saat editor ditutup, peninjauan modul
 Settings, Control Center, dan island, serta ukuran unduhan dan instalasi.
 Catatan di bawah memuat acuan pengukuran dan verifikasi yang masih diperlukan.
+
+#### Pekerjaan tersisa
+
+- **Performa desktop.** Lengkapi uji login, waktu tampil island, dan frame
+  terlambat pada sesi GNOME dengan GPU. Ulangi pengukuran CPU dan RAM dengan
+  GNOME polos, widget aktif, dan widget nonaktif pada mesin yang sama.
+  Periksa jam analog saat tertutup jendela, di Overview, dan saat layar
+  terkunci. Perbarui hasil di panduan teknis.
+- **Kualitas kode.** Ulangi uji pembersihan editor saat kunci layar,
+  pelepasan monitor, dan penonaktifan ekstensi. Tinjau perhitungan batas
+  dan pemisahan Settings widget seperti dicatat di bagian kualitas kode.
+  Prioritaskan perbaikan yang punya masalah terukur atau risiko regresi
+  yang jelas.
+- **Ukuran paket.** Ukur DEB dan AUR, catat waktu instalasi, dan tambahkan
+  laporan ukuran yang bisa dibandingkan antarversi. Paket Whisper
+  terpisah tetap usulan eksperimen.
+
+#### Tindak lanjut audit PR #255
+
+[PR #255](https://github.com/galyarderlabs/notchfolk/pull/255) sudah digabung
+ke `main` pada commit `1276fcecd`. Settings router membaca status lewat
+D-Bus asinkron dengan batas waktu. Perubahan pengaturan yang datang saat
+permintaan berjalan memicu pembacaan ulang. Kalender memakai ulang sel
+ketika status hari berubah, dialog About membersihkan efek blur ketika
+ditutup, dan island melepas handler kapasitas Shelf. Daemon membaca
+ruang disk dengan `statvfs` dan membatasi pembacaan log tugas.
+
+Sebanyak 859 tes extension lulus pada gabungan PR dan `main`. Uji balasan
+router di GJS dan uji sel kalender serta penutupan dialog About di GNOME
+51.2 headless lulus. Nilai ruang disk cocok dengan `df -B1 /` di mesin uji.
+Smoke test GNOME, CodeQL, dan job Rust pada commit yang ditinjau lulus.
+Satu job Rust duplikat masih memasang dependensi saat merge.
 
 #### Pengukuran sebelum dan sesudah PR #245 dan #246
 
@@ -523,9 +555,8 @@ Ukuran DEB dan AUR belum diukur dalam percobaan ini.
   Bandingkan setiap format dengan rilis sebelumnya pada arsitektur yang sama.
   Tampilkan perubahan dalam byte dan persen, ukuran setelah instalasi,
   serta lima komponen yang paling banyak bertambah.
-- Uji berbagi berkas identik di antara varian ikon. Verifikasi tema
-  terang dan gelap, izin distribusi, checksum, instalasi luring, pembaruan,
-  dan penghapusan. Ukur ulang ruang disk dan waktu instalasi.
+- Deduplikasi ikon dan kursor sudah diuji pada tar.gz dan RPM. Lengkapi
+  pengukuran DEB, AUR, dan waktu instalasi.
 - Bandingkan paket lengkap dengan opsi unduhan komponen suara saat
   penyiapan pertama. Pertahankan pilihan paket lengkap untuk penggunaan
   luring. Putuskan setelah mengukur ukuran paket dan biaya unduhan pertama.
