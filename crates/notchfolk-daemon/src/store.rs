@@ -333,9 +333,9 @@ pub(crate) fn replace_file(path: &Path, bytes: &[u8], durable: bool) -> io::Resu
             Err(err) => return Err(err),
         }
     };
-    let written =
-        file.write_all(bytes)
-            .and_then(|()| if durable { file.sync_all() } else { Ok(()) });
+    let written = file
+        .write_all(bytes)
+        .and_then(|()| if durable { file.sync_all() } else { Ok(()) });
     drop(file);
     if let Err(err) = written.and_then(|()| fs::rename(&temp, path)) {
         if let Err(cleanup_err) = fs::remove_file(&temp)
