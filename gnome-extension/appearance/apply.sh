@@ -123,8 +123,7 @@ apply_appearance_preset() {
                 sed -n 's/^uri: //p')
             if [ -n "$uri" ]; then
                 gsettings set org.gnome.desktop.background "$key" "$uri"
-                if [ "$mode" = dark ] &&
-                    [ "$(gsettings writable org.gnome.desktop.screensaver picture-uri 2>/dev/null)" = true ]; then
+                if [ "$(gsettings writable org.gnome.desktop.screensaver picture-uri 2>/dev/null)" = true ]; then
                     gsettings set org.gnome.desktop.screensaver picture-uri "$uri"
                 fi
                 gsettings "${schema_args[@]}" set "$schema" "$mode-wallpaper" "$uri"
