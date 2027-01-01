@@ -69,13 +69,13 @@ export function ShelfPage() {
   const room = CAPACITY - files.length;
   const refused = drag && drag.count > room;
   const add = (list: File[]) => {
-    const added: FileItem[] = list.map((f, i) => ({id: Date.now() + i, name: f.name, thumb: f.type.startsWith('image/') ? URL.createObjectURL(f) : undefined}));
-    if (!added.length)
+    if (!list.length)
       return;
-    if (added.length > room) {
+    if (list.length > room) {
       say(room ? `Only ${room} more fit` : 'Full · remove a file first');
       return;
     }
+    const added: FileItem[] = list.map((f, i) => ({id: Date.now() + i, name: f.name, thumb: f.type.startsWith('image/') ? URL.createObjectURL(f) : undefined}));
     api.getState().set({files: [...added, ...api.getState().files]});
     say(narrow ? 'Added' : 'Added · click to copy, or drag it into any app');
   };

@@ -2565,7 +2565,11 @@ async fn speak(session: &Session, said: &str) {
             return;
         };
         match cloud::speak(&url, &path, &model, &voice, &key, &said).await {
-            Ok(child) => *SPEAKING.lock().await = Some(child),
+            Ok(child) => {
+                if let Some(mut previous) = SPEAKING.lock().await.replace(child) {
+                    let _ = previous.kill().await;
+                }
+            }
             Err(err) => warn!("could not speak the reply: {err:#}"),
         }
     });

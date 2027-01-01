@@ -2,10 +2,12 @@
 
 export const PHOTO_SOURCE = 'desktop-widget-photo-source';
 export const PHOTO_INTERVAL_MS = 10 * 60 * 1000;
+// One collator for the process: photoNames runs on every folder listing.
+const PHOTO_COLLATOR = new Intl.Collator(undefined, {numeric: true});
 
 export function photoNames(names) {
     return names.filter(name => !name.startsWith('.') && /\.(avif|bmp|gif|hei[cf]|jpe?g|png|tiff?|webp)$/i.test(name))
-        .sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+        .sort(PHOTO_COLLATOR.compare);
 }
 
 export function photoRotation(paths, now) {

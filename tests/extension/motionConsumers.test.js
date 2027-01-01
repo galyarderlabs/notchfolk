@@ -386,7 +386,11 @@ test('clipboard and file cards reflow while removal and helper behavior stay ord
     assert.ok(clips.includes('this._leaving++;'));
     assert.ok(clips.includes('...timed(TOUCH.release), onStopped: () => {'));
     assert.ok(clips.includes('this._leaving--;'));
-    assert.ok(clips.indexOf('reflow(this._strip') < clips.indexOf('if (this._query)\n            this._search(this._query);'));
+    const reflowAt = clips.indexOf('reflow(this._strip');
+    const queryAt = clips.indexOf('if (this._query)\n            this._search(this._query);');
+    assert.ok(reflowAt !== -1, 'the strip reflow is present');
+    assert.ok(queryAt !== -1, 'the query search is present');
+    assert.ok(reflowAt < queryAt);
 
     const files = read('src/pages/files.js');
     assert.ok(files.includes('pressable, reflow'));

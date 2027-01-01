@@ -9,7 +9,7 @@ import {runInNewContext} from 'node:vm';
 
 import {GENTLE, MOTION_MAX_MS, MOTION_MIN_MS, MOTION_MS, TOUCH, boxBetween, glides, paced, pressScale, setMotionTime} from '../../gnome-extension/src/motion.js';
 
-const source = readFileSync('gnome-extension/src/spring.js', 'utf8').replace(/^import .*;$/gm, '').replaceAll('export ', '');
+const source = readFileSync(new URL('../../gnome-extension/src/spring.js', import.meta.url), 'utf8').replace(/^import .*;$/gm, '').replaceAll('export ', '');
 const {Spring} = runInNewContext(`${source}\n({Spring})`, {GENTLE, Clutter: {}, GLib: {}});
 
 function grow(to = 600, frame = 1 / 60) {

@@ -397,9 +397,9 @@ class VitalsPage extends Page {
         if (vitals)
             this._latest = vitals;
         const current = this._latest ?? {};
-        this._updateFan(current, sample);
         if (!this.active)
             return;
+        this._updateFan(current, sample);
         const celsius = current.temperature_c;
         const temperature = metricFresh(current, 'temperature') && Number.isFinite(celsius) && celsius > 0 ? celsius : null;
         const shownTemperature = temperature === null ? null

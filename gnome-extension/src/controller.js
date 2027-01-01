@@ -1525,9 +1525,17 @@ export class Controller {
             barTopInUiGroup(panel) >= monitor.y)
             return false;
         const workspace = global.workspace_manager.get_active_workspace();
-        const top = global.get_window_actors().map(actor => actor.meta_window).reverse().find(window =>
-            !window.minimized && window.get_monitor() === monitor.index && window.located_on_workspace(workspace) &&
-            window.get_window_type() !== Meta.WindowType.DESKTOP && !window.is_skip_taskbar() && !window.customJS_ding);
+        // Newest first, as the actors are stacked bottom to top: walk back without building copies.
+        const actors = global.get_window_actors();
+        let top = null;
+        for (let i = actors.length - 1; i >= 0; i--) {
+            const window = actors[i].meta_window;
+            if (!window.minimized && window.get_monitor() === monitor.index && window.located_on_workspace(workspace) &&
+                window.get_window_type() !== Meta.WindowType.DESKTOP && !window.is_skip_taskbar() && !window.customJS_ding) {
+                top = window;
+                break;
+            }
+        }
         if (!top)
             return false;
         const rect = top.get_frame_rect();
@@ -2313,7 +2321,9 @@ export class Controller {
             size = {width: this._voice.preferredWidth, height: inset + this._voice.fit(), radius: VOICE_RADIUS * scale,
                 shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
             view = this._voice;
-            view.style = `padding-top: ${cssLength(inset / scale)};`;
+            const voiceStyle = `padding-top: ${cssLength(inset / scale)};`;
+            if (view.style !== voiceStyle)
+                view.style = voiceStyle;
             break;
         }
         case 'peek':
@@ -2383,7 +2393,9 @@ export class Controller {
             const body = inBar ? Math.max(0, top - gap - PILL_IN_BAR_GAP * scale) : PILL_HEIGHT * scale;
             compact.pill = true;
             compact.bodyHeight = body;
-            compact.style = `padding-top: ${cssLength(gap / scale)};`;
+            const compactPillStyle = `padding-top: ${cssLength(gap / scale)};`;
+            if (compact.style !== compactPillStyle)
+                compact.style = compactPillStyle;
             return {width: compact.preferredWidth, height: gap + body, radius: body / 2, shoulder: 0,
                 split: compact.splitWidth};
         }
@@ -2398,7 +2410,9 @@ export class Controller {
             radius: (inBar ? IN_BAR_RADIUS : COMPACT_RADIUS) * scale,
             shoulder: (inBar ? IN_BAR_SHOULDER : COMPACT_SHOULDER) * scale,
         };
-        compact.style = inBar ? null : `padding-top: ${cssLength(top / scale)};`;
+        const compactStyle = inBar ? null : `padding-top: ${cssLength(top / scale)};`;
+        if (compact.style !== compactStyle)
+            compact.style = compactStyle;
         return size;
     }
 
@@ -2436,7 +2450,9 @@ export class Controller {
         const inset = gap ?? this._bandOn(onBar);
         const size = {width: hello.preferredWidth, height: inset + hello.preferredHeight, radius: PEEK_RADIUS * scale,
             shoulder: gap === null ? PEEK_SHOULDER * scale : 0};
-        hello.style = `padding-top: ${cssLength(inset / scale)};`;
+        const helloStyle = `padding-top: ${cssLength(inset / scale)};`;
+        if (hello.style !== helloStyle)
+            hello.style = helloStyle;
         return size;
     }
 

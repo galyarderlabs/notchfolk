@@ -8,7 +8,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use crate::store::cache_dir;
+use crate::store::{cache_dir, replace_file};
 
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(10);
 /// Refuse anything bigger than any sane cover image.
@@ -39,9 +39,7 @@ pub fn download(art_url: &str) -> anyhow::Result<String> {
             .limit(MAX_BYTES)
             .read_to_vec()?;
         fs::create_dir_all(path.parent().expect("cache path has a parent"))?;
-        let temp = path.with_extension("tmp");
-        fs::write(&temp, bytes)?;
-        fs::rename(temp, &path)?;
+        replace_file(&path, &bytes, false)?;
     }
     Ok(path.to_string_lossy().into_owned())
 }

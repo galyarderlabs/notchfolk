@@ -27,18 +27,22 @@ pub fn hooks_path() -> PathBuf {
     config_path().with_file_name("hooks.json")
 }
 
-/// Whether the installed Codex has hooks; unknown counts as yes (a current one).
+/// Whether the installed Codex has hooks; unknown counts as yes (a current one). Asked once per process:
+/// the result is reached from a sync D-Bus getter on every config change.
 fn has_hooks() -> bool {
-    let Some(program) = crate::assistant::Provider::Codex.program() else {
-        return true;
-    };
-    let output = std::process::Command::new(program)
-        .arg("--version")
-        .output();
-    let text = output
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-        .unwrap_or_default();
-    version(&text).is_none_or(|(major, minor)| (major, minor) >= HOOKS_SINCE)
+    static HAS_HOOKS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *HAS_HOOKS.get_or_init(|| {
+        let Some(program) = crate::assistant::Provider::Codex.program() else {
+            return true;
+        };
+        let output = std::process::Command::new(program)
+            .arg("--version")
+            .output();
+        let text = output
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default();
+        version(&text).is_none_or(|(major, minor)| (major, minor) >= HOOKS_SINCE)
+    })
 }
 
 /// "codex-cli 0.163.0" → (0, 163).
