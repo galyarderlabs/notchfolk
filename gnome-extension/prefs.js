@@ -800,8 +800,11 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             // was never touched never wrote it (the user whose router URL was already
             // there, set up before the row existed). Whenever the compatible provider is
             // the one, the file carries the URL: picked, prefilled or changed.
-            if (current.id === 'openai-compatible')
-                saveAiEnvValue('NOTCHFOLK_OPENAI_BASE_URL', settings.get_string('voice-router-url'));
+            if (current.id === 'openai-compatible') {
+                const routerUrl = settings.get_string('voice-router-url');
+                if (aiEnvValue('NOTCHFOLK_OPENAI_BASE_URL') !== routerUrl)
+                    saveAiEnvValue('NOTCHFOLK_OPENAI_BASE_URL', routerUrl);
+            }
             modelId.title = current.id === 'oh-my-pi' ? 'Optional provider/model id' : 'OpenAI-compatible model id';
             if (customModel && modelId.text !== settings.get_string(modelKey))
                 modelId.text = settings.get_string(modelKey);
@@ -935,8 +938,9 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             if (key === thinkingKey && thinkingOptions[thinking.selected]?.[0] !== settings.get_string(key))
                 syncModel();
         };
-        const changed = [settings.connect('changed::voice-provider', syncModel),
-            settings.connect('changed::voice-hermes-provider', syncModel),
+        const logSync = error => console.warn(`Notchfolk: could not refresh the model list: ${error.message}`);
+        const changed = [settings.connect('changed::voice-provider', () => syncModel().catch(logSync)),
+            settings.connect('changed::voice-hermes-provider', () => syncModel().catch(logSync)),
             ...AI_PROVIDERS.map(p => settings.connect(`changed::${p.modelKey}`, (_settings, key) => followModel(key))),
             ...AI_PROVIDERS.map(p => settings.connect(`changed::${p.thinkingKey}`, (_settings, key) => followThinking(key)))];
         catalog.connect(syncModel);
@@ -2237,6 +2241,8 @@ function lookGroup(settings) {
     let start = null;
     let form = null;
     preview.add_tick_callback((area, clock) => {
+        if (!area.mapped)
+            return GLib.SOURCE_CONTINUE;
         const now = clock.get_frame_time() / 1e6;
         start ??= now;
         const t = now - start, at = t % 10;

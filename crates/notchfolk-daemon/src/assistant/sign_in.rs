@@ -19,6 +19,8 @@ pub fn share(real: &Path, linked: &Path) {
             "could not hand a renewed sign-in back to {}: {err}",
             real.display()
         );
+        // Keep the linked copy: relinking to the user's stale one would drop the renewed sign-in.
+        return;
     }
     // The user signed out (or never signed in): so is Notchfolk's copy, never the other way round.
     if !real.exists() {

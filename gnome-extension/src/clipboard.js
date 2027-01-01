@@ -187,9 +187,13 @@ export class ClipboardHistory {
         if (this._destroyed)
             return;
         this._lastText = null;
-        const [id] = await this._daemon.call('clipboard', 'AddText', text, appId) ?? [];
-        if (id !== undefined)
-            this._lastText = {id, at: Date.now()};
+        try {
+            const [id] = await this._daemon.call('clipboard', 'AddText', text, appId) ?? [];
+            if (id !== undefined)
+                this._lastText = {id, at: Date.now()};
+        } catch {
+            // Service unavailable: the copy simply stays out of the history.
+        }
     }
 
     // The clipboard emptied soon after text was copied: a password manager clearing a password, which then

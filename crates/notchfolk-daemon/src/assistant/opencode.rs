@@ -1110,14 +1110,14 @@ async fn with_effort(program: &Path, model: &str) -> String {
         .clone();
     let medium = match known {
         Some(medium) => medium,
-        None => {
-            let medium = model_api(program)
-                .await
-                .map(|api| medium_of(&api))
-                .unwrap_or_default();
-            *MEDIUM.lock().unwrap_or_else(PoisonError::into_inner) = Some(medium.clone());
-            medium
-        }
+        None => match model_api(program).await.map(|api| medium_of(&api)) {
+            Some(medium) => {
+                *MEDIUM.lock().unwrap_or_else(PoisonError::into_inner) = Some(medium.clone());
+                medium
+            }
+            // Asked and failed: try again next time rather than remembering the empty answer.
+            None => Default::default(),
+        },
     };
     if medium.contains(model) {
         format!("{model}#{}", super::brain::EFFORT)

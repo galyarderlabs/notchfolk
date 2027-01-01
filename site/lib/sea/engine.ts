@@ -314,6 +314,8 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
 
   function tick(now: number) {
     frame = 0;
+    if (ended)
+      return;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const resting = !moved && light >= 1;
@@ -353,7 +355,7 @@ export function startSea(canvas: HTMLCanvasElement): () => void {
   }
 
   function wake() {
-    if (frame || document.hidden)
+    if (ended || frame || document.hidden)
       return;
     last = performance.now();
     frame = requestAnimationFrame(tick);

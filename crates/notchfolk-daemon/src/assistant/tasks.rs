@@ -311,10 +311,7 @@ async fn running(task: &Task) -> bool {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     // systemctl missing (no systemd): the log alone says when it is over.
-    command
-        .status()
-        .await
-        .map_or(true, |status| status.success())
+    command.status().await.is_ok_and(|status| status.success())
 }
 
 /// Tasks started and not yet told, kept so notchfolkd finds them again after a restart.

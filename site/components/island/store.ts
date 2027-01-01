@@ -158,9 +158,13 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
   let alertTimer: ReturnType<typeof setTimeout> | null = null;
   let voiceTimers: ReturnType<typeof setTimeout>[] = [];
   const later = (fn: () => void, ms: number) => voiceTimers.push(setTimeout(fn, ms));
+  let voiceWatch: ReturnType<typeof setInterval> | null = null;
   const cancelVoice = () => {
     voiceTimers.forEach(clearTimeout);
     voiceTimers = [];
+    if (voiceWatch)
+      clearInterval(voiceWatch);
+    voiceWatch = null;
   };
 
   return createStore<NotchfolkStore>()((set, get) => ({
@@ -434,14 +438,18 @@ export function createNotchfolkStore(init: NotchfolkInit = {}) {
       set({presentation: 'compact'});
       // Work going on carries on in the background, and its answer comes back as an alert.
       if (s.voice.phase === 'thinking') {
-        const watch = setInterval(() => {
+        if (voiceWatch)
+          clearInterval(voiceWatch);
+        voiceWatch = setInterval(() => {
           const v = get().voice;
           if (get().presentation === 'voice') {
-            clearInterval(watch);
+            clearInterval(voiceWatch!);
+            voiceWatch = null;
             return;
           }
           if (v.phase === 'reply') {
-            clearInterval(watch);
+            clearInterval(voiceWatch!);
+            voiceWatch = null;
             get().showAlert('voice-done', {text: v.text});
           }
         }, 200);

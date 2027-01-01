@@ -19,11 +19,13 @@ const block = (name, end) => {
     const source = controller();
     const start = source.indexOf(name);
     assert.notEqual(start, -1, `${name} must exist`);
-    return source.slice(start, source.indexOf(end, start));
+    const endAt = source.indexOf(end, start);
+    assert.notEqual(endAt, -1, `${end} must exist after ${name}`);
+    return source.slice(start, endAt);
 };
 
 test('the unlock lifts the greeting\'s note, so it greets again', () => {
-    const unlock = block('_syncSessionMode() {', '}_syncFullscreen');
+    const unlock = block('_syncSessionMode() {', '    _syncFullscreen() {');
     assert.ok(unlock.includes('this._forgetHelloSaid();'),
         'a lock and unlock is an arrival at the desktop: the note has to go');
     assert.ok(unlock.includes('this._dismissHello();'),
@@ -122,9 +124,13 @@ test('the greeting is the island\'s first shape, drawn before the notch', () => 
         'the one moment the island shows a first shape is where the greeting is decided');
     const word = first.indexOf('this._island.morph(hello, this._hello);');
     const notch = first.indexOf('this._island.morph(size, this._compact);');
-    assert.ok(first.indexOf('this._island.addView(this._hello);') < word,
+    const addedView = first.indexOf('this._island.addView(this._hello);');
+    assert.notEqual(addedView, -1, 'the greeting is added as a view');
+    assert.notEqual(word, -1, 'the greeting morphs the island');
+    assert.notEqual(notch, -1, 'the notch morphs the island');
+    assert.ok(addedView < word,
         'the word is a view of the island before it can be the island\'s shape');
-    assert.ok(word !== -1 && word < notch,
+    assert.ok(word < notch,
         'and the notch comes after it: the word is the first scene, not a thing that lands on the notch');
     const greeting = first.slice(first.indexOf('if (greet) {'), notch);
     assert.ok(!greeting.includes('this._holdHello();'),
@@ -139,7 +145,7 @@ test('the greeting is the island\'s first shape, drawn before the notch', () => 
     const all = block('_connectAll() {', '_pageMakers() {');
     assert.ok(all.includes("this._cancel('hello-first');") && all.includes('this._holdHello();'),
         'built: the word\'s time starts now, on an island that has finished being laid out');
-    const due = block('_helloDue() {', '_showHello({force');
+    const due = block('_helloDue() {', '    _dismissHello() {');
     assert.ok(due.includes('!Main.sessionMode.isLocked') && due.includes("get_boolean('hello-greeting')"),
         'owed only when the switch is on and the screen is not locked');
 });
