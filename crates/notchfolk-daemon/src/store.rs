@@ -310,16 +310,37 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         create_private_dir(parent)?;
     }
-    // A writer per path may race with another Store on the same file: a private temp name keeps them apart.
-    let temp = path.with_extension(format!(
-        "json.tmp.{}.{}",
-        std::process::id(),
-        TEMP_ID.fetch_add(1, Ordering::Relaxed)
-    ));
-    let mut file = private_file(&temp)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    fs::rename(temp, path)?;
+    // Give each writer its own file, even if a stale temp file exists from a previous process.
+    let (temp, mut file) = loop {
+        let temp = path.with_extension(format!(
+            "json.tmp.{}.{}",
+            std::process::id(),
+            TEMP_ID.fetch_add(1, Ordering::Relaxed)
+        ));
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&temp)
+        {
+            Ok(file) => break (temp, file),
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(err) => return Err(err),
+        }
+    };
+    let written = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(err) = written.and_then(|()| fs::rename(&temp, path)) {
+        if let Err(cleanup_err) = fs::remove_file(&temp)
+            && cleanup_err.kind() != io::ErrorKind::NotFound
+        {
+            warn!(
+                "could not remove temporary store file {}: {cleanup_err}",
+                temp.display()
+            );
+        }
+        return Err(err);
+    }
     // Flush the rename itself too, so the new file survives a power cut.
     if let Some(parent) = path.parent() {
         fs::File::open(parent)?.sync_all()?;
@@ -459,7 +480,14 @@ mod tests {
         assert_eq!(store.queue(&vec![1]), Some(false));
         // A directory where the file belongs makes the rename fail, whatever temp name the write chose.
         fs::create_dir(&path).unwrap();
-        assert!(store.restore(&vec![2]).is_err());
+        for _ in 0..2 {
+            assert!(store.restore(&vec![2]).is_err());
+        }
+        let entries = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect::<Vec<_>>();
+        assert_eq!(entries, [path.clone()], "failed saves left temporary files");
         fs::remove_dir(&path).unwrap();
         store.writer.write();
         assert_eq!(store.load(), [1]);
