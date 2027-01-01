@@ -15,7 +15,7 @@ terpisah.
 | JS-02 · Editor widget | Sudah digabung ke `main`. Galeri bisa digeser dan diubah ukurannya, menyimpan posisi dan ukuran per monitor, serta punya halaman Settings sendiri. | [PR #242](https://github.com/galyarderlabs/notchfolk/pull/242) dan [#243](https://github.com/galyarderlabs/notchfolk/pull/243) |
 | JS-03 · Privasi presentasi | Implementasi masuk lewat PR #245. Perekaman GNOME, Photos, draf Notes, dan sesi berbagi bertumpuk sudah diuji. Kunci dan buka layar belum diuji. | [PR #245](https://github.com/galyarderlabs/notchfolk/pull/245) |
 | JS-04 · About This System | Sudah digabung ke `main`. Dialog menambahkan informasi grafis dan penyimpanan sistem jika tersedia, serta merapikan versi dan teks panjang. | [Commit implementasi `95c8e6d7`](https://github.com/galyarderlabs/notchfolk/commit/95c8e6d785b7c7651b88848f473d84dd3e36b371) dan [commit merge `fb4fad46`](https://github.com/galyarderlabs/notchfolk/commit/fb4fad46883fe78adbddf9ab754c8045a337d4c5) |
-| JS-05 · Performa, kualitas kode, dan ukuran | Optimasi galeri, deduplikasi aset, dan perbaikan audit sudah masuk `main`. Pengujian lanjutan desktop, pembersihan editor dalam kondisi khusus, dan pelaporan ukuran paket masih terbuka. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246), [#253](https://github.com/galyarderlabs/notchfolk/pull/253), [#255](https://github.com/galyarderlabs/notchfolk/pull/255), dan [#256](https://github.com/galyarderlabs/notchfolk/pull/256) |
+| JS-05 · Performa, kualitas kode, dan ukuran | Optimasi galeri, deduplikasi aset, dan perbaikan audit sudah masuk `main`. Pengujian lanjutan desktop, pembersihan editor dalam kondisi khusus, dan pelaporan ukuran paket masih terbuka. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246), [#253](https://github.com/galyarderlabs/notchfolk/pull/253), dan [#255](https://github.com/galyarderlabs/notchfolk/pull/255)–[#257](https://github.com/galyarderlabs/notchfolk/pull/257) |
 
 ## Status setelah PR #235, #241 dan #242
 
@@ -319,6 +319,25 @@ Suite daemon lulus dengan 545 tes dan 9 tes diabaikan sesuai konfigurasi
 bawaan. Pengujian lokal memakai zona waktu UTC, sama seperti runner CI.
 Clippy daemon lulus dengan peringatan dianggap galat. Semua 36 pemeriksaan
 CI PR lulus sebelum merge.
+
+#### Tindak lanjut audit PR #257
+
+[PR #257](https://github.com/galyarderlabs/notchfolk/pull/257) masuk ke
+`main` pada commit `c96b13b0e`. Perubahan ini mengurangi pembaruan
+tampilan yang berulang di island dan Settings. Demo web melepas
+timer pemantau jawaban suara dan membuat pratinjau Shelf setelah kapasitas
+diperiksa. Daemon memakai ulang mekanisme penulisan atomik untuk cache
+cover, termasuk pembersihan file sementara jika penulisan gagal.
+Parser kalender menolak penutup `END` yang tidak punya pembuka.
+Dependensi `zbus` diperbarui dari 6.10.0 ke 6.12.0 untuk menangani
+[RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752.html)
+tanpa menaikkan versi minimum Rust 1.89.
+
+Pengujian lokal mencatat 546 tes daemon dan 859 tes extension lulus.
+Clippy daemon, typecheck serta tes demo situs, dan uji callback pratinjau
+Settings di GTK juga lulus. Pemeriksaan Rust, advisory, CodeQL,
+build paket, dan satu rangkaian lengkap smoke test GNOME di CI lulus
+sebelum merge.
 
 #### Pengukuran sebelum dan sesudah PR #245 dan #246
 
