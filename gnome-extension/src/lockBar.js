@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const LEGACY_UUID = 'lockbar-clean@galyarder';
 const LEGACY_ACTIVE = 1;
 const KEEP_ROLES = new Set(['quickSettings', 'a11y', 'dwellClick', 'screenRecording', 'screenSharing']);
+const POWER_FALLBACK = 'system-shutdown-symbolic';
 
 /** Lock Bar Clean, built into Notchfolk's unlock-dialog session mode. */
 export class LockBar {
@@ -23,7 +24,8 @@ export class LockBar {
                 this._sync();
         });
         // Wait until addToStatusArea has assigned the role to a newly inserted actor.
-        this._added = this._rightBox?.connect('child-added', () => {
+        this._quickIndicators = Main.panel.statusArea.quickSettings?._indicators;
+        const queueSync = () => {
             if (!Main.sessionMode.isLocked || this._idle)
                 return;
             this._idle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
@@ -31,7 +33,9 @@ export class LockBar {
                 this._sync();
                 return GLib.SOURCE_REMOVE;
             });
-        });
+        };
+        this._added = this._rightBox?.connect('child-added', queueSync);
+        this._indicatorAdded = this._quickIndicators?.connect('child-added', queueSync);
         this._sync();
     }
 
@@ -48,7 +52,17 @@ export class LockBar {
                 role.startsWith('notchfolk-macos-control-center')))
                 keep.add(item.container ?? item);
         }
+        const powerIcon = Main.panel.statusArea.quickSettings?._system?._indicator;
+        if (powerIcon && this._powerIcon !== powerIcon) {
+            this._powerIcon = powerIcon;
+            this._powerIcon.connectObject('notify::icon-name', () => this._sync(), this);
+        }
+        const hidePowerIcon = powerIcon?.icon_name === POWER_FALLBACK;
+        if (powerIcon && !hidePowerIcon)
+            this._restoreActor(powerIcon);
         const actors = [Main.panel._leftBox, Main.panel._centerBox, ...(this._rightBox?.get_children() ?? [])];
+        if (hidePowerIcon)
+            actors.push(powerIcon);
         for (const actor of actors) {
             if (!actor || keep.has(actor) || this._actors.has(actor))
                 continue;
@@ -67,14 +81,20 @@ export class LockBar {
         }
     }
 
+    _restoreActor(actor) {
+        const entry = this._actors.get(actor);
+        if (!entry)
+            return;
+        this._actors.delete(actor);
+        actor.disconnect(entry.visibility);
+        actor.disconnect(entry.destroy);
+        if (entry.hidden)
+            actor.show();
+    }
+
     _restore() {
-        for (const [actor, {hidden, visibility, destroy}] of this._actors) {
-            actor.disconnect(visibility);
-            actor.disconnect(destroy);
-            if (hidden)
-                actor.show();
-        }
-        this._actors.clear();
+        for (const actor of this._actors.keys())
+            this._restoreActor(actor);
     }
 
     destroy() {
@@ -83,6 +103,9 @@ export class LockBar {
         Main.extensionManager.disconnect(this._legacy);
         if (this._added)
             this._rightBox.disconnect(this._added);
+        if (this._indicatorAdded)
+            this._quickIndicators.disconnect(this._indicatorAdded);
+        this._powerIcon?.disconnectObject(this);
         if (this._idle)
             GLib.source_remove(this._idle);
         this._restore();
