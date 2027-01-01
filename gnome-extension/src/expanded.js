@@ -1031,9 +1031,7 @@ export const ExpandedView = GObject.registerClass({
         room.page.uncover(past);
         if (past || (shown && Math.abs(this.translation_x) >= 0.5))
             return;
-        room.stage.disconnect(room.stageId);
-        room.ids.forEach(id => this.disconnect(id));
-        this._room = null;
+        this._endRoom();
     }
 
     /** Focus ring, music bars, privacy dots and the recording pill. */
@@ -1306,5 +1304,16 @@ export const ExpandedView = GObject.registerClass({
         this._daemon.disconnect(this._daemonChanged);
         this._privacy.disconnect(this._privacyChanged);
         this._call.disconnect(this._callChanged);
+        this._endRoom();
+    }
+
+    /** Lets go of the width-follow signals, including the one on the island that outlives this view. */
+    _endRoom() {
+        const room = this._room;
+        if (!room)
+            return;
+        room.stage.disconnect(room.stageId);
+        room.ids.forEach(id => this.disconnect(id));
+        this._room = null;
     }
 });

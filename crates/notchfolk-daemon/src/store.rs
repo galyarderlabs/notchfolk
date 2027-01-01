@@ -9,6 +9,7 @@ use std::io::{self, Write};
 use std::marker::PhantomData;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use log::{debug, warn};
@@ -305,10 +306,16 @@ fn private_file(path: &Path) -> io::Result<fs::File> {
 
 /// Temp file, fsync, rename: a crash leaves the old file or the new one, never half of one.
 fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    static TEMP_ID: AtomicU64 = AtomicU64::new(0);
     if let Some(parent) = path.parent() {
         create_private_dir(parent)?;
     }
-    let temp = path.with_extension("json.tmp");
+    // A writer per path may race with another Store on the same file: a private temp name keeps them apart.
+    let temp = path.with_extension(format!(
+        "json.tmp.{}.{}",
+        std::process::id(),
+        TEMP_ID.fetch_add(1, Ordering::Relaxed)
+    ));
     let mut file = private_file(&temp)?;
     file.write_all(bytes)?;
     file.sync_all()?;
@@ -450,10 +457,10 @@ mod tests {
         let path = dir.join("list.json");
         let mut store = Store::<Vec<u32>>::at(path.clone());
         assert_eq!(store.queue(&vec![1]), Some(false));
-        let temp = path.with_extension("json.tmp");
-        fs::create_dir(&temp).unwrap();
+        // A directory where the file belongs makes the rename fail, whatever temp name the write chose.
+        fs::create_dir(&path).unwrap();
         assert!(store.restore(&vec![2]).is_err());
-        fs::remove_dir(&temp).unwrap();
+        fs::remove_dir(&path).unwrap();
         store.writer.write();
         assert_eq!(store.load(), [1]);
         fs::remove_dir_all(dir).unwrap();
