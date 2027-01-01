@@ -487,7 +487,11 @@ mod tests {
             .unwrap()
             .map(|entry| entry.unwrap().path())
             .collect::<Vec<_>>();
-        assert_eq!(entries, [path.clone()], "failed saves left temporary files");
+        assert_eq!(
+            entries.as_slice(),
+            std::slice::from_ref(&path),
+            "failed saves left temporary files"
+        );
         fs::remove_dir(&path).unwrap();
         store.writer.write();
         assert_eq!(store.load(), [1]);
