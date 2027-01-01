@@ -35,8 +35,9 @@ const DOCK_ART: Partial<Record<Tab, string>> = {
   weather: 'weather', reminders: 'reminders', camera: 'camera',
 };
 
-export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness, showWidgets}: {
-  compactBar: boolean; reserveBar: boolean; brightness: number; onBrightness: (value: number) => void; showWidgets: boolean;
+export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness, showWidgets, onAbout}: {
+  compactBar: boolean; reserveBar: boolean; brightness: number; onBrightness: (value: number) => void;
+  showWidgets: boolean; onAbout: (trigger: HTMLButtonElement) => void;
 }) {
   const api = useNotchfolkApi();
   const tab = useNotchfolk(s => s.tab);
@@ -238,7 +239,11 @@ export function DesktopChrome({compactBar, reserveBar, brightness, onBrightness,
           <button type="submit">Save</button>
         </form>}
         {panel === 'logo' && <>
-          <button type="button" onClick={() => open('vitals')}>About My System</button>
+          <button type="button" aria-haspopup="dialog" onClick={() => {
+            if (!trigger.current) return;
+            setPanel(null);
+            onAbout(trigger.current);
+          }}>About This System</button>
           <button type="button" onClick={() => setPanel('search')}>App Grid</button>
           <button type="button" onClick={() => open('vitals')}>System Monitor</button>
           <button type="button" onClick={() => open('terminal')}>Terminal</button>

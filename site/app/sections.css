@@ -262,6 +262,43 @@
   display: grid; grid-template-columns: repeat(2, 128px); gap: 13px;
 }
 .screen-island { z-index: 2; }
+.desktop-about-layer {
+  position: absolute; inset: 0; z-index: 6; display: grid; place-items: center;
+  padding: 6px; pointer-events: none;
+}
+.desktop-about {
+  position: relative; pointer-events: auto; width: min(350px, 100%); max-height: 100%; overflow: auto;
+  padding: 13px 18px; border-radius: 22px; border: 1px solid #e2eeff66;
+  color: #f4f8ff; background: #151e2aa6; backdrop-filter: blur(24px) saturate(1.18);
+  box-shadow: inset 0 1px 2px #e2eeff28, 0 12px 36px #08101b66;
+  text-align: center; font-size: 13px; line-height: 1.35;
+}
+.desktop-about-close {
+  position: absolute; top: 8px; left: 10px; width: 24px; height: 24px;
+  display: grid; place-items: center; border-radius: 50%;
+}
+.desktop-about-close::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.desktop-about-close:hover::before { background: #ff7369; }
+.desktop-about-device { margin: 4px auto; width: auto; height: 75px; }
+.desktop-about h3 { font-size: 24px; line-height: 1.2; font-weight: 700; }
+.desktop-about p { margin-block: 4px; color: #cbdaeb; font-size: 11px; }
+.desktop-about dl { display: grid; gap: 3px 12px; grid-template-columns: 1fr 1.25fr; margin: 10px 0; }
+.desktop-about dl > div { display: contents; }
+.desktop-about dt { color: #cbdaeb; text-align: right; font-weight: 700; }
+.desktop-about dd { text-align: left; overflow-wrap: anywhere; }
+.desktop-about-copy {
+  padding: 5px 12px; border: 1px solid #e1efff47; border-radius: 10px; background: #cae2ff2e; font-weight: 700;
+}
+.desktop-about-copy:hover { background: #cae2ff52; }
+.desktop-about button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .desktop-about { width: min(285px, 100%); padding: 7px 12px; border-radius: 16px; font-size: 11px; }
+  .desktop-about-device { height: 39px; margin: 0 auto 2px; }
+  .desktop-about h3 { font-size: 16px; }
+  .desktop-about p { margin-block: 2px; font-size: 9px; }
+  .desktop-about dl { gap: 1px 8px; margin: 4px 0; }
+  .desktop-about-copy { padding: 2px 8px; }
+}
 .desktop-widget {
   display: grid; gap: 3px; align-content: space-between; text-align: left;
   height: 128px; min-width: 0; overflow: hidden; padding: 12px;

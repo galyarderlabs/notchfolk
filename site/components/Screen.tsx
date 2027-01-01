@@ -9,6 +9,7 @@ import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
 import {useNotchfolk, useNotchfolkApi} from './island/store';
 import {DesktopChrome} from './DesktopChrome';
+import {DesktopAboutSystem} from './DesktopAboutSystem';
 
 export type Wallpaper = 'night' | 'dawn' | 'deep' | 'moon' | 'coast';
 
@@ -28,6 +29,7 @@ export function Screen({wallpaper, width = 1160, height = 652.5, framed = false,
   const api = useNotchfolkApi();
   const presentation = useNotchfolk(s => s.presentation);
   const [brightness, setBrightness] = useState(85);
+  const [aboutTrigger, setAboutTrigger] = useState<HTMLButtonElement | null>(null);
   const outer = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({width, height, scale: 1});
 
@@ -56,9 +58,13 @@ export function Screen({wallpaper, width = 1160, height = 652.5, framed = false,
               style={{backgroundImage: `url(${asset(`/sea/${name}.${name === 'coast' ? 'jpg' : 'png'}`)})`, filter: `brightness(${brightness / 85})`}} />
           ))}
           <DesktopChrome compactBar={false} reserveBar={framed} brightness={brightness}
-            onBrightness={setBrightness} showWidgets={showWidgets} />
+            onBrightness={setBrightness} showWidgets={showWidgets} onAbout={setAboutTrigger} />
           <div className="screen-island pointer-events-none absolute inset-x-0 top-0">{children}</div>
         </div>
+        {aboutTrigger && <DesktopAboutSystem onClose={() => {
+          setAboutTrigger(null);
+          aboutTrigger.focus({preventScroll: true});
+        }} />}
       </div>
     </div>
   );

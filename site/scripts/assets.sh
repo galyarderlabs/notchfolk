@@ -41,6 +41,7 @@ picture() {
     cwebp -quiet -q 84 -m 6 -sharp_yuv -o "$SITE/public/pictures/$2.webp" -- -
 }
 mkdir -p "$SITE/public/pictures"
+cp "$REPO/gnome-extension/data/about-desktop.png" "$SITE/public/pictures/"
 picture Northan_lights_by_mizuno.webp aurora "ih*0.86:ih*0.86:iw*0.10:ih*0.10" 640:640
 picture Monument_valley_by_orbitelambda.jpg valley "ih*0.86:ih*0.86:iw*0.17:ih*0.02" 640:640
 picture Clouds_by_Tibor_Mokanszki.jpg clouds "ih*0.62:ih*0.62:iw*0.46:ih*0.12" 640:640
