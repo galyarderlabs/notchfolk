@@ -713,7 +713,7 @@ fn edit_ical(
         edited.push_str("\r\n");
     };
     // How deep in BEGIN/END the line is, and the depth of the event's own properties while inside it.
-    let mut depth: i32 = 0;
+    let mut depth: u32 = 0;
     let mut inside = None;
     let mut events = 0;
     let mut sequence = None;
@@ -769,7 +769,11 @@ fn edit_ical(
                     inside = Some(depth);
                 }
             }
-            "END" => depth = depth.saturating_sub(1),
+            "END" => {
+                depth = depth.checked_sub(1).ok_or_else(|| {
+                    zbus::Error::Failure("the calendar sent back an unmatched END".into())
+                })?;
+            }
             _ => {}
         }
         push(line);

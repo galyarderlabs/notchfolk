@@ -2241,7 +2241,7 @@ function lookGroup(settings) {
     let start = null;
     let form = null;
     preview.add_tick_callback((area, clock) => {
-        if (!area.mapped)
+        if (!area.get_mapped())
             return GLib.SOURCE_CONTINUE;
         const now = clock.get_frame_time() / 1e6;
         start ??= now;

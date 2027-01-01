@@ -15,7 +15,7 @@ terpisah.
 | JS-02 · Editor widget | Sudah digabung ke `main`. Galeri bisa digeser dan diubah ukurannya, menyimpan posisi dan ukuran per monitor, serta punya halaman Settings sendiri. | [PR #242](https://github.com/galyarderlabs/notchfolk/pull/242) dan [#243](https://github.com/galyarderlabs/notchfolk/pull/243) |
 | JS-03 · Privasi presentasi | Implementasi masuk lewat PR #245. Perekaman GNOME, Photos, draf Notes, dan sesi berbagi bertumpuk sudah diuji. Kunci dan buka layar belum diuji. | [PR #245](https://github.com/galyarderlabs/notchfolk/pull/245) |
 | JS-04 · About This System | Sudah digabung ke `main`. Dialog menambahkan informasi grafis dan penyimpanan sistem jika tersedia, serta merapikan versi dan teks panjang. | [Commit implementasi `95c8e6d7`](https://github.com/galyarderlabs/notchfolk/commit/95c8e6d785b7c7651b88848f473d84dd3e36b371) dan [commit merge `fb4fad46`](https://github.com/galyarderlabs/notchfolk/commit/fb4fad46883fe78adbddf9ab754c8045a337d4c5) |
-| JS-05 · Performa, kualitas kode, dan ukuran | Optimasi galeri, deduplikasi aset, dan perbaikan audit sudah masuk `main`. Pengujian lanjutan desktop, pembersihan editor dalam kondisi khusus, dan pelaporan ukuran paket masih terbuka. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246), [#253](https://github.com/galyarderlabs/notchfolk/pull/253), dan [#255](https://github.com/galyarderlabs/notchfolk/pull/255) |
+| JS-05 · Performa, kualitas kode, dan ukuran | Optimasi galeri, deduplikasi aset, dan perbaikan audit sudah masuk `main`. Pengujian lanjutan desktop, pembersihan editor dalam kondisi khusus, dan pelaporan ukuran paket masih terbuka. | [PR #246](https://github.com/galyarderlabs/notchfolk/pull/246), [#253](https://github.com/galyarderlabs/notchfolk/pull/253), [#255](https://github.com/galyarderlabs/notchfolk/pull/255), dan [#256](https://github.com/galyarderlabs/notchfolk/pull/256) |
 
 ## Status setelah PR #235, #241 dan #242
 
@@ -297,6 +297,28 @@ router di GJS dan uji sel kalender serta penutupan dialog About di GNOME
 51.2 headless lulus. Nilai ruang disk cocok dengan `df -B1 /` di mesin uji.
 Smoke test GNOME, CodeQL, dan job Rust pada commit yang ditinjau lulus.
 Satu job Rust duplikat masih memasang dependensi saat merge.
+
+#### Tindak lanjut audit PR #256
+
+[PR #256](https://github.com/galyarderlabs/notchfolk/pull/256) sudah masuk
+`main` pada commit `eb46c4357`. Perubahan ini melepas langganan dari Settings
+suara dan tampilan island, membatasi waktu tunggu
+cek ruang disk saat berbagi file, dan menyelaraskan daftar tool MCP dengan
+izin baca token. Perubahan pembersihan ini mencakup island dan Settings
+suara. Uji pembersihan editor widget dalam kondisi khusus dicatat terpisah.
+
+Penyimpanan atomik memakai file sementara khusus untuk setiap penulisan
+agar dua penulis tidak berbagi file yang sama. Jika tulis, sinkronisasi,
+atau penggantian nama gagal, penulis menghapus file sementaranya dan
+mengembalikan galat asli. Uji regresi memaksa dua kegagalan penggantian nama.
+Sebelum perbaikan, dua file sementara tertinggal. Sesudah perbaikan, tidak
+ada file sementara yang tertinggal dan simpanan yang sudah antre tetap
+dapat ditulis.
+
+Suite daemon lulus dengan 545 tes dan 9 tes diabaikan sesuai konfigurasi
+bawaan. Pengujian lokal memakai zona waktu UTC, sama seperti runner CI.
+Clippy daemon lulus dengan peringatan dianggap galat. Semua 36 pemeriksaan
+CI PR lulus sebelum merge.
 
 #### Pengukuran sebelum dan sesudah PR #245 dan #246
 

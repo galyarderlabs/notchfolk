@@ -8,7 +8,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use crate::store::cache_dir;
+use crate::store::{cache_dir, replace_file};
 
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(10);
 /// Refuse anything bigger than any sane cover image.
@@ -30,7 +30,6 @@ pub fn is_remote(art_url: &str) -> bool {
 
 /// Downloads remote art into the cache. Blocking.
 pub fn download(art_url: &str) -> anyhow::Result<String> {
-    static TEMP_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let path = cached_path(art_url);
     if !path.exists() {
         let bytes = crate::http::get(art_url, DOWNLOAD_TIMEOUT)
@@ -40,14 +39,7 @@ pub fn download(art_url: &str) -> anyhow::Result<String> {
             .limit(MAX_BYTES)
             .read_to_vec()?;
         fs::create_dir_all(path.parent().expect("cache path has a parent"))?;
-        // A private temp name per write: two downloads of the same URL cannot interleave into one temp file.
-        let temp = path.with_extension(format!(
-            "tmp.{}.{}",
-            std::process::id(),
-            TEMP_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-        ));
-        fs::write(&temp, bytes)?;
-        fs::rename(temp, &path)?;
+        replace_file(&path, &bytes, false)?;
     }
     Ok(path.to_string_lossy().into_owned())
 }
