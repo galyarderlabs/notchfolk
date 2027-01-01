@@ -63,11 +63,11 @@ export class Lockscreen {
         if (dialog === this._dialog)
             return;
         this._stopRuntime();
-        this._dialog = dialog;
         if (!dialog._clock || !dialog._stack || !dialog._backgroundGroup || !dialog._adjustment) {
             console.warn('Notchfolk Lockscreen: unsupported GNOME unlock dialog layout');
             return;
         }
+        this._dialog = dialog;
         const load = this._load = {};
         try {
             const {default: WackLockscreen} = await import('../desktop/lockscreen/runtime.js');
