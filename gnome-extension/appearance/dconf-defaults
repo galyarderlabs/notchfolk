@@ -2,6 +2,9 @@
 picture-uri='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/misty-coast.jpg'
 picture-uri-dark='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/misty-coast.jpg'
 
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/wallpapers/misty-coast.jpg'
+
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
 gtk-theme='MacTahoe-Dark'

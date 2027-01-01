@@ -55,6 +55,11 @@ Alt+F2, type `r` and press Enter.)
 The island now sits in the middle of the top bar, in place of the clock.
 Rest the pointer on it to open it.
 
+The first-install appearance uses Misty Coast for the desktop and lock screen.
+Notchfolk includes Lock Bar Clean and enables it by default. Its switch is in
+**Bar & Dock → Top Bar**. If the standalone Lock Bar Clean extension is
+active, it continues to manage the lock screen bar.
+
 ## 4. The voice assistant (optional)
 
 Everything else works without it. To ask the island things out loud with
