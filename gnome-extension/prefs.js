@@ -1520,7 +1520,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         bar.add(switchRow(settings, 'lockscreen-appearance', 'Notchfolk Lockscreen',
             'Use the bundled lock screen'));
         bar.add(switchRow(settings, 'clean-lock-bar', 'Clean lock screen top bar',
-            'Hide extra items from the top bar while the screen is locked'));
+            'Hide the entire top bar while the screen is locked'));
         bar.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
         bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
             'Let windows use the full display and open GNOME Quick Settings from the island'));

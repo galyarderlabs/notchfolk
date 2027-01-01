@@ -9,7 +9,7 @@
     <key name="clean-lock-bar" type="b">
       <default>true</default>
       <summary>Clean lock screen top bar</summary>
-      <description>Hide extra top bar items while the screen is locked.</description>
+      <description>Hide the entire top bar while the screen is locked.</description>
     </key>
     <key name="top-bar-style" type="s">
       <choices>
