@@ -9,6 +9,7 @@ use std::io::{self, Write};
 use std::marker::PhantomData;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use log::{debug, warn};
@@ -305,14 +306,41 @@ fn private_file(path: &Path) -> io::Result<fs::File> {
 
 /// Temp file, fsync, rename: a crash leaves the old file or the new one, never half of one.
 fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    static TEMP_ID: AtomicU64 = AtomicU64::new(0);
     if let Some(parent) = path.parent() {
         create_private_dir(parent)?;
     }
-    let temp = path.with_extension("json.tmp");
-    let mut file = private_file(&temp)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    fs::rename(temp, path)?;
+    // Give each writer its own file, even if a stale temp file exists from a previous process.
+    let (temp, mut file) = loop {
+        let temp = path.with_extension(format!(
+            "json.tmp.{}.{}",
+            std::process::id(),
+            TEMP_ID.fetch_add(1, Ordering::Relaxed)
+        ));
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&temp)
+        {
+            Ok(file) => break (temp, file),
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(err) => return Err(err),
+        }
+    };
+    let written = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(err) = written.and_then(|()| fs::rename(&temp, path)) {
+        if let Err(cleanup_err) = fs::remove_file(&temp)
+            && cleanup_err.kind() != io::ErrorKind::NotFound
+        {
+            warn!(
+                "could not remove temporary store file {}: {cleanup_err}",
+                temp.display()
+            );
+        }
+        return Err(err);
+    }
     // Flush the rename itself too, so the new file survives a power cut.
     if let Some(parent) = path.parent() {
         fs::File::open(parent)?.sync_all()?;
@@ -450,10 +478,21 @@ mod tests {
         let path = dir.join("list.json");
         let mut store = Store::<Vec<u32>>::at(path.clone());
         assert_eq!(store.queue(&vec![1]), Some(false));
-        let temp = path.with_extension("json.tmp");
-        fs::create_dir(&temp).unwrap();
-        assert!(store.restore(&vec![2]).is_err());
-        fs::remove_dir(&temp).unwrap();
+        // A directory where the file belongs makes the rename fail, whatever temp name the write chose.
+        fs::create_dir(&path).unwrap();
+        for _ in 0..2 {
+            assert!(store.restore(&vec![2]).is_err());
+        }
+        let entries = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            entries.as_slice(),
+            std::slice::from_ref(&path),
+            "failed saves left temporary files"
+        );
+        fs::remove_dir(&path).unwrap();
         store.writer.write();
         assert_eq!(store.load(), [1]);
         fs::remove_dir_all(dir).unwrap();

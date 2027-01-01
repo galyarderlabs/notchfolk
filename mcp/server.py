@@ -166,7 +166,13 @@ class ScopedListing(Middleware):
         scopes = set(token.scopes)
         def visible(tool):
             scope = WRITE_SCOPES.get(tool.name)
-            return scope is None or scope in scopes
+            if scope is None:
+                scope = READ_SCOPES.get(tool.name)
+            if scope is None:
+                return True
+            if scope in scopes:
+                return True
+            return scope.endswith(":read") and "*:read" in scopes
         return [tool for tool in tools if visible(tool)]
 
 
@@ -432,6 +438,7 @@ async def remove_food_entry(entry_id: int) -> str:
 @mcp.tool
 async def prayer_schedule(date: str | None = None) -> dict:
     """Get prayer times for today or a given date (YYYY-MM-DD) at the configured location."""
+    await authorize("prayer_schedule")
     if date is None:
         await call("io.galyarderlabs.notchfolk.Prayer1", "RefreshNow")
     else:

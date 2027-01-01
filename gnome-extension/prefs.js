@@ -1033,7 +1033,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             hermesUrl.visible = hermes;
             hermesKey.visible = hermes;
         };
-        settings.connect('changed::voice-provider', syncHermes);
+        changed.push(settings.connect('changed::voice-provider', syncHermes));
         syncHermes();
 
         // One endpoint for both: the assistant's chat models and speech go to the same
@@ -1137,7 +1137,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const syncChatKey = () => {
             chatKey.visible = settings.get_string('voice-provider') === 'openai-compatible';
         };
-        settings.connect('changed::voice-provider', syncChatKey);
+        changed.push(settings.connect('changed::voice-provider', syncChatKey));
         syncChatKey();
 
         const options = [provider, hermesProvider, model, thinking, modelId, hermesUrl, hermesKey, customInstructions];
@@ -1232,7 +1232,7 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
             ttsVoice.visible = cloud;
             whisperModel.visible = !cloud;
         };
-        settings.connect('changed::voice-speech-engine', syncEngine);
+        changed.push(settings.connect('changed::voice-speech-engine', syncEngine));
         syncEngine();
         options.push(speechUrl, cloudModel, sttPath, speak, ttsModel, ttsPath, ttsVoice, whisperModel);
         options.push(choiceRow(settings, 'voice-language', 'Language', 'The language you speak', [

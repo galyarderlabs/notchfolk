@@ -566,7 +566,7 @@ async fn upload<H: Host>(
     }
     let shelved = host.items().await.len();
     let capacity = host.capacity().await;
-    let reservation = match session.reserve(length, shelved, capacity, free_space(dir)) {
+    let reservation = match session.reserve(length, shelved, capacity, free_space(dir).await) {
         Ok(reservation) => reservation,
         Err(Refusal::TooBig) => return Answer::refused(413, "too-big"),
         Err(Refusal::SessionFull) => return Answer::refused(413, "session-full"),
@@ -708,7 +708,7 @@ async fn receive(
         pace.check(done).map_err(Cut::Short)?;
         if done - checked >= FREE_CHECK_EVERY {
             checked = done;
-            if free_space(dir).is_some_and(|free| free < keep) {
+            if free_space(dir).await.is_some_and(|free| free < keep) {
                 return Err(Cut::Disk);
             }
         }
@@ -752,8 +752,20 @@ impl Drop for Part {
     }
 }
 
-/// Bytes free for the user on the disk holding `dir`.
-fn free_space(dir: &Path) -> Option<u64> {
+/// Bytes free for the user on the disk holding `dir`, off the async runtime with a time limit: `statvfs` on
+/// a hung mount must not hold a worker.
+async fn free_space(dir: &Path) -> Option<u64> {
+    let dir = dir.to_path_buf();
+    tokio::time::timeout(
+        FILE_WITHIN,
+        tokio::task::spawn_blocking(move || free_space_sync(&dir)),
+    )
+    .await
+    .ok()?
+    .ok()?
+}
+
+fn free_space_sync(dir: &Path) -> Option<u64> {
     use std::os::unix::ffi::OsStrExt;
     let path = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
     // SAFETY: statvfs is plain data, all zeros a valid value; filled by the call below.

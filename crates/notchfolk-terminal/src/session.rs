@@ -31,7 +31,7 @@ const SESSION: &str = "shell";
 const HANDOFF_OPTION: &str = "@notchfolk-handoff";
 const HANDOFF_TIMEOUT: Duration = Duration::from_secs(15);
 const MANUAL_HANDOFF_TIMEOUT: Duration = Duration::from_secs(120);
-const CLIENT_CHECK_INTERVAL: Duration = Duration::from_millis(100);
+const CLIENT_CHECK_INTERVAL: Duration = Duration::from_millis(250);
 const ENV_PROGRAM: &str = "/usr/bin/env";
 const TERMINALS: &[(&str, &str)] = &[
     ("gnome-terminal", "GNOME Terminal"),

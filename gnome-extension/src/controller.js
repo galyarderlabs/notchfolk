@@ -4752,8 +4752,8 @@ export class Controller {
         this._terminal.destroy();
         this._shelfHelper.destroy();
         this._reminders.destroy();
-        this._prayer.destroy();
-        this._wellbeing.destroy();
+        this._prayer?.destroy();
+        this._wellbeing?.destroy();
         // Ending focus mode can turn Do Not Disturb off, which the views
         // still show.
         this._focusMode.destroy();
@@ -4848,6 +4848,11 @@ export class Controller {
             this._sessionModeChanged = null;
         }
         this._leaveStandalone();
+        // A failed build stops here with the watchers its last step made: they go too.
+        this._prayer?.destroy();
+        this._prayer = null;
+        this._wellbeing?.destroy();
+        this._wellbeing = null;
         this._releaseScanout();
         for (const part of [this._osd, this._lockLevel, this._keyboard, this._reminders, this._installedApps])
             part?.destroy();
