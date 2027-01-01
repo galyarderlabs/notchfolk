@@ -339,6 +339,24 @@ Settings di GTK juga lulus. Pemeriksaan Rust, advisory, CodeQL,
 build paket, dan satu rangkaian lengkap smoke test GNOME di CI lulus
 sebelum merge.
 
+#### Posisi pil utama saat Split pills aktif
+
+Pil utama tetap di tengah monitor, dengan kapsul aktivitas di kanannya.
+Posisi konten dan backdrop kaca mengikuti geometri yang sama selama
+perubahan lebar. Top bar menyisakan ruang sampai ujung kapsul.
+
+Uji regresi mereproduksi pergeseran 18 piksel ke kiri saat satu kapsul
+muncul. Sesudah perbaikan, kasus nol, satu, dan dua kapsul lulus. Seluruh
+860 tes extension dan ESLint juga lulus.
+
+Di GNOME Shell 51.2 Wayland headless, daemon NotchFolk aktif, tema Glass,
+dan dua monitor virtual 1280 × 720 serta 1024 × 768, pil utama terukur di
+tengah masing-masing monitor saat kapsul timer Focus muncul. Selisih
+posisi konten terhadap tengah monitor kurang dari 0,5 piksel. Uji juga
+memastikan kapsul tetap di kanan setelah island dibuka lalu ditutup,
+Split pills bisa dimatikan saat timer berjalan dan dinyalakan lagi tanpa
+animasi, serta kapsul hilang saat timer berhenti.
+
 #### Pengukuran sebelum dan sesudah PR #245 dan #246
 
 Pengujian membandingkan `61ec99d32` (sebelum kedua PR) dengan `0d0be4d0f`

@@ -20,6 +20,7 @@ import {clockDateVisible} from './clockDate.js';
 import {iconSize, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import * as Playback from './playback.js';
+import {SPLIT_PILL_GAP} from './shapeRules.js';
 import * as Theme from './theme.js';
 import {leftOf, timerColor as phaseColor} from './timerRules.js';
 import {metricFresh} from './vitalsConfig.js';
@@ -414,7 +415,8 @@ export const CompactView = GObject.registerClass({
             this._karaokeActive ? 0 : imbalance - this._rowPad.width;
         // Keep the row clear of the right-aligned capsules and leave a gap after the row.
         const extra = this.splitWidth ? this.splitWidth + px(12) : 0;
-        const room = this._screenWidth ? Math.max(0, this._screenWidth - sides - extra - 2 * px(24)) : Infinity;
+        const room = this._screenWidth
+            ? Math.max(0, this._screenWidth - sides - extra - this.splitOverhang - 2 * px(24)) : Infinity;
         const centre = this._karaokeActive
             ? Math.min(this._karaokeButton.get_preferred_width(-1)[1], room)
             : px(size.center);
@@ -687,11 +689,16 @@ export const CompactView = GObject.registerClass({
      * capsule as wide as the pill is tall, 4 px apart. The island's shape shader draws them (see island.js
      * `outlineBody`); the controller passes this width as the morph's `split`. */
     get splitWidth() {
-        const capsules = [this._secondary, this._tertiary].filter(capsule => capsule.visible);
-        if (!capsules.length)
+        const count = Number(this._secondary.visible) + Number(this._tertiary.visible);
+        if (!count)
             return 0;
-        const round = this._capsuleRound();
-        return capsules.length * round + (capsules.length - 1) * px(4);
+        return count * this._capsuleRound() + (count - 1) * px(SPLIT_PILL_GAP);
+    }
+
+    /** The portion to the right of the main pill, including the first gap. */
+    get splitOverhang() {
+        const split = this.splitWidth;
+        return split ? split + px(SPLIT_PILL_GAP) : 0;
     }
 
     /** The signs' sizes where the island is and for the body the controller gave it. One fitted object per place,
@@ -1004,7 +1011,7 @@ export const CompactView = GObject.registerClass({
         const body = this._pillHeight || px(PILL_BODY[this._inBar ? 'inBar' : 'hanging']);
         this._splitCapsules.set_size(this.splitWidth, body);
         capsules.forEach((capsule, index) => {
-            capsule.set_position(index * (round + px(4)), 0);
+            capsule.set_position(index * (round + px(SPLIT_PILL_GAP)), 0);
             capsule.set_size(round, body);
         });
     }

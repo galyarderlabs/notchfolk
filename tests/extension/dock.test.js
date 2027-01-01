@@ -400,11 +400,12 @@ test('footprint uses the display argument and rounds shoulders at the UI scale',
             return onBar && this._insideBar;
         },
     };
-    const compact = {preferredWidth: 100};
+    const compact = {preferredWidth: 100, splitOverhang: 0};
     assert.equal(footprint.call(page, compact, false), 134);
     assert.equal(footprint.call(page, compact, true), 122);
     page._pillGapOn = () => 20;
     assert.equal(footprint.call(page, compact, false), 100);
+    assert.equal(footprint.call(page, {preferredWidth: 136, splitOverhang: 36}, true), 172);
 });
 
 test('Show Apps follows a pinned file manager without changing favorites or End', () => {

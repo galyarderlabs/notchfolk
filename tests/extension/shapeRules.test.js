@@ -137,7 +137,7 @@ test('split capsules are covered and the inter-capsule gap remains over-covered 
 test('island clips both pick lists and keeps native guards outside the views clip', () => {
     // Source wiring only: these tests do not claim a live Clutter pick or native terminal input behavior.
     const island = readFileSync(new URL('../../gnome-extension/src/island.js', import.meta.url), 'utf8');
-    assert.match(island, /import \{clipBoxes, pickBoxes\} from '\.\/shapeRules\.js';/);
+    assert.match(island, /import \{[^}]*clipBoxes, pickBoxes\} from '\.\/shapeRules\.js';/);
     assert.match(island, /_sync\(\) \{\n        this\._pickShape = null;\n        const width/);
     assert.match(island, /const boxes = list => clipBoxes\(list, this\.width, this\.height\)\n                \.map/);
     assert.match(island, /if \(child !== this\._viewsLayer\)\n                child\.pick\(context\);/);

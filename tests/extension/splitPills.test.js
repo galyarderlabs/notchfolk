@@ -14,6 +14,7 @@ import {readFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {runInNewContext} from 'node:vm';
 
 import {capsuleActivities} from '../../gnome-extension/src/barRules.js';
 
@@ -108,6 +109,17 @@ test('capsules keep activity priority and hold at most two', () => {
     assert.deepEqual(capsuleActivities(['music'], true), [], 'music alone stays in the main pill');
 });
 
+test('the compact view keeps its main pill centred with zero, one or two capsules', () => {
+    const monitor = {x: 1280, width: 1280};
+    const mainWidth = 206;
+    const screenX = runInNewContext(`({${island.match(/    _screenX\(view\) \{[^}]+\}/)[0]}})._screenX`);
+    for (const splitOverhang of [0, 36, 72]) {
+        const view = {width: mainWidth + splitOverhang, splitOverhang};
+        const left = screenX.call({_monitor: monitor}, view);
+        assert.equal(left + mainWidth / 2, monitor.x + monitor.width / 2);
+    }
+});
+
 test('the island draws the capsules and parts them once it rests', () => {
     assert.ok(island.includes('const SPLIT_PART_MS = 320;'), 'island.js has no SPLIT_PART_MS');
     assert.ok(island.includes('const SPLIT_GOO = 10;'), 'island.js has no SPLIT_GOO');
@@ -120,12 +132,12 @@ test('the island draws the capsules and parts them once it rests', () => {
     // The morph takes the capsules' width, and the shape shader gets it (corner.z) and the goo (pill.z) and the
     // split flag (pill.w).
     assert.ok(island.includes('const split = size.split ?? 0;'), 'morph never reads size.split');
-    assert.ok(island.includes('corner: [radius, shoulder, this._splitEnd, px(4)]'),
+    assert.ok(island.includes('corner: [radius, shoulder, this._splitEnd, px(SPLIT_PILL_GAP)]'),
         'the shape shader never gets the capsules\' width');
     assert.ok(island.includes('pill: [crown, gap, this._splitGoo, this._splitEnd ? 1 : 0]'),
         'the shape shader never gets the goo and the split flag');
     // The glass backdrop is cut to the capsules too.
-    assert.ok(island.includes('split: this._splitEnd, separation: px(4), goo: this._splitGoo'),
+    assert.ok(island.includes('split: this._splitEnd, separation: px(SPLIT_PILL_GAP), goo: this._splitGoo'),
         'the glass backdrop never gets the split shape');
 });
 

@@ -8,6 +8,7 @@ import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 
 import {backdropFrame} from '../../gnome-extension/src/glassRules.js';
+import {SPLIT_PILL_GAP} from '../../gnome-extension/src/shapeRules.js';
 
 const extension = new URL('../../gnome-extension/', import.meta.url);
 const read = path => readFileSync(new URL(path, extension), 'utf8');
@@ -130,6 +131,7 @@ function islandHarness({allowPopupBlur = true, restGap = 10, visible = true, wit
         px: n => n,
         uiScale: () => 1,
         backdropFrame,
+        SPLIT_PILL_GAP,
     });
     const spring = (value, target = value) => ({value, target, settled: true, velocity: 0});
     const parent = withParent ? new Container(onInsert) : null;
@@ -137,6 +139,7 @@ function islandHarness({allowPopupBlur = true, restGap = 10, visible = true, wit
         _monitor: monitor, _islandX: monitor.x, _islandFraction: 0,
         translation_x: 0, opacity: 255, visible, _destroying: false,
         _lift: 0, _restGap: restGap, _gap: spring(restGap ?? 0), _width: spring(100), _height: spring(40),
+        _splitOverhang: spring(0),
         _shoulder: spring(0), _backdropShape: {height: 40, outerWidth: 100, margin: 0, width: 100},
         _box: () => pill, _allowPopupBlur: allowPopupBlur, _popupBlurred: false, _backdropLook: null,
         _popupBlur: null, _popupBlurBinding: null,
@@ -152,7 +155,7 @@ function islandHarness({allowPopupBlur = true, restGap = 10, visible = true, wit
     };
     if (parent)
         parent.children.push(island);
-    island._springs = [island._width, island._height, island._shoulder, island._gap];
+    island._springs = [island._width, island._height, island._shoulder, island._gap, island._splitOverhang];
     return {island, parent, state, native};
 }
 

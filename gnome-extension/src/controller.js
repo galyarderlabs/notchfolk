@@ -2378,12 +2378,12 @@ export class Controller {
     }
 
     /** The closed island's size on a display with the top bar (`onBar`) or without, `compact` styled for it. */
-    _compactShape(compact, onBar) {
+    _compactShape(compact, onBar, monitor = this._monitor) {
         const scale = uiScale();
         const top = onBar ? this._topBar.height : 0;
         const inBar = onBar && this._insideBar;
         compact.inBar = this._compactInBar(onBar);
-        compact.screenWidth = this._monitor?.width ?? 0;
+        compact.screenWidth = monitor?.width ?? 0;
         const gap = this._pillGapOn(onBar);
         if (gap !== null) {
             // A pill: centred in the bar, as far from its bottom as from its top, or PILL_HEIGHT tall off it; round
@@ -2416,13 +2416,12 @@ export class Controller {
         return size;
     }
 
-    /** How much of the top bar `compact`, closed on it, spans: its body and the shoulders flaring from it (a pill has
-     * none), in stage px. The bar's items must keep clear of it all (see TopBar `_fitBarClock`). */
+    /** The centred span the bar keeps clear for `compact`, including shoulders or right-side capsules. */
     _footprint(compact, onBar = true) {
         const pill = this._pillGapOn(onBar) !== null;
         const inBar = this._compactInBar(onBar);
         const shoulder = pill ? 0 : Math.round((inBar ? IN_BAR_SHOULDER : COMPACT_SHOULDER) * uiScale());
-        return compact.preferredWidth + 2 * shoulder;
+        return compact.preferredWidth + 2 * shoulder + (pill ? compact.splitOverhang : 0);
     }
 
     /** An alert's size on a display with the top bar (`onBar`) or without, `peek` (showing it) styled for it. */
@@ -2478,7 +2477,7 @@ export class Controller {
         const view = alert ? mirror.peek : mirror.compact;
         mirror.compact.inBar = this._compactInBar(onBar);
         mirror.island.pillGap = this._pillGapOn(onBar);
-        const size = alert ? this._peekShape(view, onBar) : this._compactShape(view, onBar);
+        const size = alert ? this._peekShape(view, onBar) : this._compactShape(view, onBar, mirror.monitor);
         size.width = 2 * Math.round(size.width / 2);
         view.set_size(size.width, size.height);
         if (onBar && mirror.shown)

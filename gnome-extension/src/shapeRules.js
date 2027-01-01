@@ -6,6 +6,9 @@
  * width of the group's top row, so an open island's large corners cost a few boxes, never a box a row. */
 const CORNER_ROWS = 4;
 
+/** Gap between split capsules and between the main pill and its first capsule, in CSS pixels. */
+export const SPLIT_PILL_GAP = 4;
+
 /** The island's shape (see `_box` in island.js), `height` tall, as boxes {x1, y1, x2, y2} in its own pixels:
  * `shape`, where it is drawn (a pixel at least half inside), and `body`, the same cut to its body. */
 export function pickBoxes({height, left, right, top, radius, shoulder, pill = false}) {

@@ -16,8 +16,9 @@ function method(source, signature) {
 }
 const scale = {value: 1};
 const compact = read('src/compact.js');
-const api = runInNewContext('({' + method(compact, 'get preferredWidth() {') + '})', {
+const api = runInNewContext(`({${method(compact, 'get preferredWidth() {')}, ${method(compact, 'get splitOverhang() {')}})`, {
     px: value => value * scale.value,
+    SPLIT_PILL_GAP: 4,
     Clutter: {ActorAlign: {START: 'start', FILL: 'fill', CENTER: 'center'}},
 });
 const preferredWidth = Object.getOwnPropertyDescriptor(api, 'preferredWidth');
@@ -58,6 +59,7 @@ function view({date = false, inBar = false, splitWidth = 0, showsSong = false, k
 function widthOf(view, at = 1) {
     scale.value = at;
     Object.defineProperty(view, 'preferredWidth', preferredWidth);
+    Object.defineProperty(view, 'splitOverhang', Object.getOwnPropertyDescriptor(api, 'splitOverhang'));
     return view.preferredWidth;
 }
 
@@ -148,8 +150,10 @@ test('a long karaoke line budgets the capsule strip within the screen width', ()
     const split = view({karaoke: true, splitWidth: 68});
     split._screenWidth = 500;
     split._karaokeButton = item(600);
-    assert.equal(widthOf(split), 452);
-    assert.equal(split._row.width, 372);
+    const width = widthOf(split);
+    assert.equal(width, 380);
+    assert.equal(split._row.width, 300);
+    assert.equal((split._screenWidth + width + split.splitOverhang) / 2, split._screenWidth - 24);
     split._karaokeButton = item(30);
     assert.equal(split.preferredWidth, 242);
 });

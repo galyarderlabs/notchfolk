@@ -20,7 +20,7 @@ import {GlassBackdrop} from './glass.js';
 import {backdropFrame} from './glassRules.js';
 import {RIM_FUNCTIONS, RIM_UNIFORMS, rimCode, rimUniforms} from './glow.js';
 import {effectPoint, shaderEffect} from './shader.js';
-import {clipBoxes, pickBoxes} from './shapeRules.js';
+import {SPLIT_PILL_GAP, clipBoxes, pickBoxes} from './shapeRules.js';
 import {GENTLE, paced} from './motion.js';
 import {Spring, SpringDriver} from './spring.js';
 import {terminalFitsShape, terminalMaterialGeometry} from './terminalRules.js';
@@ -317,12 +317,14 @@ export const Island = GObject.registerClass({
         this._height = new Spring(0);
         this._radius = new Spring(0, GENTLE);
         this._shoulder = new Spring(0, GENTLE);
+        // Animate the right-side extension alongside the width so the main pill stays anchored as the split changes.
+        this._splitOverhang = new Spring(0, GENTLE);
         /** A pill's room above it as it is now: it rises to the top edge as the island rests as a tab (see `_setTab`). */
         this._gap = new Spring(0, GENTLE);
         /** The frame the glass is blurred over, and how it is clipped (see `_placeBackdrop`). */
         this._glassFrame = null;
         this._glassClip = null;
-        this._springs = [this._width, this._height, this._radius, this._shoulder, this._gap];
+        this._springs = [this._width, this._height, this._radius, this._shoulder, this._gap, this._splitOverhang];
         this._driver = new SpringDriver(this, this._springs, () => this._sync());
 
         // Keep the actual material as a single paint source. The parent, not
@@ -730,7 +732,7 @@ export const Island = GObject.registerClass({
             return false;
         const {x: monitorX, y: top, width: monitorWidth} = this._monitor;
         const bodyWidth = Math.max(0, this._width.target);
-        const bodyLeft = monitorX + (monitorWidth - bodyWidth) / 2;
+        const bodyLeft = monitorX + (monitorWidth - bodyWidth + this._splitOverhang.target) / 2;
         return x >= bodyLeft && x + width <= bodyLeft + bodyWidth && y >= top + (this._restGap === null ? 0 : this._gap.target) &&
             y + height <= top + Math.max(0, this._height.target);
     }
@@ -752,6 +754,7 @@ export const Island = GObject.registerClass({
         const split = size.split ?? 0;
         const changed = split !== this._split;
         this._split = split;
+        this._splitOverhang.setTarget(split ? split + px(SPLIT_PILL_GAP) : 0);
         const growing = size.height + size.width > this._height.target + this._width.target;
         this._pointerAtMorph = global.get_pointer();
         this._width.setTarget(size.width, GENTLE);
@@ -849,7 +852,7 @@ export const Island = GObject.registerClass({
             // Where the closed island settles, centred on its display: not where it is mid-morph or before its
             // next layout, so a song starting over the app, or another display, moves the barrier with it.
             const width = Math.max(0, this._width.target);
-            const left = monitor.x + (monitor.width - width) / 2;
+            const left = monitor.x + (monitor.width - width + this._splitOverhang.target) / 2;
             const [x1, x2] = [Math.round(left), Math.round(left + width)];
             const above = Main.layoutManager.monitors.some(other => other.y + other.height === monitor.y &&
                 other.x < x2 && other.x + other.width > x1);
@@ -903,7 +906,8 @@ export const Island = GObject.registerClass({
         view?.remove_all_transitions();
         if (on) {
             this._untabbed = {width: this._width.target, height: this._height.target, radius: this._radius.target,
-                shoulder: this._shoulder.target, gap: this._restGap === null ? undefined : this._gap.target};
+                shoulder: this._shoulder.target, gap: this._restGap === null ? undefined : this._gap.target,
+                split: this._split};
             this._aim({width: px(TAB.width), height: px(TAB.height), radius: px(TAB.radius), shoulder: 0, gap: 0});
             if (!view)
                 return;
@@ -935,6 +939,8 @@ export const Island = GObject.registerClass({
     /** Has the springs go to `size` ({width, height, radius, shoulder, gap}), at once without animations. */
     _aim(size) {
         this._width.setTarget(size.width, GENTLE);
+        this._split = size.split ?? 0;
+        this._splitOverhang.setTarget(this._split ? this._split + px(SPLIT_PILL_GAP) : 0);
         this._syncPush();
         this._height.setTarget(size.height, GENTLE);
         this._radius.setTarget(size.radius);
@@ -1165,9 +1171,10 @@ export const Island = GObject.registerClass({
         slideBy(view, 'x', offset, 0, {duration: paced(GLIDE_MS)});
     }
 
-    /** Where `view` sits on screen: centred on the monitor, in whole pixels. */
+    /** Where `view` sits on screen: its main body centred on the monitor, in whole pixels. */
     _screenX(view) {
-        return Math.round(this._monitor.x + (this._monitor.width - view.width) / 2);
+        const bodyWidth = view.width - (view.splitOverhang ?? 0);
+        return Math.round(this._monitor.x + (this._monitor.width - bodyWidth) / 2);
     }
 
     // Centres `view` on the monitor, not on the island: as the island grows or shrinks around it, the
@@ -1245,7 +1252,7 @@ export const Island = GObject.registerClass({
         this._stage.set_size(Math.ceil(width), Math.ceil(inputHeight));
         if (this._monitor) {
             const {x, y, width: monitorWidth} = this._monitor;
-            const exact = x + (monitorWidth - outerWidth) / 2;
+            const exact = x + (monitorWidth - outerWidth + Math.max(0, this._splitOverhang.value)) / 2;
             this._islandX = Math.round(exact);
             this._islandFraction = exact - this._islandX;
             this.set_position(this._islandX, y);
@@ -1347,7 +1354,7 @@ export const Island = GObject.registerClass({
         this._fill.setUniforms({
             frame: [width, actorHeight, this._shape.get_resource_scale() || 1, 0],
             body: [left + shift, right + shift, top, height],
-            corner: [radius, shoulder, this._splitEnd, px(4)],
+            corner: [radius, shoulder, this._splitEnd, px(SPLIT_PILL_GAP)],
             pill: [crown, gap, this._splitGoo, this._splitEnd ? 1 : 0],
             fill: this._popupBlurred ? TRANSPARENT_FILL : Theme.fill(),
             tint: tinted ? [...this._tint, this._tintStrength] : [0, 0, 0, 0],
@@ -1508,20 +1515,20 @@ export const Island = GObject.registerClass({
         const {top, radius, crown, gap} = outline;
         const {x: monitorX, width: monitorWidth} = this._monitor;
         // In whole pixels, as the island is placed (see `_sync`). A pill's glass starts below its gap.
-        const box = (outer, tall, above) => {
+        const box = (outer, tall, above, overhang) => {
             const y = this._lift ? 0 : Math.floor(Math.min(above, tall));
-            return {x: Math.round(monitorX + (monitorWidth - outer) / 2), y, width: Math.ceil(outer),
+            return {x: Math.round(monitorX + (monitorWidth - outer + overhang) / 2), y, width: Math.ceil(outer),
                 height: Math.max(0, Math.ceil(tall) - y)};
         };
         const pill = this._restGap !== null;
         const above = pill ? Math.max(0, this._gap.target) : 0;
         const outerTarget = Math.max(0, this._width.target) + 2 * Math.max(0, this._shoulder.target);
         const heightTarget = Math.max(0, this._height.target);
-        const rest = box(outerTarget, heightTarget, above);
+        const rest = box(outerTarget, heightTarget, above, this._splitOverhang.target);
         // Growing, with room past where they rest for a share of the way still to go.
         const past = (value, target) => target + Math.max(0, GLASS_OVERSHOOT * (target - value));
-        const reach = box(past(outerWidth, outerTarget), past(height, heightTarget), above);
-        const now = box(outerWidth, height, pill ? this._gap.value : 0);
+        const reach = box(past(outerWidth, outerTarget), past(height, heightTarget), above, this._splitOverhang.target);
+        const now = box(outerWidth, height, pill ? this._gap.value : 0, Math.max(0, this._splitOverhang.value));
         // Where it will rest and where it is, with room past it as it grows, let go of in steps while it shrinks
         // (see `backdropFrame`): what it blurs mostly stays the same from frame to frame.
         const frame = backdropFrame({rest, now, reach, kept: this._glassFrame,
@@ -1544,7 +1551,7 @@ export const Island = GObject.registerClass({
             stageX: frame.x, stageY: this._monitor.y + frame.y, drop: gap - frame.y + this._lift,
             width: frame.width, height: frame.height, bottom: Math.max(0, height - gap),
             left: margin + fraction, right: margin + width + fraction,
-            split: this._splitEnd, separation: px(4), goo: this._splitGoo,
+            split: this._splitEnd, separation: px(SPLIT_PILL_GAP), goo: this._splitGoo,
             radius, crown,
             shoulder: top > 0 || gap > 0 ? 0 : Math.min(margin, Math.max(0, height / 2)),
             reach: GLASS_GLOW_REACH * uiScale(),
