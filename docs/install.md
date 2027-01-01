@@ -61,8 +61,9 @@ The first-install appearance uses Misty Coast for the desktop and lock screen.
 default and can be changed under **Bar & Dock → Top Bar**. Use the **Lock
 Screen** page to configure its clock, wallpaper, prompt, and animations.
 If the standalone Lock Bar Clean extension is active, it manages the bar.
-The default Cupertino layout shows your account avatar and name before you
-open the password prompt. The clean bar hides GNOME's power icon when GNOME
+Cupertino shows your account avatar and name before you open the password
+prompt by default. Saved layout and profile visibility choices take precedence.
+The clean bar hides GNOME's power icon when GNOME
 uses it in place of a battery indicator.
 
 The [bundled WACK source and license](../gnome-extension/desktop/lockscreen/README.md)
