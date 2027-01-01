@@ -539,3 +539,42 @@
     border: 2px solid transparent !important;
     box-sizing: border-box !important;
 }
+
+.notchfolk-lockscreen-media {
+    width: 296px;
+    padding: 14px 16px;
+    spacing: 6px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background-color: rgba(27, 34, 44, 0.88);
+    color: white;
+}
+
+.notchfolk-lockscreen-media-header,
+.notchfolk-lockscreen-media-controls {
+    spacing: 12px;
+}
+
+.notchfolk-lockscreen-media-title {
+    font-weight: bold;
+}
+
+.notchfolk-lockscreen-media-progress {
+    height: 8px;
+    -barlevel-height: 3px;
+    -barlevel-active-background-color: #dce9ff;
+}
+
+.notchfolk-lockscreen-media-time {
+    font-size: 11px;
+    color: #d7dce5;
+}
+
+.notchfolk-lockscreen-media-button {
+    padding: 7px 10px;
+    border-radius: 10px;
+}
+
+.notchfolk-lockscreen-media-button:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}

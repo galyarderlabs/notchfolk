@@ -33,6 +33,10 @@ export class Lockscreen {
         this._sync();
     }
 
+    updateMedia() {
+        this._runtime?.updateMedia();
+    }
+
     _wanted() {
         return Main.sessionMode.currentMode === 'unlock-dialog' &&
             this._settings.get_boolean('lockscreen-appearance');
@@ -73,7 +77,8 @@ export class Lockscreen {
             const {default: WackLockscreen} = await import('../desktop/lockscreen/runtime.js');
             if (this._load !== load || Main.screenShield?._dialog !== dialog || !this._wanted())
                 return;
-            this._runtime = new WackLockscreen(this._extension.getSettings(LOCKSCREEN_SCHEMA), text => this._extension.gettext(text));
+            this._runtime = new WackLockscreen(this._extension.getSettings(LOCKSCREEN_SCHEMA),
+                text => this._extension.gettext(text), () => this._extension._controller?.daemon);
             this._theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
             this._theme.load_stylesheet(this._stylesheet);
             this._runtime.enable();

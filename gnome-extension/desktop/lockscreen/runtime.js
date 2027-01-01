@@ -48,9 +48,14 @@ import { UnlockDialogController } from './src/main/unlockDialogController.js';
 import { _setShellMain } from './src/main/liveLockscreenHelper.js';
 
 export default class WackLockscreen {
-    constructor(settings, gettext) {
+    constructor(settings, gettext, getDaemon) {
         this._settings = settings;
         this.gettext = gettext;
+        this.getDaemon = getDaemon;
+    }
+
+    updateMedia() {
+        this._cupertinoPromptManager?.updateMedia();
     }
 
     get _promptActive() {
@@ -747,6 +752,7 @@ export default class WackLockscreen {
     }
 
     _onPromptShow() {
+        this.updateMedia();
         const isCupertino = this._lockscreenMode === 'cupertino';
         if (isCupertino) {
             if (this._promptActor) {

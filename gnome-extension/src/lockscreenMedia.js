@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+
+import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
+
+import {VERTICAL, iconSize} from './compat.js';
+import {duration} from './format.js';
+import * as Playback from './playback.js';
+import {icon} from './widgets.js';
+
+export class LockscreenMedia {
+    constructor(getDaemon, gettext) {
+        this._getDaemon = getDaemon;
+        this._gettext = gettext;
+        this._timer = 0;
+        this.actor = new St.BoxLayout({
+            style_class: 'notchfolk-lockscreen-media',
+            ...VERTICAL,
+            x_align: Clutter.ActorAlign.CENTER,
+            visible: false,
+        });
+        this.actor.connect('notify::mapped', () => this._syncProgress());
+        this.actor.connect('destroy', () => this._stopTimer());
+
+        const header = new St.BoxLayout({style_class: 'notchfolk-lockscreen-media-header'});
+        this._cover = new St.Icon({gicon: icon('notchfolk-music-fill'), icon_size: iconSize(48)});
+        const info = new St.BoxLayout({
+            ...VERTICAL,
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._title = new St.Label({style_class: 'notchfolk-lockscreen-media-title'});
+        this._artist = new St.Label();
+        info.add_child(this._title);
+        info.add_child(this._artist);
+        header.add_child(this._cover);
+        header.add_child(info);
+        this.actor.add_child(header);
+
+        this._progress = new BarLevel({style_class: 'barlevel notchfolk-lockscreen-media-progress'});
+        this.actor.add_child(this._progress);
+        this._times = new St.Label({style_class: 'notchfolk-lockscreen-media-time'});
+        this.actor.add_child(this._times);
+
+        const controls = new St.BoxLayout({
+            style_class: 'notchfolk-lockscreen-media-controls',
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        this._previous = this._button(controls, 'notchfolk-backward-symbolic', gettext('Previous track'), 'Previous');
+        this._play = this._button(controls, 'notchfolk-play-symbolic', gettext('Play'), 'PlayPause');
+        this._next = this._button(controls, 'notchfolk-forward-symbolic', gettext('Next track'), 'Next');
+        this.actor.add_child(controls);
+    }
+
+    _button(controls, iconName, accessibleName, method) {
+        const button = new St.Button({
+            style_class: 'notchfolk-lockscreen-media-button',
+            accessible_name: accessibleName,
+            child: new St.Icon({gicon: icon(iconName), icon_size: iconSize(20)}),
+        });
+        button.connect('clicked', () => this._getDaemon()?.attemptQuietly('media', method));
+        controls.add_child(button);
+        return button;
+    }
+
+    update(allowed) {
+        const track = this._getDaemon()?.state.nowPlaying;
+        this._track = allowed && Playback.showsClosed(track) &&
+            ['Playing', 'Paused'].includes(track.status) ? track : null;
+        if (this._track) {
+            this._title.text = track.title;
+            this._artist.text = track.artist || track.identity || '';
+            const path = track.art_path;
+            if (path !== this._artPath) {
+                this._artPath = path;
+                this._cover.gicon = path
+                    ? new Gio.FileIcon({file: Gio.File.new_for_path(path)})
+                    : icon('notchfolk-music-fill');
+            }
+            const playing = Playback.isPlaying(track);
+            this._play.child.gicon = icon(playing ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic');
+            this._play.accessible_name = this._gettext(playing ? 'Pause' : 'Play');
+            for (const [button, enabled] of [
+                [this._previous, track.can_go_previous],
+                [this._play, track.can_play_pause],
+                [this._next, track.can_go_next],
+            ]) {
+                button.reactive = Boolean(enabled);
+                button.opacity = enabled ? 255 : 110;
+            }
+        }
+        this.actor.visible = Boolean(this._track);
+        this._syncProgress();
+        return this.actor.visible;
+    }
+
+    _refreshProgress() {
+        const length = Playback.lengthMs(this._track);
+        const position = Playback.positionMs(this._track);
+        this._progress.visible = length > 0;
+        if (length > 0)
+            this._progress.value = position / length;
+        this._times.text = length > 0 ? `${duration(position)} / ${duration(length)}` : duration(position);
+    }
+
+    _syncProgress() {
+        if (!this.actor.mapped || !this._track) {
+            this._stopTimer();
+            return;
+        }
+        this._refreshProgress();
+        if (!Playback.isPlaying(this._track))
+            this._stopTimer();
+        else if (!this._timer) {
+            this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+                this._refreshProgress();
+                return GLib.SOURCE_CONTINUE;
+            });
+        }
+    }
+
+    _stopTimer() {
+        if (this._timer) {
+            GLib.source_remove(this._timer);
+            this._timer = 0;
+        }
+    }
+}

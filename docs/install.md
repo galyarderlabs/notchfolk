@@ -62,6 +62,9 @@ default and can be changed under **Bar & Dock → Top Bar**. Use the **Lock
 Screen** page to configure its clock, wallpaper, prompt, and animations.
 Cupertino shows your account avatar and name before you open the password
 prompt by default. Saved layout and profile visibility choices take precedence.
+While a track is playing or paused, Cupertino shows its cover, progress, and
+playback controls in the idle lock screen. Stopping playback restores the
+account profile.
 
 The [bundled WACK source and license](../gnome-extension/desktop/lockscreen/README.md)
 document the upstream revision and Notchfolk changes.

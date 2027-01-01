@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import Gdm from 'gi://Gdm';
 import Gettext from 'gettext';
+import { LockscreenMedia } from '../../../../src/lockscreenMedia.js';
 import { WackCupertinoRestPrompt } from './cupertinoPrompt.js';
 import { CROSSFADE_TIME, NOTIF_BLUR_RADIUS, NOTIF_BLUR_NAME } from './constants.js';
 import { _logError, _setActorVisible, VERTICAL_BOX, getClutterBackend } from './mainUtils.js';
@@ -57,6 +58,7 @@ export class CupertinoPromptManager {
         this.restPrompt = new WackCupertinoRestPrompt(this._extension._dialog._user, this._extension);
         this.restPrompt.connectObject('destroy', () => {
             this.restPrompt = null;
+            this._media = null;
         }, this);
         this.restPromptContainer.connectObject('destroy', () => {
             this.restPromptContainer = null;
@@ -64,6 +66,8 @@ export class CupertinoPromptManager {
         if (this._extension._lastPromptColor || this._extension._lastClockAlpha != null) {
             this.restPrompt.updateVisuals(this._extension._lastPromptColor, this._extension._lastClockAlpha);
         }
+        this._media = new LockscreenMedia(this._extension.getDaemon, this._extension.gettext);
+        this.restPrompt.insert_child_at_index(this._media.actor, 1);
         this.restPromptContainer.add_child(this.restPrompt);
         this._extension._dialog._stack.add_child(this.restPromptContainer);
         this._extension._updateLockscreenMessage();
@@ -273,6 +277,14 @@ export class CupertinoPromptManager {
         }
     }
 
+    updateMedia() {
+        if (!this.restPrompt || !this._media)
+            return;
+        const visible = this._media.update(!this._extension._promptActive &&
+            !this._extension._notifManager.hasVisibleNotifs());
+        this.restPrompt._userWell.visible = !visible;
+    }
+
     updateCupertinoRestState(animate = false) {
         if (this._extension._lockscreenMode !== 'cupertino') return;
         const hasNotifs = this._extension._notifManager.hasVisibleNotifs();
@@ -420,6 +432,7 @@ export class CupertinoPromptManager {
             }
         }
 
+        this.updateMedia();
         this.updateCupertinoHintCycle();
     }
 
@@ -498,6 +511,7 @@ export class CupertinoPromptManager {
         }
         const prompt = this.restPrompt;
         this.restPrompt = null;
+        this._media = null;
         if (prompt) {
             prompt.disconnectObject(this);
             if (prompt.get_stage())

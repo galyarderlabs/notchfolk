@@ -3737,6 +3737,7 @@ export class Controller {
 
     /** A new song that starts playing peeks in, if Settings want that. */
     _onNowPlaying() {
+        this._extension._lockscreen?.updateMedia();
         const nowPlaying = this._daemon.state.nowPlaying;
         const track = Playback.hasTrack(nowPlaying) ? `${nowPlaying.title}\u001f${nowPlaying.artist}` : null;
         // Known to the extension, not this island: one built anew (unlocking, Text Size, a display) peeks at no song
