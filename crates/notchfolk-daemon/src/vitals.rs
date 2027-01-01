@@ -173,7 +173,8 @@ impl Vitals {
             sample.sampled_metrics.insert(Metric::Network);
         }
         if metrics.contains(&Metric::Disk) {
-            (sample.disk_used_bytes, sample.disk_total_bytes) = disk();
+            (sample.disk_used_bytes, sample.disk_total_bytes) =
+                tokio::task::spawn_blocking(disk).await.unwrap_or((0, 0));
             sample.sampled_metrics.insert(Metric::Disk);
         }
         if metrics.contains(&Metric::Uptime) {
@@ -452,28 +453,24 @@ fn discover_fans(root: &Path) -> Result<BTreeMap<String, FanChannel>, String> {
 
 /// The root filesystem's used and total (bytes), through `libc`'s own `statvfs`.
 fn disk() -> (u64, u64) {
-    let Ok(text) = std::fs::read_to_string("/proc/mounts") else {
+    use std::ffi::CString;
+    let Ok(path) = CString::new("/") else {
         return (0, 0);
     };
-    // The root's own `df`: total - available, in 1K blocks (as `df` itself reads them).
-    let Ok(output) = std::process::Command::new("df")
-        .arg("-B1")
-        .arg("/")
-        .output()
-    else {
+    // SAFETY: `statvfs` writes into a plain buffer; `path` is a valid NUL-terminated C string.
+    let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statvfs(path.as_ptr(), &mut stat) } != 0 {
         return (0, 0);
-    };
-    let _ = text;
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    for line in stdout.lines().skip(1) {
-        let fields: Vec<&str> = line.split_whitespace().collect();
-        if fields.len() >= 4 {
-            let total: u64 = fields[1].parse().unwrap_or(0);
-            let used: u64 = fields[2].parse().unwrap_or(0);
-            return (used, total);
-        }
     }
-    (0, 0)
+    let block = if stat.f_frsize > 0 {
+        stat.f_frsize as u64
+    } else {
+        stat.f_bsize as u64
+    };
+    let total = stat.f_blocks as u64 * block;
+    // What `df` calls used: everything not free for any user (reserved blocks included).
+    let used = stat.f_blocks.saturating_sub(stat.f_bfree) as u64 * block;
+    (used, total)
 }
 
 /// The machine's uptime (seconds), from /proc/uptime.

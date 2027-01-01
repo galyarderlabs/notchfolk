@@ -347,30 +347,55 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         };
         // notchfolkd's Router1 State property, read now and again as the settings that drive it change;
         // notchfolkd itself polls only while the island shows the chip or the page.
+        const request = new Gio.Cancellable();
+        let pending = false;
+        let queued = false;
         const read = () => {
-            let reply;
-            try {
-                reply = Gio.DBus.session.call_sync(DAEMON, DAEMON_PATH,
-                    'org.freedesktop.DBus.Properties', 'Get',
-                    new GLib.Variant('(ss)', ['io.galyarderlabs.notchfolk.Router1', 'State']),
-                    new GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, -1, null);
-            } catch {
-                status.subtitle = settings.get_boolean('router-enabled')
-                    ? 'Notchfolk background service is unavailable' : 'Off';
+            if (request.is_cancelled())
+                return;
+            if (pending) {
+                queued = true;
                 return;
             }
-            try {
-                // Properties.Get wraps this JSON string in a variant; unwrap its inner string explicitly.
-                const [raw] = reply.get_child_value(0).get_variant().get_string();
-                status.subtitle = describe(JSON.parse(raw));
-            } catch {
-                status.subtitle = settings.get_boolean('router-enabled')
-                    ? 'Router status could not be read' : 'Off';
-            }
+            pending = true;
+            Gio.DBus.session.call(DAEMON, DAEMON_PATH,
+                'org.freedesktop.DBus.Properties', 'Get',
+                new GLib.Variant('(ss)', ['io.galyarderlabs.notchfolk.Router1', 'State']),
+                new GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, 1500, request,
+                (connection, result) => {
+                    pending = false;
+                    if (request.is_cancelled())
+                        return;
+                    let reply = null;
+                    try {
+                        reply = connection.call_finish(result);
+                    } catch {
+                        if (!queued)
+                            status.subtitle = settings.get_boolean('router-enabled')
+                                ? 'Notchfolk background service is unavailable' : 'Off';
+                    }
+                    if (queued) {
+                        queued = false;
+                        read();
+                        return;
+                    }
+                    if (!reply)
+                        return;
+                    try {
+                        const raw = reply.get_child_value(0).get_variant().deepUnpack();
+                        status.subtitle = describe(JSON.parse(raw));
+                    } catch {
+                        status.subtitle = settings.get_boolean('router-enabled')
+                            ? 'Router status could not be read' : 'Off';
+                    }
+                });
         };
         const watched = ['router-enabled', 'router-connection', 'router-auth', 'router-base-url', 'router-period']
             .map(key => settings.connect(`changed::${key}`, read));
-        page.connect('destroy', () => watched.forEach(id => settings.disconnect(id)));
+        page.connect('destroy', () => {
+            request.cancel();
+            watched.forEach(id => settings.disconnect(id));
+        });
         const stateChanged = Gio.DBus.session.signal_subscribe(DAEMON, 'org.freedesktop.DBus.Properties',
             'PropertiesChanged', DAEMON_PATH, null, Gio.DBusSignalFlags.NONE,
             (_connection, _sender, _path, _interface, _signal, parameters) => {

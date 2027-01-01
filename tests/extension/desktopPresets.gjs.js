@@ -18,6 +18,17 @@ const wallpapers = Gio.File.new_for_uri(import.meta.url).get_parent()
     .resolve_relative_path('../../gnome-extension/appearance/wallpapers');
 const options = {wallpapers, connectors: new Set(['Meta-0']), themes: () => []};
 const key = 'desktop-widgets-layout';
+// CI runs this with GSETTINGS_BACKEND=memory. Run by hand it touches real settings: everything it
+// changes is put back, even when an assertion fails first.
+const touched = [
+    [desktop, key],
+    [desktop, 'desktop-widget-note'],
+    [controls, 'light-wallpaper'],
+    [controls, 'dark-wallpaper'],
+    [dock, 'position'],
+];
+const saved = touched.map(([source, name]) => ({source, name, value: source.get_value(name)}));
+try {
 const layout = JSON.parse(desktop.get_string(key));
 layout.cards[0].monitor = 'Meta-1';
 layout.cards.push({id: 'fixture-photo', type: 'photos', size: 'small', column: 2, row: 0, monitor: 'Meta-1', photoSource: '/private/test-photo.png'});
@@ -64,3 +75,7 @@ try {
 }
 assert(conflict && dock.get_string('position') === 'right' && desktop.get_string(key) === original, 'stale import partially applied');
 print('PRESET_ROUND_TRIP_PASSED');
+} finally {
+    for (const {source, name, value} of saved)
+        source.set_value(name, value);
+}

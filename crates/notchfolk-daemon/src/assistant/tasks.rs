@@ -24,6 +24,8 @@ const POLL: Duration = Duration::from_millis(400);
 const ALIVE_EVERY: u32 = 5;
 /// What the AI and the island get of the output, at most.
 const MAX_OUTPUT: usize = 4000;
+/// The most of a running log read at once: a command printing faster than we poll must not grow memory.
+const MAX_READ: u64 = 64 * 1024;
 /// The line the wrapper prints last, with the exit code: `\n[notchfolk-exit 0]`.
 const EXIT_MARK: &str = "[notchfolk-exit ";
 /// Runs the command (in a subshell, so an `exit` in it ends only that), then says how it ended; a
@@ -280,13 +282,20 @@ fn exit_code(output: &str) -> Option<i32> {
         .ok()
 }
 
-/// What the log gained since `offset`, which moves on past it.
+/// What the log gained since `offset`, which moves on past it. Only the newest `MAX_READ` bytes are
+/// read, so a fast-printing command cannot grow memory; the exit marker prints last, so it is kept.
 async fn read_from(path: &Path, offset: &mut u64) -> std::io::Result<String> {
     let mut file = tokio::fs::File::open(path).await?;
-    file.seek(std::io::SeekFrom::Start(*offset)).await?;
+    let len = file.metadata().await?.len();
+    let begin = if len.saturating_sub(*offset) > MAX_READ {
+        len - MAX_READ
+    } else {
+        *offset
+    };
+    file.seek(std::io::SeekFrom::Start(begin)).await?;
     let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes).await?;
-    *offset += bytes.len() as u64;
+    (&mut file).take(MAX_READ).read_to_end(&mut bytes).await?;
+    *offset = begin + bytes.len() as u64;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
@@ -588,6 +597,24 @@ pub fn card(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_flood_of_output_keeps_only_the_tail_and_the_exit_marker() {
+        let dir = std::env::temp_dir().join(format!("notchfolk-tasks-read-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let log = dir.join("run-flood.log");
+        let mut text = "x".repeat(MAX_READ as usize * 4);
+        text.push_str("\n[notchfolk-exit 0]\n");
+        std::fs::write(&log, &text).unwrap();
+        let mut offset = 0;
+        let read = read_from(&log, &mut offset).await.unwrap();
+        assert!(read.len() as u64 <= MAX_READ, "read {} bytes", read.len());
+        assert!(exit_code(&read).is_some(), "the exit marker was cut off");
+        assert_eq!(offset, text.len() as u64);
+        // Nothing new: nothing read.
+        assert!(read_from(&log, &mut offset).await.unwrap().is_empty());
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[tokio::test]
     async fn a_task_forgotten_right_after_it_started_stays_forgotten() {

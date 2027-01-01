@@ -280,7 +280,10 @@ export function createAboutSystemDialog(version, extensionDir) {
     }
 
     const request = new Gio.Cancellable();
-    dialog.connect('destroy', () => request.cancel());
+    dialog.connect('destroy', () => {
+        request.cancel();
+        backdrop.destroy();
+    });
     Gio.bus_get(Gio.BusType.SYSTEM, request, (_source, result) => {
         let bus;
         try {
