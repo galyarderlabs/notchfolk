@@ -4,11 +4,11 @@ import {Ascii} from '../Ascii';
 import {Reveal} from '../Reveal';
 import {Opening} from '../Type';
 
-/** Measured on Ubuntu 24.04, GNOME 46, version 1.0.0; MCP by RSS, Dec 2026. See docs/how-it-works.md. */
+/** GNOME Shell 51.2 headless VM, 90-second idle samples; see docs/how-it-works.md. */
 const COSTS = [
-  {value: '0%', label: 'idle CPU: it wakes for real events and deadlines, never to poll'},
-  {value: '~10+10 MB', label: 'resident for notchfolkd plus the extension inside GNOME Shell'},
-  {value: '0', label: 'frames drawn while closed and idle; the clock wakes once a minute'},
+  {value: '~1–3%', label: 'GNOME Shell idle CPU, one core, with Notchfolk in the test VM'},
+  {value: '~107–130 MiB', label: 'additional Shell resident memory over the plain GNOME session in that test'},
+  {value: '~11 MiB', label: 'resident memory for the notchfolkd 1.14.1 service in that test'},
   {value: '~105 MB', label: 'resident for the optional MCP server while it serves agents, measured by RSS; off unless you turn it on'},
 ];
 
@@ -23,7 +23,7 @@ export function Light() {
   return (
     <section id="light" className="wrap section">
       <Opening lead="Light where it counts." dim="Honest where it isn’t.">
-        The island itself costs about twenty megabytes and no idle CPU (measured on Ubuntu 24.04, GNOME 46, v1.0.0). The optional MCP server is a Python service and costs what Python costs — measured, printed, and off until you turn it on. <a className="link" href={`${REPO}/blob/main/docs/how-it-works.md#resource-usage`}>How it is measured</a>.
+        Resource use depends on your desktop and the features you enable. On a GNOME 51.2 headless VM, we measured the full Notchfolk desktop with widgets on and off. The optional MCP server runs separately when enabled. <a className="link" href={`${REPO}/blob/main/docs/how-it-works.md#resource-usage`}>How it is measured</a>.
       </Opening>
       <Reveal className="mt-12 sm:mt-16">
         <ul className="facts panel">
