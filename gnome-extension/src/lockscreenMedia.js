@@ -27,7 +27,7 @@ export class LockscreenMedia {
         this.actor.connect('destroy', () => this._stopTimer());
 
         const header = new St.BoxLayout({style_class: 'notchfolk-lockscreen-media-header'});
-        this._cover = new St.Icon({gicon: icon('notchfolk-music-fill'), icon_size: iconSize(48)});
+        this._cover = new St.Icon({gicon: icon('notchfolk-music-fill'), icon_size: iconSize(64)});
         const info = new St.BoxLayout({
             ...VERTICAL,
             x_expand: true,
@@ -60,7 +60,7 @@ export class LockscreenMedia {
         const button = new St.Button({
             style_class: 'notchfolk-lockscreen-media-button',
             accessible_name: accessibleName,
-            child: new St.Icon({gicon: icon(iconName), icon_size: iconSize(20)}),
+            child: new St.Icon({gicon: icon(iconName), icon_size: iconSize(24)}),
         });
         button.connect('clicked', () => this._getDaemon()?.attemptQuietly('media', method));
         controls.add_child(button);

@@ -540,11 +540,15 @@
     box-sizing: border-box !important;
 }
 
+.wack-cupertino-rest .login-dialog-prompt-layout.notchfolk-lockscreen-media-rest {
+    width: 416px !important;
+}
+
 .notchfolk-lockscreen-media {
-    width: 296px;
-    padding: 14px 16px;
-    spacing: 6px;
-    border-radius: 20px;
+    width: 416px;
+    padding: 18px 22px;
+    spacing: 9px;
+    border-radius: 24px;
     border: 1px solid rgba(255, 255, 255, 0.24);
     background-color: rgba(27, 34, 44, 0.88);
     color: white;
@@ -552,26 +556,27 @@
 
 .notchfolk-lockscreen-media-header,
 .notchfolk-lockscreen-media-controls {
-    spacing: 12px;
+    spacing: 16px;
 }
 
 .notchfolk-lockscreen-media-title {
+    font-size: 17px;
     font-weight: bold;
 }
 
 .notchfolk-lockscreen-media-progress {
-    height: 8px;
-    -barlevel-height: 3px;
+    height: 10px;
+    -barlevel-height: 4px;
     -barlevel-active-background-color: #dce9ff;
 }
 
 .notchfolk-lockscreen-media-time {
-    font-size: 11px;
+    font-size: 12px;
     color: #d7dce5;
 }
 
 .notchfolk-lockscreen-media-button {
-    padding: 7px 10px;
+    padding: 9px 12px;
     border-radius: 10px;
 }
 

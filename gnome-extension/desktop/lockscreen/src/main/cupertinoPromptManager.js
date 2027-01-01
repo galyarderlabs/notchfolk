@@ -283,6 +283,11 @@ export class CupertinoPromptManager {
         const visible = this._media.update(!this._extension._promptActive &&
             !this._extension._notifManager.hasVisibleNotifs());
         this.restPrompt._userWell.visible = !visible;
+        if (visible)
+            this.restPrompt.add_style_class_name('notchfolk-lockscreen-media-rest');
+        else
+            this.restPrompt.remove_style_class_name('notchfolk-lockscreen-media-rest');
+        this.restPrompt.translation_y = visible ? -40 * St.ThemeContext.get_for_stage(global.stage).scale_factor : 0;
     }
 
     updateCupertinoRestState(animate = false) {
