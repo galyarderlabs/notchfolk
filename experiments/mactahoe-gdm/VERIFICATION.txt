@@ -1,0 +1,17 @@
+Test date: 2027-01-02
+Fedora 45 extracted rootfs: GNOME Shell 51.2, GLib 2.90.2.
+Native resource SHA256 before and after:
+427111e259e18d7bfa84981953c85b34b33eecd10a9244aaa8912f20b7a89b5e
+
+PASS: build default overlay (2 stylesheets patched; 8 resource entries checked)
+PASS: build optional PNG wallpaper (2 stylesheets patched; 9 resource entries checked)
+PASS: St.Theme.load_stylesheet(), dark/light/high-contrast for both variants
+PASS: reject output==source and already-patched input
+PASS: original resource SHA256 unchanged
+
+Parser printed an unrelated missing optional libproxy GIO module warning from
+the extracted Fedora rootfs, but no stylesheet parsing errors; exit code 0.
+
+Not tested: running GDM greeter, visual screenshot, login, multi-monitor,
+authentication and rollback. Environment denies AF_UNIX socket creation,
+which is needed for Wayland and D-Bus. Only build and parser are validated.

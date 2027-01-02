@@ -1,0 +1,45 @@
+/* MacTahoe-inspired GDM overlay for GNOME Shell 51.
+ * Visual reference: vinceliuice/MacTahoe-gtk-theme (MIT).
+ * This is a new overlay using the native GNOME 51 auth layout; no JS changes.
+ * Do not change inherited input padding, button well, or auth menu geometry.
+ */
+.login-dialog {
+  background-color: #1c2439;
+  background-gradient-direction: vertical;
+  background-gradient-start: #344969;
+  background-gradient-end: #171c2a;
+}
+
+/* Native GNOME 51 keeps the submit/spinner inside the password entry. */
+.login-dialog .login-dialog-prompt-entry {
+  border-radius: 1000px;
+}
+
+.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item,
+.login-dialog .login-dialog-auth-list-item,
+.login-dialog .login-dialog-auth-list-title {
+  border-radius: 18px;
+}
+
+.login-dialog .login-dialog-button.a11y-button,
+.login-dialog .login-dialog-button.cancel-button,
+.login-dialog .login-dialog-button.switch-user-button,
+.login-dialog .login-dialog-button.login-dialog-auth-menu-button,
+.login-dialog .login-dialog-button.login-dialog-session-list-button,
+.login-dialog .login-button,
+.login-dialog .web-login-prompt-button {
+  border-radius: 1000px;
+}
+
+/* Keep stock focus, disabled state, warning colors, sizing and text. */
+.login-dialog .user-widget .user-icon {
+  border-radius: 1000px;
+}
+
+.login-dialog .user-widget.vertical .user-widget-label {
+  font-weight: 500;
+}
+
+#panel.login-screen {
+  background-color: rgba(18, 24, 36, 0.36);
+}
