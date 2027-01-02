@@ -63,8 +63,8 @@ Screen** page to configure its clock, wallpaper, prompt, and animations.
 Cupertino shows your account avatar and name before you open the password
 prompt by default. Saved layout and profile visibility choices take precedence.
 While a track is playing or paused, Cupertino shows its cover, progress, and
-playback controls in the idle lock screen. Stopping playback restores the
-account profile.
+playback controls in the idle lock screen. If synced lyrics are available, the
+card shows the current line. Stopping playback restores the account profile.
 
 The [bundled WACK source and license](../gnome-extension/desktop/lockscreen/README.md)
 document the upstream revision and Notchfolk changes.

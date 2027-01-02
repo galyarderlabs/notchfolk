@@ -1141,6 +1141,8 @@ export class Controller {
         daemon.connect('changed', (_daemon, key) => {
             if (key === 'nowPlaying')
                 this._onNowPlaying();
+            else if (key === 'lyrics')
+                this._extension._lockscreen?.updateMedia();
             else if (key === 'assistant')
                 this._onAssistant();
             else if (key === 'chat')

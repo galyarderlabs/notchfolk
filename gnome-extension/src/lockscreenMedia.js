@@ -3,6 +3,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
@@ -54,6 +55,10 @@ export class LockscreenMedia {
         this._play = this._button(controls, 'notchfolk-play-symbolic', gettext('Play'), 'PlayPause');
         this._next = this._button(controls, 'notchfolk-forward-symbolic', gettext('Next track'), 'Next');
         this.actor.add_child(controls);
+
+        this._lyric = new St.Label({style_class: 'notchfolk-lockscreen-media-lyric', visible: false});
+        this._lyric.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        this.actor.add_child(this._lyric);
     }
 
     _button(controls, iconName, accessibleName, method) {
@@ -67,8 +72,13 @@ export class LockscreenMedia {
         return button;
     }
 
+    get hasSyncedLyrics() {
+        return this._lyric.visible;
+    }
+
     update(allowed) {
-        const track = this._getDaemon()?.state.nowPlaying;
+        const state = this._getDaemon()?.state;
+        const track = state?.nowPlaying;
         this._track = allowed && Playback.showsClosed(track) &&
             ['Playing', 'Paused'].includes(track.status) ? track : null;
         if (this._track) {
@@ -93,9 +103,24 @@ export class LockscreenMedia {
                 button.opacity = enabled ? 255 : 110;
             }
         }
+        this._lines = this._track ? this._syncedLines(track, state.lyrics) : [];
+        this._lyric.visible = this._lines.length > 0;
         this.actor.visible = Boolean(this._track);
         this._syncProgress();
         return this.actor.visible;
+    }
+
+    _syncedLines(track, lyrics) {
+        if (lyrics?.status !== 'synced')
+            return [];
+        // The daemon publishes track metadata and lyrics separately. Drop the old lyrics during a track change.
+        // The final part of the daemon's key is the track duration rounded to seconds.
+        const prefix = `${track.artist}\u001f${track.title}\u001f${track.album ?? ''}\u001f`;
+        if (!lyrics.track?.startsWith(prefix))
+            return [];
+        const seconds = lyrics.track.slice(prefix.length);
+        return /^\d+$/.test(seconds) && Math.abs(Number(seconds) - Playback.lengthMs(track) / 1000) <= 0.5
+            ? lyrics.lines ?? [] : [];
     }
 
     _refreshProgress() {
@@ -105,6 +130,12 @@ export class LockscreenMedia {
         if (length > 0)
             this._progress.value = position / length;
         this._times.text = length > 0 ? `${duration(position)} / ${duration(length)}` : duration(position);
+        if (this._lyric.visible) {
+            const index = Playback.lineIndexAt(this._lines, position);
+            const text = this._lines[index]?.text.trim() ?? '';
+            if (this._lyric.text !== text)
+                this._lyric.text = text;
+        }
     }
 
     _syncProgress() {
@@ -116,7 +147,7 @@ export class LockscreenMedia {
         if (!Playback.isPlaying(this._track))
             this._stopTimer();
         else if (!this._timer) {
-            this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+            this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
                 this._refreshProgress();
                 return GLib.SOURCE_CONTINUE;
             });
