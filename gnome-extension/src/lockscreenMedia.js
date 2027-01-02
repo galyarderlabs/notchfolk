@@ -3,7 +3,6 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
@@ -14,7 +13,9 @@ import {duration} from './format.js';
 import {GlassBackdrop} from './glass.js';
 import * as Playback from './playback.js';
 import {lookOf} from './theme.js';
-import {coverKey, icon, smallCover} from './widgets.js';
+import {Bars, coverKey, icon, smallCover, wrapLines} from './widgets.js';
+
+const REPEAT_MODES = ['None', 'Playlist', 'Track'];
 
 export class LockscreenMedia {
     constructor(getDaemon, gettext, background) {
@@ -71,6 +72,10 @@ export class LockscreenMedia {
         info.add_child(this._artist);
         header.add_child(this._cover);
         header.add_child(info);
+        this._bars = new Bars({height: 13, count: 3});
+        this._bars.add_style_class_name('notchfolk-lockscreen-media-bars');
+        this._bars.y_align = Clutter.ActorAlign.START;
+        header.add_child(this._bars);
         this._surface.add_child(header);
 
         this._progress = new BarLevel({style_class: 'barlevel notchfolk-lockscreen-media-progress'});
@@ -82,23 +87,42 @@ export class LockscreenMedia {
             style_class: 'notchfolk-lockscreen-media-controls',
             x_align: Clutter.ActorAlign.CENTER,
         });
+        this._shuffle = this._button(controls, 'notchfolk-shuffle-symbolic', gettext('Shuffle'), 'SetShuffle',
+            track => typeof track?.shuffle === 'boolean' ? !track.shuffle : undefined);
         this._previous = this._button(controls, 'notchfolk-backward-symbolic', gettext('Previous track'), 'Previous');
         this._play = this._button(controls, 'notchfolk-play-symbolic', gettext('Play'), 'PlayPause');
         this._next = this._button(controls, 'notchfolk-forward-symbolic', gettext('Next track'), 'Next');
+        this._repeat = this._button(controls, 'notchfolk-repeat-symbolic', gettext('Repeat'), 'SetLoopStatus', track => {
+            const index = REPEAT_MODES.indexOf(track?.loop_status);
+            return index >= 0 ? REPEAT_MODES[(index + 1) % REPEAT_MODES.length] : undefined;
+        });
         this._surface.add_child(controls);
 
-        this._lyric = new St.Label({style_class: 'notchfolk-lockscreen-media-lyric', visible: false});
-        this._lyric.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        this._lyric = new St.Label({style_class: 'notchfolk-lockscreen-media-lyric', visible: false, clip_to_allocation: true});
+        wrapLines(this._lyric);
         this._surface.add_child(this._lyric);
     }
 
-    _button(controls, iconName, accessibleName, method) {
+    _button(controls, iconName, accessibleName, method, argumentForTrack = null) {
         const button = new St.Button({
-            style_class: 'notchfolk-lockscreen-media-button',
+            style_class: argumentForTrack
+                ? 'notchfolk-lockscreen-media-button notchfolk-lockscreen-media-mode'
+                : 'notchfolk-lockscreen-media-button',
             accessible_name: accessibleName,
             child: new St.Icon({gicon: icon(iconName), icon_size: iconSize(24)}),
         });
-        button.connect('clicked', () => this._getDaemon()?.attemptQuietly('media', method));
+        button.connect('clicked', () => {
+            const daemon = this._getDaemon();
+            if (!daemon)
+                return;
+            if (!argumentForTrack) {
+                daemon.attemptQuietly('media', method);
+                return;
+            }
+            const argument = argumentForTrack(daemon.state.nowPlaying);
+            if (argument !== undefined)
+                daemon.attemptQuietly('media', method, argument);
+        });
         controls.add_child(button);
         return button;
     }
@@ -112,6 +136,7 @@ export class LockscreenMedia {
         const track = state?.nowPlaying;
         this._track = allowed && Playback.showsClosed(track) &&
             ['Playing', 'Paused'].includes(track.status) ? track : null;
+        this._bars.playing = Boolean(Playback.isPlaying(this._track));
         if (this._track) {
             this._title.text = track.title;
             this._artist.text = track.artist || track.identity || '';
@@ -126,10 +151,23 @@ export class LockscreenMedia {
             const playing = Playback.isPlaying(track);
             this._play.child.gicon = icon(playing ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic');
             this._play.accessible_name = this._gettext(playing ? 'Pause' : 'Play');
+            const canShuffle = typeof track.shuffle === 'boolean';
+            const canRepeat = REPEAT_MODES.includes(track.loop_status);
+            this._shuffle.checked = track.shuffle === true;
+            this._repeat.checked = canRepeat && track.loop_status !== 'None';
+            this._repeat.child.gicon = icon(track.loop_status === 'Track'
+                ? 'notchfolk-repeat-one-symbolic' : 'notchfolk-repeat-symbolic');
+            this._shuffle.accessible_name = this._gettext(!canShuffle ? 'Shuffle unavailable'
+                : track.shuffle ? 'Shuffle on' : 'Shuffle off');
+            this._repeat.accessible_name = this._gettext(!canRepeat ? 'Repeat unavailable'
+                : track.loop_status === 'Track' ? 'Repeat track'
+                    : track.loop_status === 'Playlist' ? 'Repeat playlist' : 'Repeat off');
             for (const [button, enabled] of [
+                [this._shuffle, canShuffle],
                 [this._previous, track.can_go_previous],
                 [this._play, track.can_play_pause],
                 [this._next, track.can_go_next],
+                [this._repeat, canRepeat],
             ]) {
                 button.reactive = Boolean(enabled);
                 button.opacity = enabled ? 255 : 110;

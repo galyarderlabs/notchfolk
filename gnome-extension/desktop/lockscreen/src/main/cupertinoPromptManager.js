@@ -288,7 +288,7 @@ export class CupertinoPromptManager {
             this.restPrompt.add_style_class_name('notchfolk-lockscreen-media-rest');
         else
             this.restPrompt.remove_style_class_name('notchfolk-lockscreen-media-rest');
-        const lift = this._media.hasSyncedLyrics ? 72 : 40;
+        const lift = this._media.hasSyncedLyrics ? 95 : 40;
         this.restPrompt.translation_y = visible ? -lift * St.ThemeContext.get_for_stage(global.stage).scale_factor : 0;
         if (visible)
             this._media.queueEffects();

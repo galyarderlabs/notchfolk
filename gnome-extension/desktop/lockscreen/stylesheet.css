@@ -589,8 +589,21 @@
 }
 
 .notchfolk-lockscreen-media-lyric {
-    min-height: 20px;
-    font-size: 14px;
+    height: 43px;
+    font-size: 16px;
     font-weight: bold;
     color: #e9f0ff;
+}
+
+.notchfolk-lockscreen-media-bars {
+    margin-top: 5px;
+}
+
+.notchfolk-lockscreen-media-mode {
+    color: #aebccc;
+}
+
+.notchfolk-lockscreen-media-mode:checked {
+    color: white;
+    background-color: rgba(255, 255, 255, 0.22);
 }
