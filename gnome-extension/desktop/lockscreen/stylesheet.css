@@ -4,7 +4,7 @@
 
 .wack-date {
     color: rgba(255, 255, 255, 0.6);
-    font-size: 30px;
+    font-size: 22px;
     font-weight: 600;
     font-family: 'Inter';
     /* for Inter, it's better to use 500. safe to use 600 for SF Pro Text */
@@ -15,11 +15,11 @@
 
 .wack-time {
     color: rgba(255, 255, 255, 0.75);
-    font-size: 128px;
+    font-size: 96px;
     font-family: 'Inter';
     font-weight: 600;
     font-feature-settings: "pnum" 1, "tnum" 0;
-    letter-spacing: 0;
+    letter-spacing: -2px;
     text-shadow: 0 2px 16px rgba(0, 0, 0, 0.05);
 }
 
@@ -199,7 +199,7 @@
 /* ── Cupertino mode ─────────────────────────────────────────────────────────
    Two states on the same _promptActor:
    .wack-cupertino-rest  — avatar + label visible, entry hidden via JS opacity
-   .wack-cupertino-prompt — entry visible, label suppressed                   */
+   .wack-cupertino-prompt — entry and account name visible                   */
 
 .wack-cupertino-rest .wack-avatar-well .user-icon {
     icon-size: 58px;
@@ -240,21 +240,21 @@
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-/* Prompt state: label suppressed */
 .wack-cupertino-prompt .user-widget-label {
-    font-size: 0 !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
 }
 
 .wack-cupertino-rest .login-dialog-prompt-layout,
 .wack-cupertino-prompt .login-dialog-prompt-layout,
 .wack-cupertino-prompt.login-dialog-prompt-layout {
-    width: 18em !important;
+    width: 21em !important;
     spacing: 9px !important;
 }
 
 .wack-cupertino-prompt .login-dialog-button-box {
     padding: 0.0875em 0.85em !important;
-    height: 34px !important;
+    height: 42px !important;
 }
 
 .wack-cupertino-rest .login-dialog-prompt-entry {
@@ -262,8 +262,9 @@
 }
 
 .wack-cupertino-prompt .login-dialog-prompt-entry {
-    font-size: 14px !important;
-    padding: 0px 9px !important;
+    min-width: 180px !important;
+    font-size: 16px !important;
+    padding: 0 14px !important;
     border-radius: 9999px !important;
     border: none !important;
 }
@@ -276,7 +277,7 @@
    overlaid eye/submit control. */
 .unlock-dialog .wack-cupertino-prompt .wack-has-entry-area.login-dialog-prompt-layout,
 .unlock-dialog .wack-cupertino-prompt.wack-has-entry-area.login-dialog-prompt-layout {
-    width: 19.2em !important;
+    width: 25em !important;
 }
 
 .wack-cupertino-prompt .wack-has-entry-area .login-dialog-button-box,
@@ -427,7 +428,7 @@
     color: rgba(255, 255, 255, 0.9) !important;
     font-size: 17px !important;
     font-weight: 600 !important;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
+    text-shadow: 0 1px 5px rgba(0, 0, 0, 0.85) !important;
     text-align: center !important;
     text-wrap: wrap !important;
     margin: 0px !important;
@@ -591,7 +592,8 @@
 }
 
 .notchfolk-lockscreen-media-lyric {
-    height: 54px;
+    height: 76px;
+    text-align: center;
     font-size: 20px;
     font-weight: bold;
     color: #e9f0ff;
@@ -607,4 +609,18 @@
 
 .notchfolk-lockscreen-media-mode:checked {
     color: #e2eeff;
+}
+
+.notchfolk-unlock-hint {
+    spacing: 8px;
+    padding-top: 5px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.notchfolk-unlock-fingerprint {
+    icon-size: 16px;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
 }

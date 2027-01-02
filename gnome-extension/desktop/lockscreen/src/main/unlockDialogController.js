@@ -384,6 +384,7 @@ export class UnlockDialogController {
             () => this._extension._lockscreenMode === 'cupertino');
         this.syncPasswordIndicators(authPrompt);
         syncPasswordEye(authPrompt, this._extension._lockscreenMode === 'cupertino');
+        this._setupPasswordHint(authPrompt);
 
         if (this._extension._lockscreenMode === 'cupertino') {
             if (authPrompt._message) {
@@ -392,6 +393,54 @@ export class UnlockDialogController {
             if (this._extension._promptStyling)
                 this._extension._promptStyling.updatePromptMessageStyle();
         }
+    }
+
+    _setupPasswordHint(authPrompt) {
+        if (!authPrompt._entryArea || !authPrompt._inputWell || !authPrompt._mainBox ||
+            authPrompt._notchfolkPasswordHint)
+            return;
+
+        const hint = new St.Label({
+            style_class: 'notchfolk-unlock-hint',
+            x_align: Clutter.ActorAlign.CENTER,
+            visible: false,
+        });
+        const fingerprint = new St.Icon({
+            style_class: 'notchfolk-unlock-fingerprint',
+            icon_name: 'auth-fingerprint-symbolic',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const balance = new Clutter.Actor({
+            constraints: new Clutter.BindConstraint({
+                source: fingerprint,
+                coordinate: Clutter.BindCoordinate.WIDTH,
+            }),
+        });
+        authPrompt._mainBox.insert_child_at_index(balance, 0);
+        authPrompt._mainBox.add_child(fingerprint);
+        authPrompt._inputWell.add_child(hint);
+        authPrompt._notchfolkPasswordHint = [hint, balance, fingerprint];
+
+        let fingerprintReady = false;
+        const sync = () => {
+            const passwordActive = this._extension._lockscreenMode === 'cupertino' &&
+                authPrompt._passwordEntry?.mapped;
+            hint.visible = !!passwordActive && !authPrompt._message?.opacity;
+            fingerprint.visible = balance.visible = !!passwordActive && fingerprintReady;
+            hint.text = this._extension.gettext(fingerprintReady
+                ? 'Enter your password or use your fingerprint'
+                : 'Enter your password');
+        };
+        authPrompt.connectObject('mechanisms-changed', (_prompt, {mechanisms}) => {
+            fingerprintReady = mechanisms.some(method => method.role === 'fingerprint' && method.ready === true);
+            sync();
+        }, 'reset', () => {
+            fingerprintReady = false;
+            sync();
+        }, hint);
+        authPrompt._passwordEntry.connectObject('notify::mapped', sync, hint);
+        authPrompt._message?.connectObject('notify::opacity', sync, hint);
+        sync();
     }
 
     syncPasswordIndicators(authPrompt = null) {
@@ -410,7 +459,8 @@ export class UnlockDialogController {
             ? this._extension._settings.get_boolean('password-indicators')
             : false;
         if (enabled && !authPrompt._wackIndicators) {
-            authPrompt._wackIndicators = new PasswordIndicators(authPrompt);
+            authPrompt._wackIndicators = new PasswordIndicators(authPrompt,
+                this._extension._lockscreenMode !== 'cupertino');
         } else if (!enabled && authPrompt._wackIndicators) {
             authPrompt._wackIndicators.destroy();
             delete authPrompt._wackIndicators;
@@ -754,6 +804,11 @@ export class UnlockDialogController {
         }
         if (authPrompt)
             destroyPasswordEye(authPrompt);
+        if (authPrompt?._notchfolkPasswordHint) {
+            for (const actor of authPrompt._notchfolkPasswordHint)
+                actor.destroy();
+            delete authPrompt._notchfolkPasswordHint;
+        }
 
         if (dialog && dialog._notificationsBox) {
             dialog._notificationsBox.disconnectObject(this);

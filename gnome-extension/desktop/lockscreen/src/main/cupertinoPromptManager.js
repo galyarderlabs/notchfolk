@@ -288,8 +288,12 @@ export class CupertinoPromptManager {
             this.restPrompt.add_style_class_name('notchfolk-lockscreen-media-rest');
         else
             this.restPrompt.remove_style_class_name('notchfolk-lockscreen-media-rest');
-        const lift = this._media.hasSyncedLyrics ? 106 : 40;
-        this.restPrompt.translation_y = visible ? -lift * St.ThemeContext.get_for_stage(global.stage).scale_factor : 0;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const offset = visible ? -(40 * scale + this._media.lyricSpace) : 0;
+        if (this.restPrompt.translation_y !== offset) {
+            this.restPrompt.translation_y = offset;
+            this._extension._mainBox?.queue_relayout();
+        }
         if (visible)
             this._media.queueEffects();
     }

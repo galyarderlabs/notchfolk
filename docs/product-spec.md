@@ -1412,6 +1412,13 @@ GNOME's own setting, so it stays in sync with Quick Settings; while it is on,
 only critical notifications pop up, and a line under the heading says so. Clicking a notification alert opens it;
 hovering opens the Notifications page.
 
+The Cupertino lock screen keeps the configured message above the account
+prompt or the media card. It centers the current synced lyric and reserves
+room for up to three wrapped lines. The password field keeps the native reveal
+control and Caps Lock feedback. On GNOME versions that report fingerprint
+readiness, a fingerprint indicator appears beside the field when the current
+session offers that method.
+
 ## 7. Data and reliability
 
 - The one-time `clock-date` default lives in `~/.local/share/notchfolk/clock-date-default` (mode 0600). `install.sh` combines its first-install detection with whether the data directory existed before the installer created it. A fresh installer builds the fixed sibling `.notchfolk-clock-date` staging directory with a private `false` marker, then publishes the whole directory by atomic rename before locking or building; an upgrade writes `true`. The daemon records `true` for an existing data directory, while an absent one is built in the same fixed staging and renamed with `false`. Fixed staging survives process restarts and wins on retry. Only a real directory containing the `false` marker and/or Notchfolk's own temporary names is accepted or recursively cleaned; invalid staging is preserved and never published, and returns an error when it is the only pending intent.

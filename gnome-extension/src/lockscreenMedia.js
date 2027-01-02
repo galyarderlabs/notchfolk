@@ -3,6 +3,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
@@ -101,6 +102,11 @@ export class LockscreenMedia {
 
         this._lyric = new St.Label({style_class: 'notchfolk-lockscreen-media-lyric', visible: false, clip_to_allocation: true});
         wrapLines(this._lyric);
+        const centerLyric = () => {
+            this._lyric.clutter_text.line_alignment = Pango.Alignment.CENTER;
+        };
+        this._lyric.connect_after('style-changed', centerLyric);
+        centerLyric();
         this._surface.add_child(this._lyric);
     }
 
@@ -128,8 +134,10 @@ export class LockscreenMedia {
         return button;
     }
 
-    get hasSyncedLyrics() {
-        return this._lyric.visible;
+    get lyricSpace() {
+        return this._lyric.visible
+            ? this._lyric.get_preferred_height(-1)[1] + this._surface.get_theme_node().get_length('spacing')
+            : 0;
     }
 
     update(allowed) {

@@ -105,7 +105,8 @@ export function connectFailureShake(authPrompt, owner, shouldShake = () => true)
  *    connecting the keymap modifier listener only while the entry is visible.
  */
 export class PasswordIndicators {
-    constructor(authPrompt) {
+    constructor(authPrompt, showLayout = true) {
+        this._showLayout = showLayout;
         this._authPrompt = authPrompt;
         this._entry = authPrompt._passwordEntry;
         if (!this._entry)
@@ -195,7 +196,7 @@ export class PasswordIndicators {
         const currentSource = this._inputSources.currentSource;
         const shortName = currentSource && currentSource.shortName ? currentSource.shortName : '';
         this._layoutLabel.text = shortName.toUpperCase();
-        this._setShown(this._layoutLabel, count > 1 && shortName !== '', animate, force);
+        this._setShown(this._layoutLabel, this._showLayout && count > 1 && shortName !== '', animate, force);
     }
 
     // `_wackShown` is the wanted state of each indicator.

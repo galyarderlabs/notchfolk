@@ -65,6 +65,11 @@ class WackLayout extends Clutter.LayoutManager {
             );
         }
 
+        const restPrompt = this._extension._cupertinoRestPrompt;
+        const mediaOffset = restPrompt?.has_style_class_name('notchfolk-lockscreen-media-rest')
+            ? restPrompt.translation_y : 0;
+        stackY = Math.max(0, Math.min(stackY, height - stackHeight - 24));
+
         stackBox.x1 = Math.floor((width - stackWidth) / 2.0);
         stackBox.y1 = stackY;
         stackBox.x2 = stackBox.x1 + stackWidth;
@@ -87,7 +92,7 @@ class WackLayout extends Clutter.LayoutManager {
                 const msgBox = new Clutter.ActorBox();
 
                 msgBox.x1 = Math.floor((width - msgW) / 2.0);
-                msgBox.y1 = stackY - MESSAGE_PROMPT_GAP - msgH;
+                msgBox.y1 = Math.max(0, stackY + mediaOffset - MESSAGE_PROMPT_GAP - msgH);
                 msgBox.x2 = msgBox.x1 + msgW;
                 msgBox.y2 = msgBox.y1 + msgH;
 
