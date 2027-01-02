@@ -188,3 +188,33 @@
   background-color: @FOCUS@;
   color: #fafafb;
 }
+
+.notchfolk-gdm-date,
+.notchfolk-gdm-time {
+  color: #ffffff;
+  text-shadow: 0 2px 9px rgba(0, 0, 0, 0.65);
+}
+
+.notchfolk-gdm-date {
+  font-size: 1.5em;
+  font-weight: 600;
+}
+
+.notchfolk-gdm-time {
+  font-size: 6.4em;
+  font-weight: 700;
+}
+
+.notchfolk-gdm-layout .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
+.notchfolk-gdm-layout .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus,
+.notchfolk-gdm-layout .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover,
+.notchfolk-gdm-layout .login-dialog-prompt-entry,
+.notchfolk-gdm-layout .login-dialog-prompt-entry:focus,
+.notchfolk-gdm-layout .login-dialog-prompt-entry:hover {
+  background-color: rgba(14, 23, 32, 0.68);
+}
+
+.notchfolk-gdm-layout .login-dialog-not-listed-label,
+.notchfolk-gdm-layout .user-widget.vertical .user-widget-label {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}

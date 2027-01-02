@@ -42,41 +42,42 @@ reference was checked at `1e45e19f510edb8cde18fa84d6cd5319f60b086b`.
 The wallpaper is embedded at build time. All original resource entries are
 retained, and high-contrast CSS remains byte-identical to stock.
 
-## Visual/runtime QA is mandatory
+## Opt in on GNOME Shell 51
 
-**Do not merge or install on a real machine until visually verified.**
-Run on a disposable snapshot-capable GNOME 51.2 VM with a real GDM session.
+In a disposable Fedora-style GNOME 51 VM with a systemd-managed GDM greeter,
+run `./install.sh --with-gdm` from the checkout or release archive. After
+Notchfolk is installed, the GDM step uses sudo to add the overlay. To install
+only the GDM component from an existing checkout:
 
-1. Capture a stock resource hash, backup the original, and ensure TTY access.
-   Save screenshots of stock picker and password prompt.
-2. Install only the output resource in the VM; restart GDM from a separate
-   TTY after saving your session. Select the test account to actually reach
-   the password prompt. Capture screenshots of both states, including a real
-   account avatar and password dots. Compare the second state to the matching
-   MacTahoe reference variant, not the user picker to the password reference.
-3. Check wallpaper fills the primary monitor, 128px centered round avatar,
-   the compact translucent password pill and back button, transparent panel,
-   no excessive spacing, no clipped input/submit/spinner. Check both variants
-   and at least one background treatment with unblurred detail. Keep username,
-   power, accessibility and alternative authentication controls usable.
-4. Branding note: GNOME 51 loads the distro logo as a texture from the
-   `org.gnome.login-screen logo` setting, not a CSS icon. This experiment does
-   not change that setting. For a MacTahoe-style logo-free screenshot on the
-   disposable VM only, set `logo=''` in the GDM-specific dconf database
-   (e.g. a new separate file in `/etc/dconf/db/gdm.d/`, under
-   `[org/gnome/login-screen]`, if that database is used by the distro's GDM
-   profile), run `dconf update`, and restart the greeter. Record the existing
-   configuration first and remove only the experimental override at rollback.
-   Do not remove a managed/administrator branding configuration.
-5. Test correct/wrong password, keyboard tab/enter/escape, cancel, manual
-   username ("Not listed?"), multiple users, alternative authentication,
-   accessibility/high contrast, small display and scale. Login, logout and
-   login again. Check the existing NotchFolk/WACK lockscreen independently.
-6. Restore the original resource and any experimental branding override;
-   verify stock SHA256 and successful login after rollback.
+```sh
+sudo python3 experiments/mactahoe-gdm/install.py install
+```
 
-No system writes, auth JS/PAM changes, installer or automatic GDM restart.
-A parser pass does not prove visual fidelity or successful login.
+The greeter applies the overlay on its next start. It adds a large date and
+clock and moves the account picker and PIN/password form lower on the screen.
+Small screens, login banners, and web login use the native layout. High
+contrast uses the native layout and stylesheet. Authentication remains with
+GNOME. The optional installation leaves the package's files intact and uses
+an instance-specific systemd drop-in. If the stock theme, Shell library, or
+Shell unit changes after a package update, the greeter uses its stock resources.
+Remove and reinstall the overlay to build against an updated supported release.
+
+For rollback, run from a TTY such as Ctrl+Alt+F3:
+
+```sh
+sudo rm -f /etc/systemd/user/org.gnome.Shell@gdm.service.d/50-notchfolk.conf
+sudo reboot
+```
+
+After rollback, you can also run
+`sudo python3 experiments/mactahoe-gdm/install.py remove` from the checkout
+to clear the stored overlay. The same command removes the drop-in during a
+normal uninstall of the GDM option.
+
+The layout is exercised in a headless GNOME 51 greeter. Full GDM login and
+recovery still need testing on a VM with an actual seat. On that VM, test
+password login, cancel and account switching, enrolled fingerprint login,
+keyboard navigation, high contrast, and login again after rollback.
 
 ## Credits
 MacTahoe GTK/GDM theme: vinceliuice and WhiteSur Developers (MIT, see
