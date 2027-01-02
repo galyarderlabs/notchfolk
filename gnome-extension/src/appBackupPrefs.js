@@ -128,6 +128,7 @@ export function appBackupGroup(window, settings) {
             dialog.connect('response', (_dialog, response) => resolve(response === 'restore'));
             dialog.present();
         });
+        dialog.destroy();
         if (!confirmed)
             return;
         if (category === 'notes') {

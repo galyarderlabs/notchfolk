@@ -213,11 +213,13 @@ widget visibility, and Assistant shortcut. Previous installations can open the
 same setup from Bar & Dock. Preset writes are checked before applying. Assistant
 provider selection remains explicit.
 
-Activity profiles hold a baseline for the settings they touch. A manual edit
-of an owned setting survives later profile changes. Personal restores values
-the profiles still own. Meeting and Gaming share Do Not Disturb ownership with
-the focus timer. An explicit change to the GNOME switch is respected for each
-active reason.
+Activity profiles hold a baseline for the settings they touch. Applying
+Desktop Setup in Work, Gaming, or Meeting saves those choices to that profile.
+Returning to Personal restores the island, wallpaper slots, widgets, and
+Assistant shortcut that the profile changed. A direct edit outside Desktop
+Setup survives later profile changes. Meeting and Gaming share Do Not Disturb
+ownership with the focus timer. An explicit change to the GNOME switch is
+respected for each active reason.
 
 Spotlight answers arithmetic, compatible units, and IANA time zones locally,
 with a single arithmetic answer when the GNOME Calculator provider is available.
@@ -1432,6 +1434,13 @@ back to stock resources if the theme, Shell library, or unit changes. The
 [GDM instructions](../experiments/mactahoe-gdm/README.md) describe removal and
 TTY recovery. The greeter layout has headless coverage; actual GDM login and
 recovery have not yet been verified.
+
+The Cupertino lock screen keeps the configured message above the account
+prompt or the media card. It centers the current and next synced lyrics on two
+separate rows. Long lyrics end with an ellipsis. The password field keeps the native reveal
+control and Caps Lock feedback. On GNOME versions that report fingerprint
+readiness, a fingerprint indicator appears beside the field when the current
+session offers that method.
 
 ## 7. Data and reliability
 

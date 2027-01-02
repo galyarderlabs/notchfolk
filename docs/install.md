@@ -55,6 +55,22 @@ Alt+F2, type `r` and press Enter.)
 The island now sits in the middle of the top bar, in place of the clock.
 Rest the pointer on it to open it.
 
+The first-install appearance uses Misty Coast for the desktop and lock screen.
+**Notchfolk Lockscreen** runs the bundled WACK lock screen and
+**Clean lock screen top bar** hides all panel items. Both are enabled by
+default and can be changed under **Bar & Dock → Top Bar**. Use the **Lock
+Screen** page to configure its clock, wallpaper, prompt, and animations.
+Cupertino shows your account avatar and name before you open the password
+prompt by default. This default also applies on upgrade when these settings
+have no saved user value. Saved layout and profile visibility choices take
+precedence.
+While a track is playing or paused, Cupertino shows its cover, progress, and
+playback controls in the idle lock screen. If synced lyrics are available, the
+card shows the current lyric across up to two lines. Stopping playback restores the account profile.
+
+The [bundled WACK source and license](../gnome-extension/desktop/lockscreen/README.md)
+document the upstream revision and Notchfolk changes.
+
 ## 4. The voice assistant (optional)
 
 Everything else works without it. To ask the island things out loud with

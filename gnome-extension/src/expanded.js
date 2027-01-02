@@ -320,7 +320,6 @@ export const ExpandedView = GObject.registerClass({
         this.quickSettingsButton = iconButton('open-menu-symbolic', 'notchfolk-button-flat notchfolk-header-settings',
             () => this.emit('quick-settings-requested'), {size: 15, accessibleName: 'Quick Settings'});
         this._syncQuickSettingsButton();
-        this._settings.connectObject('changed::desktop-control-center', () => this._syncQuickSettingsButton(), this);
         status.add_child(this.quickSettingsButton);
         const settings = iconButton('notchfolk-settings', 'notchfolk-button-flat notchfolk-header-settings',
             () => this.emit('settings-requested'), {size: 15, accessibleName: 'Settings'});
@@ -335,8 +334,9 @@ export const ExpandedView = GObject.registerClass({
     }
 
     _syncQuickSettingsButton() {
-        this.quickSettingsButton.visible = this._settings.get_boolean('standalone-island') ||
-            this._settings.get_boolean('desktop-control-center');
+        // Standalone mode hides GNOME's bar, so the island carries the Quick Settings button there.
+        // With Control Center enabled the top bar already has its own Control Center button.
+        this.quickSettingsButton.visible = this._settings.get_boolean('standalone-island');
     }
 
     /** The screenshot button before the sparkle while Settings → Capture button is on; none built while off. */

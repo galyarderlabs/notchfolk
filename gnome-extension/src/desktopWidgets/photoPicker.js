@@ -62,7 +62,7 @@ export function choosePhoto(onSelected, onError) {
                     onError('Could not open the photo picker.');
                 }
             } catch (error) {
-                if (!closed && !error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
+                if (!closed && !error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
                     closed = true;
                     unsubscribe();
                     onError('Could not open the photo picker.');

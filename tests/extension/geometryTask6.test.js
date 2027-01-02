@@ -84,12 +84,12 @@ test('top bar and pill geometry is 32 px, or 34 px on Large, with a 28/30 px isl
     assert.ok(shell.includes('[LARGE_BAR_CLASS]: styled && inBar && this._settings.get_string(\'open-size\') === \'large\''));
 });
 
-test('Quick Settings has a native anchor and a button for standalone mode or an imported Control Center', () => {
+test('Quick Settings has a native anchor and a standalone-only header button', () => {
     const expanded = read('src/expanded.js');
     assert.ok(expanded.includes("'quick-settings-requested': {}"));
     assert.ok(expanded.includes('const bottom = this.menuAnchor = new St.Widget();'));
     assert.ok(expanded.includes('this.quickSettingsButton = iconButton('));
-    assert.match(expanded, /this\.quickSettingsButton\.visible = this\._settings\.get_boolean\('standalone-island'\) \|\|\s*this\._settings\.get_boolean\('desktop-control-center'\)/);
+    assert.match(expanded, /_syncQuickSettingsButton\(\) \{[\s\S]*?this\.quickSettingsButton\.visible = this\._settings\.get_boolean\('standalone-island'\);/);
     assert.ok(expanded.includes("() => this.emit('quick-settings-requested')"));
     assert.ok(expanded.includes("'changed::standalone-island'"));
 });

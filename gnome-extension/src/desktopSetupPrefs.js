@@ -5,14 +5,24 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
-import {ACTIVITIES, activeProfile, changeActivityProfile} from './activityProfiles.js';
+import {ACTIVITIES, activeProfile, changeActivityProfile, saveActivityDesktop} from './activityProfiles.js';
 import {DESKTOP_PROFILES, resolveDesktopProfile} from './desktopProfiles.js';
-import {applyPreset} from './desktopPresets.js';
 
 function button(label, action) {
     const widget = new Gtk.Button({label, valign: Gtk.Align.CENTER});
     widget.connect('clicked', action);
     return widget;
+}
+
+function wallpaperSources(directory) {
+    const source = Gio.SettingsSchemaSource.get_default();
+    return {
+        background: new Gio.Settings({schema_id: 'org.gnome.desktop.background'}),
+        controls: resolveDesktopProfile(DESKTOP_PROFILES.controlCenter, directory)?.settings(),
+        lock: source.lookup('org.gnome.desktop.screensaver', true)?.has_key('picture-uri')
+            ? new Gio.Settings({schema_id: 'org.gnome.desktop.screensaver'})
+            : null,
+    };
 }
 
 export function desktopSetupGroup(window, settings, directory) {
@@ -29,7 +39,7 @@ export function desktopSetupGroup(window, settings, directory) {
         selected: names.indexOf(activeProfile(settings))});
     profiles.connect('notify::selected', () => {
         try {
-            changeActivityProfile(settings, names[profiles.selected]);
+            changeActivityProfile(settings, names[profiles.selected], wallpaperSources(directory));
             profiles.subtitle = ACTIVITIES[names[profiles.selected]].quiet
                 ? 'Do Not Disturb is available for this profile and can be turned off manually'
                 : 'Personal restores the desktop settings the profile changed';
@@ -44,10 +54,12 @@ export function desktopSetupGroup(window, settings, directory) {
 
 export function showDesktopSetup(window, settings, directory) {
     const dialog = new Adw.MessageDialog({transient_for: window, modal: true,
-        heading: 'Set up your desktop', body: 'Try a few choices before applying them.'});
+        heading: 'Set up your desktop',
+        body: `Preview and save choices for the ${ACTIVITIES[activeProfile(settings)].title} profile.`});
     const content = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 10});
     const preview = new Gtk.Overlay({height_request: 140, css_classes: ['card'], overflow: Gtk.Overflow.HIDDEN});
-    const background = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
+    const sources = wallpaperSources(directory);
+    const {background, controls, lock} = sources;
     const appearance = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     const currentUri = background.get_string(appearance.get_string('color-scheme') === 'prefer-dark'
         ? 'picture-uri-dark' : 'picture-uri');
@@ -139,8 +151,7 @@ export function showDesktopSetup(window, settings, directory) {
             const stage = (source, key, type, next) => {
                 const before = source.get_value(key);
                 const value = new GLib.Variant(type, next);
-                if (!value.equal(before))
-                    changes.push({source, key, before, value});
+                changes.push({source, key, before, value});
             };
             stage(settings, 'island-shape', 's', shapes[shape.selected]);
             stage(settings, 'island-theme', 's', materials[material.selected]);
@@ -149,15 +160,16 @@ export function showDesktopSetup(window, settings, directory) {
             const selected = images[wallpaper.selected - 1]?.[0];
             if (selected) {
                 const uri = selected.get_uri();
-                const center = resolveDesktopProfile(DESKTOP_PROFILES.controlCenter, directory)?.settings();
-                if (center) {
-                    stage(center, 'light-wallpaper', 's', uri);
-                    stage(center, 'dark-wallpaper', 's', uri);
+                if (controls) {
+                    stage(controls, 'light-wallpaper', 's', uri);
+                    stage(controls, 'dark-wallpaper', 's', uri);
                 }
                 stage(background, 'picture-uri', 's', uri);
                 stage(background, 'picture-uri-dark', 's', uri);
+                if (lock?.is_writable('picture-uri'))
+                    stage(lock, 'picture-uri', 's', uri);
             }
-            applyPreset(changes);
+            saveActivityDesktop(settings, changes, sources);
         } catch (error) {
             const failure = new Adw.MessageDialog({transient_for: window, modal: true,
                 heading: 'Desktop setup could not be applied', body: error.message});

@@ -1141,6 +1141,8 @@ export class Controller {
         daemon.connect('changed', (_daemon, key) => {
             if (key === 'nowPlaying')
                 this._onNowPlaying();
+            else if (key === 'lyrics')
+                this._extension._lockscreen?.updateMedia();
             else if (key === 'assistant')
                 this._onAssistant();
             else if (key === 'chat')
@@ -3624,7 +3626,7 @@ export class Controller {
     _shelveAlert() {
         const alert = this._alert;
         this._cancel('alert');
-        this._alertSwipe.reset();
+        this._alertSwipe?.reset();
         this._alert = null;
         if (alert && !alert.transient && !alert.answered)
             this._queue.unshift(alert);
@@ -3737,6 +3739,7 @@ export class Controller {
 
     /** A new song that starts playing peeks in, if Settings want that. */
     _onNowPlaying() {
+        this._extension._lockscreen?.updateMedia();
         const nowPlaying = this._daemon.state.nowPlaying;
         const track = Playback.hasTrack(nowPlaying) ? `${nowPlaying.title}\u001f${nowPlaying.artist}` : null;
         // Known to the extension, not this island: one built anew (unlocking, Text Size, a display) peeks at no song

@@ -274,6 +274,13 @@ shot as a thumbnail.
 The island says hello as its first shape on every login and relogin, and
 again after the lockscreen is unlocked.
 
+**Cupertino lock screen.** Go to **Lock Screen → Lockscreen Mode** and enable
+**Show message when locked**, then choose **Set…** to write a note. The note
+sits above the account prompt or the music card. The music card centers the
+current and next synced lyrics on separate rows. On GNOME releases that expose
+fingerprint readiness, the unlock form shows an indicator when that method is
+available.
+
 Also: privacy dots while the camera, microphone or screen sharing is in use,
 a recording timer with a stop button, and a slim glass top bar that leaves
 your windows uncovered.
@@ -413,9 +420,11 @@ Use **Activity profile** on the same page to switch between Work, Gaming,
 Meeting, and Personal. Work shows desktop widgets. Gaming hides the widgets
 and the Assistant shortcut and uses Do Not Disturb. Meeting hides widgets,
 turns on presentation privacy, and uses Do Not Disturb. Personal releases
-those overrides. You can still edit a setting or turn off Do Not Disturb while
-using a profile. Settings you change by hand are carried through profile
-switches and into Personal.
+those overrides. To save a separate look for Meeting, switch to Meeting and
+use **Set up your desktop → Apply choices**. Returning to Personal restores
+the previous shape, material, wallpaper, widgets, and Assistant shortcut.
+Direct edits outside Desktop Setup and manual Do Not Disturb changes still
+carry through profile switches.
 
 ### Spotlight Answers and Dock Window Previews
 

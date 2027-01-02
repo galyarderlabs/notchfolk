@@ -171,11 +171,15 @@ impl Client {
     fn save_history(&self) {
         let kind = if self.hermes_mode { "hermes" } else { "openai" };
         let path = history_path(kind);
-        if crate::store::create_private_dir(&crate::store::data_dir()).is_ok()
-            && let Ok(text) = serde_json::to_string(&self.history)
-        {
-            let _ = crate::store::write_private(&path, text.as_bytes());
-        }
+        let Ok(text) = serde_json::to_string(&self.history) else {
+            return;
+        };
+        // Written off the async runtime: a chat turn must not wait on the disk.
+        tokio::task::spawn_blocking(move || {
+            if crate::store::create_private_dir(&crate::store::data_dir()).is_ok() {
+                let _ = crate::store::write_private(&path, text.as_bytes());
+            }
+        });
     }
 
     /// One named SSE event from the stream. Hermes tells the client what its
