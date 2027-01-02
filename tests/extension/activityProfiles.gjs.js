@@ -72,6 +72,48 @@ check(reopened.get_string('island-shape') === 'notch' && reopened.get_string('is
     'Meeting reapplies its saved desktop setup');
 changeActivityProfile(reopened, 'personal', sources);
 
+const appearances = {
+    work: ['notch', 'glass', true, false, 'work'],
+    gaming: ['pill', 'clear', false, true, 'gaming'],
+    meeting: ['notch', 'black', false, false, 'cloud-forest'],
+};
+for (const [profile, [shape, theme, widgets, assistant, wallpaper]] of Object.entries(appearances)) {
+    changeActivityProfile(settings, profile, sources);
+    saveActivityDesktop(settings, [
+        stage(settings, 'island-shape', shape),
+        stage(settings, 'island-theme', theme),
+        stage(settings, 'desktop-widgets', widgets),
+        stage(settings, 'top-bar-assistant', assistant),
+        stage(background, 'picture-uri', `file:///${wallpaper}-light.jpg`),
+        stage(background, 'picture-uri-dark', `file:///${wallpaper}-dark.jpg`),
+    ], sources);
+}
+
+const expected = {...appearances, personal: ['pill', 'crystal', true, true, 'personal']};
+const verifyDesktop = (profile, previous) => {
+    const [shape, theme, widgets, assistant, wallpaper] = expected[profile];
+    const transition = `${previous} to ${profile}`;
+    check(activeProfile(reopened) === profile, `${transition} selects the target profile`);
+    check(reopened.get_string('island-shape') === shape && reopened.get_string('island-theme') === theme,
+        `${transition} restores island shape and material`);
+    check(reopened.get_boolean('desktop-widgets') === widgets &&
+        reopened.get_boolean('top-bar-assistant') === assistant,
+        `${transition} restores widget and Assistant visibility`);
+    check(background.get_string('picture-uri') === `file:///${wallpaper}-light.jpg` &&
+        background.get_string('picture-uri-dark') === `file:///${wallpaper}-dark.jpg`,
+        `${transition} restores both wallpapers`);
+};
+for (const previous of Object.keys(expected)) {
+    for (const profile of Object.keys(expected)) {
+        if (profile === previous)
+            continue;
+        changeActivityProfile(reopened, previous, sources);
+        changeActivityProfile(reopened, profile, sources);
+        verifyDesktop(profile, previous);
+    }
+}
+changeActivityProfile(reopened, 'personal', sources);
+
 settings.set_string(ACTIVITY_KEY, '{"name":"gaming","values":true,"protectedKeys":[]}');
 check(activeProfile(settings) === 'personal', 'Invalid profile containers must be ignored');
 settings.set_string(ACTIVITY_KEY, '{"name":"gaming","values":{"desktop-widgets":{"original":"bad","applied":true}},"protectedKeys":[]}');
