@@ -282,7 +282,7 @@
 
 .wack-cupertino-prompt .wack-has-entry-area .login-dialog-button-box,
 .wack-cupertino-prompt.wack-has-entry-area .login-dialog-button-box {
-    spacing: 9px !important;
+    spacing: 6px !important;
 }
 
 .wack-cupertino-prompt .wack-has-entry-area .login-dialog-input-well,
@@ -591,12 +591,22 @@
     background-color: rgba(255, 255, 255, 0.18);
 }
 
+.notchfolk-lockscreen-media-lyrics {
+    height: 54px;
+    spacing: 4px;
+}
+
 .notchfolk-lockscreen-media-lyric {
-    height: 76px;
     text-align: center;
     font-size: 20px;
     font-weight: bold;
     color: #e9f0ff;
+}
+
+.notchfolk-lockscreen-media-lyric-next {
+    font-size: 17px;
+    font-weight: 500;
+    color: #b8c6d8;
 }
 
 .notchfolk-lockscreen-media-bars {

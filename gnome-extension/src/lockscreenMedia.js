@@ -14,7 +14,7 @@ import {duration} from './format.js';
 import {GlassBackdrop} from './glass.js';
 import * as Playback from './playback.js';
 import {lookOf} from './theme.js';
-import {Bars, coverKey, icon, smallCover, wrapLines} from './widgets.js';
+import {Bars, coverKey, icon, smallCover} from './widgets.js';
 
 const REPEAT_MODES = ['None', 'Playlist', 'Track'];
 
@@ -100,14 +100,27 @@ export class LockscreenMedia {
         });
         this._surface.add_child(controls);
 
-        this._lyric = new St.Label({style_class: 'notchfolk-lockscreen-media-lyric', visible: false, clip_to_allocation: true});
-        wrapLines(this._lyric);
-        const centerLyric = () => {
-            this._lyric.clutter_text.line_alignment = Pango.Alignment.CENTER;
-        };
-        this._lyric.connect_after('style-changed', centerLyric);
-        centerLyric();
-        this._surface.add_child(this._lyric);
+        this._lyrics = new St.BoxLayout({
+            ...VERTICAL,
+            style_class: 'notchfolk-lockscreen-media-lyrics',
+            visible: false,
+            clip_to_allocation: true,
+        });
+        this._lyric = this._addLyric('notchfolk-lockscreen-media-lyric');
+        this._nextLyric = this._addLyric('notchfolk-lockscreen-media-lyric notchfolk-lockscreen-media-lyric-next');
+        this._surface.add_child(this._lyrics);
+    }
+
+    _addLyric(styleClass) {
+        const label = new St.Label({style_class: styleClass, x_expand: true});
+        const text = label.clutter_text;
+        text.single_line_mode = true;
+        text.ellipsize = Pango.EllipsizeMode.END;
+        const center = () => text.set_line_alignment(Pango.Alignment.CENTER);
+        label.connect_after('style-changed', center);
+        center();
+        this._lyrics.add_child(label);
+        return label;
     }
 
     _button(controls, iconName, accessibleName, method, size, argumentForTrack = null) {
@@ -135,8 +148,8 @@ export class LockscreenMedia {
     }
 
     get lyricSpace() {
-        return this._lyric.visible
-            ? this._lyric.get_preferred_height(-1)[1] + this._surface.get_theme_node().get_length('spacing')
+        return this._lyrics.visible
+            ? this._lyrics.get_preferred_height(-1)[1] + this._surface.get_theme_node().get_length('spacing')
             : 0;
     }
 
@@ -183,7 +196,7 @@ export class LockscreenMedia {
             }
         }
         this._lines = this._track ? this._syncedLines(track, state.lyrics) : [];
-        this._lyric.visible = this._lines.length > 0;
+        this._lyrics.visible = this._lines.length > 0;
         this.actor.visible = Boolean(this._track);
         this._syncProgress();
         return this.actor.visible;
@@ -261,11 +274,11 @@ export class LockscreenMedia {
         if (length > 0)
             this._progress.value = position / length;
         this._times.text = length > 0 ? `${duration(position)} / ${duration(length)}` : duration(position);
-        if (this._lyric.visible) {
+        if (this._lyrics.visible) {
             const index = Playback.lineIndexAt(this._lines, position);
-            const text = this._lines[index]?.text.trim() ?? '';
-            if (this._lyric.text !== text)
-                this._lyric.text = text;
+            const singleLine = line => line?.text.replace(/\s+/g, ' ').trim() ?? '';
+            this._lyric.text = singleLine(this._lines[index]);
+            this._nextLyric.text = singleLine(this._lines[index + 1]);
         }
     }
 

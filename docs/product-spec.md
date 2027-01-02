@@ -1413,8 +1413,8 @@ only critical notifications pop up, and a line under the heading says so. Clicki
 hovering opens the Notifications page.
 
 The Cupertino lock screen keeps the configured message above the account
-prompt or the media card. It centers the current synced lyric and reserves
-room for up to three wrapped lines. The password field keeps the native reveal
+prompt or the media card. It centers the current and next synced lyrics on two
+separate rows. Long lyrics end with an ellipsis. The password field keeps the native reveal
 control and Caps Lock feedback. On GNOME versions that report fingerprint
 readiness, a fingerprint indicator appears beside the field when the current
 session offers that method.

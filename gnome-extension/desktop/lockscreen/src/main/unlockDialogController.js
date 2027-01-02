@@ -417,7 +417,7 @@ export class UnlockDialogController {
             }),
         });
         authPrompt._mainBox.insert_child_at_index(balance, 0);
-        authPrompt._mainBox.add_child(fingerprint);
+        authPrompt._mainBox.insert_child_above(fingerprint, authPrompt._entryArea);
         authPrompt._inputWell.add_child(hint);
         authPrompt._notchfolkPasswordHint = [hint, balance, fingerprint];
 

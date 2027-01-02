@@ -277,8 +277,9 @@ again after the lockscreen is unlocked.
 **Cupertino lock screen.** Go to **Lock Screen → Lockscreen Mode** and enable
 **Show message when locked**, then choose **Set…** to write a note. The note
 sits above the account prompt or the music card. The music card centers the
-current synced lyric. On GNOME releases that expose fingerprint readiness, the
-unlock form shows a fingerprint indicator when that method is available.
+current and next synced lyrics on separate rows. On GNOME releases that expose
+fingerprint readiness, the unlock form shows an indicator when that method is
+available.
 
 Also: privacy dots while the camera, microphone or screen sharing is in use,
 a recording timer with a stop button, and a slim glass top bar that leaves
