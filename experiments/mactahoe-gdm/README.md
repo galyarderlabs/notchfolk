@@ -5,6 +5,8 @@ user-session lockscreen. The first revision only changed radii and a gradient;
 it did not reproduce MacTahoe's theme. This revision ports the relevant
 MacTahoe GDM colors, 25em prompt, 128px avatar, translucent pill controls,
 compact identity/header and transparent panel to the native 51 actor tree.
+The greeter hides the clock, power indicator and accessibility button at rest.
+Hover or keyboard focus reveals each native control.
 
 Reference: [upstream GDM preview](https://github.com/vinceliuice/MacTahoe-gtk-theme/blob/main/gdm-theme.png).
 The reference shows the **password prompt after selecting an account**; an
@@ -17,32 +19,28 @@ accessibility, messages and power controls. We do not hide or replace authentica
 Requirements: Python 3, `gresource`, `glib-compile-resources`. ImageMagick
 (`magick` or `convert`) is additionally required for darker/blur modes.
 
-Use a local checkout of the upstream theme for its actual wallpaper (no
-wallpaper is redistributed by this PR). The upstream revision inspected was
-`1e45e19f510edb8cde18fa84d6cd5319f60b086b`.
+Run from a NotchFolk checkout. With no appearance options, the builder uses
+Dark / Normal and the bundled Misty Coast wallpaper, which is also the
+fresh-install NotchFolk desktop wallpaper.
 
 ```sh
-git clone https://github.com/vinceliuice/MacTahoe-gtk-theme.git /tmp/MacTahoe-gtk-theme
-git -C /tmp/MacTahoe-gtk-theme checkout 1e45e19f510edb8cde18fa84d6cd5319f60b086b
 python3 build.py \
   --source /usr/share/gnome-shell/gnome-shell-theme.gresource \
-  --mactahoe-source /tmp/MacTahoe-gtk-theme \
-  --variant dark --background-mode normal \
   --output ./mactahoe-gdm.gresource
 ```
 
 Use the clean resource actually loaded by the target GDM distro. Restore the
 stock resource from the previous experiment before building. Never use an
 already patched resource or distribute a binary built for another distro.
-The builder requires a wallpaper instead of silently substituting a gradient.
-
-Reference variants: `--variant dark|light` selects MacTahoe night/day and
-corresponding translucent controls; `--background-mode normal|darker|blur`
-selects the three treatments shown in the reference. Darker and blur use the
-upstream installer's 45% darkening and 1280px/50-radius blur recipe. Or supply
-your own PNG/JPEG with `--wallpaper /path/to/image.jpg` instead of the checkout.
-The wallpaper is embedded at build time and all original resource entries
-are retained. High-contrast CSS remains byte-identical to stock.
+Use `--variant dark|light` to change the translucent controls and
+`--background-mode normal|darker|blur` to change the wallpaper treatment.
+Darker uses the upstream installer's 45% darkening. Blur also scales to 1280px
+wide and applies a 50-radius blur. Use `--wallpaper /path/to/image.jpg` for a
+custom PNG/JPEG, or `--mactahoe-source /path/to/MacTahoe-gtk-theme` for the
+upstream day/night wallpaper that matches the selected variant. The upstream
+reference was checked at `1e45e19f510edb8cde18fa84d6cd5319f60b086b`.
+The wallpaper is embedded at build time. All original resource entries are
+retained, and high-contrast CSS remains byte-identical to stock.
 
 ## Visual/runtime QA is mandatory
 

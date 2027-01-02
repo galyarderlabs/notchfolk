@@ -84,7 +84,6 @@
 }
 
 .login-dialog .login-dialog-button.cancel-button,
-.login-dialog .login-dialog-button.a11y-button,
 .login-dialog .login-dialog-button.switch-user-button,
 .login-dialog .login-dialog-button.login-dialog-auth-menu-button,
 .login-dialog .login-dialog-button.login-dialog-session-list-button {
@@ -99,7 +98,6 @@
 }
 
 .login-dialog .login-dialog-button.cancel-button:hover,
-.login-dialog .login-dialog-button.a11y-button:hover,
 .login-dialog .login-dialog-button.switch-user-button:hover,
 .login-dialog .login-dialog-button.login-dialog-auth-menu-button:hover,
 .login-dialog .login-dialog-button.login-dialog-session-list-button:hover {
@@ -107,7 +105,6 @@
 }
 
 .login-dialog .login-dialog-button.cancel-button:focus,
-.login-dialog .login-dialog-button.a11y-button:focus,
 .login-dialog .login-dialog-button.switch-user-button:focus,
 .login-dialog .login-dialog-button.login-dialog-auth-menu-button:focus,
 .login-dialog .login-dialog-button.login-dialog-session-list-button:focus {
@@ -152,10 +149,42 @@
   background-color: @HOVER@;
 }
 
-/* Upstream GDM has a transparent panel. Do not hide shutdown, clock,
- * accessibility controls or auth selectors. A distro logo is a separately
- * configured GDM texture (the CSS icon-size trick cannot hide it on 51). */
+/* A distro logo is a separately configured GDM texture. */
 #panel.login-screen {
   background-color: transparent;
   box-shadow: none;
+}
+
+/* Keep the controls focusable and reveal them on interaction. */
+#panel.login-screen .panel-button.clock-display .clock,
+#panel.login-screen .panel-button .power-status StIcon,
+#panel.login-screen .panel-button .power-status StLabel {
+  color: transparent !important;
+  text-shadow: none;
+}
+
+#panel.login-screen .panel-button.clock-display:hover .clock,
+#panel.login-screen .panel-button.clock-display:focus .clock,
+#panel.login-screen .panel-button.clock-display:checked .clock,
+#panel.login-screen .panel-button:hover .power-status StIcon,
+#panel.login-screen .panel-button:hover .power-status StLabel,
+#panel.login-screen .panel-button:focus .power-status StIcon,
+#panel.login-screen .panel-button:focus .power-status StLabel,
+#panel.login-screen .panel-button:checked .power-status StIcon,
+#panel.login-screen .panel-button:checked .power-status StLabel {
+  color: #ffffff !important;
+}
+
+.login-dialog .login-dialog-button.a11y-button {
+  border-radius: 1000px;
+  background-color: transparent;
+  color: transparent;
+  box-shadow: none;
+}
+
+.login-dialog .login-dialog-button.a11y-button:hover,
+.login-dialog .login-dialog-button.a11y-button:focus,
+.login-dialog .login-dialog-button.a11y-button:active {
+  background-color: @FOCUS@;
+  color: #fafafb;
 }

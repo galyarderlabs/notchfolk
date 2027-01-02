@@ -11,6 +11,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 PREFIX = "/org/gnome/shell/theme/"
+DEFAULT_WALLPAPER = (Path(__file__).resolve().parents[2] /
+                     "gnome-extension/appearance/wallpapers/misty-coast.jpg")
 MARKER = b"MAC TAHOE GDM OVERLAY 51"
 REQUIRED = (b".login-dialog-prompt-entry-area", b".login-dialog-input-well",
             b".login-dialog-default-button-well", b".login-dialog-button.next-button")
@@ -122,15 +124,17 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--source", required=True, type=Path, help="unmodified native GNOME 51 theme .gresource")
     p.add_argument("--output", required=True, type=Path, help="new output file, never system file")
-    backgrounds = p.add_mutually_exclusive_group(required=True)
-    backgrounds.add_argument("--wallpaper", type=Path, help="own PNG/JPEG")
+    backgrounds = p.add_mutually_exclusive_group()
+    backgrounds.add_argument("--wallpaper", type=Path, help="custom PNG/JPEG (default: NotchFolk Misty Coast)")
     backgrounds.add_argument("--mactahoe-source", type=Path, help="local checkout of upstream MacTahoe GTK theme (wallpaper not redistributed)")
     p.add_argument("--variant", choices=("dark", "light"), default="dark")
     p.add_argument("--background-mode", choices=("normal", "darker", "blur"), default="normal")
     a = p.parse_args()
     try:
-        wallpaper = a.wallpaper or a.mactahoe_source / "wallpaper" / (
-            "MacTahoe-night.jpeg" if a.variant == "dark" else "MacTahoe-day.jpeg")
+        wallpaper = a.wallpaper or DEFAULT_WALLPAPER
+        if a.mactahoe_source:
+            wallpaper = a.mactahoe_source / "wallpaper" / (
+                "MacTahoe-night.jpeg" if a.variant == "dark" else "MacTahoe-day.jpeg")
         build(a.source, a.output, wallpaper, a.variant, a.background_mode)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         p.exit(1, f"ERROR: {exc}\n")
