@@ -6,6 +6,30 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
+## [1.16.0] - 2027-01-02
+
+### Added
+
+- Experimental MacTahoe GDM theme for GNOME 51, opt-in through
+  `./install.sh --with-gdm`: Misty Coast wallpaper, large date and clock,
+  lower account and password controls. A GDM-specific resource overlay
+  leaves distribution files in place and falls back to stock resources if
+  the theme, Shell library, or unit changes; removal and TTY recovery are
+  documented. Actual GDM login still needs verification on a real seat.
+- Desktop choices restore across activity profiles.
+
+### Changed
+
+- Cupertino lock screen refined: notes stay above the media card, current
+  and next synced lyrics show on two rows, fingerprint indicator beside
+  the password field when the session offers it.
+- System version details aligned with the specifications.
+
+### Fixed
+
+- More P2 audit findings: rebuild guards, async IO, leaks.
+- Redundant Control Center button hidden in the notch.
+
 ## [1.15.0] - 2027-01-02
 
 ### Added
