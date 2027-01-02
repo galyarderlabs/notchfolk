@@ -7,6 +7,12 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+WITH_GDM=false
+case "$#:$*" in
+    0:) ;;
+    1:--with-gdm) WITH_GDM=true ;;
+    *) printf 'Usage: %s [--with-gdm]\n' "$0" >&2; exit 2 ;;
+esac
 UUID="io.galyarderlabs.notchfolk"
 # The extension's id before 0.1.0; an install under it is replaced.
 OLD_UUID="isle@isle.github.io"
@@ -375,6 +381,10 @@ if [ "$FIRST" = 1 ]; then
     step "Notchfolk $VERSION is installed"
 else
     step "Notchfolk is updated to $VERSION"
+fi
+if "$WITH_GDM"; then
+    step "Installing the experimental GDM overlay"
+    sudo python3 -B experiments/mactahoe-gdm/install.py install
 fi
 SHELL_VERSION="$(gnome-shell --version 2>/dev/null | grep -oE '[0-9]+' | head -n1 || true)"
 # Only an X11 session of GNOME 48 or older restarts the shell in place; Wayland needs a new login.

@@ -519,6 +519,26 @@ chat, clipboard history, photo files, and external calendars are outside
 this backup. Calendar entries waiting to sync to another account are
 restored as local events.
 
+### Lock Screen and GDM
+
+Notchfolk Lockscreen and Clean lock screen top bar are enabled by default.
+Their switches are under **Bar & Dock → Top Bar**. The **Lock Screen** page
+configures the clock, wallpaper, prompt, and animations. The Cupertino layout
+shows the account avatar and name before the password prompt. Saved layout and
+profile visibility choices are kept on upgrade.
+
+When music is playing or paused, Cupertino shows its cover, progress, and
+playback controls. Available synced lyrics appear on the card. The account
+profile returns when playback stops.
+
+The GDM login-screen theme is an experimental, separate opt-in for GNOME
+Shell 51 on supported systemd-managed GDM setups. From the source checkout or
+release archive, use `./install.sh --with-gdm`. The GDM step asks for sudo.
+The overlay applies the next time the greeter starts. The
+[GDM instructions](../experiments/mactahoe-gdm/README.md) cover requirements,
+installation, removal, and TTY recovery. Full login and recovery testing on a
+VM with an actual GDM seat is still pending.
+
 ## Troubleshooting
 
 **The island does not appear after installing.** Log out and back in (on

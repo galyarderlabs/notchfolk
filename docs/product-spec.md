@@ -1414,6 +1414,27 @@ GNOME's own setting, so it stays in sync with Quick Settings; while it is on,
 only critical notifications pop up, and a line under the heading says so. Clicking a notification alert opens it;
 hovering opens the Notifications page.
 
+### Lock screen and optional GDM
+
+Notchfolk Lockscreen uses the bundled WACK runtime during an unlocked user's
+subsequent lock-screen session. It and Clean lock screen top bar default to
+enabled. Their switches are in Bar & Dock → Top Bar, and the Lock Screen page
+configures the clock, wallpaper, prompt, and animations. Cupertino defaults to
+showing the account profile before the password prompt when no saved choice
+exists. With a playing or paused track, its idle card shows cover art, progress,
+controls, and up to two lines of available synced lyrics. When playback stops,
+the account profile returns.
+
+The experimental GDM theme is opt-in through `./install.sh --with-gdm`.
+On supported systemd-managed GNOME Shell 51 greeters, it adds Misty Coast,
+a large date and clock, and lower account and password controls. Small screens,
+login banners, web login, and high contrast retain the native layout. A
+GDM-specific resource overlay leaves distribution files in place and falls
+back to stock resources if the theme, Shell library, or unit changes. The
+[GDM instructions](../experiments/mactahoe-gdm/README.md) describe removal and
+TTY recovery. The greeter layout has headless coverage; actual GDM login and
+recovery have not yet been verified.
+
 The Cupertino lock screen keeps the configured message above the account
 prompt or the media card. It centers the current and next synced lyrics on two
 separate rows. Long lyrics end with an ellipsis. The password field keeps the native reveal

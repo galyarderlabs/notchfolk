@@ -1,0 +1,16 @@
+Revision 2 - GNOME Shell 51.2 MacTahoe GDM port
+Upstream source revision: 1e45e19f510edb8cde18fa84d6cd5319f60b086b
+Fedora 45 stock GNOME Shell 51.2 resource SHA256:
+427111e259e18d7bfa84981953c85b34b33eecd10a9244aaa8912f20b7a89b5e
+Stock greeter actor tree inspected directly from libshell-51.so:
+gdm/loginDialog.js, gdm/authPrompt.js, ui/userWidget.js.
+Actual upstream day/night JPEGs downloaded locally for build verification only;
+no wallpaper is redistributed in this PR.
+All 6 variant/mode combinations (light/dark x normal/darker/blur) built;
+2 normal CSS resources and 1 embedded wallpaper, all 9 resource entries
+round-tripped byte-for-byte against expected output. Stock source unchanged.
+Actual GNOME 51.2 St.Theme.load_stylesheet parsed dark, light and
+high-contrast CSS for every variant (18 loads). Optional libproxy GIO
+module was missing but all parser processes exited zero.
+No real GDM session or screenshot in this environment (AF_UNIX EPERM).
+Real screenshot comparison and login/rollback QA remain REQUIRED.
