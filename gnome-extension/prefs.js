@@ -24,6 +24,7 @@ import {BMS_UUID} from './src/bmsRules.js';
 import {PHOTO_SOURCE} from './src/desktopWidgets/photoRules.js';
 import {Bot, COLORS, NATURAL, SHAPES, paletteFor} from './src/bot.js';
 import {desktopSetupGroup, showDesktopSetup} from './src/desktopSetupPrefs.js';
+import {buildConfigPage as buildLockscreenPage} from './desktop/lockscreen/src/prefs/configPage.js';
 import {desktopPresetGroup} from './src/desktopPresetPrefs.js';
 import {canImportProfile, DESKTOP_PROFILES, importDesktopProfile, LEGACY_DESKTOP, resolveDesktopProfile} from './src/desktopProfiles.js';
 import {paintRim} from './src/glow.js';
@@ -52,6 +53,14 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         window.set_default_size(560, 680);
         window.add(this._islandPage(settings, window));
         window.add(this._barPage(settings, window));
+        const lockSettings = this.getSettings('org.gnome.shell.extensions.notchfolk.lockscreen');
+        const lockSignals = [];
+        const lockCleanup = [];
+        const lockPage = buildLockscreenPage(window, lockSettings, this.gettext.bind(this),
+            lockSignals, lockCleanup);
+        lockPage.title = 'Lock Screen';
+        lockPage.name = 'lockscreen';
+        window.add(lockPage);
         window.add(this._widgetsPage(settings, window));
         window.add(this._pagesPage(settings, window));
         window.add(this._alertsPage(settings));
@@ -81,6 +90,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
         const asked = settings.connect('changed::prefs-page', () => showAsked() && window.present());
         window.connect('close-request', () => {
             settings.disconnect(asked);
+            for (const id of lockSignals.splice(0))
+                lockSettings.disconnect(id);
+            for (const cleanup of lockCleanup.splice(0))
+                cleanup();
             return false;
         });
         showAsked();
@@ -1504,6 +1517,10 @@ export default class NotchfolkPreferences extends ExtensionPreferences {
     _barPage(settings, window) {
         const page = new Adw.PreferencesPage({title: 'Bar & Dock', name: 'bar-dock', icon_name: 'view-dual-symbolic'});
         const bar = new Adw.PreferencesGroup({title: 'Top Bar'});
+        bar.add(switchRow(settings, 'lockscreen-appearance', 'Notchfolk Lockscreen',
+            'Use the bundled lock screen'));
+        bar.add(switchRow(settings, 'clean-lock-bar', 'Clean lock screen top bar',
+            'Hide the entire top bar while the screen is locked'));
         bar.add(switchRow(settings, 'compact-top-bar', 'Compact top bar', 'Smaller text and spacing in the top bar; slimmer too with the island below it'));
         bar.add(switchRow(settings, 'standalone-island', 'Hide the top bar',
             'Let windows use the full display and open GNOME Quick Settings from the island'));

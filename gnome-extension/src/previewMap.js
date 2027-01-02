@@ -116,6 +116,8 @@ export const PREVIEWS = {
         'top-bar-clock',
         'top-bar-clock-shows',
         'keep-gnome-clock',
+        'clean-lock-bar',
+        'lockscreen-appearance',
         'top-bar-opacity',
         'top-bar-color',
         'top-bar-tone',

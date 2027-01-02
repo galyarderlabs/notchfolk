@@ -156,6 +156,12 @@ export function showDesktopSetup(window, settings, directory) {
                 }
                 stage(background, 'picture-uri', 's', uri);
                 stage(background, 'picture-uri-dark', 's', uri);
+                const schema = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.desktop.screensaver', true);
+                if (schema?.has_key('picture-uri')) {
+                    const lock = new Gio.Settings({settings_schema: schema});
+                    if (lock.is_writable('picture-uri'))
+                        stage(lock, 'picture-uri', 's', uri);
+                }
             }
             applyPreset(changes);
         } catch (error) {
