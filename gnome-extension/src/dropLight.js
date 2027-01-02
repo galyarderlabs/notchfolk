@@ -60,7 +60,7 @@ export class DropLight extends Signals.EventEmitter {
         this._burst = new Surge();
         this._timers = new Map();
         this._timeline = new Clutter.Timeline({actor, duration: 1000, repeat_count: -1});
-        this._timeline.connect('new-frame', () => this._tick());
+        this._timelineId = this._timeline.connect('new-frame', () => this._tick());
         this._last = 0;
     }
 
@@ -123,6 +123,8 @@ export class DropLight extends Signals.EventEmitter {
     destroy() {
         this._clearTimers();
         this._timeline.stop();
+        this._timeline.disconnect(this._timelineId);
+        this._timeline.run_dispose();
         this.disconnectAll();
     }
 

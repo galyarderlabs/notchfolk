@@ -965,6 +965,11 @@ export const VoiceView = GObject.registerClass({
 
     /** The steps done, a tick each; one just done fades in. */
     _showSteps(done) {
+        // The state can repeat the same list many times a second: only a change rebuilds the rows.
+        const key = JSON.stringify(done);
+        if (key === this._stepsKey)
+            return;
+        this._stepsKey = key;
         const before = this._stepsBox.visible ? this._stepsBox.get_n_children() : 0;
         this._stepsBox.destroy_all_children();
         for (const step of done) {

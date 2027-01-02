@@ -550,18 +550,21 @@ fn auth_logout_with_auth(
 /// The user's sign-ins, reusing the last export for a few seconds: their own opencode changes them
 /// rarely, and every export starts a whole opencode.
 fn user_auth_rows(program: &Path, data_home: &Path) -> anyhow::Result<Vec<Value>> {
-    let mut cached = USER_SIGN_INS.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((path, at, rows)) = cached.as_ref()
-        && path.as_path() == data_home
-        && at.elapsed() < USER_CACHE_TTL
     {
-        // A failure is not "no sign-ins": the sandbox's copies must not be logged out over it.
-        return rows
-            .clone()
-            .context("opencode auth export failed a moment ago");
+        let cached = USER_SIGN_INS.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((path, at, rows)) = cached.as_ref()
+            && path.as_path() == data_home
+            && at.elapsed() < USER_CACHE_TTL
+        {
+            // A failure is not "no sign-ins": the sandbox's copies must not be logged out over it.
+            return rows
+                .clone()
+                .context("opencode auth export failed a moment ago");
+        }
     }
+    // Exported without the lock held: the subprocess must not serialize every other opencode turn.
     let rows = auth_export(program, data_home, false);
-    *cached = Some((
+    *USER_SIGN_INS.lock().unwrap_or_else(PoisonError::into_inner) = Some((
         data_home.to_owned(),
         std::time::Instant::now(),
         rows.as_ref().ok().cloned(),
