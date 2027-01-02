@@ -580,7 +580,9 @@
 }
 
 .notchfolk-lockscreen-media-button {
-    padding: 9px 12px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
     border-radius: 10px;
 }
 
@@ -589,8 +591,8 @@
 }
 
 .notchfolk-lockscreen-media-lyric {
-    height: 43px;
-    font-size: 16px;
+    height: 54px;
+    font-size: 20px;
     font-weight: bold;
     color: #e9f0ff;
 }
@@ -604,6 +606,5 @@
 }
 
 .notchfolk-lockscreen-media-mode:checked {
-    color: white;
-    background-color: rgba(255, 255, 255, 0.22);
+    color: #e2eeff;
 }

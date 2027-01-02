@@ -87,12 +87,12 @@ export class LockscreenMedia {
             style_class: 'notchfolk-lockscreen-media-controls',
             x_align: Clutter.ActorAlign.CENTER,
         });
-        this._shuffle = this._button(controls, 'notchfolk-shuffle-symbolic', gettext('Shuffle'), 'SetShuffle',
+        this._shuffle = this._button(controls, 'notchfolk-shuffle-symbolic', gettext('Shuffle'), 'SetShuffle', 16,
             track => typeof track?.shuffle === 'boolean' ? !track.shuffle : undefined);
-        this._previous = this._button(controls, 'notchfolk-backward-symbolic', gettext('Previous track'), 'Previous');
-        this._play = this._button(controls, 'notchfolk-play-symbolic', gettext('Play'), 'PlayPause');
-        this._next = this._button(controls, 'notchfolk-forward-symbolic', gettext('Next track'), 'Next');
-        this._repeat = this._button(controls, 'notchfolk-repeat-symbolic', gettext('Repeat'), 'SetLoopStatus', track => {
+        this._previous = this._button(controls, 'notchfolk-backward-symbolic', gettext('Previous track'), 'Previous', 22);
+        this._play = this._button(controls, 'notchfolk-play-symbolic', gettext('Play'), 'PlayPause', 32);
+        this._next = this._button(controls, 'notchfolk-forward-symbolic', gettext('Next track'), 'Next', 22);
+        this._repeat = this._button(controls, 'notchfolk-repeat-symbolic', gettext('Repeat'), 'SetLoopStatus', 16, track => {
             const index = REPEAT_MODES.indexOf(track?.loop_status);
             return index >= 0 ? REPEAT_MODES[(index + 1) % REPEAT_MODES.length] : undefined;
         });
@@ -103,13 +103,13 @@ export class LockscreenMedia {
         this._surface.add_child(this._lyric);
     }
 
-    _button(controls, iconName, accessibleName, method, argumentForTrack = null) {
+    _button(controls, iconName, accessibleName, method, size, argumentForTrack = null) {
         const button = new St.Button({
             style_class: argumentForTrack
                 ? 'notchfolk-lockscreen-media-button notchfolk-lockscreen-media-mode'
                 : 'notchfolk-lockscreen-media-button',
             accessible_name: accessibleName,
-            child: new St.Icon({gicon: icon(iconName), icon_size: iconSize(24)}),
+            child: new St.Icon({gicon: icon(iconName), icon_size: iconSize(size)}),
         });
         button.connect('clicked', () => {
             const daemon = this._getDaemon();
