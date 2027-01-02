@@ -40,9 +40,10 @@ export class LockscreenMedia {
         });
         this._glow = new St.Widget({style_class: 'notchfolk-lockscreen-media-glow'});
         this._backdrop = new GlassBackdrop({wallpaperOnly: true, background});
-        effects.add_child(this._glow);
         this._backdrop.set_position(0, 0);
         effects.add_child(this._backdrop);
+        // The cover tint lights the lower edge of the glass, beneath the controls and text.
+        effects.add_child(this._glow);
         this._surface = new St.BoxLayout({style_class: 'notchfolk-lockscreen-media', ...VERTICAL});
         this.actor.add_child(effects);
         this.actor.add_child(this._surface);
@@ -200,8 +201,8 @@ export class LockscreenMedia {
         const radius = this._surface.get_theme_node().get_border_radius(St.Corner.TOPLEFT);
         this._backdrop.place({stageX, stageY, width, height, left: 0, right: width,
             radius, crown: radius, reach: 4, open: 1});
-        // This shallow strip casts light only from the bottom edge, well inside the side corners.
-        this._glow.set_position(width * 0.14, height - 1);
+        // Keep the light source inside the lower edge, with its halo spilling below.
+        this._glow.set_position(width * 0.14, height - 5);
         this._glow.set_size(width * 0.72, 5);
     }
 
