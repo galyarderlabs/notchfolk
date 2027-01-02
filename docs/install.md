@@ -286,6 +286,13 @@ apply the preset once per user; system packages use non-locking dconf defaults,
 so explicit choices always win. Updates leave your choices alone. The
 uncompressed appearance bundle is about 224 MB. Existing theme directories are
 not overwritten, and uninstall removes only links created by Notchfolk.
+Fresh installs also seed the MacTahoe GTK 4 stylesheet for libadwaita and the
+default MacTahoe Firefox theme into existing, uncustomized Firefox profiles.
+This step uses Python 3. A profile created after setup is picked up at the next
+GNOME login. Restart Firefox to load the theme. Existing GTK 4 stylesheets and
+Firefox profiles with custom chrome or a `user.js` are left alone.
+The GTK 4 stylesheet uses the scheme active when it is first installed.
+
 System packages install the assets, defaults, and autostart entry system-wide,
 so each user gets the same first-login setup without a manual command. Change or turn
 off each part in Settings → Control Center → Appearance. Other extensions are

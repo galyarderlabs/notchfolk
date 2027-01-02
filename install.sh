@@ -305,6 +305,8 @@ step "Setting up the top bar"
 # Notchfolk's look: a slim glass top bar with the island hanging from it like a notch.
 # Only on a first install; an update keeps what the user chose since.
 apply_appearance_preset
+enable_app_themes
+apply_app_themes
 offer_desktop_setup
 fi
 # Updates record that the preset was already handled without applying it again.

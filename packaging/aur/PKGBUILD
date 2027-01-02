@@ -9,7 +9,7 @@ pkgdesc='Notchfolk (formerly Isle): a living dynamic island and AI companion for
 arch=('x86_64')
 url='https://github.com/galyarderlabs/notchfolk'
 license=('GPL-3.0-or-later' 'MIT' 'GPL-3.0' 'OFL-1.1')
-depends=('gnome-shell>=1:46' 'dconf' 'gtk4' 'vte4' 'tmux' 'glib2' 'pango' 'gdk-pixbuf2' 'gcc-libs' 'glibc' 'bash')
+depends=('gnome-shell>=1:46' 'dconf' 'gtk4' 'vte4' 'tmux' 'glib2' 'pango' 'gdk-pixbuf2' 'gcc-libs' 'glibc' 'bash' 'python')
 optdepends=('vulkan-icd-loader: speech recognition on the graphics card, else on the processor'
             'python>=3.11: the optional MCP server for AI agents')
 provides=('notchfolk')

@@ -53,6 +53,14 @@ systemctl --user disable --now notchfolkd.service 2>/dev/null
 pkill -u "$(id -u)" -x notchfolkd 2>/dev/null
 pkill -x notchfolk-shelf 2>/dev/null
 
+if [ "$SYSTEM" = 0 ]; then
+    appearance="$DATA/gnome-shell/extensions/$UUID/appearance"
+    if [ -f "$appearance/app-themes.py" ] && command -v python3 >/dev/null 2>&1; then
+        python3 "$appearance/app-themes.py" remove "$appearance" "$DATA" Dark ||
+            echo "Notchfolk could not remove all app theme files." >&2
+    fi
+    rm -f "$DATA/notchfolk/app-themes-enabled"
+fi
 remove_bundled_appearance_links
 rm -rf "$DATA/gnome-shell/extensions/$UUID" "$DATA/doc/notchfolk" "$DATA/fonts/notchfolk"
 fc-cache "$DATA/fonts" >/dev/null 2>&1

@@ -150,6 +150,26 @@ mark_appearance_preset_applied() {
     printf '1\n' > "$DATA/notchfolk/appearance-preset-applied"
 }
 
+enable_app_themes() {
+    mkdir -p "$DATA/notchfolk"
+    touch "$DATA/notchfolk/app-themes-enabled"
+}
+
+apply_app_themes() {
+    [ -f "$DATA/notchfolk/app-themes-enabled" ] || return 0
+    [ -f "$DEST/appearance/app-themes.py" ] || return 0
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "Notchfolk app themes need Python 3." >&2
+        return 0
+    fi
+    local variant=Light
+    if [ "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'" ]; then
+        variant=Dark
+    fi
+    python3 "$DEST/appearance/app-themes.py" install "$DEST/appearance" "$DATA" "$variant" ||
+        echo "Notchfolk could not finish installing the app themes." >&2
+}
+
 enable_notchfolk() {
     local uuid=io.galyarderlabs.notchfolk current updated
     if ! gnome-extensions enable "$uuid" 2>/dev/null; then
@@ -172,10 +192,11 @@ enable_system_notchfolk() {
     if [ ! -e "$DATA/notchfolk/appearance-preset-applied" ]; then
         case "$enabled $disabled" in
             *"'io.galyarderlabs.notchfolk'"*) ;;
-            *) offer_desktop_setup ;;
+            *) offer_desktop_setup; enable_app_themes ;;
         esac
         mark_appearance_preset_applied
     fi
+    apply_app_themes
     enable_notchfolk
 }
 
@@ -200,6 +221,7 @@ appearance_main() {
             fi
         done
     fi
+    apply_app_themes
     if [ -d "$DATA/gnome-shell/extensions/io.galyarderlabs.notchfolk" ] ||
         [ -x "$HOME/.local/bin/notchfolkd" ] ||
         [ -n "$(dconf list /org/gnome/shell/extensions/notchfolk/ 2>/dev/null)" ]; then
@@ -209,6 +231,8 @@ appearance_main() {
     install_bundled_appearance
     [ ! -e "$DATA/notchfolk/appearance-preset-applied" ] || return 0
     apply_appearance_preset
+    enable_app_themes
+    apply_app_themes
     offer_desktop_setup
     enable_notchfolk
     mark_appearance_preset_applied

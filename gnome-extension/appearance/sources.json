@@ -4,6 +4,12 @@
     "license": "MIT",
     "notice": "licenses/MacTahoe-gtk-COPYING"
   },
+  "firefox": {
+    "upstream": "https://github.com/vinceliuice/MacTahoe-gtk-theme/tree/main/other/firefox",
+    "rev": "1e45e19f510edb8cde18fa84d6cd5319f60b086b",
+    "license": "MIT",
+    "notice": "licenses/MacTahoe-gtk-COPYING"
+  },
   "icons": {
     "upstream": "https://github.com/vinceliuice/MacTahoe-icon-theme",
     "license": "GPL-3.0",

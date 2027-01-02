@@ -105,6 +105,7 @@ License: GPL-3.0-or-later
  On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.
 
 Files: usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/themes/*
+       usr/share/gnome-shell/extensions/io.galyarderlabs.notchfolk/appearance/firefox/*
 Copyright: WhiteSur Developers and the MacTahoe contributors
 License: MIT
  The full text is in /usr/share/doc/notchfolk/appearance-licenses/MacTahoe-gtk-COPYING.
@@ -133,7 +134,7 @@ Version: $VERSION
 Architecture: amd64
 Maintainer: $MAINTAINER
 Installed-Size: $(du -sk --exclude=DEBIAN "$root" | cut -f1)
-Depends: $depends, gnome-shell (>= 46), dbus-user-session | default-dbus-session-bus, tmux, dconf-cli
+Depends: $depends, gnome-shell (>= 46), dbus-user-session | default-dbus-session-bus, tmux, dconf-cli, python3
 Recommends: libvulkan1
 Section: gnome
 Priority: optional
@@ -189,6 +190,7 @@ Packager: $MAINTAINER
 Requires: gnome-shell >= 46
 Requires: tmux
 Requires: dconf
+Requires: python3
 # Speech recognition on the graphics card; without it, on the processor.
 Recommends: vulkan-loader
 # Built by package.sh already, and stripped there.
