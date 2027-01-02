@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 
-import {ACTIVITY_KEY, activeProfile, changeActivityProfile} from '../../gnome-extension/src/activityProfiles.js';
+import {ACTIVITY_KEY, activeProfile, changeActivityProfile, saveActivityDesktop} from '../../gnome-extension/src/activityProfiles.js';
 
 const id = 'org.gnome.shell.extensions.notchfolk';
 const settings = new Gio.Settings({schema_id: id});
@@ -30,6 +31,46 @@ changeActivityProfile(settings, 'gaming');
 check(!settings.get_boolean('top-bar-assistant'), 'Gaming should hide the assistant shortcut');
 changeActivityProfile(settings, 'personal');
 check(settings.get_boolean('top-bar-assistant'), 'Personal should restore the assistant shortcut');
+
+// Desktop Setup while Meeting is active must keep a Personal baseline,
+// including an implicit choice to keep the existing wallpaper.
+const background = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
+const sources = {background};
+settings.set_string('island-shape', 'pill');
+settings.set_string('island-theme', 'crystal');
+settings.set_boolean('desktop-widgets', true);
+settings.set_boolean('top-bar-assistant', true);
+background.set_string('picture-uri', 'file:///personal-light.jpg');
+background.set_string('picture-uri-dark', 'file:///personal-dark.jpg');
+changeActivityProfile(settings, 'meeting', sources);
+
+const stage = (source, key, next) => {
+    const before = source.get_value(key);
+    return {source, key, before, value: new GLib.Variant(before.get_type_string(), next)};
+};
+saveActivityDesktop(settings, [
+    stage(settings, 'island-shape', 'notch'),
+    stage(settings, 'island-theme', 'black'),
+    stage(settings, 'desktop-widgets', false),
+    stage(settings, 'top-bar-assistant', false),
+    stage(background, 'picture-uri', 'file:///cloud-forest.jpg'),
+    stage(background, 'picture-uri-dark', 'file:///cloud-forest.jpg'),
+], sources);
+
+changeActivityProfile(reopened, 'personal', sources);
+check(reopened.get_string('island-shape') === 'pill' && reopened.get_string('island-theme') === 'crystal',
+    'Personal restores Pill and Crystal after Meeting setup');
+check(reopened.get_boolean('top-bar-assistant') && reopened.get_boolean('desktop-widgets'),
+    'Personal restores both visibility settings');
+check(background.get_string('picture-uri') === 'file:///personal-light.jpg' &&
+    background.get_string('picture-uri-dark') === 'file:///personal-dark.jpg',
+    'Personal restores both previous wallpaper slots');
+changeActivityProfile(reopened, 'meeting', sources);
+check(reopened.get_string('island-shape') === 'notch' && reopened.get_string('island-theme') === 'black' &&
+    !reopened.get_boolean('desktop-widgets') && !reopened.get_boolean('top-bar-assistant') &&
+    background.get_string('picture-uri-dark') === 'file:///cloud-forest.jpg',
+    'Meeting reapplies its saved desktop setup');
+changeActivityProfile(reopened, 'personal', sources);
 
 settings.set_string(ACTIVITY_KEY, '{"name":"gaming","values":true,"protectedKeys":[]}');
 check(activeProfile(settings) === 'personal', 'Invalid profile containers must be ignored');
