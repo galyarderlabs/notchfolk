@@ -35,16 +35,21 @@ test('Control Center restores interactive sizes and keeps older default-sized ti
 test('Control Center packs built-in and adopted tiles together after moving or hiding a tile', () => {
     const overlap = source.match(/^function rectsOverlap\(a, b\) \{[^}]+\}/m)[0];
     const methods = ['_builtInOverlayKey', '_customOverlayKey', '_orderedControlKeys',
-        '_relayoutGrid', '_firstFreeSlot', '_moveControl'].map(name => {
+        '_relayoutGrid', '_firstFreeSlot', '_moveControl', '_endDrag', '_saveLayout'].map(name => {
         const start = source.indexOf(`    ${name}(`);
         return source.slice(start, source.indexOf('\n    }', start) + 6);
     });
     const layoutMethods = runInNewContext(`const CUSTOM_COLUMNS = 4;
         const CONTROL_ORDER_KEY = 'control-order';
+        const CUSTOM_LAYOUT_KEY = 'custom-layout';
+        const CUSTOM_LAYOUT_SIZE_VERSION = 5;
+        const DEFAULT_SPAN_W = 2;
+        const DEFAULT_SPAN_H = 1;
         ${overlap}
         ({${methods.join(',')}})`);
     const module = (id, size) => ({id, size, widget: {}, frame: {show() {}, hide() {}}});
     let savedOrder;
+    let savedLayout;
     const panel = {
         ...layoutMethods,
         _builtInModules: [module('wifi', 'medium'), module('media', 'large'), module('bluetooth', 'medium')],
@@ -59,7 +64,12 @@ test('Control Center packs built-in and adopted tiles together after moving or h
         _placeChild() {},
         _settings: {
             settings_schema: {has_key: () => true},
-            set_strv: (_key, order) => savedOrder = order,
+            set_strv: (key, value) => {
+                if (key === 'control-order')
+                    savedOrder = value;
+                else
+                    savedLayout = value;
+            },
         },
     };
     panel._relayoutGrid();
@@ -73,4 +83,20 @@ test('Control Center packs built-in and adopted tiles together after moving or h
     assert.equal(panel._controlRects.has('builtin:media'), false);
     assert.equal(panel._controlRects.get('builtin:wifi').x, 2);
     assert.equal(panel._controlRects.get('builtin:bluetooth').y, 1);
+
+    const previousOrder = [...savedOrder];
+    panel._drag = {key: 'custom:Night Light', mode: 'move', target: 'builtin:media'};
+    panel._endDrag(true);
+    assert.deepEqual([...savedOrder], previousOrder);
+
+    panel._drag = {key: 'custom:Night Light', mode: 'resize', size: {w: 3, h: 2}};
+    panel._endDrag(true);
+    const saved = JSON.parse(savedLayout[0]);
+    assert.equal(saved.w, 3);
+    assert.equal(saved.h, 2);
+    assert.equal(panel._layout.get('Night Light').w, 3);
+
+    panel._layout.delete('Night Light');
+    panel._relayoutGrid();
+    assert.equal(panel._controlRects.get('custom:Night Light').w, 2);
 });

@@ -3188,7 +3188,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
                 continue;
 
             const size = this._drag?.key === key && this._drag.mode === 'resize'
-                ? this._drag.size : this._layout.get(identifier);
+                ? this._drag.size : (this._layout.get(identifier) ??
+                    {w: DEFAULT_SPAN_W, h: DEFAULT_SPAN_H});
             tiles.set(key, {actor: item, w: size.w, h: size.h, overlay});
         }
 
