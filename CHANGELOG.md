@@ -6,6 +6,37 @@ All notable changes to Notchfolk are listed here. The format follows
 sequence at 1.0.0 (2026-11-04); everything under "Upstream history" below is
 Isle's changelog from before the fork, kept for reference.
 
+## [1.15.0] - 2027-01-02
+
+### Added
+
+- Lock screen bundle: the WACK lock screen runtime and Lock Bar Clean ship
+  with the setup, so the lock screen bar stays clean like macOS.
+- Desktop setup with activity profiles, portable desktop presets, and
+  local backup.
+- Backup and restore for selected Notchfolk data.
+- Private content hides itself while sharing or recording.
+- About This System in the web desktop demo.
+
+### Changed
+
+- Control Center arrangement reworked, with a Done button.
+- Widget gallery and editor performance: previews and placed cards are
+  reused, the gallery mounts after its cards are built, preview order
+  survives gallery search.
+- Duplicate theme assets are shared in packaging.
+- Resource claims updated with current VM measurements; idle GNOME
+  benchmarks recorded with the daemon active.
+- Pages deploy exclusively from GitHub Actions, releases serialized.
+
+### Fixed
+
+- P1 performance and quality audit findings.
+- P2 audit findings: leaks, blocking IO, MCP scopes, and a broad batch of
+  smaller fixes.
+- Main pill stays centred with split capsules.
+- js-yaml updated to 4.3.3.
+
 ## [1.14.1] - 2026-12-30
 
 ### Fixed
