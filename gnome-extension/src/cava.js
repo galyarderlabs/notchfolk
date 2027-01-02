@@ -86,8 +86,13 @@ export class CavaSource {
         const path = GLib.build_filenamev([dir, `cava-1-${method}.conf`]);
         // Written once a session: the same each time.
         if (!GLib.file_test(path, GLib.FileTest.EXISTS)) {
-            Gio.File.new_for_path(path).replace_contents(new TextEncoder().encode(buildConfig(method)), null, false,
-                Gio.FileCreateFlags.PRIVATE, null);
+            try {
+                Gio.File.new_for_path(path).replace_contents(new TextEncoder().encode(buildConfig(method)), null, false,
+                    Gio.FileCreateFlags.PRIVATE, null);
+            } catch (error) {
+                // A read-only runtime dir: cava is started with the config it will not have.
+                console.warn(`Notchfolk: could not write the cava config: ${error.message}`);
+            }
         }
         return path;
     }

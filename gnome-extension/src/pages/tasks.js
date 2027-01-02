@@ -389,18 +389,26 @@ class TasksPage extends Page {
         this._known = new Set(shown.map(task => task.id));
         this._scheduled.visible = this._filter !== 'Done' && scheduled.length > 0;
         this._scheduledCount.text = `${scheduled.length}`;
-        this._scheduledRows.destroy_all_children();
-        for (const item of scheduled)
-            this._scheduledRows.add_child(this._scheduledRow(item));
+        const scheduledKey = JSON.stringify(scheduled);
+        if (scheduledKey !== this._scheduledKey) {
+            this._scheduledKey = scheduledKey;
+            this._scheduledRows.destroy_all_children();
+            for (const item of scheduled)
+                this._scheduledRows.add_child(this._scheduledRow(item));
+        }
 
         const history = this.daemon.state.reminderHistory ?? [];
         this._recent.visible = this._filter !== 'Active' && history.length > 0;
         this._empty.visible = shown.length === 0 && !this._scheduled.visible && !this._recent.visible;
         this._empty.text = this._filter === 'Done' ? 'No completed reminders' : tasks.length ? 'All done' : 'No reminders yet';
         this._recentCount.text = `${history.length}`;
-        this._recentRows.destroy_all_children();
-        for (const item of history)
-            this._recentRows.add_child(this._historyRow(item));
+        const historyKey = JSON.stringify(history);
+        if (historyKey !== this._recentKey) {
+            this._recentKey = historyKey;
+            this._recentRows.destroy_all_children();
+            for (const item of history)
+                this._recentRows.add_child(this._historyRow(item));
+        }
     }
 
     /** A shown reminder, kept for a week: what it said and when it was due. */

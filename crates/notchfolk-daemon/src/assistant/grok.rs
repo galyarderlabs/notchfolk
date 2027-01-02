@@ -720,7 +720,21 @@ pub fn forget(id: &str) {
             command.env_remove(var);
         }
         if let Ok(mut child) = command.spawn() {
-            let _ = child.wait();
+            // Bounded: a stale leader socket must not hold this thread forever.
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            loop {
+                match child.try_wait() {
+                    Ok(Some(_)) => break,
+                    Ok(None) if std::time::Instant::now() < deadline => {
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                    }
+                    _ => {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        break;
+                    }
+                }
+            }
         }
     }
     forget_files(id);

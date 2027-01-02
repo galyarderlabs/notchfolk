@@ -102,8 +102,11 @@ export class FocusMode {
     /** Sets DND without mistaking the change for the user's own. */
     _setDnd(on) {
         this._changing = true;
-        this._notifications.dnd = on;
-        this._changing = false;
+        try {
+            this._notifications.dnd = on;
+        } finally {
+            this._changing = false;
+        }
     }
 
     /** Disconnects, and gives DND back unless the screen is locked. */

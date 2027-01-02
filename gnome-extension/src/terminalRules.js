@@ -97,6 +97,6 @@ export function terminalActorViewport({frame, buffer, target, actor, width, heig
  * viewport. `clip` is the acknowledged actor-local client frame; the parent may scale its children again. */
 export function terminalMaterialGeometry(rect, [x, y, width, height], scale, [left, top], [w, h]) {
     const frame = {x: x / scale, y: y / scale, width: width / scale, height: height / scale};
-    const sx = frame.width / rect.width, sy = frame.height / rect.height;
+    const sx = frame.width / (rect.width || 1), sy = frame.height / (rect.height || 1);
     return {frame, source: {x: (left - rect.x) * sx, y: (top - rect.y) * sy, width: w * sx, height: h * sy}};
 }
