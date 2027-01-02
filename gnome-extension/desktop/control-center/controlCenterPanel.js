@@ -415,11 +415,11 @@ const ADOPTED_TOGGLES_KEY = 'adopted-toggles';
 const CUSTOM_LAYOUT_KEY = 'custom-layout';
 const HIDDEN_BUILTINS_KEY = 'hidden-builtins';
 const BUILTIN_SIZES_KEY = 'builtin-control-sizes';
+const CONTROL_ORDER_KEY = 'control-order';
 const CUSTOM_LAYOUT_SIZE_VERSION = 5;
 const BUILTIN_SIZES = new Set(['small', 'medium', 'large']);
 
-// Built-in and adopted controls share a four-column grid. Adopted toggles use
-// a fixed two-column capsule, with their first default slot after Calculator.
+// Built-in and adopted controls share a four-column grid.
 const CUSTOM_COLUMNS = 4;
 const CUSTOM_SPACING = 9;
 const DEFAULT_SPAN_W = 2;
@@ -665,7 +665,8 @@ function collectBubbles(root) {
     const isBubble = actor => actor instanceof St.Widget && (
         actor.has_style_class_name('cc-pill') ||
         actor.has_style_class_name('cc-card') ||
-        actor.has_style_class_name('cc-bottom-button') ||
+        (actor.has_style_class_name('cc-bottom-button') &&
+            !actor.has_style_class_name('cc-bottom-done')) ||
         actor.has_style_class_name('cc-gallery-row') ||
         actor.has_style_class_name('cc-segment-button') ||
         actor.has_style_class_name('cc-battery-hero') ||
@@ -1383,8 +1384,7 @@ class CCGalleryRow extends St.Button {
 
 /**
  * The frame a control is edited with in arrange mode: a "−" badge in the
- * top-left corner that removes the control, plus — for a control adopted from
- * the Shell — a move target. Its capsule dimensions remain fixed.
+ * top-left corner, a draggable body, and a resize grip on adopted controls.
  *
  * This is a plain St.Widget on purpose: the Liquid Glass stylesheet forces every
  * StButton background to transparent, and a StButton frame would therefore
@@ -1398,17 +1398,11 @@ const CCEditOverlay = GObject.registerClass({
         'remove-request': {},
     },
 }, class CCEditOverlay extends St.Widget {
-    /**
-     * @param {object} [params]
-     * @param {boolean} [params.rearrangeable] whether the control can be moved
-     *   or only removed
-     * @param {boolean} [params.resizable] whether the control can be resized
-     */
-    _init({rearrangeable = true, resizable = rearrangeable} = {}) {
+    _init({title, resizable}) {
         super._init({
-            style_class: rearrangeable
-                ? 'cc-edit-overlay'
-                : 'cc-edit-overlay cc-edit-overlay-remove',
+            style_class: 'cc-edit-overlay',
+            accessible_name: title,
+            can_focus: true,
             reactive: true,
             track_hover: true,
             x_expand: true,
@@ -1444,7 +1438,7 @@ const CCEditOverlay = GObject.registerClass({
         });
 
         this._grip = null;
-        if (rearrangeable && resizable) {
+        if (resizable) {
             this._grip = new St.Widget({
                 style_class: 'cc-edit-grip',
                 reactive: true,
@@ -1463,10 +1457,9 @@ const CCEditOverlay = GObject.registerClass({
             });
         }
 
-        // Swallow the press so arranging never reaches the control underneath;
-        // on a rearrangeable frame it starts a move instead.
+        // Swallow the press so arranging never activates the control underneath.
         this.connect('button-press-event', (_actor, event) => {
-            if (rearrangeable && event.get_button() === Clutter.BUTTON_PRIMARY)
+            if (event.get_button() === Clutter.BUTTON_PRIMARY)
                 this.emit('move-request');
             return Clutter.EVENT_STOP;
         });
@@ -1741,7 +1734,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._adopted = new Map();
         this._layout = new Map();
         this._layoutNeedsSizeMigration = false;
-        this._builtInGridOffset = 0;
+        this._controlOrder = [];
+        this._controlRects = new Map();
         this._galleryRows = [];
 
         // Arrange mode.
@@ -1755,7 +1749,6 @@ export class ControlCenterPanel extends PanelMenu.Button {
         // The panel's own modules in slot order, and the ones kept out of the
         // panel. Filled in by `_buildToggleGrid()`.
         this._builtInModules = [];
-        this._builtInGridRects = [];
         this._builtInSizes = new Map();
         this._hiddenBuiltIns = new Set();
         this._drag = null;
@@ -2085,7 +2078,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
     }
 
     _buildToggleGrid() {
-        this._toggleGrid = new St.Widget({
+        this._customGrid = new St.Widget({
             style_class: 'cc-grid cc-toggle-grid cc-custom-grid',
             layout_manager: new Clutter.GridLayout({
                 orientation: Clutter.Orientation.HORIZONTAL,
@@ -2100,12 +2093,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
             y_expand: false,
             y_align: Clutter.ActorAlign.START,
         });
-        this._customGrid = this._toggleGrid;
-        this._customLayout = this._toggleGrid.layout_manager;
-        this._connectivityStack = new St.BoxLayout({
-            style_class: 'cc-connectivity-stack',
-            orientation: Clutter.Orientation.VERTICAL,
-        });
+        this._customLayout = this._customGrid.layout_manager;
 
         // --- the modules ----------------------------------------------------
         this._wifiPill = new CCPillButton({
@@ -2239,111 +2227,17 @@ export class ControlCenterPanel extends PanelMenu.Button {
             this._applyBuiltInSizePresentation(module);
         }
 
-        const frameOf = id => this._builtInModules.find(module => module.id === id).frame;
-        this._connectivityStack.add_child(frameOf('wifi'));
-        this._connectivityStack.add_child(frameOf('bluetooth'));
-
-        // Built-in modules keep their fixed order; arrange mode only dims them
-        // for removal.
         this._builtInButtons = [
             this._wifiPill, this._bluetoothPill, this._airdropPill, this._focusPill,
             this._displayButton, this._screenshotButton,
             this._darkModeButton, this._recordButton, this._timerButton,
             this._calculatorButton,
+            ...this._mediaControls.get_children(),
         ];
 
-        this._relayoutBuiltInGrid();
+        this._relayoutGrid();
 
-        return this._toggleGrid;
-    }
-
-    /**
-     * Place the built-in controls into their reserved grid cells.
-     */
-    _relayoutBuiltInGrid() {
-        for (const module of this._builtInModules) {
-            const hidden = this._hiddenBuiltIns.has(module.id);
-
-            module.widget.visible = !hidden;
-            module.frame.visible = !hidden;
-            // Arranging dims the modules themselves rather than the grid, so
-            // the edit frames drawn over them stay crisp.
-            module.widget.opacity = this._editMode && !hidden ? 110 : 255;
-        }
-
-        const occupied = [];
-        const place = (actor, rect) => {
-            this._placeChild(actor, rect, this._toggleGrid, this._customLayout);
-        };
-        const byId = id => this._builtInModules.find(module => module.id === id);
-        const wifiVisible = !this._hiddenBuiltIns.has('wifi');
-        const bluetoothVisible = !this._hiddenBuiltIns.has('bluetooth');
-        const connectivityVisible = wifiVisible || bluetoothVisible;
-        const connectivityHeight = Number(wifiVisible) + Number(bluetoothVisible);
-        this._connectivityStack.visible = connectivityVisible;
-        if (connectivityVisible) {
-            const connectivityRect = {
-                x: 0, y: 0, w: 2, h: connectivityHeight,
-            };
-            place(this._connectivityStack, connectivityRect);
-            occupied.push(connectivityRect);
-        } else
-            this._connectivityStack.get_parent()?.remove_child(this._connectivityStack);
-
-        const media = byId('media');
-        const mediaVisible = media && !this._hiddenBuiltIns.has('media');
-        if (mediaVisible) {
-            const mediaRect = {x: 2, y: 0, w: 2, h: 2};
-            place(media.frame, mediaRect);
-            occupied.push(mediaRect);
-        } else if (media)
-            media.frame.get_parent()?.remove_child(media.frame);
-
-        let nextRow = Math.max(connectivityHeight, mediaVisible ? 2 : 0);
-        const placeModules = ids => {
-            let x = 0;
-            let y = nextRow;
-            let bottom = nextRow;
-
-            for (const id of ids) {
-                const module = byId(id);
-                if (!module)
-                    continue;
-                if (this._hiddenBuiltIns.has(id)) {
-                    module.frame.get_parent()?.remove_child(module.frame);
-                    continue;
-                }
-
-                const width = module.size === 'small' ? 1 : 2;
-                const height = module.size === 'large' ? 2 : 1;
-                if (x + width > CUSTOM_COLUMNS) {
-                    x = 0;
-                    y = bottom;
-                }
-
-                const rect = {x, y, w: width, h: height};
-                place(module.frame, rect);
-                occupied.push(rect);
-                x += width;
-                bottom = Math.max(bottom, y + height);
-            }
-
-            if (bottom > nextRow)
-                nextRow = bottom;
-        };
-
-        placeModules([
-            'airdrop', 'screenshot', 'display',
-            'darkmode', 'record', 'focus',
-            'timer', 'calculator',
-        ]);
-
-        const gridHeight = occupied.reduce((height, rect) =>
-            Math.max(height, rect.y + rect.h), 0);
-        this._builtInGridOffset = gridHeight - BUILTIN_GRID_BASE_ROWS;
-        this._builtInGridRects = occupied;
-        this._toggleGrid.visible = occupied.length > 0 || this._adopted.size > 0;
-        this._relayoutCustomGrid();
+        return this._customGrid;
     }
 
     _applyBuiltInSizePresentation(module) {
@@ -2394,14 +2288,12 @@ export class ControlCenterPanel extends PanelMenu.Button {
             this._hiddenBuiltIns.add(id);
 
         this._saveHiddenBuiltIns();
-        this._relayoutBuiltInGrid();
+        this._relayoutGrid();
         this._syncBuiltInOverlays();
-        this._saveLayout();
     }
 
     /**
-     * One edit frame per visible built-in module, in arrange mode only. Built-ins
-     * keep their order, so their arrange frame only needs the "−" badge.
+     * One edit frame per visible built-in module, in arrange mode only.
      */
     _syncBuiltInOverlays() {
         for (const module of this._builtInModules) {
@@ -2415,10 +2307,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
             if (this._overlays.has(key))
                 continue;
 
-            const overlay = new CCEditOverlay({rearrangeable: false});
-            overlay.connect('remove-request', () => this._setBuiltInVisible(module.id, false));
-
-            this._overlays.set(key, overlay);
+            const overlay = this._createEditOverlay(key, module.title,
+                () => this._setBuiltInVisible(module.id, false), false);
             module.frame.add_child(overlay);
         }
     }
@@ -2634,10 +2524,10 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._doneButton.connect('clicked', () => this._setEditMode(false));
         bar.add_child(this._doneButton);
 
-        for (const button of [this._editButton, this._addButton, this._doneButton]) {
+        for (const button of [this._editButton, this._addButton])
             attachBlur(button, BUBBLE_BLUR);
+        for (const button of [this._editButton, this._addButton, this._doneButton])
             addPressFeedback(button);
-        }
 
         return bar;
     }
@@ -2768,40 +2658,60 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._addButton.visible = enabled;
         this._doneButton.visible = enabled;
 
-        this._content.add_style_class_name('cc-editing');
-        if (!enabled)
-            this._content.remove_style_class_name('cc-editing');
-
-        // Built-in modules keep their order: dim them and take them out of the
-        // tab and click order while arranging, so only custom tiles react.
         this._applyBuiltInState();
-        this._relayoutBuiltInGrid();
-
         if (enabled) {
             this._createEditOverlays();
             this._syncBuiltInOverlays();
         } else {
             this._destroyEditOverlays();
-        }
-
-        if (!enabled)
             this._hideGallery();
+        }
+        this._relayoutGrid();
+        if (this._content.mapped)
+            (enabled ? this._doneButton : this._editButton).grab_key_focus();
     }
 
-    /** @param {string} identifier */
+    _createEditOverlay(key, title, remove, resizable) {
+        const overlay = new CCEditOverlay({title, resizable});
+        overlay.connect('move-request', () => this._beginDrag(key, 'move'));
+        overlay.connect('resize-request', () => this._beginDrag(key, 'resize'));
+        overlay.connect('remove-request', remove);
+        overlay.connect('key-press-event', (_actor, event) => {
+            if (event.get_key_symbol() === Clutter.KEY_Delete) {
+                remove();
+                this._doneButton.grab_key_focus();
+                return Clutter.EVENT_STOP;
+            }
+
+            const direction = {
+                [Clutter.KEY_Left]: [-1, 0],
+                [Clutter.KEY_Right]: [1, 0],
+                [Clutter.KEY_Up]: [0, -1],
+                [Clutter.KEY_Down]: [0, 1],
+            }[event.get_key_symbol()];
+            if (!direction)
+                return Clutter.EVENT_PROPAGATE;
+
+            const [x, y] = overlay.get_transformed_position();
+            const [width, height] = overlay.get_transformed_size();
+            const target = this._controlAt(x + width / 2, y + height / 2, ...direction);
+            this._moveControl(key, target);
+            return Clutter.EVENT_STOP;
+        });
+        this._overlays.set(key, overlay);
+        return overlay;
+    }
+
     _ensureEditOverlay(identifier) {
-        if (this._overlays.has(identifier) || !this._adopted.has(identifier))
-            return;
+        const key = this._customOverlayKey(identifier);
+        if (!this._overlays.has(key)) {
+            this._createEditOverlay(key, identifier,
+                () => this._removeCustomControl(identifier), true);
+        }
+    }
 
-        const overlay = new CCEditOverlay();
-        overlay.connect('move-request', () => this._beginDrag(identifier, 'move'));
-        overlay.connect('resize-request', () => this._beginDrag(identifier, 'resize'));
-        overlay.connect('remove-request', () => this._removeCustomControl(identifier));
-
-        this._overlays.set(identifier, overlay);
-        const rect = this._layout.get(identifier) ?? this._nextFreeRect();
-        this._placeChild(overlay, this._effectiveCustomRect(rect),
-            this._customGrid, this._customLayout);
+    _customOverlayKey(identifier) {
+        return `custom:${identifier}`;
     }
 
     /**
@@ -2824,8 +2734,6 @@ export class ControlCenterPanel extends PanelMenu.Button {
     _createEditOverlays() {
         for (const identifier of this._adopted.keys())
             this._ensureEditOverlay(identifier);
-
-        this._relayoutCustomGrid();
     }
 
     _destroyEditOverlays() {
@@ -3001,7 +2909,6 @@ export class ControlCenterPanel extends PanelMenu.Button {
         }
 
         this._saveAdopted();
-        this._relayoutCustomGrid();
         this._saveLayout();
     }
 
@@ -3069,15 +2976,19 @@ export class ControlCenterPanel extends PanelMenu.Button {
             addPressFeedback(submenuButton, this);
         }
         item.connectObject('notify::checked', () => this._pulseAdoptedToggle(item), this);
-        item.connectObject('notify::visible', () => this._relayoutCustomGrid(), this);
+        item.connectObject('notify::visible', () => this._relayoutGrid(), this);
 
         this._adopted.set(identifier, {
             item, parent, index, span, menuEnabled,
             quickToggleIcon, originalIconName, originalIconGicon, airplaneModeToggle,
         });
 
-        if (!this._layout.has(identifier))
-            this._layout.set(identifier, this._nextFreeRect());
+        if (!this._layout.has(identifier)) {
+            const lastRow = Math.max(0, ...[...this._layout.values()].map(rect => rect.y));
+            this._layout.set(identifier, {
+                x: 0, y: lastRow + 1, w: DEFAULT_SPAN_W, h: DEFAULT_SPAN_H,
+            });
+        }
 
         item.connectObject('destroy', () => this._onAdoptedItemDestroyed(identifier), this);
 
@@ -3087,14 +2998,12 @@ export class ControlCenterPanel extends PanelMenu.Button {
         offerToBlurMyShell([item]);
 
         try {
-            this._relayoutCustomGrid();
+            if (this._editMode)
+                this._ensureEditOverlay(identifier);
+            this._relayoutGrid();
             // The toggle has now been moved under the adaptive menu root;
             // choose the correct explicit-colour variant for the opening tone.
             refreshIconTone(item);
-            // A control added from the gallery while the panel is already in
-            // arrange mode has to be rearrangeable straight away.
-            if (this._editMode)
-                this._ensureEditOverlay(identifier);
         } catch (e) {
             // Private Shell API — never let a failed adoption wedge the panel.
             console.warn(`${LOG_PREFIX} cannot adopt "${identifier}": ${e.message}`);
@@ -3109,7 +3018,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
             return;
 
         this._adopted.delete(identifier);
-        this._removeEditOverlay(identifier);
+        this._removeEditOverlay(this._customOverlayKey(identifier));
 
         const {item, parent, index, span, menuEnabled,
             quickToggleIcon, originalIconName, originalIconGicon, airplaneModeToggle} = record;
@@ -3162,13 +3071,16 @@ export class ControlCenterPanel extends PanelMenu.Button {
         }
 
         this._layout.delete(identifier);
-        this._relayoutCustomGrid();
+        this._relayoutGrid();
     }
 
     _removeEditOverlay(identifier) {
         const overlay = this._overlays.get(identifier);
         if (!overlay)
             return;
+
+        if (this._drag?.key === identifier || this._drag?.target === identifier)
+            this._endDrag();
 
         this._overlays.delete(identifier);
         overlay.get_parent()?.remove_child(overlay);
@@ -3182,8 +3094,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
 
         this._forgetAnimatedBubble(record.item, false);
         this._adopted.delete(identifier);
-        this._removeEditOverlay(identifier);
-        this._relayoutCustomGrid();
+        this._removeEditOverlay(this._customOverlayKey(identifier));
+        this._relayoutGrid();
     }
 
     /** Briefly pulse an adopted Quick Toggle's glyph after a state change. */
@@ -3221,7 +3133,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
 
             const item = available.find(candidate => this._identifierFor(candidate) === identifier);
             if (item)
-                this._adopt(item, identifier);   // re-lays out the custom grid
+                this._adopt(item, identifier);
         }
 
         if (this._layoutNeedsSizeMigration) {
@@ -3232,169 +3144,81 @@ export class ControlCenterPanel extends PanelMenu.Button {
 
     /* -------------------------------------------------------- custom layout */
 
-    /**
-     * The rectangles of the controls that are actually on screen right now.
-     * Saved entries whose owner has not loaded (a disabled extension, say) still
-     * reserve their cell for the next session but must not push live controls
-     * around in this one.
-     *
-     * @returns {Array<{x: number, y: number, w: number, h: number}>}
-     */
-    _liveRects() {
-        const rects = [];
-        for (const [identifier, record] of this._adopted) {
-            if (!record.item.visible)
+    _orderedControlKeys() {
+        // Use reading order from the old coordinate-based layout on upgrade.
+        const adopted = [...this._desired].sort((a, b) => {
+            const ra = this._layout.get(a);
+            const rb = this._layout.get(b);
+            if (!ra || !rb)
+                return Number(Boolean(rb)) - Number(Boolean(ra));
+            return ra.y - rb.y || ra.x - rb.x;
+        });
+        const defaults = [
+            ...this._builtInModules.map(module => this._builtInOverlayKey(module)),
+            ...adopted.map(id => this._customOverlayKey(id)),
+        ];
+        const known = new Set(defaults);
+        return [...new Set([...this._controlOrder.filter(key => known.has(key)), ...defaults])];
+    }
+
+    _relayoutGrid() {
+        const tiles = new Map();
+        for (const module of this._builtInModules) {
+            const visible = !this._hiddenBuiltIns.has(module.id);
+            module.widget.opacity = this._editMode ? 110 : 255;
+            if (!visible) {
+                module.frame.hide();
                 continue;
-            const storedRect = this._layout.get(identifier);
-            const rect = storedRect ? this._effectiveCustomRect(storedRect) : null;
-            if (rect)
-                rects.push(rect);
+            }
+
+            module.frame.show();
+            const media = module.id === 'media';
+            tiles.set(this._builtInOverlayKey(module), {
+                actor: module.frame,
+                w: !media && module.size === 'small' ? 1 : 2,
+                h: media || module.size === 'large' ? 2 : 1,
+            });
         }
-        return rects;
+        for (const [identifier, {item}] of this._adopted) {
+            const key = this._customOverlayKey(identifier);
+            const overlay = this._overlays.get(key);
+            if (overlay)
+                overlay.visible = item.visible;
+            if (!item.visible)
+                continue;
+
+            const size = this._drag?.key === key && this._drag.mode === 'resize'
+                ? this._drag.size : (this._layout.get(identifier) ??
+                    {w: DEFAULT_SPAN_W, h: DEFAULT_SPAN_H});
+            tiles.set(key, {actor: item, w: size.w, h: size.h, overlay});
+        }
+
+        this._controlRects.clear();
+        for (const key of this._orderedControlKeys()) {
+            const tile = tiles.get(key);
+            if (!tile)
+                continue;
+
+            const rect = this._firstFreeSlot(tile.w, tile.h);
+            this._controlRects.set(key, rect);
+            this._placeChild(tile.actor, rect, this._customGrid, this._customLayout);
+            if (tile.overlay) {
+                this._placeChild(tile.overlay, rect, this._customGrid, this._customLayout);
+                this._customGrid.set_child_above_sibling(tile.overlay, tile.actor);
+            }
+        }
+        this._customGrid.visible = this._controlRects.size > 0;
     }
 
-    _effectiveCustomRect(rect) {
-        return {...rect, y: Math.max(0, rect.y + this._builtInGridOffset)};
-    }
-
-    _storedCustomRect(rect) {
-        return {...rect, y: Math.max(0, rect.y - this._builtInGridOffset)};
-    }
-
-    _nextFreeRect() {
-        const rect = this._firstFreeSlot(
-            [...this._builtInGridRects, ...this._liveRects()],
-            DEFAULT_SPAN_W, DEFAULT_SPAN_H);
-        return this._storedCustomRect(rect);
-    }
-
-    /**
-     * @param {Array<{x: number, y: number, w: number, h: number}>} occupied
-     * @returns {{x: number, y: number, w: number, h: number}} first free slot
-     */
-    _firstFreeSlot(occupied, w, h) {
-        for (let y = 0; y < 256; y++) {
+    _firstFreeSlot(w, h) {
+        const occupied = [...this._controlRects.values()];
+        for (let y = 0; ; y++) {
             for (let x = 0; x + w <= CUSTOM_COLUMNS; x++) {
                 const rect = {x, y, w, h};
                 if (!occupied.some(other => rectsOverlap(rect, other)))
                     return rect;
             }
         }
-
-        return {x: 0, y: 0, w, h};
-    }
-
-    /**
-     * Pushes items that overlap another one into the first free slot. The item
-     * the user just placed wins its cell, so dragging A onto B moves B.
-     *
-     * @param {string} [priority] identifier to keep in place
-     */
-    _resolveCollisions(priority = null) {
-        const order = [...this._adopted.keys()].filter(id => this._layout.has(id));
-        if (priority && order.includes(priority)) {
-            order.splice(order.indexOf(priority), 1);
-            order.unshift(priority);
-        }
-
-        const occupied = [...this._builtInGridRects];
-
-        for (const identifier of order) {
-            const rect = this._effectiveCustomRect(this._layout.get(identifier));
-            if (!occupied.some(other => rectsOverlap(rect, other))) {
-                occupied.push(rect);
-                continue;
-            }
-
-            const free = this._firstFreeSlot(occupied, rect.w, rect.h);
-            this._layout.set(identifier, this._storedCustomRect(free));
-            occupied.push(free);
-        }
-    }
-
-    /** Number of rows the custom grid currently needs. */
-    _rowCount() {
-        let rows = 0;
-        for (const rect of [...this._builtInGridRects, ...this._liveRects()])
-            rows = Math.max(rows, rect.y + rect.h);
-        return Math.max(1, rows);
-    }
-
-    /** Re-places every adopted control (and its edit overlay) in its cell. */
-    _relayoutCustomGrid() {
-        this._resolveCollisions();
-
-        // When some adopted toggles are absent (no Caffeine, no Airplane
-        // Mode on a fresh machine), the visible ones reflow into the first
-        // free cells in their saved order instead of keeping holes where
-        // the missing controls would have sat. With every toggle present
-        // the saved arrangement stands untouched.
-        const anyHidden = [...this._adopted.values()]
-            .some(record => !record.item.visible);
-        const reflowed = new Map();
-        if (anyHidden) {
-            const occupied = [...this._builtInGridRects];
-            const visible = [...this._adopted.entries()]
-                .filter(([, record]) => record.item.visible)
-                .sort(([a], [b]) => {
-                    const ra = this._layout.get(a) ?? {x: 0, y: 0};
-                    const rb = this._layout.get(b) ?? {x: 0, y: 0};
-                    return ra.y - rb.y || ra.x - rb.x;
-                });
-            for (const [identifier] of visible) {
-                const stored = this._layout.get(identifier);
-                const rect = this._firstFreeSlot(occupied,
-                    stored?.w ?? DEFAULT_SPAN_W, stored?.h ?? DEFAULT_SPAN_H);
-                reflowed.set(identifier, rect);
-                occupied.push(rect);
-            }
-        }
-
-        for (const [identifier, record] of this._adopted) {
-            if (!record.item.visible) {
-                // A toggle whose service is absent (no Bluetooth, no battery)
-                // hides itself; its cell must not leave a blank row behind.
-                record.item.get_parent()?.remove_child(record.item);
-                record.tint?.get_parent()?.remove_child(record.tint);
-                continue;
-            }
-            const storedRect = this._layout.get(identifier);
-            if (!storedRect)
-                continue;
-            const rect = reflowed.get(identifier) ??
-                this._effectiveCustomRect(storedRect);
-
-            this._placeCustomRecord(record, rect);
-
-            const overlay = this._overlays.get(identifier);
-            if (overlay)
-                this._placeChild(overlay, rect, this._customGrid, this._customLayout);
-        }
-
-        this._toggleGrid.visible = this._builtInGridRects.length > 0 || this._adopted.size > 0;
-    }
-
-    /**
-     * Places an adopted control together with the tint layer that keeps its tile
-     * filled on the glass sheet. The layer is stacked below the control, so the
-     * control's own glyphs and labels stay on top of it.
-     *
-     * @param {{item: Clutter.Actor, tint: St.Widget}} record
-     * @param {{x: number, y: number, w: number, h: number}} rect
-     */
-    _placeCustomRecord(record, rect) {
-        this._placeChild(record.item, rect, this._customGrid, this._customLayout);
-
-        const {tint} = record;
-        if (!tint)
-            return;
-
-        // The control is a sibling of the layer by now, so a plain attach would
-        // paint the layer over it.
-        if (tint.get_parent() !== this._customGrid)
-            this._customGrid.insert_child_below(tint, record.item);
-
-        this._placeChild(tint, rect, this._customGrid, this._customLayout);
     }
 
     /**
@@ -3423,37 +3247,27 @@ export class ControlCenterPanel extends PanelMenu.Button {
 
     /* --------------------------------------------------------------- drag */
 
-    /**
-     * @param {string} identifier
-     * @param {'move'|'resize'} mode
-     */
-    _beginDrag(identifier, mode) {
-        const storedRect = this._layout.get(identifier);
-        if (!storedRect || !this._adopted.has(identifier) || this._drag)
-            return;
-        const rect = this._effectiveCustomRect(storedRect);
-
+    _beginDrag(key, mode) {
+        const rect = this._controlRects.get(key);
         const event = Clutter.get_current_event();
-        const point = event ? this._gridPoint(event) : null;
-        if (!point)
+        if (!rect || !event || this._drag)
             return;
 
-        const cell = this._cellAt(point.x, point.y);
-
+        const [x, y] = event.get_coords();
+        const rows = Math.max(...[...this._controlRects.values()].map(tile => tile.y + tile.h));
+        const [width, height] = this._customGrid.get_transformed_size();
         this._drag = {
-            identifier,
-            mode,
-            rect,
-            origin: {...rect},
-            // Remember which cell was grabbed so the item keeps its offset
-            // under the pointer instead of snapping its corner to it.
-            grabCol: cell.col,
-            grabRow: cell.row,
+            key, mode, x, y,
+            origin: rect,
+            size: {w: rect.w, h: rect.h},
+            columnStep: (width + CUSTOM_SPACING) / CUSTOM_COLUMNS,
+            rowStep: (height + CUSTOM_SPACING) / rows,
+            target: null,
+            preview: null,
         };
 
-        this._customGrid.add_style_class_name('cc-dragging');
-        // The popup owns the pointer grab. Capture before its child controls
-        // can consume motion or button release.
+        // The popup already owns the pointer grab. Capture motion and release
+        // here so the tile underneath the pointer cannot activate.
         this._dragEventId = this.menu.actor.connect('captured-event', (_actor, dragEvent) => {
             if (dragEvent.type() === Clutter.EventType.MOTION) {
                 this._onDragMotion(dragEvent);
@@ -3461,6 +3275,12 @@ export class ControlCenterPanel extends PanelMenu.Button {
             }
             if (dragEvent.type() === Clutter.EventType.BUTTON_RELEASE &&
                 dragEvent.get_button() === Clutter.BUTTON_PRIMARY) {
+                this._onDragMotion(dragEvent);
+                this._endDrag(true);
+                return Clutter.EVENT_STOP;
+            }
+            if (dragEvent.type() === Clutter.EventType.KEY_PRESS &&
+                dragEvent.get_key_symbol() === Clutter.KEY_Escape) {
                 this._endDrag();
                 return Clutter.EVENT_STOP;
             }
@@ -3470,35 +3290,95 @@ export class ControlCenterPanel extends PanelMenu.Button {
 
     _onDragMotion(event) {
         const drag = this._drag;
-        if (!drag)
+        const [x, y] = event.get_coords();
+        const dx = x - drag.x;
+        const dy = y - drag.y;
+        if (drag.mode === 'resize') {
+            const size = {
+                w: Math.clamp(drag.origin.w + Math.round(dx / drag.columnStep), 1, CUSTOM_COLUMNS),
+                h: Math.clamp(drag.origin.h + Math.round(dy / drag.rowStep), 1, MAX_CUSTOM_SPAN_H),
+            };
+            if (size.w !== drag.size.w || size.h !== drag.size.h) {
+                drag.size = size;
+                this._relayoutGrid();
+            }
             return;
-
-        const point = this._gridPoint(event);
-        if (!point)
-            return;
-
-        const cell = this._cellAt(point.x, point.y);
-
-        if (drag.mode === 'move') {
-            drag.rect.x = Math.clamp(drag.origin.x + cell.col - drag.grabCol, 0,
-                CUSTOM_COLUMNS - drag.rect.w);
-            drag.rect.y = Math.max(0, drag.origin.y + cell.row - drag.grabRow);
-        } else {
-            drag.rect.w = Math.clamp(cell.col - drag.rect.x + 1, 1,
-                CUSTOM_COLUMNS - drag.rect.x);
-            drag.rect.h = Math.clamp(cell.row - drag.rect.y + 1, 1, MAX_CUSTOM_SPAN_H);
         }
 
-        const record = this._adopted.get(drag.identifier);
-        if (record)
-            this._placeCustomRecord(record, drag.rect);
+        const overlay = this._overlays.get(drag.key);
+        if (!drag.preview) {
+            if (Math.hypot(dx, dy) < 5 || !overlay?.mapped)
+                return;
+            const source = drag.key.startsWith('builtin:') ? overlay.get_parent()
+                : this._adopted.get(drag.key.slice('custom:'.length))?.item;
+            if (!source)
+                return;
+            [drag.previewX, drag.previewY] = source.get_transformed_position();
+            const [width, height] = source.get_transformed_size();
+            drag.preview = new Clutter.Clone({source, width, height, opacity: 220});
+            Main.uiGroup.add_child(drag.preview);
+            Shell.util_set_hidden_from_pick(drag.preview, true);
+        }
+        drag.preview.set_position(drag.previewX + dx, drag.previewY + dy);
 
-        const overlay = this._overlays.get(drag.identifier);
-        if (overlay)
-            this._placeChild(overlay, drag.rect, this._customGrid, this._customLayout);
+        const [gx, gy] = this._customGrid.get_transformed_position();
+        const [width, height] = this._customGrid.get_transformed_size();
+        const inside = x >= gx && x <= gx + width && y >= gy && y <= gy + height;
+        this._overlays.get(drag.target)?.remove_style_class_name('cc-drop-target');
+        drag.target = inside ? this._controlAt(x, y) : null;
+        if (drag.target !== drag.key)
+            this._overlays.get(drag.target)?.add_style_class_name('cc-drop-target');
     }
 
-    _endDrag() {
+    _controlAt(x, y, dx = 0, dy = 0) {
+        let nearest = null;
+        let best = Infinity;
+        for (const key of this._controlRects.keys()) {
+            const overlay = this._overlays.get(key);
+            if (!overlay?.mapped)
+                continue;
+
+            const [left, top] = overlay.get_transformed_position();
+            const [width, height] = overlay.get_transformed_size();
+            const cx = left + width / 2;
+            const cy = top + height / 2;
+            if ((dx && dx * (cx - x) <= 0) || (dy && dy * (cy - y) <= 0))
+                continue;
+
+            const distance = Math.hypot(
+                Math.max(left - x, 0, x - left - width),
+                Math.max(top - y, 0, y - top - height));
+            if (distance < best) {
+                nearest = key;
+                best = distance;
+            }
+        }
+        return nearest;
+    }
+
+    _moveControl(key, target) {
+        if (!target || key === target || !this._controlRects.has(target))
+            return;
+
+        const order = this._orderedControlKeys();
+        const visible = order.filter(id => this._controlRects.has(id));
+        const from = visible.indexOf(key);
+        const to = visible.indexOf(target);
+        if (from < 0 || to < 0)
+            return;
+
+        visible.splice(from, 1);
+        visible.splice(to, 0, key);
+        // Keep hidden and late-loading tiles in the order so they reappear in
+        // a predictable place without occupying a cell while unavailable.
+        let index = 0;
+        this._controlOrder = order.map(id => this._controlRects.has(id) ? visible[index++] : id);
+        if (this._settings?.settings_schema.has_key(CONTROL_ORDER_KEY))
+            this._settings.set_strv(CONTROL_ORDER_KEY, this._controlOrder);
+        this._relayoutGrid();
+    }
+
+    _endDrag(commit = false) {
         if (this._dragEventId) {
             this.menu.actor.disconnect(this._dragEventId);
             this._dragEventId = 0;
@@ -3506,40 +3386,24 @@ export class ControlCenterPanel extends PanelMenu.Button {
 
         const drag = this._drag;
         this._drag = null;
-        this._customGrid.remove_style_class_name('cc-dragging');
-
         if (!drag)
             return;
 
-        this._layout.set(drag.identifier, this._storedCustomRect(drag.rect));
-        this._resolveCollisions(drag.identifier);
-        this._relayoutCustomGrid();
-        this._saveLayout();
-    }
+        drag.preview?.destroy();
+        this._overlays.get(drag.target)?.remove_style_class_name('cc-drop-target');
+        if (drag.mode === 'move') {
+            if (commit)
+                this._moveControl(drag.key, drag.target);
+            return;
+        }
 
-    /**
-     * Stage point -> custom grid coordinates.
-     * @returns {{x: number, y: number}|null}
-     */
-    _gridPoint(event) {
-        const [x, y] = event.get_coords();
-        const [ok, localX, localY] = this._customGrid.transform_stage_point(x, y);
-        return ok ? {x: localX, y: localY} : null;
-    }
-
-    /** @returns {{col: number, row: number}} cell under a grid-local point */
-    _cellAt(x, y) {
-        const width = this._customGrid.get_width();
-        const height = this._customGrid.get_height();
-        const rows = this._rowCount();
-
-        const cellW = Math.max(1, (width - (CUSTOM_COLUMNS - 1) * CUSTOM_SPACING) / CUSTOM_COLUMNS);
-        const cellH = Math.max(1, (height - (rows - 1) * CUSTOM_SPACING) / rows);
-
-        return {
-            col: Math.clamp(Math.floor(x / (cellW + CUSTOM_SPACING)), 0, CUSTOM_COLUMNS - 1),
-            row: Math.max(0, Math.floor(y / (cellH + CUSTOM_SPACING))),
-        };
+        const identifier = drag.key.slice('custom:'.length);
+        const saved = this._layout.get(identifier);
+        if (commit && saved) {
+            this._layout.set(identifier, {...saved, ...drag.size});
+            this._saveLayout();
+        }
+        this._relayoutGrid();
     }
 
     /* ---------------------------------------------------------- persistence */
@@ -3571,6 +3435,9 @@ export class ControlCenterPanel extends PanelMenu.Button {
             // rather than lose the rest of the stored layout as well.
             console.warn(`${LOG_PREFIX} cannot read ${HIDDEN_BUILTINS_KEY}: ${e.message}`);
         }
+
+        if (this._settings.settings_schema.has_key(CONTROL_ORDER_KEY))
+            this._controlOrder = this._settings.get_strv(CONTROL_ORDER_KEY);
 
         try {
             for (const raw of this._settings.get_strv(BUILTIN_SIZES_KEY)) {
@@ -4968,9 +4835,12 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._endDrag();
         this._destroyEditOverlays();
 
-        // Hand every adopted toggle back to the Shell before anything else.
+        // Hand every adopted toggle back to the Shell before destroying the grid.
         for (const identifier of [...this._adopted.keys()].reverse())
             this._detachAdopted(identifier);
+
+        for (const {frame} of this._builtInModules)
+            frame.destroy();
 
         if (this._bluezOwnerId) {
             Gio.DBus.system.signal_unsubscribe(this._bluezOwnerId);

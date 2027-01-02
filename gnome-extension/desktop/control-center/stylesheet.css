@@ -238,8 +238,7 @@
     background-gradient-end: rgba(55, 55, 64, 0.55);
 }
 
-.cc-bubbles .cc-icon-button:checked,
-.cc-bubbles .cc-bottom-done {
+.cc-bubbles .cc-icon-button:checked {
     background-gradient-direction: none;
 }
 
@@ -493,14 +492,6 @@
     spacing: 9px;
 }
 
-.cc-built-in-row {
-    spacing: 9px;
-}
-
-.cc-connectivity-stack {
-    spacing: 9px;
-}
-
 .cc-built-in-frame {
     background-color: transparent;
 }
@@ -672,12 +663,6 @@
 .cc-menu.cc-glass-host .cc-pill:checked .cc-tile-tint {
     background-gradient-start: rgba(255, 255, 255, 0.26);
     background-gradient-end: rgba(255, 255, 255, 0.12);
-}
-
-.cc-menu.cc-glass-host .cc-bottom-done .cc-tile-tint,
-.cc-menu.cc-glass-host .cc-gallery-done .cc-tile-tint {
-    background-color: rgba(10, 132, 255, 0.85);
-    background-gradient-direction: none;
 }
 
 .cc-menu.cc-glass-host .cc-icon-button:checked {
@@ -1387,22 +1372,6 @@
     font-weight: 700;
 }
 
-/* Done is the primary action: it keeps the accent through its tint layer and
- * its label stays white on top of it. */
-.cc-bottom-done {
-    background-color: rgba(10, 132, 255, 0.85);
-    color: #ffffff;
-}
-
-.cc-bottom-done .cc-edit-controls-content {
-    padding: 0 4px;
-}
-
-.cc-bottom-done:hover,
-.cc-bottom-done:focus {
-    background-color: #0a84ff;
-}
-
 /* --------------------------------------------------------------------------
  * Arrange mode
  *
@@ -1417,7 +1386,8 @@
     border-radius: 999px;
 }
 
-.cc-edit-overlay:hover {
+.cc-edit-overlay:hover,
+.cc-edit-overlay:focus {
     background-color: rgba(10, 132, 255, 0.18);
 }
 
@@ -1434,12 +1404,9 @@
     background-color: #eaf3ff;
 }
 
-/* A built-in module cannot be moved or resized, so its frame is only the "−"
- * badge: no blue outline that would promise a drag that does not exist. */
-.cc-edit-overlay-remove,
-.cc-edit-overlay-remove:hover {
-    background-color: transparent;
-    border: none;
+.cc-edit-overlay.cc-drop-target {
+    background-color: rgba(10, 132, 255, 0.38);
+    border-color: #ffffff;
 }
 
 /* The badge that removes a control, iOS style: a small circle in the top-left
@@ -1584,24 +1551,18 @@
 }
 
 .cc-gallery-done {
-    background-color: rgba(10, 132, 255, 0.85);
     border: none;
-    box-shadow: none;
     border-radius: 999px;
-    /* As with the bottom bar, the padding lives on the content box so the tint
-     * layer covers the whole tile. */
     padding: 0;
     min-height: 36px;
-    color: #ffffff;
 }
 
 .cc-gallery-done .cc-edit-controls-content {
     padding: 8px 26px;
 }
 
-.cc-gallery-done:hover,
-.cc-gallery-done:focus {
-    background-color: #0a84ff;
+.cc-bottom-done .cc-edit-controls-content {
+    padding: 0 8px;
 }
 
 /* --------------------------------------------------------------------------
@@ -1777,11 +1738,6 @@
 
 .cc-bubbles.cc-blur-active .cc-segment-button:checked {
     background-color: rgba(255, 255, 255, 0.16);
-}
-
-.cc-bubbles.cc-blur-active .cc-bottom-done {
-    background-color: rgba(10, 132, 255, 0.85);
-    background-gradient-direction: none;
 }
 
 .cc-bubbles.cc-blur-active .cc-record-button.cc-recording {
@@ -2756,11 +2712,6 @@
     background-color: rgba(255, 255, 255, 0.18);
 }
 
-.cc-bubbles.cc-glass-active .cc-bottom-done {
-    background-color: rgba(255, 255, 255, 0.94);
-    color: #0a84ff;
-}
-
 .cc-bubbles.cc-glass-active .cc-record-button.cc-recording {
     background-color: rgba(255, 255, 255, 0.92);
     color: #ff453a;
@@ -2803,10 +2754,6 @@
 
 .cc-bubbles.cc-glass-active .cc-segment-button.bms-popup-blurred:checked {
     background-color: rgba(255, 255, 255, 0.18) !important;
-}
-
-.cc-bubbles.cc-glass-active .cc-bottom-done.bms-popup-blurred {
-    background-color: rgba(255, 255, 255, 0.94) !important;
 }
 
 .cc-bubbles.cc-glass-active .cc-record-button.cc-recording.bms-popup-blurred {
@@ -3344,4 +3291,26 @@
 .cc-menu.cc-bubbles .cc-custom-grid .quick-toggle-has-menu.bms-popup-blurred:checked .quick-toggle-icon {
     background-color: #ffffff !important;
     color: #0a84ff !important;
+}
+
+/* The tint sits below the Done label and keeps its fill when a glass provider
+ * clears button backgrounds. */
+.cc-menu.cc-bubbles .cc-bottom-done .cc-tile-tint,
+.cc-menu.cc-bubbles .cc-gallery-done .cc-tile-tint {
+    background-color: #005ab8;
+    background-gradient-direction: none;
+    border: none;
+    box-shadow: none;
+}
+
+.cc-menu.cc-bubbles .cc-bottom-done:hover .cc-tile-tint,
+.cc-menu.cc-bubbles .cc-bottom-done:focus .cc-tile-tint,
+.cc-menu.cc-bubbles .cc-gallery-done:hover .cc-tile-tint,
+.cc-menu.cc-bubbles .cc-gallery-done:focus .cc-tile-tint {
+    background-color: #004b99;
+}
+
+.cc-menu.cc-bubbles .cc-bottom-done .cc-edit-controls-label,
+.cc-menu.cc-bubbles .cc-gallery-done .cc-edit-controls-label {
+    color: #ffffff;
 }
