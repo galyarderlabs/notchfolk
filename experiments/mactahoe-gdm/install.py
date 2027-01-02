@@ -38,7 +38,7 @@ def add_layout(original):
         if original.count(anchor) != 1:
             raise ValueError("Unsupported GNOME 51 login dialog layout")
     layout = Path(__file__).with_name("layout.js.inc").read_text()
-    original = original.replace(method, layout + method)
+    original = original.replace(method, layout + "\n" + method)
     return original.replace(allocation, """        try {
             this._layoutNotchfolk(dialogBox, userSelectionAllocation, authPromptAllocation,
                 bannerAllocation, logoHeight);

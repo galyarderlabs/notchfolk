@@ -50,7 +50,7 @@ Notchfolk is installed, the GDM step uses sudo to add the overlay. To install
 only the GDM component from an existing checkout:
 
 ```sh
-sudo python3 experiments/mactahoe-gdm/install.py install
+sudo python3 -B experiments/mactahoe-gdm/install.py install
 ```
 
 The greeter applies the overlay on its next start. It adds a large date and
@@ -70,7 +70,7 @@ sudo reboot
 ```
 
 After rollback, you can also run
-`sudo python3 experiments/mactahoe-gdm/install.py remove` from the checkout
+`sudo python3 -B experiments/mactahoe-gdm/install.py remove` from the checkout
 to clear the stored overlay. The same command removes the drop-in during a
 normal uninstall of the GDM option.
 

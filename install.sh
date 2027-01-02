@@ -384,7 +384,7 @@ else
 fi
 if "$WITH_GDM"; then
     step "Installing the experimental GDM overlay"
-    sudo python3 experiments/mactahoe-gdm/install.py install
+    sudo python3 -B experiments/mactahoe-gdm/install.py install
 fi
 SHELL_VERSION="$(gnome-shell --version 2>/dev/null | grep -oE '[0-9]+' | head -n1 || true)"
 # Only an X11 session of GNOME 48 or older restarts the shell in place; Wayland needs a new login.
