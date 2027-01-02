@@ -11,23 +11,50 @@ import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
 import {vividColorOfFile} from './colors.js';
 import {VERTICAL, iconSize} from './compat.js';
 import {duration} from './format.js';
+import {GlassBackdrop} from './glass.js';
 import * as Playback from './playback.js';
+import {lookOf} from './theme.js';
 import {coverKey, icon, smallCover} from './widgets.js';
 
 export class LockscreenMedia {
-    constructor(getDaemon, gettext) {
+    constructor(getDaemon, gettext, background) {
         this._getDaemon = getDaemon;
         this._gettext = gettext;
         this._timer = 0;
-        this.actor = new St.BoxLayout({
-            style_class: 'notchfolk-lockscreen-media',
-            ...VERTICAL,
+        this._effectsIdle = 0;
+        this.actor = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
             x_align: Clutter.ActorAlign.CENTER,
             visible: false,
         });
-        this.actor.connect('notify::mapped', () => this._syncProgress());
+        // Artwork and glow fill this layer without determining the media card's requested size.
+        const effects = new Clutter.Actor({
+            layout_manager: new Clutter.FixedLayout(),
+            x_expand: true,
+            y_expand: true,
+            min_width: 0,
+            natural_width: 0,
+            min_height: 0,
+            natural_height: 0,
+        });
+        this._glow = new St.Widget({style_class: 'notchfolk-lockscreen-media-glow'});
+        this._backdrop = new GlassBackdrop({wallpaperOnly: true, background});
+        effects.add_child(this._glow);
+        this._backdrop.set_position(0, 0);
+        effects.add_child(this._backdrop);
+        this._surface = new St.BoxLayout({style_class: 'notchfolk-lockscreen-media', ...VERTICAL});
+        this.actor.add_child(effects);
+        this.actor.add_child(this._surface);
+        this.actor.connect('notify::allocation', () => this.queueEffects());
+        this.actor.connect('notify::mapped', () => {
+            this._backdrop.look = this.actor.mapped ? lookOf('crystal').blur : null;
+            this.queueEffects();
+            this._syncProgress();
+        });
         this.actor.connect('destroy', () => {
             this._glowKey = null;
+            if (this._effectsIdle)
+                GLib.source_remove(this._effectsIdle);
             this._stopTimer();
         });
 
@@ -44,12 +71,12 @@ export class LockscreenMedia {
         info.add_child(this._artist);
         header.add_child(this._cover);
         header.add_child(info);
-        this.actor.add_child(header);
+        this._surface.add_child(header);
 
         this._progress = new BarLevel({style_class: 'barlevel notchfolk-lockscreen-media-progress'});
-        this.actor.add_child(this._progress);
+        this._surface.add_child(this._progress);
         this._times = new St.Label({style_class: 'notchfolk-lockscreen-media-time'});
-        this.actor.add_child(this._times);
+        this._surface.add_child(this._times);
 
         const controls = new St.BoxLayout({
             style_class: 'notchfolk-lockscreen-media-controls',
@@ -58,11 +85,11 @@ export class LockscreenMedia {
         this._previous = this._button(controls, 'notchfolk-backward-symbolic', gettext('Previous track'), 'Previous');
         this._play = this._button(controls, 'notchfolk-play-symbolic', gettext('Play'), 'PlayPause');
         this._next = this._button(controls, 'notchfolk-forward-symbolic', gettext('Next track'), 'Next');
-        this.actor.add_child(controls);
+        this._surface.add_child(controls);
 
         this._lyric = new St.Label({style_class: 'notchfolk-lockscreen-media-lyric', visible: false});
         this._lyric.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        this.actor.add_child(this._lyric);
+        this._surface.add_child(this._lyric);
     }
 
     _button(controls, iconName, accessibleName, method) {
@@ -115,12 +142,38 @@ export class LockscreenMedia {
         return this.actor.visible;
     }
 
+    queueEffects() {
+        if (this._effectsIdle || !this.actor.mapped)
+            return;
+        this._effectsIdle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._effectsIdle = 0;
+            this._placeEffects();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _placeEffects() {
+        if (!this.actor.mapped)
+            return;
+        const [width, height] = this.actor.get_allocation_box().get_size();
+        const [stageX, stageY] = this.actor.get_transformed_position();
+        if (![stageX, stageY, width, height].every(Number.isFinite) || width <= 0 || height <= 0)
+            return;
+        const radius = this._surface.get_theme_node().get_border_radius(St.Corner.TOPLEFT);
+        this._backdrop.place({stageX, stageY, width, height, left: 0, right: width,
+            radius, crown: radius, reach: 4, open: 1});
+        // This shallow strip casts light only from the bottom edge, well inside the side corners.
+        this._glow.set_position(width * 0.14, height - 1);
+        this._glow.set_size(width * 0.72, 5);
+    }
+
     async _updateGlow(path) {
         const key = coverKey(path);
         if (key === this._glowKey)
             return;
         this._glowKey = key;
-        this.actor.style = null;
+        this._surface.style = null;
+        this._glow.style = null;
         if (!key)
             return;
         const cover = await smallCover(path);
@@ -132,12 +185,13 @@ export class LockscreenMedia {
         // Keep the title on a dark surface and concentrate the cover colour below the controls.
         const glow = tint.map(channel => Math.round(channel * 255)).join(', ');
         const base = tint.map((channel, index) => Math.round(channel * 92 + [20, 24, 32][index])).join(', ');
-        this.actor.style = `
+        this._surface.style = `
             background-gradient-direction: vertical;
-            background-gradient-start: rgba(27, 34, 44, 0.94);
-            background-gradient-end: rgba(${base}, 0.96);
-            box-shadow: 0 17px 30px -10px rgba(${glow}, 0.48);
+            background-gradient-start: rgba(18, 25, 36, 0.44);
+            background-gradient-end: rgba(${base}, 0.52);
         `;
+        this._glow.style = `background-color: rgba(${glow}, 0.20);
+            box-shadow: 0 5px 14px 3px rgba(${glow}, 0.86);`;
     }
 
     _syncedLines(track, lyrics) {

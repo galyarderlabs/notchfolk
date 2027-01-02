@@ -66,7 +66,8 @@ export class CupertinoPromptManager {
         if (this._extension._lastPromptColor || this._extension._lastClockAlpha != null) {
             this.restPrompt.updateVisuals(this._extension._lastPromptColor, this._extension._lastClockAlpha);
         }
-        this._media = new LockscreenMedia(this._extension.getDaemon, this._extension.gettext);
+        this._media = new LockscreenMedia(this._extension.getDaemon, this._extension.gettext,
+            this._extension._dialog._backgroundGroup);
         this.restPrompt.insert_child_at_index(this._media.actor, 1);
         this.restPromptContainer.add_child(this.restPrompt);
         this._extension._dialog._stack.add_child(this.restPromptContainer);
@@ -289,6 +290,8 @@ export class CupertinoPromptManager {
             this.restPrompt.remove_style_class_name('notchfolk-lockscreen-media-rest');
         const lift = this._media.hasSyncedLyrics ? 72 : 40;
         this.restPrompt.translation_y = visible ? -lift * St.ThemeContext.get_for_stage(global.stage).scale_factor : 0;
+        if (visible)
+            this._media.queueEffects();
     }
 
     updateCupertinoRestState(animate = false) {

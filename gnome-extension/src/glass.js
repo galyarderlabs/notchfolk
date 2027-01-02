@@ -364,9 +364,10 @@ class AreaClone extends Clutter.Clone {
  * radius larger all round (its edges blur what is there); the cut on this actor, so its shader's pixels are the shape's. */
 export const GlassBackdrop = GObject.registerClass(
 class GlassBackdrop extends St.Widget {
-    _init({wallpaperOnly = false} = {}) {
+    _init({wallpaperOnly = false, background = null} = {}) {
         super._init({visible: false, clip_to_allocation: true});
         this._wallpaperOnly = wallpaperOnly;
+        this._background = background;
         this._pad = 0;
         this._shrink = 1;
         this._on = false;
@@ -454,7 +455,7 @@ class GlassBackdrop extends St.Widget {
         if (this._on)
             return;
         this._on = true;
-        this._wallpaper = new AreaClone(Main.layoutManager._backgroundGroup);
+        this._wallpaper = new AreaClone(this._background ?? Main.layoutManager._backgroundGroup);
         this._layers.add_child(this._wallpaper);
         if (this._wallpaperOnly)
             return;
