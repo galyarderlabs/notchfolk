@@ -420,9 +420,11 @@ Use **Activity profile** on the same page to switch between Work, Gaming,
 Meeting, and Personal. Work shows desktop widgets. Gaming hides the widgets
 and the Assistant shortcut and uses Do Not Disturb. Meeting hides widgets,
 turns on presentation privacy, and uses Do Not Disturb. Personal releases
-those overrides. You can still edit a setting or turn off Do Not Disturb while
-using a profile. Settings you change by hand are carried through profile
-switches and into Personal.
+those overrides. To save a separate look for Meeting, switch to Meeting and
+use **Set up your desktop → Apply choices**. Returning to Personal restores
+the previous shape, material, wallpaper, widgets, and Assistant shortcut.
+Direct edits outside Desktop Setup and manual Do Not Disturb changes still
+carry through profile switches.
 
 ### Spotlight Answers and Dock Window Previews
 
