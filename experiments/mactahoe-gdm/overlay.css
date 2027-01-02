@@ -1,45 +1,161 @@
-/* MacTahoe-inspired GDM overlay for GNOME Shell 51.
- * Visual reference: vinceliuice/MacTahoe-gtk-theme (MIT).
- * This is a new overlay using the native GNOME 51 auth layout; no JS changes.
- * Do not change inherited input padding, button well, or auth menu geometry.
+/* MacTahoe GDM (vinceliuice/MacTahoe-gtk-theme, MIT), adapted to GNOME 51.
+ * Sources: other/gdm/gnome-shell-sass/widgets/_login-lock.scss,
+ * other/gdm/theme/gnome-shell-dark.css and src/sass/gnome-shell/common/_login-dialog.scss.
+ * See UPSTREAM-LICENSE.txt. Scope to the GDM actor, not the user lockscreen.
+ * 51 keeps Submit/spinner in the entry; do NOT copy pre-51 layout or auth JS.
  */
 .login-dialog {
-  background-color: #1c2439;
-  background-gradient-direction: vertical;
-  background-gradient-start: #344969;
-  background-gradient-end: #171c2a;
+  background-color: #222226;
+  background-image: url("resource://@WALLPAPER@");
+  background-size: cover;
 }
 
-/* Native GNOME 51 keeps the submit/spinner inside the password entry. */
-.login-dialog .login-dialog-prompt-entry {
+/* Upstream's 25em prompt and 128px identity avatar. Keep the username visible
+ * (especially important for multi-user systems), but compact and secondary.
+ * The password screen is a different native actor from the user picker. */
+.login-dialog .login-dialog-prompt-layout {
+  width: 25em;
+  spacing: 9px;
+}
+
+.login-dialog .user-widget.vertical {
+  spacing: 8px;
+}
+
+.login-dialog .user-widget.vertical .user-icon {
+  icon-size: 128px;
   border-radius: 1000px;
+  background-color: rgba(250, 250, 251, 0.13);
+  color: #fafafb;
 }
 
-.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item,
-.login-dialog .login-dialog-auth-list-item,
-.login-dialog .login-dialog-auth-list-title {
-  border-radius: 18px;
-}
-
-.login-dialog .login-dialog-button.a11y-button,
-.login-dialog .login-dialog-button.cancel-button,
-.login-dialog .login-dialog-button.switch-user-button,
-.login-dialog .login-dialog-button.login-dialog-auth-menu-button,
-.login-dialog .login-dialog-button.login-dialog-session-list-button,
-.login-dialog .login-button,
-.login-dialog .web-login-prompt-button {
-  border-radius: 1000px;
-}
-
-/* Keep stock focus, disabled state, warning colors, sizing and text. */
-.login-dialog .user-widget .user-icon {
-  border-radius: 1000px;
+.login-dialog .user-widget.vertical .user-icon StIcon {
+  padding: 24px;
 }
 
 .login-dialog .user-widget.vertical .user-widget-label {
-  font-weight: 500;
+  color: #fafafb;
+  font-weight: 400;
+  font-size: 1em;
+  text-align: center;
+  margin-bottom: 0;
 }
 
+.login-dialog .login-dialog-input-well {
+  margin: 4px 0;
+}
+
+.login-dialog .login-dialog-button-box {
+  height: 3.2em;
+  spacing: 8px;
+}
+
+/* GNOME 51 has a BinLayout entry area plus an overlaid default-button well.
+ * Keep the native entry's inline submit/spinner allowance and RTL handling. */
+.login-dialog .login-dialog-prompt-entry-area {
+  margin: 0.25em 0;
+}
+
+.login-dialog .login-dialog-prompt-entry {
+  border-radius: 1000px;
+  background-color: @PILL@;
+  color: #fafafb;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+
+.login-dialog .login-dialog-prompt-entry:hover {
+  background-color: @HOVER@;
+}
+
+.login-dialog .login-dialog-prompt-entry:focus {
+  background-color: @FOCUS@;
+  /* Unlike the older upstream theme, retain a subtle keyboard focus cue. */
+  box-shadow: inset 0 0 0 1px rgba(250, 250, 251, 0.5) !important;
+}
+
+.login-dialog .login-dialog-prompt-entry:insensitive {
+  background-color: @PILL@;
+  color: rgba(250, 250, 251, 0.5);
+}
+
+.login-dialog .login-dialog-prompt-entry StLabel.hint-text {
+  color: rgba(250, 250, 251, 0.75);
+}
+
+.login-dialog .login-dialog-button.cancel-button,
+.login-dialog .login-dialog-button.a11y-button,
+.login-dialog .login-dialog-button.switch-user-button,
+.login-dialog .login-dialog-button.login-dialog-auth-menu-button,
+.login-dialog .login-dialog-button.login-dialog-session-list-button {
+  border-radius: 1000px;
+  background-color: @PILL@;
+  color: #fafafb;
+}
+
+.login-dialog .login-dialog-button.cancel-button {
+  padding: 9px;
+  margin: 0;
+}
+
+.login-dialog .login-dialog-button.cancel-button:hover,
+.login-dialog .login-dialog-button.a11y-button:hover,
+.login-dialog .login-dialog-button.switch-user-button:hover,
+.login-dialog .login-dialog-button.login-dialog-auth-menu-button:hover,
+.login-dialog .login-dialog-button.login-dialog-session-list-button:hover {
+  background-color: @HOVER@;
+}
+
+.login-dialog .login-dialog-button.cancel-button:focus,
+.login-dialog .login-dialog-button.a11y-button:focus,
+.login-dialog .login-dialog-button.switch-user-button:focus,
+.login-dialog .login-dialog-button.login-dialog-auth-menu-button:focus,
+.login-dialog .login-dialog-button.login-dialog-session-list-button:focus {
+  background-color: @FOCUS@;
+}
+
+.login-dialog .login-dialog-bottom-button-group {
+  padding: 32px;
+  spacing: 16px;
+}
+
+/* The picker must still support multiple users and "Not listed?". Style
+ * the native list instead of hiding/reordering accounts or bypassing GDM. */
+.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
+  border-radius: 16px;
+  background-color: transparent;
+  padding: 9px;
+}
+
+.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
+.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus {
+  background-color: @PILL@;
+}
+
+.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover,
+.login-dialog .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:active {
+  background-color: @HOVER@;
+}
+
+.login-dialog .user-widget.horizontal .user-widget-label {
+  font-weight: 400;
+}
+
+.login-dialog .login-dialog-not-listed-button {
+  background-color: transparent;
+  border-radius: 1000px;
+  padding: 0 6px;
+}
+
+.login-dialog .login-dialog-not-listed-button:hover,
+.login-dialog .login-dialog-not-listed-button:focus {
+  background-color: @HOVER@;
+}
+
+/* Upstream GDM has a transparent panel. Do not hide shutdown, clock,
+ * accessibility controls or auth selectors. A distro logo is a separately
+ * configured GDM texture (the CSS icon-size trick cannot hide it on 51). */
 #panel.login-screen {
-  background-color: rgba(18, 24, 36, 0.36);
+  background-color: transparent;
+  box-shadow: none;
 }

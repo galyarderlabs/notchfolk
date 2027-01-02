@@ -31,7 +31,35 @@ def paths(resource):
 def extract(resource, entry):
     return run("gresource", "extract", str(resource), entry)
 
-def build(source, output, wallpaper=None):
+def wallpaper_data(wallpaper, mode):
+    if not wallpaper.is_file():
+        raise ValueError(f"wallpaper not found: {wallpaper}")
+    img = wallpaper.read_bytes()
+    if not img or len(img) > 24 * 1024 * 1024:
+        raise ValueError("wallpaper must be 1 byte to 24 MiB")
+    if img.startswith(b"\x89PNG\r\n\x1a\n"):
+        ext = "png"
+    elif img.startswith(b"\xff\xd8\xff"):
+        ext = "jpg"
+    else:
+        raise ValueError("wallpaper must be PNG or JPEG")
+    if mode != "normal":
+        # Same transformation used by MacTahoe's install_beggy, but no
+        # dependency auto-install or sudo. Process the local image only.
+        tool = shutil.which("magick") or shutil.which("convert")
+        if not tool:
+            raise ValueError("ImageMagick is required for darker/blur modes")
+        args = [tool, f"{ext}:-"]
+        if mode == "blur":
+            args += ["-scale", "1280x", "-blur", "0x50"]
+        args += ["-fill", "black", "-colorize", "45%", "png:-"]
+        img = subprocess.check_output(args, input=img)
+        ext = "png"
+        if len(img) > 24 * 1024 * 1024:
+            raise ValueError("processed wallpaper exceeds 24 MiB")
+    return ext, img
+
+def build(source, output, wallpaper, variant="dark", mode="normal"):
     source = source.resolve(strict=True)
     output = output.absolute()
     if output.exists() or output.is_symlink() or source == output.resolve():
@@ -48,23 +76,19 @@ def build(source, output, wallpaper=None):
         raise ValueError("No GNOME 51-compatible native auth stylesheet detected; use the matching STOCK resource.")
     if any(MARKER in data for data in original.values()):
         raise ValueError("input already has this overlay; use a clean stock resource")
-    overlay = b"\n/* " + MARKER + b" */\n" + Path(__file__).with_name("overlay.css").read_bytes()
-    extra = {}
-    if wallpaper:
-        img = wallpaper.read_bytes()
-        if not img or len(img) > 24 * 1024 * 1024:
-            raise ValueError("wallpaper must be 1 byte to 24 MiB")
-        if img.startswith(b"\x89PNG\r\n\x1a\n"):
-            ext = "png"
-        elif img.startswith(b"\xff\xd8\xff"):
-            ext = "jpg"
-        else:
-            raise ValueError("wallpaper must be PNG or JPEG")
-        key = PREFIX + "mactahoe-gdm-wallpaper." + ext
-        if key in original:
-            raise ValueError("wallpaper resource already exists")
-        extra[key] = img
-        overlay += (f'\n.login-dialog {{ background-image: url("resource://{key}"); background-size: cover; }}\n').encode()
+    ext, img = wallpaper_data(wallpaper, mode)
+    key = PREFIX + "mactahoe-gdm-wallpaper." + ext
+    if key in original:
+        raise ValueError("wallpaper resource already exists")
+    extra = {key: img}
+    colors = {
+        "dark": ("rgba(250, 250, 251, 0.22)", "rgba(250, 250, 251, 0.28)", "rgba(250, 250, 251, 0.30)"),
+        "light": ("rgba(8, 30, 59, 0.33)", "rgba(8, 30, 59, 0.40)", "rgba(8, 30, 59, 0.44)"),
+    }
+    css = Path(__file__).with_name("overlay.css").read_text()
+    for name, value in zip(("WALLPAPER", "PILL", "HOVER", "FOCUS"), (key, *colors[variant])):
+        css = css.replace(f"@{name}@", value)
+    overlay = b"\n/* " + MARKER + b" */\n" + css.encode()
     with tempfile.TemporaryDirectory(prefix="mactahoe-gdm-", dir=output.parent) as temp:
         tmp = Path(temp)
         manifest = ET.Element("gresources")
@@ -98,10 +122,16 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--source", required=True, type=Path, help="unmodified native GNOME 51 theme .gresource")
     p.add_argument("--output", required=True, type=Path, help="new output file, never system file")
-    p.add_argument("--wallpaper", type=Path, help="optional own PNG/JPEG")
+    backgrounds = p.add_mutually_exclusive_group(required=True)
+    backgrounds.add_argument("--wallpaper", type=Path, help="own PNG/JPEG")
+    backgrounds.add_argument("--mactahoe-source", type=Path, help="local checkout of upstream MacTahoe GTK theme (wallpaper not redistributed)")
+    p.add_argument("--variant", choices=("dark", "light"), default="dark")
+    p.add_argument("--background-mode", choices=("normal", "darker", "blur"), default="normal")
     a = p.parse_args()
     try:
-        build(a.source, a.output, a.wallpaper)
+        wallpaper = a.wallpaper or a.mactahoe_source / "wallpaper" / (
+            "MacTahoe-night.jpeg" if a.variant == "dark" else "MacTahoe-day.jpeg")
+        build(a.source, a.output, wallpaper, a.variant, a.background_mode)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         p.exit(1, f"ERROR: {exc}\n")
 
