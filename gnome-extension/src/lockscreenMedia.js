@@ -8,10 +8,11 @@ import St from 'gi://St';
 
 import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
 
+import {vividColorOfFile} from './colors.js';
 import {VERTICAL, iconSize} from './compat.js';
 import {duration} from './format.js';
 import * as Playback from './playback.js';
-import {icon} from './widgets.js';
+import {coverKey, icon, smallCover} from './widgets.js';
 
 export class LockscreenMedia {
     constructor(getDaemon, gettext) {
@@ -25,7 +26,10 @@ export class LockscreenMedia {
             visible: false,
         });
         this.actor.connect('notify::mapped', () => this._syncProgress());
-        this.actor.connect('destroy', () => this._stopTimer());
+        this.actor.connect('destroy', () => {
+            this._glowKey = null;
+            this._stopTimer();
+        });
 
         const header = new St.BoxLayout({style_class: 'notchfolk-lockscreen-media-header'});
         this._cover = new St.Icon({gicon: icon('notchfolk-music-fill'), icon_size: iconSize(64)});
@@ -91,6 +95,7 @@ export class LockscreenMedia {
                     ? new Gio.FileIcon({file: Gio.File.new_for_path(path)})
                     : icon('notchfolk-music-fill');
             }
+            this._updateGlow(path);
             const playing = Playback.isPlaying(track);
             this._play.child.gicon = icon(playing ? 'notchfolk-pause-symbolic' : 'notchfolk-play-symbolic');
             this._play.accessible_name = this._gettext(playing ? 'Pause' : 'Play');
@@ -108,6 +113,31 @@ export class LockscreenMedia {
         this.actor.visible = Boolean(this._track);
         this._syncProgress();
         return this.actor.visible;
+    }
+
+    async _updateGlow(path) {
+        const key = coverKey(path);
+        if (key === this._glowKey)
+            return;
+        this._glowKey = key;
+        this.actor.style = null;
+        if (!key)
+            return;
+        const cover = await smallCover(path);
+        if (key !== this._glowKey)
+            return;
+        const tint = vividColorOfFile(cover);
+        if (!tint)
+            return;
+        // Keep the title on a dark surface and concentrate the cover colour below the controls.
+        const glow = tint.map(channel => Math.round(channel * 255)).join(', ');
+        const base = tint.map((channel, index) => Math.round(channel * 92 + [20, 24, 32][index])).join(', ');
+        this.actor.style = `
+            background-gradient-direction: vertical;
+            background-gradient-start: rgba(27, 34, 44, 0.94);
+            background-gradient-end: rgba(${base}, 0.96);
+            box-shadow: 0 17px 30px -10px rgba(${glow}, 0.48);
+        `;
     }
 
     _syncedLines(track, lyrics) {
