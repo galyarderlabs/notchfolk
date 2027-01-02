@@ -31,3 +31,46 @@ test('Control Center restores interactive sizes and keeps older default-sized ti
     assert.equal(saved.w, 1);
     assert.equal(saved.h, 2);
 });
+
+test('Control Center packs built-in and adopted tiles together after moving or hiding a tile', () => {
+    const overlap = source.match(/^function rectsOverlap\(a, b\) \{[^}]+\}/m)[0];
+    const methods = ['_builtInOverlayKey', '_customOverlayKey', '_orderedControlKeys',
+        '_relayoutGrid', '_firstFreeSlot', '_moveControl'].map(name => {
+        const start = source.indexOf(`    ${name}(`);
+        return source.slice(start, source.indexOf('\n    }', start) + 6);
+    });
+    const layoutMethods = runInNewContext(`const CUSTOM_COLUMNS = 4;
+        const CONTROL_ORDER_KEY = 'control-order';
+        ${overlap}
+        ({${methods.join(',')}})`);
+    const module = (id, size) => ({id, size, widget: {}, frame: {show() {}, hide() {}}});
+    let savedOrder;
+    const panel = {
+        ...layoutMethods,
+        _builtInModules: [module('wifi', 'medium'), module('media', 'large'), module('bluetooth', 'medium')],
+        _hiddenBuiltIns: new Set(),
+        _adopted: new Map([['Night Light', {item: {visible: true}}]]),
+        _desired: new Set(['Night Light']),
+        _layout: new Map([['Night Light', {x: 0, y: 6, w: 2, h: 1}]]),
+        _controlRects: new Map(),
+        _controlOrder: [],
+        _overlays: new Map(),
+        _customGrid: {},
+        _placeChild() {},
+        _settings: {
+            settings_schema: {has_key: () => true},
+            set_strv: (_key, order) => savedOrder = order,
+        },
+    };
+    panel._relayoutGrid();
+    assert.equal(panel._controlRects.get('custom:Night Light').y, 2);
+    panel._moveControl('custom:Night Light', 'builtin:wifi');
+    assert.equal(panel._controlRects.get('custom:Night Light').y, 0);
+    assert.equal(savedOrder[0], 'custom:Night Light');
+
+    panel._hiddenBuiltIns.add('media');
+    panel._relayoutGrid();
+    assert.equal(panel._controlRects.has('builtin:media'), false);
+    assert.equal(panel._controlRects.get('builtin:wifi').x, 2);
+    assert.equal(panel._controlRects.get('builtin:bluetooth').y, 1);
+});

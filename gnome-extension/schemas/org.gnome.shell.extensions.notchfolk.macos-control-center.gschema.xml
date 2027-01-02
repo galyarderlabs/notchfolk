@@ -208,6 +208,12 @@
       </description>
     </key>
 
+    <key name="control-order" type="as">
+      <default>[]</default>
+      <summary>Order of Control Center tiles</summary>
+      <description>The ordered ids of the built-in and adopted controls in the shared grid.</description>
+    </key>
+
     <key name="builtin-control-sizes" type="as">
       <default>[]</default>
       <summary>Sizes of built-in Control Center controls</summary>
